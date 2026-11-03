@@ -1,0 +1,266 @@
+import "server-only";
+import {
+  categories,
+  eventCategories,
+  eventOccurrences as o,
+  events as e,
+  getDb,
+  organizers,
+  savedEvents,
+  venues as v,
+} from "@midar/db";
+import { and, asc, desc, eq, gte, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import { resolveRange, type EventFilters } from "@/lib/filters";
+
+export const KIDS_CATEGORY = "fjolskyldan";
+const NEW_ON_SALE_DAYS = 7;
+
+/** One card per event, summarising its occurrences inside the requested window. */
+export type EventSummary = {
+  id: string;
+  slug: string;
+  title: string;
+  imageUrl: string | null;
+  isFree: boolean;
+  venueName: string | null;
+  venueSlug: string | null;
+  venueCity: string | null;
+  lat: number | null;
+  lng: number | null;
+  nextStart: Date;
+  occurrenceCount: number;
+  priceMin: number | null;
+  priceMax: number | null;
+  allSoldOut: boolean;
+  /** Set when every listed occurrence goes on sale in the future. */
+  onSaleAt: Date | null;
+  /** Latest time tickets opened, for "Nýtt í sölu". */
+  latestOnSaleAt: Date | null;
+  /** Tickets opened within the last NEW_ON_SALE_DAYS. */
+  isNew: boolean;
+  score: number;
+};
+
+export type SearchResult = { items: EventSummary[]; hasMore: boolean; page: number };
+
+const scoreSql = sql<number>`(${e.popularity} + 10 * (select count(*) from ${savedEvents} where ${savedEvents.eventId} = ${e.id}))::int`;
+const newOnSaleSql = sql<boolean>`coalesce(max(${o.onSaleAt}) between now() - make_interval(days => ${NEW_ON_SALE_DAYS}) and now(), false)`;
+
+function escapeLike(s: string) {
+  return s.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+function hasCategory(slug: string): SQL {
+  return sql`exists (select 1 from ${eventCategories} join ${categories} on ${categories.id} = ${eventCategories.categoryId}
+    where ${eventCategories.eventId} = ${e.id} and ${categories.slug} = ${slug})`;
+}
+
+export async function searchEvents(f: EventFilters, now = new Date()): Promise<SearchResult> {
+  const db = getDb();
+  const range = resolveRange(f, now);
+
+  const occJoin = and(
+    eq(o.eventId, e.id),
+    ne(o.status, "cancelled"),
+    gte(o.startsAt, range.from),
+    range.to ? lt(o.startsAt, range.to) : undefined,
+  );
+
+  const where: (SQL | undefined)[] = [ne(e.status, "cancelled")];
+  if (f.q) {
+    const pattern = `%${escapeLike(f.q.toLowerCase())}%`;
+    where.push(
+      sql`unaccent(lower(concat_ws(' ', ${e.title}, ${e.description}, ${v.name}, ${v.city}))) like unaccent(${pattern})`,
+    );
+  }
+  if (f.category) where.push(hasCategory(f.category));
+  if (f.kids) where.push(hasCategory(KIDS_CATEGORY));
+  if (f.venue) where.push(eq(v.slug, f.venue));
+  if (f.city) where.push(sql`unaccent(lower(${v.city})) = unaccent(lower(${f.city}))`);
+  if (f.free) where.push(or(eq(e.isFree, true), sql`${o.priceMax} = 0`));
+
+  const nextStart = sql`min(${o.startsAt})`.mapWith(o.startsAt);
+  const latestOnSale = sql`max(${o.onSaleAt})`.mapWith(o.onSaleAt);
+  const minPrice = sql<number | null>`min(coalesce(${o.priceMin}, ${e.priceMin}))`;
+
+  const order = {
+    dags: [asc(nextStart), asc(e.title)],
+    vinsaelt: [desc(scoreSql), asc(nextStart)],
+    verd: [sql`${minPrice} asc nulls last`, asc(nextStart)],
+    nytt: [sql`max(${o.onSaleAt}) desc nulls last`, asc(nextStart)],
+  }[f.sort];
+
+  const rows = await db
+    .select({
+      id: e.id,
+      slug: e.slug,
+      title: e.title,
+      imageUrl: e.imageUrl,
+      isFree: e.isFree,
+      venueName: v.name,
+      venueSlug: v.slug,
+      venueCity: v.city,
+      lat: v.lat,
+      lng: v.lng,
+      nextStart,
+      occurrenceCount: sql<number>`count(${o.id})::int`,
+      priceMin: minPrice,
+      priceMax: sql<number | null>`max(coalesce(${o.priceMax}, ${e.priceMax}))`,
+      allSoldOut: sql<boolean>`bool_and(${o.soldOut})`,
+      onSaleAt: sql`case when min(${o.onSaleAt}) > now() then min(${o.onSaleAt}) end`.mapWith(o.onSaleAt),
+      latestOnSaleAt: latestOnSale,
+      isNew: newOnSaleSql,
+      score: scoreSql,
+    })
+    .from(e)
+    .innerJoin(o, occJoin)
+    .leftJoin(v, eq(v.id, e.venueId))
+    .where(and(...where))
+    .groupBy(e.id, v.id)
+    .having(f.newOnSale ? newOnSaleSql : undefined)
+    .orderBy(...order)
+    .limit(f.limit + 1)
+    .offset((f.page - 1) * f.limit);
+
+  return { items: rows.slice(0, f.limit), hasMore: rows.length > f.limit, page: f.page };
+}
+
+/** Convenience for rails: first N matching events. */
+export async function listEvents(partial: Partial<EventFilters>, limit = 8): Promise<EventSummary[]> {
+  const r = await searchEvents({ sort: "dags", page: 1, ...partial, limit });
+  return r.items;
+}
+
+export type Occurrence = {
+  id: string;
+  startsAt: Date;
+  endsAt: Date | null;
+  status: "scheduled" | "cancelled" | "postponed" | "sold_out";
+  priceMin: number | null;
+  priceMax: number | null;
+  ticketUrl: string | null;
+  soldOut: boolean;
+  onSaleAt: Date | null;
+  venueName: string | null;
+  venueSlug: string | null;
+};
+
+export async function getEventBySlug(slug: string, now = new Date()) {
+  const db = getDb();
+  const [row] = await db
+    .select({ event: e, venue: v, organizer: organizers })
+    .from(e)
+    .leftJoin(v, eq(v.id, e.venueId))
+    .leftJoin(organizers, eq(organizers.id, e.organizerId))
+    .where(eq(e.slug, slug))
+    .limit(1);
+  if (!row) return null;
+
+  const occVenue = sql`coalesce(${o.venueId}, ${e.venueId})`;
+  const [occurrences, cats, saves] = await Promise.all([
+    db
+      .select({
+        id: o.id,
+        startsAt: o.startsAt,
+        endsAt: o.endsAt,
+        status: o.status,
+        priceMin: sql<number | null>`coalesce(${o.priceMin}, ${e.priceMin})`,
+        priceMax: sql<number | null>`coalesce(${o.priceMax}, ${e.priceMax})`,
+        ticketUrl: sql<string | null>`coalesce(${o.ticketUrl}, ${e.url})`,
+        soldOut: o.soldOut,
+        onSaleAt: o.onSaleAt,
+        venueName: v.name,
+        venueSlug: v.slug,
+      })
+      .from(o)
+      .innerJoin(e, eq(e.id, o.eventId))
+      .leftJoin(v, eq(v.id, occVenue))
+      .where(and(eq(o.eventId, row.event.id), ne(o.status, "cancelled"), gte(o.startsAt, now)))
+      .orderBy(asc(o.startsAt)),
+    db
+      .select({ slug: categories.slug, name: categories.name })
+      .from(eventCategories)
+      .innerJoin(categories, eq(categories.id, eventCategories.categoryId))
+      .where(eq(eventCategories.eventId, row.event.id))
+      .orderBy(asc(categories.sortOrder)),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(savedEvents)
+      .where(eq(savedEvents.eventId, row.event.id)),
+  ]);
+
+  return {
+    ...row,
+    occurrences: occurrences as Occurrence[],
+    categories: cats,
+    saveCount: saves[0]?.n ?? 0,
+  };
+}
+
+export type EventDetail = NonNullable<Awaited<ReturnType<typeof getEventBySlug>>>;
+
+/** Upcoming events sharing a category, most shared categories first. */
+export async function getSimilarEvents(eventId: string, categorySlugs: string[], limit = 8): Promise<EventSummary[]> {
+  if (categorySlugs.length === 0) return [];
+  const db = getDb();
+  const ids = await db
+    .select({ id: eventCategories.eventId, shared: sql<number>`count(*)::int` })
+    .from(eventCategories)
+    .innerJoin(categories, eq(categories.id, eventCategories.categoryId))
+    .where(and(inArray(categories.slug, categorySlugs), ne(eventCategories.eventId, eventId)))
+    .groupBy(eventCategories.eventId)
+    .orderBy(desc(sql`count(*)`))
+    .limit(40);
+  if (ids.length === 0) return [];
+  const rank = new Map(ids.map((r, i) => [r.id, i]));
+  const pool = await searchEvents({ sort: "dags", page: 1, limit: 60 });
+  return pool.items
+    .filter((x) => rank.has(x.id))
+    .sort((a, b) => rank.get(a.id)! - rank.get(b.id)! || a.nextStart.getTime() - b.nextStart.getTime())
+    .slice(0, limit);
+}
+
+/** Every slug with an upcoming occurrence, for sitemap and static params. */
+export async function listEventSlugs(now = new Date()) {
+  const db = getDb();
+  return db
+    .selectDistinct({ slug: e.slug, updatedAt: e.updatedAt })
+    .from(e)
+    .innerJoin(o, and(eq(o.eventId, e.id), ne(o.status, "cancelled"), gte(o.startsAt, now)))
+    .where(ne(e.status, "cancelled"));
+}
+
+export async function getEventsByIds(ids: string[], now = new Date()): Promise<EventSummary[]> {
+  if (ids.length === 0) return [];
+  // Same shape as search, without a time window filter so past saves still show.
+  const db = getDb();
+  return db
+    .select({
+      id: e.id,
+      slug: e.slug,
+      title: e.title,
+      imageUrl: e.imageUrl,
+      isFree: e.isFree,
+      venueName: v.name,
+      venueSlug: v.slug,
+      venueCity: v.city,
+      lat: v.lat,
+      lng: v.lng,
+      nextStart: sql`coalesce(min(${o.startsAt}) filter (where ${o.startsAt} >= ${now}), max(${o.startsAt}))`.mapWith(
+        o.startsAt,
+      ),
+      occurrenceCount: sql<number>`(count(${o.id}) filter (where ${o.startsAt} >= ${now}))::int`,
+      priceMin: sql<number | null>`min(coalesce(${o.priceMin}, ${e.priceMin}))`,
+      priceMax: sql<number | null>`max(coalesce(${o.priceMax}, ${e.priceMax}))`,
+      allSoldOut: sql<boolean>`bool_and(${o.soldOut})`,
+      onSaleAt: sql`case when min(${o.onSaleAt}) > now() then min(${o.onSaleAt}) end`.mapWith(o.onSaleAt),
+      latestOnSaleAt: sql`max(${o.onSaleAt})`.mapWith(o.onSaleAt),
+      isNew: newOnSaleSql,
+      score: scoreSql,
+    })
+    .from(e)
+    .innerJoin(o, and(eq(o.eventId, e.id), ne(o.status, "cancelled")))
+    .leftJoin(v, eq(v.id, e.venueId))
+    .where(inArray(e.id, ids))
+    .groupBy(e.id, v.id);
+}

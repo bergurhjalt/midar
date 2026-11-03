@@ -1,6 +1,116 @@
 @import "tailwindcss";
 
+/* Dark mode follows data-theme when set, otherwise the OS preference. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  color-scheme: light dark;
+  --bg: #f7f5f1;
+  --surface: #ffffff;
+  --surface-2: #efebe4;
+  --fg: #15120e;
+  --muted: #5b544b;
+  --border: #e2dcd2;
+  --accent: #c2321b;
+  --accent-hover: #a72814;
+  --accent-fg: #ffffff;
+  --accent-soft: #fbe5df;
+  --accent-soft-fg: #8f2412;
+  --success: #1f6b3a;
+  --overlay: rgb(10 8 6 / 0.62);
+  --shadow: 0 1px 2px rgb(20 16 10 / 0.06), 0 8px 24px -12px rgb(20 16 10 / 0.18);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e0d0c;
+    --surface: #171614;
+    --surface-2: #211f1c;
+    --fg: #f4f0e9;
+    --muted: #aaa298;
+    --border: #2d2a26;
+    --accent: #ff6a4a;
+    --accent-hover: #ff8669;
+    --accent-fg: #1a0905;
+    --accent-soft: #3a1a12;
+    --accent-soft-fg: #ffb4a3;
+    --success: #6fd197;
+    --overlay: rgb(0 0 0 / 0.66);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0e0d0c;
+  --surface: #171614;
+  --surface-2: #211f1c;
+  --fg: #f4f0e9;
+  --muted: #aaa298;
+  --border: #2d2a26;
+  --accent: #ff6a4a;
+  --accent-hover: #ff8669;
+  --accent-fg: #1a0905;
+  --accent-soft: #3a1a12;
+  --accent-soft-fg: #ffb4a3;
+  --success: #6fd197;
+  --overlay: rgb(0 0 0 / 0.66);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-fg: var(--accent-soft-fg);
+  --color-success: var(--success);
+  --color-overlay: var(--overlay);
+  --shadow-card: var(--shadow);
+  --font-sans: var(--ff-text), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--ff-display), var(--ff-text), ui-sans-serif, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 8rem;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Horizontal rails: scroll-snap, no visible scrollbar on touch. */
+.rail {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.rail > * {
+  scroll-snap-align: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

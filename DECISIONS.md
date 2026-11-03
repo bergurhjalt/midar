@@ -58,3 +58,12 @@ The ten categories (name, description, image, order) live in `packages/db/src/ta
 Times are relative to today in Iceland, and the seed includes tonight, tomorrow and this weekend. Some occurrences are sold out, some events went on sale in the last 1 to 4 days ("Nýtt í sölu"), and some go on sale in the future. A rerun on the same day changes nothing. On a later day, `finish()` cancels the previous day's no-longer-listed future occurrences, so nothing piles up on the site.
 
 Images are Unsplash photos, checked to resolve and to match their category. The dev database was truncated once before this seed; it held only earlier seed data.
+
+## 2026-11-03 — `drizzle-orm` is a direct dependency of `apps/events`
+The app's data layer (`src/server/data/*`) builds its own queries with drizzle operators (`and`, `eq`, `sql`, …), so it imports `drizzle-orm` directly and declares it in `apps/events/package.json`, pinned to the same version as `packages/db`. The alternative, re-exporting the operators through `@midar/db`, would make `db` a leaky wrapper around a library the app uses in full. `@midar/db` stays the only owner of the schema, the client and the taxonomy. The build had been failing because the import existed without the dependency.
+
+## 2026-11-03 — "Nýtt í sölu" is computed in SQL, not in the card
+`EventSummary.isNew` comes from the same `max(on_sale_at) between now() - 7 days and now()` expression that the `nytt=1` filter uses, so a card and the filter can never disagree, and the card component stays pure (React's `react-hooks/purity` rule rejected `Date.now()` in render).
+
+## 2026-11-03 — `agentRules: false`
+`next dev` otherwise writes `apps/events/AGENTS.md` on every start, which leaves an untracked file in the tree. The Next 16 docs it points at are still available under `node_modules/next/dist/docs/`.
