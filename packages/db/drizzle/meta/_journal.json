@@ -8,6 +8,27 @@
       "when": 1793736136986,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793738748146,
+      "tag": "0001_extend_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793738754521,
+      "tag": "0002_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793738760654,
+      "tag": "0003_source_name",
+      "breakpoints": true
     }
   ]
 }

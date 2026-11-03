@@ -17,17 +17,13 @@ Open: `packages/ui` has one consumer now that gifts is gone. It stays for the mo
 - `event_occurrences` is unique on `(event_id, starts_at)`. Ingest upserts on that key.
 - A content hash (sha256 of the normalized input) is stored on the event's source row. If the hash is unchanged, ingest only bumps `last_seen_at`.
 - Venues and organizers are merged across sources by name slug. Fields that are already filled are not overwritten (`coalesce`).
-- Known gap, still not addressed: ingest never deletes occurrences that a source stops listing.
+- Stale occurrences: resolved, see "Ingest runs cancel stale occurrences" below.
 
 ## 2026-11-03 — ESLint
 A flat config at the root (`eslint.config.mjs`). `typescript-eslint` recommended rules apply everywhere. `eslint-config-next/core-web-vitals` applies only to `apps/events`. Run with `pnpm lint` at the root rather than as a turbo task, because one config covers the whole repo.
 
 ## 2026-11-03 — Seed goes through `ingestEvent()`
-`pnpm db:seed` generates 60 events deterministically and passes each one through `ingestEvent()`, so the seed exercises the same code path that real sources will use.
-
-It uses two fake sources (`seed-midasala`, `seed-dagskra`). They describe some of the same venues with different external IDs, to exercise venue merging across sources.
-
-Times are anchored to Monday of the current week (UTC), so a re-run within the same week changes nothing. A re-run in a later week adds new occurrences because of the known gap above. The old 6-event `seed` source was deleted from the dev database.
+Superseded by "Seed rewritten for the spec" below.
 
 ## 2026-11-03 — packages/ui merged into apps/events
 It had a single consumer once gifts was removed. Components now live in `apps/events/src/components/ui` (the small design system the spec asks for). One package fewer to version and transpile.
@@ -37,3 +33,28 @@ It had a single consumer once gifts was removed. Components now live in `apps/ev
 
 ## 2026-11-03 — `pnpm check` is the commit gate
 `pnpm check` runs typecheck, then lint, then build. Every commit is made only after it passes.
+
+## 2026-11-03 — Schema extended, not rebuilt (spec audit)
+Kept: every existing table, column and constraint. Added to match the spec:
+- `event_occurrences`: `price_min`, `price_max`, `ticket_url`, `sold_out`, `on_sale_at` and `last_seen_at`. Indexes on `(status, starts_at)` and `on_sale_at`. Occurrence prices take precedence. The event-level `price_min`/`price_max`/`is_free` are kept as a summary for cards and the "Ókeypis" filter.
+- `sold_out` is now a boolean on the occurrence, as the spec asks. The `sold_out` enum value cannot be dropped cheaply in Postgres, so it stays but is never written. Migration 0002 moved existing values to the boolean.
+- `saved_events` (device_id, event_id), unique per pair. The device is an anonymous `midar_device` cookie.
+- `events.popularity`: a source-provided signal. "Vinsælt" ranks by `popularity + 10 × saves`.
+- `venues.description`, `venues.image_url` and `categories.description`, `image_url`, `sort_order`, for image-led cards and rails.
+- `sources.source` was renamed to `source_name` (spec wording). This took three migrations (add, backfill, drop) because drizzle-kit prompts interactively for renames. Uniqueness stays `(source_name, kind, external_id)`: `kind` must stay in the key because one table holds source links for events, venues and organizers.
+- The `unaccent` extension is enabled for accent-insensitive search.
+
+## 2026-11-03 — Ingest runs cancel stale occurrences
+`startIngestRun(source)` records the DB clock. Each occurrence ingest touches sets `last_seen_at = now()`. Events skipped as unchanged (hash match) get all their non-cancelled occurrences touched. `run.finish()` then sets `status = 'cancelled'` on future occurrences of that source's events whose `last_seen_at` is older than the run start. Rows are never deleted.
+
+`finish()` must only be called after a complete crawl; a partial crawl would cancel what it missed. This was verified with a throwaway source: an occurrence dropped from the feed was cancelled, a past one was left alone, and an unchanged rerun cancelled nothing.
+
+## 2026-11-03 — Category taxonomy is curated reference data
+The ten categories (name, description, image, order) live in `packages/db/src/taxonomy.ts`, and `syncTaxonomy()` upserts them. Events still only reference categories by slug through ingest. The seed calls `syncTaxonomy()` first; that is the only DB write in the seed that does not go through `ingestEvent()`, and it writes no events.
+
+## 2026-11-03 — Seed rewritten for the spec
+63 hand-written Icelandic events across 17 real venues (Reykjavík, Kópavogur, Hafnarfjörður, Reykjanesbær, Akureyri, Ísafjörður, Egilsstaðir). Performers and organizers are fictional. Every event goes through an ingest run per source (`seed-midasala`, `seed-dagskra`, sharing venues so the cross-source merge is exercised).
+
+Times are relative to today in Iceland, and the seed includes tonight, tomorrow and this weekend. Some occurrences are sold out, some events went on sale in the last 1 to 4 days ("Nýtt í sölu"), and some go on sale in the future. A rerun on the same day changes nothing. On a later day, `finish()` cancels the previous day's no-longer-listed future occurrences, so nothing piles up on the site.
+
+Images are Unsplash photos, checked to resolve and to match their category. The dev database was truncated once before this seed; it held only earlier seed data.

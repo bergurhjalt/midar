@@ -10,21 +10,29 @@ import {
   type Database,
   type SourceKind,
 } from "@midar/db";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { contentHash, shortHash, slugify } from "./slug";
 import type { IngestEvent, IngestOrganizer, IngestResult, IngestVenue } from "./types";
 
-type SourceRef = { source: string; kind: SourceKind; externalId: string };
+type SourceRef = { sourceName: string; kind: SourceKind; externalId: string };
 
 async function findSource(db: Database, ref: SourceRef) {
   const [row] = await db
     .select()
     .from(sources)
     .where(
-      and(eq(sources.source, ref.source), eq(sources.kind, ref.kind), eq(sources.externalId, ref.externalId)),
+      and(
+        eq(sources.sourceName, ref.sourceName),
+        eq(sources.kind, ref.kind),
+        eq(sources.externalId, ref.externalId),
+      ),
     )
     .limit(1);
   return row;
+}
+
+async function touchSource(db: Database, id: string) {
+  await db.update(sources).set({ lastSeenAt: sql`now()` }).where(eq(sources.id, id));
 }
 
 async function linkSource(
@@ -43,7 +51,7 @@ async function linkSource(
       raw: extra.raw ?? null,
     })
     .onConflictDoUpdate({
-      target: [sources.source, sources.kind, sources.externalId],
+      target: [sources.sourceName, sources.kind, sources.externalId],
       set: {
         url: extra.url,
         contentHash: extra.hash,
@@ -54,23 +62,24 @@ async function linkSource(
 }
 
 /**
- * Staður: 1) fletta upp eftir (heimild, external_id), 2) annars eftir slug nafns
- * (svo sami staður frá tveimur heimildum sameinist), 3) annars búa til.
+ * Venue: 1) look up by (source, external_id), 2) otherwise by name slug so the
+ * same venue from two sources merges, 3) otherwise create.
  */
-export async function upsertVenue(db: Database, source: string, v: IngestVenue): Promise<string> {
-  const ref = v.externalId ? { source, kind: "venue" as const, externalId: v.externalId } : undefined;
+export async function upsertVenue(db: Database, sourceName: string, v: IngestVenue): Promise<string> {
+  const ref = v.externalId ? { sourceName, kind: "venue" as const, externalId: v.externalId } : undefined;
   if (ref) {
     const existing = await findSource(db, ref);
     if (existing?.venueId) {
-      await db.update(sources).set({ lastSeenAt: sql`now()` }).where(eq(sources.id, existing.id));
+      await touchSource(db, existing.id);
       return existing.venueId;
     }
   }
+  const { externalId: _externalId, ...fields } = v;
   const slug = slugify(v.name);
   const [row] = await db
     .insert(venues)
-    .values({ ...v, slug })
-    // Ekki skrifa yfir gögn sem önnur heimild setti; bara fylla upp í tóma reiti.
+    .values({ ...fields, slug })
+    // Never overwrite what another source filled in; only fill empty fields.
     .onConflictDoUpdate({
       target: venues.slug,
       set: {
@@ -80,6 +89,8 @@ export async function upsertVenue(db: Database, source: string, v: IngestVenue):
         lat: sql`coalesce(${venues.lat}, excluded.lat)`,
         lng: sql`coalesce(${venues.lng}, excluded.lng)`,
         url: sql`coalesce(${venues.url}, excluded.url)`,
+        description: sql`coalesce(${venues.description}, excluded.description)`,
+        imageUrl: sql`coalesce(${venues.imageUrl}, excluded.image_url)`,
       },
     })
     .returning({ id: venues.id });
@@ -88,19 +99,20 @@ export async function upsertVenue(db: Database, source: string, v: IngestVenue):
   return venueId;
 }
 
-export async function upsertOrganizer(db: Database, source: string, o: IngestOrganizer): Promise<string> {
-  const ref = o.externalId ? { source, kind: "organizer" as const, externalId: o.externalId } : undefined;
+export async function upsertOrganizer(db: Database, sourceName: string, o: IngestOrganizer): Promise<string> {
+  const ref = o.externalId ? { sourceName, kind: "organizer" as const, externalId: o.externalId } : undefined;
   if (ref) {
     const existing = await findSource(db, ref);
     if (existing?.organizerId) {
-      await db.update(sources).set({ lastSeenAt: sql`now()` }).where(eq(sources.id, existing.id));
+      await touchSource(db, existing.id);
       return existing.organizerId;
     }
   }
+  const { externalId: _externalId, ...fields } = o;
   const slug = slugify(o.name);
   const [row] = await db
     .insert(organizers)
-    .values({ ...o, slug })
+    .values({ ...fields, slug })
     .onConflictDoUpdate({
       target: organizers.slug,
       set: {
@@ -125,18 +137,26 @@ async function upsertCategory(db: Database, c: { slug: string; name?: string }):
 }
 
 /**
- * Setur inn eða uppfærir einn viðburð. Idempotent: sama (source, externalId)
- * keyrt aftur uppfærir sömu röð; sýningar eru upsert-aðar á (event_id, starts_at).
- * Notar neon-http (engar gagnvirkar færslur), svo skrefin eru röð af idempotent upsert-um.
+ * Insert or update one event. Idempotent: the same (source, externalId) again updates
+ * the same row; occurrences are upserted on (event_id, starts_at).
+ * Uses neon-http (no interactive transactions), so the steps are a sequence of idempotent upserts.
+ *
+ * Every occurrence it sees gets last_seen_at = now(). Use an ingest run (see run.ts)
+ * to cancel future occurrences a source stopped listing.
  */
 export async function ingestEvent(input: IngestEvent, db: Database = getDb()): Promise<IngestResult> {
-  const ref: SourceRef = { source: input.source, kind: "event", externalId: input.externalId };
+  const ref: SourceRef = { sourceName: input.source, kind: "event", externalId: input.externalId };
   const { raw, occurrences, categories: cats, venue, organizer, source: _s, externalId: _e, ...fields } = input;
   const hash = contentHash({ fields, occurrences, cats, venue, organizer, raw });
 
   const existing = await findSource(db, ref);
   if (existing?.eventId && existing.contentHash === hash) {
-    await db.update(sources).set({ lastSeenAt: sql`now()` }).where(eq(sources.id, existing.id));
+    // Same payload as last time, so the stored occurrences are exactly the ones listed.
+    await touchSource(db, existing.id);
+    await db
+      .update(eventOccurrences)
+      .set({ lastSeenAt: sql`now()` })
+      .where(and(eq(eventOccurrences.eventId, existing.eventId), ne(eventOccurrences.status, "cancelled")));
     return { eventId: existing.eventId, created: false, unchanged: true, occurrences: 0 };
   }
 
@@ -152,6 +172,7 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb()): P
     priceMin: fields.priceMin ?? null,
     priceMax: fields.priceMax ?? null,
     isFree: fields.isFree ?? false,
+    popularity: fields.popularity ?? 0,
     venueId,
     organizerId,
   };
@@ -162,7 +183,7 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb()): P
     eventId = existing.eventId;
     await db.update(events).set(values).where(eq(events.id, eventId));
   } else {
-    // Slug fær hash af (heimild, id) svo tveir viðburðir með sama titil rekist ekki á.
+    // Slug gets a hash of (source, id) so two events with the same title don't collide.
     const slug = `${slugify(input.title)}-${shortHash(`${input.source}:${input.externalId}`)}`;
     const [row] = await db
       .insert(events)
@@ -174,18 +195,23 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb()): P
 
   for (const occ of occurrences) {
     const occVenueId = occ.venue ? await upsertVenue(db, input.source, occ.venue) : null;
+    const occValues = {
+      endsAt: occ.endsAt ?? null,
+      status: occ.status ?? "scheduled",
+      venueId: occVenueId,
+      priceMin: occ.priceMin ?? null,
+      priceMax: occ.priceMax ?? null,
+      ticketUrl: occ.ticketUrl ?? null,
+      soldOut: occ.soldOut ?? false,
+      onSaleAt: occ.onSaleAt ?? null,
+      lastSeenAt: sql`now()`,
+    };
     await db
       .insert(eventOccurrences)
-      .values({
-        eventId,
-        startsAt: occ.startsAt,
-        endsAt: occ.endsAt ?? null,
-        status: occ.status ?? "scheduled",
-        venueId: occVenueId,
-      })
+      .values({ eventId, startsAt: occ.startsAt, ...occValues })
       .onConflictDoUpdate({
         target: [eventOccurrences.eventId, eventOccurrences.startsAt],
-        set: { endsAt: occ.endsAt ?? null, status: occ.status ?? "scheduled", venueId: occVenueId },
+        set: occValues,
       });
   }
 

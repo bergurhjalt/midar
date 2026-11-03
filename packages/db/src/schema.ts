@@ -40,9 +40,11 @@ export const venues = pgTable(
     lat: doublePrecision("lat"),
     lng: doublePrecision("lng"),
     url: text("url"),
+    description: text("description"),
+    imageUrl: text("image_url"),
     ...timestamps,
   },
-  (t) => [uniqueIndex("venues_slug_uq").on(t.slug)],
+  (t) => [uniqueIndex("venues_slug_uq").on(t.slug), index("venues_city_idx").on(t.city)],
 );
 
 export const organizers = pgTable(
@@ -76,6 +78,8 @@ export const events = pgTable(
     priceMin: integer("price_min"),
     priceMax: integer("price_max"),
     isFree: boolean("is_free").notNull().default(false),
+    /** Source-provided popularity signal (e.g. tickets sold rank). Saves are added on top at query time. */
+    popularity: integer("popularity").notNull().default(0),
     ...timestamps,
   },
   (t) => [
@@ -97,12 +101,23 @@ export const eventOccurrences = pgTable(
     /** Ef null gildir events.venue_id. */
     venueId: uuid("venue_id").references(() => venues.id, { onDelete: "set null" }),
     status: eventStatus("status").notNull().default("scheduled"),
+    /** ISK, whole krónur. 0 means free. */
+    priceMin: integer("price_min"),
+    priceMax: integer("price_max"),
+    ticketUrl: text("ticket_url"),
+    soldOut: boolean("sold_out").notNull().default(false),
+    /** When ticket sales open. Null means unknown or already on sale. */
+    onSaleAt: timestamp("on_sale_at", { withTimezone: true }),
+    /** Bumped every time an ingest run sees this occurrence; used to cancel stale ones. */
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
     ...timestamps,
   },
   (t) => [
     // Sama sýning á sama tíma er bara til einu sinni (ingest upsert-ar á þessu).
     uniqueIndex("event_occurrences_event_start_uq").on(t.eventId, t.startsAt),
     index("event_occurrences_starts_at_idx").on(t.startsAt),
+    index("event_occurrences_status_starts_at_idx").on(t.status, t.startsAt),
+    index("event_occurrences_on_sale_at_idx").on(t.onSaleAt),
     check("event_occurrences_ends_after_start", sql`${t.endsAt} is null or ${t.endsAt} >= ${t.startsAt}`),
   ],
 );
@@ -114,6 +129,9 @@ export const categories = pgTable(
     name: text("name").notNull(),
     slug: text("slug").notNull(),
     parentId: uuid("parent_id").references((): AnyPgColumn => categories.id, { onDelete: "set null" }),
+    description: text("description"),
+    imageUrl: text("image_url"),
+    sortOrder: integer("sort_order").notNull().default(0),
     ...timestamps,
   },
   (t) => [uniqueIndex("categories_slug_uq").on(t.slug)],
@@ -144,8 +162,8 @@ export const sources = pgTable(
   "sources",
   {
     id: id(),
-    /** Heimild, t.d. "tix.is". */
-    source: text("source").notNull(),
+    /** Source name, e.g. "tix.is". */
+    sourceName: text("source_name").notNull(),
     kind: sourceKind("kind").notNull(),
     externalId: text("external_id").notNull(),
     eventId: uuid("event_id").references(() => events.id, { onDelete: "cascade" }),
@@ -159,7 +177,7 @@ export const sources = pgTable(
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex("sources_source_kind_external_uq").on(t.source, t.kind, t.externalId),
+    uniqueIndex("sources_name_kind_external_uq").on(t.sourceName, t.kind, t.externalId),
     index("sources_event_idx").on(t.eventId),
     index("sources_venue_idx").on(t.venueId),
     index("sources_organizer_idx").on(t.organizerId),
@@ -168,6 +186,23 @@ export const sources = pgTable(
       "sources_kind_matches_target",
       sql`(${t.kind} = 'event' and ${t.eventId} is not null) or (${t.kind} = 'venue' and ${t.venueId} is not null) or (${t.kind} = 'organizer' and ${t.organizerId} is not null)`,
     ),
+  ],
+);
+
+/** Events saved by an anonymous device (cookie `midar_device`). No accounts. */
+export const savedEvents = pgTable(
+  "saved_events",
+  {
+    id: id(),
+    deviceId: text("device_id").notNull(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("saved_events_device_event_uq").on(t.deviceId, t.eventId),
+    index("saved_events_event_idx").on(t.eventId),
   ],
 );
 
@@ -186,6 +221,11 @@ export const eventsRelations = relations(events, ({ one, many }) => ({
   occurrences: many(eventOccurrences),
   categories: many(eventCategories),
   sources: many(sources),
+  saves: many(savedEvents),
+}));
+
+export const savedEventsRelations = relations(savedEvents, ({ one }) => ({
+  event: one(events, { fields: [savedEvents.eventId], references: [events.id] }),
 }));
 
 export const eventOccurrencesRelations = relations(eventOccurrences, ({ one }) => ({
@@ -224,5 +264,6 @@ export type EventOccurrence = typeof eventOccurrences.$inferSelect;
 export type NewEventOccurrence = typeof eventOccurrences.$inferInsert;
 export type Category = typeof categories.$inferSelect;
 export type Source = typeof sources.$inferSelect;
+export type SavedEvent = typeof savedEvents.$inferSelect;
 export type EventStatus = (typeof eventStatus.enumValues)[number];
 export type SourceKind = (typeof sourceKind.enumValues)[number];

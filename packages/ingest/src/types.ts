@@ -1,6 +1,9 @@
 import type { EventStatus } from "@midar/db";
 
-/** Staður eins og heimild lýsir honum. Án externalId er bara parað á slug (nafn). */
+/** `sold_out` is a boolean on the occurrence now; the enum value is legacy and never written. */
+export type IngestStatus = Exclude<EventStatus, "sold_out">;
+
+/** A venue as a source describes it. Without externalId it is matched on name slug only. */
 export type IngestVenue = {
   externalId?: string;
   name: string;
@@ -10,6 +13,8 @@ export type IngestVenue = {
   lat?: number;
   lng?: number;
   url?: string;
+  description?: string;
+  imageUrl?: string;
 };
 
 export type IngestOrganizer = {
@@ -22,31 +27,40 @@ export type IngestOrganizer = {
 export type IngestOccurrence = {
   startsAt: Date;
   endsAt?: Date;
-  status?: EventStatus;
-  /** Ef sýning er á öðrum stað en viðburðurinn almennt. */
+  status?: IngestStatus;
+  /** ISK, whole krónur. 0 means free. */
+  priceMin?: number;
+  priceMax?: number;
+  ticketUrl?: string;
+  soldOut?: boolean;
+  /** When ticket sales open. */
+  onSaleAt?: Date;
+  /** Only when this showing is somewhere other than the event's main venue. */
   venue?: IngestVenue;
 };
 
-/** Normaliserað form sem hver scraper/adapter skilar. */
+/** Normalized shape every scraper/adapter returns. */
 export type IngestEvent = {
-  /** Heimild, t.d. "tix.is". */
+  /** Source name, e.g. "tix.is". Stored as sources.source_name. */
   source: string;
-  /** Stöðugt auðkenni viðburðar hjá heimildinni. */
+  /** Stable identifier of the event at the source. */
   externalId: string;
   url?: string;
   title: string;
   description?: string;
   imageUrl?: string;
-  status?: EventStatus;
+  status?: IngestStatus;
+  /** Event-level price summary (ISK). Occurrence prices take precedence where set. */
   priceMin?: number;
   priceMax?: number;
   isFree?: boolean;
+  popularity?: number;
   venue?: IngestVenue;
   organizer?: IngestOrganizer;
-  /** Category slugs; búnir til ef þeir eru ekki til. Nafn = slug ef ekki gefið. */
+  /** Category slugs; created if missing. Name defaults to the slug. */
   categories?: { slug: string; name?: string }[];
   occurrences: IngestOccurrence[];
-  /** Hrá gögn frá heimild, geymd í sources.raw. */
+  /** Raw payload from the source, stored in sources.raw. */
   raw?: unknown;
 };
 
@@ -55,4 +69,13 @@ export type IngestResult = {
   created: boolean;
   unchanged: boolean;
   occurrences: number;
+};
+
+export type IngestRunSummary = {
+  source: string;
+  created: number;
+  updated: number;
+  unchanged: number;
+  /** Future occurrences from this source that the run did not see, now marked cancelled. */
+  cancelledOccurrences: number;
 };
