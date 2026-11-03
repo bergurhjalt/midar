@@ -8,6 +8,8 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@midar/db"],
+  // The worker route reads this file at runtime; keep it in traced deployments (Vercel/standalone).
+  outputFileTracingIncludes: { "/maplibre-worker.js": ["./node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs"] },
   poweredByHeader: false,
   // next dev would otherwise write apps/events/AGENTS.md on every start.
   agentRules: false,

@@ -82,3 +82,6 @@ A `loading.tsx` wraps its subtree in Suspense and streams the shell with a 200 b
 
 ## 2026-11-03 — Correlated subqueries are written in SQL
 Drizzle renders column references unqualified in a single-table select, so a correlated subquery that mentions another table's `id` becomes ambiguous or silently wrong. Admin list queries therefore spell their subqueries out with explicit aliases (`events ev`, `event_occurrences oc`).
+
+## 2026-11-03 — MapLibre worker is served by a route handler
+MapLibre GL 6 builds its worker URL at runtime, so Turbopack never emits the worker chunk and every map failed silently in the browser (`Worker failed to load`, found by Lighthouse's console audit). `app/maplibre-worker.js/route.ts` serves `maplibre-gl/dist/maplibre-gl-worker.mjs` straight from the installed package, immutable-cached and versioned by query string, and `map-view.tsx` calls `setWorkerUrl()` with it. This keeps the worker in lockstep with the library version instead of vendoring a copy into `public/`. `outputFileTracingIncludes` keeps the file in traced deployments.

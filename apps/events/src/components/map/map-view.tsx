@@ -1,8 +1,12 @@
 "use client";
 
-import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup, type StyleSpecification } from "maplibre-gl";
+import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, Popup, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { version as maplibreVersion } from "maplibre-gl/package.json";
 import { useEffect, useRef } from "react";
+
+// The bundler does not emit MapLibre's worker chunk; app/maplibre-worker.js/route.ts serves it instead.
+setWorkerUrl(`/maplibre-worker.js?v=${maplibreVersion}`);
 
 export type MapPoint = {
   id: string;
