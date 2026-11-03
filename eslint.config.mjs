@@ -7,7 +7,7 @@ const nextFiles = ["apps/events/**/*.{js,mjs,ts,tsx}"];
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/**", "**/.next/**", "**/.turbo/**", "**/dist/**", "**/next-env.d.ts", "packages/db/drizzle/**"],
+    ignores: ["**/node_modules/**", "**/.next/**", "**/.turbo/**", "**/dist/**", "**/next-env.d.ts", "packages/db/drizzle/**", ".tmp/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

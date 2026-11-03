@@ -75,3 +75,17 @@ export async function getCategoryBySlug(slug: string) {
   const [row] = await db.select().from(categories).where(eq(categories.slug, slug)).limit(1);
   return row ?? null;
 }
+
+/** Distinct venue cities with an upcoming event, busiest first. For the city filter. */
+export async function listCities(now = new Date()): Promise<{ city: string; count: number }[]> {
+  const db = getDb();
+  const rows = await db
+    .select({ city: venues.city, count: sql<number>`count(distinct ${e.id})::int` })
+    .from(venues)
+    .innerJoin(e, and(eq(e.venueId, venues.id), ne(e.status, "cancelled")))
+    .innerJoin(o, upcoming(now))
+    .where(sql`${venues.city} is not null`)
+    .groupBy(venues.city)
+    .orderBy(desc(sql`count(distinct ${e.id})`), asc(venues.city));
+  return rows.filter((r): r is { city: string; count: number } => r.city !== null);
+}

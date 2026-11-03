@@ -1,0 +1,124 @@
+# miðar
+
+Allir viðburðir á Íslandi á einum stað. A Next.js site over a Neon Postgres database, with an ingest package that scrapers feed, an anonymous "save" feature, a JSON API and a small admin.
+
+Commands below are for **PowerShell** on Windows. They work the same in bash without the `$env:` prefix.
+
+## Layout
+
+```
+apps/events        Next.js 16 app (site, /admin, /api/v1)
+packages/db        Drizzle schema, Neon client, migrations, category taxonomy
+packages/ingest    ingestEvent(), ingest runs, dev seed
+DECISIONS.md       Why things are the way they are (append-only log)
+API.md             Public API reference
+```
+
+## Requirements
+
+- Node 22 or newer (`node --version`)
+- pnpm 12 (`corepack enable; corepack prepare pnpm@12.16.1 --activate`)
+- A Neon project (Postgres 18). The free tier is enough for development.
+
+## First run
+
+```powershell
+git clone <repo> midar
+Set-Location midar
+pnpm install
+
+Copy-Item .env.example .env
+notepad .env            # paste the Neon DATABASE_URL, set ADMIN_USER / ADMIN_PASSWORD
+
+pnpm db:migrate         # applies packages/db/drizzle/*.sql
+pnpm db:seed            # 63 Icelandic events over the next 8 weeks, through ingestEvent()
+pnpm dev                # http://localhost:3000
+```
+
+One `.env` at the repo root is read by drizzle-kit, the seed and the Next app. Variables already set in the shell win.
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Neon pooled connection string with `sslmode=require` |
+| `SITE_URL` | Public origin, used for canonical URLs, sitemap and Open Graph. Default `http://localhost:3000` |
+| `ADMIN_USER`, `ADMIN_PASSWORD` | HTTP basic auth for `/admin`. Unset = admin disabled (503) |
+
+## Everyday commands
+
+```powershell
+pnpm dev                 # dev server with hot reload
+pnpm check               # typecheck, lint, build: the commit gate
+pnpm typecheck
+pnpm lint
+pnpm lint:fix
+pnpm build
+pnpm start               # serve the production build on :3000
+
+pnpm db:generate         # new migration from schema.ts changes
+pnpm db:migrate
+pnpm db:studio           # Drizzle Studio
+pnpm db:seed             # idempotent; rerun any day
+```
+
+Run the dev server on another port when 3000 is taken:
+
+```powershell
+pnpm --filter @midar/events exec next dev --port 3001
+```
+
+## What is where
+
+### Site (`apps/events/src/app/(site)`)
+
+| Route | Page |
+|---|---|
+| `/` | Home: tonight, weekend, new on sale, popular, kids, categories, venues (ISR 5 min) |
+| `/vidburdir` | Search and filters, list or map view (`?syn=kort`), pagination |
+| `/vidburdir/[slug]` | Event: dates, tickets, venue map, save, share, JSON-LD, similar events |
+| `/flokkar`, `/flokkar/[slug]` | Categories |
+| `/stadir`, `/stadir/[slug]` | Venues with map |
+| `/vistad` | Saved events for this device (cookie `midar_device`) |
+
+Filter parameters are Icelandic in page URLs (`hvenaer`, `flokkur`, `stadur`, `baer`, `okeypis`, `born`, `nytt`, `rodun`, `sida`, `fra`, `til`, `syn`) and English in the API. Both map onto the same `EventFilters` in `src/lib/filters.ts`.
+
+### API (`/api/v1`)
+
+See [API.md](API.md).
+
+### Admin (`/admin`)
+
+Basic auth from `ADMIN_USER` / `ADMIN_PASSWORD`, enforced in `src/proxy.ts` and again inside every server action. Events (create, edit, delete), their dates, venues and organizers. Events that came from an ingest source are overwritten by the next ingest run; events created in the admin have no source row and stay as they are.
+
+### Metadata
+
+`sitemap.xml`, `robots.txt`, `manifest.webmanifest`, `icon.svg`, `apple-icon` and Open Graph images (site-wide and per event) are generated from `apps/events/src/app`.
+
+## Ingest
+
+`packages/ingest` exposes `ingestEvent()` and `startIngestRun(source)`. A source adapter maps its feed to `IngestEvent` and runs:
+
+```ts
+const run = await startIngestRun("tix.is");
+for (const event of feed) await run.ingest(event);
+await run.finish(); // cancels future occurrences the feed no longer lists
+```
+
+`finish()` must only run after a complete crawl. Details in `DECISIONS.md`.
+
+## Database
+
+Schema in `packages/db/src/schema.ts`; migrations are generated, never hand-edited, except backfills. `sources` links every ingested event, venue and organizer to `(source_name, kind, external_id)`. `event_occurrences` is unique on `(event_id, starts_at)`.
+
+## Performance check
+
+With the production build running (`pnpm build; pnpm start`):
+
+```powershell
+pnpm --package=lighthouse dlx lighthouse http://localhost:3000/ --preset=perf --form-factor=mobile --screenEmulation.mobile --output=html --output-path=.tmp/lighthouse/home.html --chrome-flags="--headless=new"
+```
+
+## Conventions
+
+- `pnpm check` must pass before every commit.
+- Structural decisions go in `DECISIONS.md`, newest last.
+- Telemetry for Turbo and Next is disabled per script with `cross-env`, not per machine.

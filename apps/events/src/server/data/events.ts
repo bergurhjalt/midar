@@ -194,6 +194,8 @@ export async function getEventBySlug(slug: string, now = new Date()) {
     occurrences: occurrences as Occurrence[],
     categories: cats,
     saveCount: saves[0]?.n ?? 0,
+    /** The clock the query ran against, so renderers never read the clock themselves. */
+    now,
   };
 }
 

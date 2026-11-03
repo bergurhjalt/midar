@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { imageProps } from "@/lib/images";
 import { plural } from "@/lib/format";
 import type { CategorySummary, VenueSummary } from "@/server/data/places";
 
@@ -11,7 +12,7 @@ function Tile({ href, title, sub, imageUrl, sizes }: { href: string; title: stri
   return (
     <Link href={href} className="group relative block aspect-[3/4] overflow-hidden rounded-2xl bg-surface-2">
       {imageUrl ? (
-        <Image src={imageUrl} alt="" fill sizes={sizes} className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+        <Image {...imageProps(imageUrl)} alt="" fill sizes={sizes} className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
       ) : null}
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-4 text-white">

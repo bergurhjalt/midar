@@ -1,0 +1,11 @@
+/* TEAM */
+Site: miðar, allir viðburðir á Íslandi á einum stað
+Location: Reykjavík, Iceland
+
+/* THANKS */
+Photos: Unsplash contributors (dev seed only)
+Map data: OpenStreetMap contributors
+Fonts: Bricolage Grotesque, Inter (Google Fonts)
+
+/* SITE */
+Stack: Next.js, React, Tailwind CSS, Drizzle ORM, Neon Postgres, MapLibre GL

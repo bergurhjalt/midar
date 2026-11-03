@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 96" width="320" height="96" role="img" aria-label="miðar">
+  <rect x="0" y="16" width="64" height="64" rx="14" fill="#c2321b"/>
+  <path fill="#ffffff" d="M14 39a3 3 0 0 1 3-3h30a3 3 0 0 1 3 3v5.5a3.5 3.5 0 0 0 0 7V57a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3v-5.5a3.5 3.5 0 0 0 0-7z"/>
+  <rect x="21" y="45" width="14" height="3" rx="1.5" fill="#c2321b"/>
+  <rect x="21" y="51" width="9" height="3" rx="1.5" fill="#c2321b"/>
+  <text x="84" y="70" font-family="Bricolage Grotesque, Inter, ui-sans-serif, system-ui, sans-serif" font-weight="800" font-size="60" letter-spacing="-2" fill="#15120e">miðar<tspan fill="#c2321b">.</tspan></text>
+</svg>

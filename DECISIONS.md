@@ -67,3 +67,18 @@ The app's data layer (`src/server/data/*`) builds its own queries with drizzle o
 
 ## 2026-11-03 — `agentRules: false`
 `next dev` otherwise writes `apps/events/AGENTS.md` on every start, which leaves an untracked file in the tree. The Next 16 docs it points at are still available under `node_modules/next/dist/docs/`.
+
+## 2026-11-03 — Admin: HTTP basic auth, no accounts
+`/admin` sits behind HTTP basic auth (`ADMIN_USER` / `ADMIN_PASSWORD`) in `apps/events/src/proxy.ts`, and every server action calls `requireAdmin()` again because actions are POSTs that a proxy matcher does not necessarily cover. With both variables unset the admin answers 503 rather than being open. The admin is one trusted editor's tool; accounts, roles and audit logs are out of scope until there is more than one editor.
+
+## 2026-11-03 — Admin edits versus ingest
+Events created in the admin have no `sources` row, so no ingest run touches them. Events that came from a source are overwritten on the next run of that source (the admin says so on the edit page). A per-field "locked" mechanism was considered and rejected for now: it adds schema and ingest complexity for a case that has not happened yet. Deleting an event in the admin is a hard delete (occurrences, category links, source rows and saves cascade); if the source still lists it, the next run recreates it.
+
+## 2026-11-03 — API conventions
+`/api/v1` is read-only plus the device-scoped saved endpoints. Success is `{ data, meta? }`, errors are `{ error: { code, message, details? } }`. Query parameters are English and strict (unknown ones are a 400) while page URLs use Icelandic names; both map onto the same `EventFilters`. Public reads send `s-maxage=60, stale-while-revalidate=300` so a CDN can absorb traffic; saved endpoints are `no-store`. There is no write API: writes go through the admin or ingest.
+
+## 2026-11-03 — No `loading.tsx` on the site segment
+A `loading.tsx` wraps its subtree in Suspense and streams the shell with a 200 before the page runs, so `notFound()` on an unknown event, category or venue slug came back as 200 with `noindex`. Correct 404 statuses matter more for a listings site than a skeleton, so the segment-level `loading.tsx` was removed. The home page is ISR anyway and the other pages are one query each.
+
+## 2026-11-03 — Correlated subqueries are written in SQL
+Drizzle renders column references unqualified in a single-table select, so a correlated subquery that mentions another table's `id` becomes ambiguous or silently wrong. Admin list queries therefore spell their subqueries out with explicit aliases (`events ev`, `event_occurrences oc`).

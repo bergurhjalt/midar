@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { imageProps } from "@/lib/images";
 import type { EventSummary } from "@/server/data/events";
 import { formatPrice, plural } from "@/lib/format";
 import { formatDate, formatWhen } from "@/lib/time";
@@ -31,7 +32,7 @@ export function EventCard({
       <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-surface-2">
         {event.imageUrl ? (
           <Image
-            src={event.imageUrl}
+            {...imageProps(event.imageUrl)}
             alt=""
             fill
             sizes={sizes}
