@@ -1,0 +1,21 @@
+{
+  "name": "midar",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "db:generate": "pnpm --filter @midar/db db:generate",
+    "db:migrate": "pnpm --filter @midar/db db:migrate",
+    "db:studio": "pnpm --filter @midar/db db:studio",
+    "db:seed": "pnpm --filter @midar/ingest seed"
+  },
+  "devDependencies": {
+    "turbo": "2.11.10",
+    "typescript": "6.0.3"
+  }
+}
