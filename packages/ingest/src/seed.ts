@@ -155,8 +155,9 @@ function buildEvent(i: number): IngestEvent {
     };
   });
 
-  const free = theme.price === "free";
-  const priceMin = free ? undefined : Math.round((theme.price[0] + rand() * (theme.price[1] - theme.price[0])) / 100) * 100;
+  const price = theme.price;
+  const free = price === "free";
+  const priceMin = free ? undefined : Math.round((price[0] + rand() * (price[1] - price[0])) / 100) * 100;
 
   return {
     source,
