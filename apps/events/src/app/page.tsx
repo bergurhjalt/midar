@@ -1,5 +1,5 @@
 import { getUpcomingEvents } from "@midar/db";
-import { Container, EmptyState, EventRow, List, PageHeading } from "@midar/ui";
+import { Container, EmptyState, EventRow, List, PageHeading } from "@/components/ui/legacy";
 
 // "Næstu" fer eftir klukkunni, svo sótt við hverja beiðni (og build þarf ekki DB).
 export const dynamic = "force-dynamic";

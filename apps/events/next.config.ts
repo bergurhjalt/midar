@@ -7,7 +7,7 @@ const rootEnv = new URL("../../.env", import.meta.url);
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@midar/db", "@midar/ui"],
+  transpilePackages: ["@midar/db"],
 };
 
 export default nextConfig;

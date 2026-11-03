@@ -28,3 +28,12 @@ A flat config at the root (`eslint.config.mjs`). `typescript-eslint` recommended
 It uses two fake sources (`seed-midasala`, `seed-dagskra`). They describe some of the same venues with different external IDs, to exercise venue merging across sources.
 
 Times are anchored to Monday of the current week (UTC), so a re-run within the same week changes nothing. A re-run in a later week adds new occurrences because of the known gap above. The old 6-event `seed` source was deleted from the dev database.
+
+## 2026-11-03 — packages/ui merged into apps/events
+It had a single consumer once gifts was removed. Components now live in `apps/events/src/components/ui` (the small design system the spec asks for). One package fewer to version and transpile.
+
+## 2026-11-03 — Telemetry disabled per repo, not per machine
+`turbo telemetry disable` and `next telemetry disable` write to global config outside this folder, so instead every script sets `TURBO_TELEMETRY_DISABLED=1`, `NEXT_TELEMETRY_DISABLED=1` and `DO_NOT_TRACK=1` through `cross-env`. That works the same in PowerShell, cmd and bash. Turbo passes the variables through (`globalPassThroughEnv`).
+
+## 2026-11-03 — `pnpm check` is the commit gate
+`pnpm check` runs typecheck, then lint, then build. Every commit is made only after it passes.
