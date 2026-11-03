@@ -30,3 +30,5 @@ minimumReleaseAgeExclude:
   - '@tailwindcss/postcss@4.3.4'
   - next@16.4.5
   - tailwindcss@4.3.4
+  - '@next/eslint-plugin-next@16.4.5'
+  - eslint-config-next@16.4.5
