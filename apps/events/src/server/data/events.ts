@@ -7,6 +7,7 @@ import {
   getDb,
   organizers,
   savedEvents,
+  sources,
   venues as v,
 } from "@midar/db";
 import { and, asc, desc, eq, gte, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
@@ -39,6 +40,8 @@ export type EventSummary = {
   latestOnSaleAt: Date | null;
   /** Tickets opened within the last NEW_ON_SALE_DAYS. */
   isNew: boolean;
+  /** First category by taxonomy order; picks the fallback artwork when there is no image. */
+  categorySlug: string | null;
   score: number;
 };
 
@@ -49,6 +52,12 @@ const newOnSaleSql = sql<boolean>`coalesce(max(${o.onSaleAt}) between now() - ma
 
 /** Dev seed events drop out of every public list when HIDE_SEED_EVENTS is set. */
 const seedFilter = (): SQL | undefined => (hideSeedEvents() ? eq(e.isSeed, false) : undefined);
+
+/** A placeholder venue ("Óþekktur staður") shows its street address instead of a name, and has no page. */
+const venueNameSql = sql<string | null>`case when ${v.isPlaceholder} then ${v.address} else ${v.name} end`;
+const venueSlugSql = sql<string | null>`case when ${v.isPlaceholder} then null else ${v.slug} end`;
+const primaryCategorySql = sql<string | null>`(select c.slug from event_categories ec join categories c on c.id = ec.category_id
+  where ec.event_id = ${e.id} order by c.sort_order limit 1)`;
 
 function escapeLike(s: string) {
   return s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -101,9 +110,10 @@ export async function searchEvents(f: EventFilters, now = new Date()): Promise<S
       title: e.title,
       imageUrl: e.imageUrl,
       isFree: e.isFree,
-      venueName: v.name,
-      venueSlug: v.slug,
+      venueName: venueNameSql,
+      venueSlug: venueSlugSql,
       venueCity: v.city,
+      categorySlug: primaryCategorySql,
       lat: v.lat,
       lng: v.lng,
       nextStart,
@@ -161,7 +171,7 @@ export async function getEventBySlug(slug: string, now = new Date()) {
   if (!row) return null;
 
   const occVenue = sql`coalesce(${o.venueId}, ${e.venueId})`;
-  const [occurrences, cats, saves] = await Promise.all([
+  const [occurrences, cats, saves, srcs] = await Promise.all([
     db
       .select({
         id: o.id,
@@ -191,6 +201,11 @@ export async function getEventBySlug(slug: string, now = new Date()) {
       .select({ n: sql<number>`count(*)::int` })
       .from(savedEvents)
       .where(eq(savedEvents.eventId, row.event.id)),
+    db
+      .select({ name: sources.sourceName, url: sources.url })
+      .from(sources)
+      .where(and(eq(sources.eventId, row.event.id), eq(sources.kind, "event")))
+      .orderBy(asc(sources.firstSeenAt)),
   ]);
 
   return {
@@ -198,6 +213,8 @@ export async function getEventBySlug(slug: string, now = new Date()) {
     occurrences: occurrences as Occurrence[],
     categories: cats,
     saveCount: saves[0]?.n ?? 0,
+    /** Where the listing came from, for attribution links. Seed rows are left out. */
+    sources: srcs.filter((s) => !s.name.startsWith("seed-")),
     /** The clock the query ran against, so renderers never read the clock themselves. */
     now,
   };
@@ -247,9 +264,10 @@ export async function getEventsByIds(ids: string[], now = new Date()): Promise<E
       title: e.title,
       imageUrl: e.imageUrl,
       isFree: e.isFree,
-      venueName: v.name,
-      venueSlug: v.slug,
+      venueName: venueNameSql,
+      venueSlug: venueSlugSql,
       venueCity: v.city,
+      categorySlug: primaryCategorySql,
       lat: v.lat,
       lng: v.lng,
       nextStart: sql`coalesce(min(${o.startsAt}) filter (where ${o.startsAt} >= ${now}), max(${o.startsAt}))`.mapWith(

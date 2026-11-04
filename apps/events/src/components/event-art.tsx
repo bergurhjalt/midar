@@ -1,0 +1,80 @@
+import {
+  BookOpen,
+  CalendarDays,
+  Disc3,
+  Drama,
+  Laugh,
+  MapPin,
+  Music,
+  Palette,
+  PartyPopper,
+  Smile,
+  Trophy,
+  UtensilsCrossed,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "./ui";
+
+/**
+ * Designed stand-in for events and places without a photo. One colour pair and one icon per
+ * category, drawn with gradients and an oversized outline icon, so a card without an image
+ * still reads as deliberate. Pure CSS and SVG, no image request, works in both themes.
+ */
+type Art = { from: string; to: string; ink: string; icon: LucideIcon; label: string };
+
+const ART: Record<string, Art> = {
+  tonlist: { from: "#ff6a4a", to: "#7a1d12", ink: "#ffe3da", icon: Music, label: "Tónlist" },
+  leikhus: { from: "#9b4dca", to: "#2c1240", ink: "#f1e2fb", icon: Drama, label: "Leikhús" },
+  uppistand: { from: "#f5b82e", to: "#8a4a07", ink: "#fff3d1", icon: Laugh, label: "Uppistand" },
+  ithrottir: { from: "#2fb36d", to: "#0d3d24", ink: "#dcf7e8", icon: Trophy, label: "Íþróttir" },
+  fjolskyldan: { from: "#3fa7f0", to: "#123d63", ink: "#e0f1fd", icon: Smile, label: "Fyrir börn" },
+  syningar: { from: "#1fb5a5", to: "#0b3f3a", ink: "#d8f6f2", icon: Palette, label: "Sýningar" },
+  namskeid: { from: "#5b6cf0", to: "#1a1f5c", ink: "#e2e5fd", icon: BookOpen, label: "Námskeið" },
+  "matur-og-drykkur": { from: "#e8833a", to: "#5a2a0c", ink: "#fde9da", icon: UtensilsCrossed, label: "Matur og drykkur" },
+  naeturlif: { from: "#e0409b", to: "#3a0d2b", ink: "#fbe0ef", icon: Disc3, label: "Næturlíf" },
+  hatidir: { from: "#ff5577", to: "#5c1430", ink: "#ffe0e7", icon: PartyPopper, label: "Hátíðir" },
+};
+const DEFAULT_ART: Art = { from: "#5a5148", to: "#15120e", ink: "#f4f0e9", icon: CalendarDays, label: "Viðburður" };
+const PLACE_ART: Art = { from: "#4f6b7a", to: "#141c22", ink: "#e3edf2", icon: MapPin, label: "Staður" };
+
+export function artFor(category: string | null | undefined): Art {
+  return (category && ART[category]) || DEFAULT_ART;
+}
+
+export function EventArt({
+  category,
+  kind = "event",
+  title,
+  size = "card",
+  className,
+}: {
+  category?: string | null;
+  kind?: "event" | "place";
+  /** Shown large on hero-sized art only. */
+  title?: string;
+  size?: "card" | "hero";
+  className?: string;
+}) {
+  const art = kind === "place" ? PLACE_ART : artFor(category);
+  const Icon = art.icon;
+  return (
+    <div
+      aria-hidden
+      className={cn("absolute inset-0 overflow-hidden", className)}
+      style={{
+        backgroundColor: art.to,
+        backgroundImage: `radial-gradient(120% 90% at 0% 0%, ${art.from} 0%, transparent 60%), radial-gradient(90% 80% at 100% 100%, ${art.from}55 0%, transparent 55%), repeating-linear-gradient(135deg, ${art.ink}0d 0 2px, transparent 2px 14px)`,
+        color: art.ink,
+      }}
+    >
+      <Icon strokeWidth={1.1} className={cn("absolute opacity-25", size === "hero" ? "-bottom-16 -right-10 size-[22rem]" : "-bottom-6 -right-6 size-40")} />
+      <div className={cn("absolute left-0 top-0 flex items-center gap-2 font-semibold", size === "hero" ? "p-6 text-base" : "p-3 pt-12 text-xs")}>
+        <Icon strokeWidth={2} className={size === "hero" ? "size-6" : "size-4"} />
+        <span className="uppercase tracking-wider opacity-90">{art.label}</span>
+      </div>
+      {title && size === "hero" ? (
+        <p className="absolute bottom-0 left-0 max-w-[80%] p-6 font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{title}</p>
+      ) : null}
+    </div>
+  );
+}

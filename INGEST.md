@@ -4,6 +4,22 @@ How real events get into miðar. The first half is the source survey (what exist
 
 Research date: 3–4 November 2026. Every probe was a read-only GET with the User-Agent `midar-ingest/0.1`, at least one second apart per host, after reading the host's robots.txt. No API keys, no logins, no POSTs.
 
+## 0. Content rights (per source)
+
+Organizer and venue sources publish their descriptions and images so they get spread; we keep them. Editorial sources (a magazine) and aggregators (regional tourism offices) wrote or curated text and photos themselves; from those we keep only facts: title, dates, venue, price, categories and a link to the source page. For those events the site shows its own one-line summary built from the facts (category · day and time · place · price) and a "Nánari upplýsingar" link, and the card gets the category artwork instead of a photo.
+
+| Source | Kind | Policy | What is stored |
+|--------|------|--------|----------------|
+| tix.is | Ticketing (organizer-supplied listings) | full | Description, image, everything |
+| hvirfill.reykjavik.is | Municipal calendar, open licence | full | Description, image, everything |
+| menning.kopavogur.is | Municipal culture houses | full | Excerpt, image, everything |
+| nordichouse.is | The venue itself | full | Excerpt, image, everything |
+| grapevine.is | Editorial magazine | facts | Title, dates, venue, price, categories, link. No description, no image, and the cached JSON-LD has both removed. |
+| visitakureyri.is | Regional tourism office (aggregator) | facts | As above |
+| northiceland.is, westfjords.is, west.is, south.is, east.is, visitreykjanes.is | Regional tourism offices (aggregators) | facts | As above |
+
+Enforcement is in code, not in each adapter: every adapter declares `contentPolicy`, and the runner passes events from a `facts` source through `applyContentPolicy()` (drops description and image, strips text and image keys from `raw`). A facts-only source never writes description or image on an existing event, so when a Grapevine listing is merged with the same Tix event, the Tix text and picture stay. `pnpm ingest -- strip-editorial` applied the rule to data ingested before it existed (240 events, 258 source rows) and queued the organizer sources to refill text and images on merged events.
+
 ## 1. Source survey
 
 ### Ranking: value for effort

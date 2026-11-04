@@ -29,12 +29,21 @@ export type AdapterContext = {
 
 export type AdapterMethod = "api" | "rsc" | "wp-rest" | "jsonld" | "html";
 
+/**
+ * "full": organizer or venue source; descriptions and images are kept.
+ * "facts": editorial or aggregator source; only title, dates, venue, price, categories and a link are kept.
+ */
+export type ContentPolicy = "full" | "facts";
+
 export type Adapter = {
   /** Stored as sources.source_name. A hostname. */
   name: string;
   label: string;
   homepage: string;
   method: AdapterMethod;
+  contentPolicy: ContentPolicy;
+  /** One line for INGEST.md and the admin: why this policy. */
+  policyReason: string;
   /** One line for the admin dashboard. */
   description: string;
   /** Rough events per run, for the dashboard. */

@@ -1,6 +1,6 @@
 "use server";
 
-import { getDb, events } from "@midar/db";
+import { categories, eventCategories, events, getDb } from "@midar/db";
 import { resolveDuplicate, runSource } from "@midar/ingest";
 import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -58,6 +58,22 @@ export async function resolveDuplicateAction(formData: FormData) {
     back("/admin/yfirferd", { villa: msg(err) });
   }
   back("/admin/yfirferd", { ok: parsed.data.action === "merge" ? "Viðburðir sameinaðir." : "Merkt sem ólíkir viðburðir." });
+}
+
+/** Review list: set one category on an event and lock its categories against ingest. */
+export async function setCategoryAction(formData: FormData) {
+  await requireAdmin();
+  const parsed = z.object({ id: z.uuid(), category: z.string().regex(/^[a-z0-9-]+$/) }).safeParse({ id: formData.get("id"), category: formData.get("category") });
+  if (!parsed.success) back("/admin/flokkun", { villa: "Veldu flokk." });
+  const db = getDb();
+  const [cat] = await db.select({ id: categories.id, name: categories.name }).from(categories).where(eq(categories.slug, parsed.data.category)).limit(1);
+  if (!cat) back("/admin/flokkun", { villa: "Flokkur fannst ekki." });
+  await db.insert(eventCategories).values({ eventId: parsed.data.id, categoryId: cat.id }).onConflictDoNothing();
+  await db
+    .update(events)
+    .set({ lockedFields: sql`(select coalesce(array_agg(distinct f), '{}') from unnest(${events.lockedFields} || array['categories']) f)` })
+    .where(eq(events.id, parsed.data.id));
+  back("/admin/flokkun", { ok: `Sett í flokkinn ${cat.name}.` });
 }
 
 /** Clears the admin locks so the next ingest run may overwrite every field again. */

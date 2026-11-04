@@ -44,6 +44,8 @@ export const venues = pgTable(
     imageUrl: text("image_url"),
     /** Set when ingest created the venue without matching an existing one; cleared in the admin review queue. */
     needsReview: boolean("needs_review").notNull().default(false),
+    /** "Óþekktur staður": stands in for a bare street address or a town name a source gave instead of a venue. Hidden from venue lists. */
+    isPlaceholder: boolean("is_placeholder").notNull().default(false),
     ...timestamps,
   },
   (t) => [uniqueIndex("venues_slug_uq").on(t.slug), index("venues_city_idx").on(t.city), index("venues_needs_review_idx").on(t.needsReview)],
@@ -213,6 +215,19 @@ export const savedEvents = pgTable(
   ],
 );
 
+/** Old event slugs (from merged duplicates) and the event they now point to. Served as 301s. */
+export const slugRedirects = pgTable(
+  "slug_redirects",
+  {
+    fromSlug: text("from_slug").primaryKey(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("slug_redirects_event_idx").on(t.eventId)],
+);
+
 export const ingestRunStatus = pgEnum("ingest_run_status", ["running", "ok", "failed"]);
 export const ingestTrigger = pgEnum("ingest_trigger", ["cron", "manual", "cli"]);
 
@@ -341,5 +356,6 @@ export type IngestRun = typeof ingestRuns.$inferSelect;
 export type IngestRunStatus = (typeof ingestRunStatus.enumValues)[number];
 export type IngestTrigger = (typeof ingestTrigger.enumValues)[number];
 export type EventDuplicate = typeof eventDuplicates.$inferSelect;
+export type SlugRedirect = typeof slugRedirects.$inferSelect;
 export type EventStatus = (typeof eventStatus.enumValues)[number];
 export type SourceKind = (typeof sourceKind.enumValues)[number];

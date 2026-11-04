@@ -15,7 +15,16 @@ const nextConfig: NextConfig = {
   agentRules: false,
   images: {
     formats: ["image/avif", "image/webp"],
-    remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
+    // Keep in sync with OPTIMIZED_HOSTS in src/lib/images.ts. Other hosts are served unoptimised.
+    remotePatterns: [
+      "images.unsplash.com",
+      "cdn.tixly.com",
+      "tix-prod-cdn.s3.eu-west-1.amazonaws.com",
+      "images.ctfassets.net",
+      "hvirfill.reykjavik.is",
+      "menning.kopavogur.is",
+      "nordichouse.is",
+    ].map((hostname) => ({ protocol: "https" as const, hostname })),
   },
 };
 

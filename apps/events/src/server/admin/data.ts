@@ -48,6 +48,7 @@ export async function adminCounts() {
       lastSeenAt: sql`max(${sources.lastSeenAt})`.mapWith(sources.lastSeenAt),
     })
     .from(sources)
+    .where(sql`${sources.sourceName} <> 'venue-alias'`)
     .groupBy(sources.sourceName)
     .orderBy(asc(sources.sourceName));
   return { ...row!, bySource };

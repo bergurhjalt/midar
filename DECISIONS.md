@@ -121,3 +121,26 @@ Exhibitions and festivals arrive as a date range. The occurrence model is point-
 
 ## 2026-11-04 — Cron runs the longest-waiting source first
 One full pass of all five adapters takes about five minutes (menning.kopavogur.is alone needs ~125 s, Grapevine ~2 min), which is close to the 280 s cron budget. Instead of a fixed order that would starve the last adapter, `runAll()` sorts adapters by the time of their last run, so whatever was skipped goes first next time. Over a day of six-hourly runs every source still gets refreshed. Kópavogur paging was trimmed to six pages (300 newest posts), which covers everything upcoming.
+
+## 2026-11-04 — Content rights: facts only from editorial and aggregator sources
+Every adapter declares `contentPolicy`. Organizer and venue sources (tix.is, Hvirfill, menning.kopavogur.is, nordichouse.is) are `full`. grapevine.is (an editorial magazine) and the regional tourism offices (visitakureyri.is and six other Markaðsstofur, which aggregate and curate) are `facts`: the runner drops description and image and strips text and image keys from `raw` before anything is stored. The tourism offices were classed as aggregators even though organizers submit to them, because the office, not the organizer, is who we would be copying from. Events without a description show a one-line summary built at render time from the facts (`lib/summary.ts`), never stored, so it always matches the current data. A facts-only source never writes description or image on an existing event, so merges keep the organizer's text.
+
+## 2026-11-04 — Categories: a fallback chain, then a human
+`categorize()` takes what the adapter mapped from source labels; if that is empty, the title; then the kind of venue (library → námskeið, museum or gallery → sýningar, concert venue → tónlist, theatre → leikhús); then the first 400 characters of the description. Venue type comes before description because a long English description mentions everything. What is left goes to `/admin/flokkun`, where one click sets a category and locks it against ingest. Church services, prayer meetings and similar have no category in the taxonomy and are expected to stay there. No AI calls.
+
+## 2026-11-04 — Fallback artwork instead of stock photos
+Events and venues without an image get `EventArt`: a gradient in the category's colour pair, a faint diagonal texture and an oversized outline icon, drawn with CSS and an inline SVG icon. It costs no image request (good for LCP), works in both themes and makes a missing photo read as a design choice. Hero-sized art on the event page is the same component.
+
+## 2026-11-04 — Non-venues become "Óþekktur staður" placeholders
+A bare town ("Reykjavík"), a venue named the same as its town, or a bare street address ("Lauganesvegur 80, apt 201") is not a venue. Ingest maps them to a placeholder venue (`is_placeholder`) that carries the address or town, one per address. Placeholders never enter the review queue, are hidden from venue lists, the sitemap and venue pages, and cards and the event page show the address instead of the name.
+
+## 2026-11-04 — Review queue only holds real decisions
+After every run `cleanupVenues()` goes through flagged venues: placeholders as above, merges into an approved venue that matches (name key, a small English-to-Icelandic alias list for Reykjavík institutions, nearby coordinates with a similar name, similar name in the same town), and auto-approval when no approved venue is even half as similar by name. Only plausible-but-uncertain pairs stay. Every merge records the merged name as a `venue-alias` source row, so the next run maps it straight to the target instead of recreating it.
+
+The first cleanup pass made bad merges and was repaired the same hour. Two causes. Tix sends 0,0 coordinates for venues without a position, so "within 40 m" matched dozens of unrelated venues to "Ægir Hafnarfirði". Downtown buildings sit 10 m apart, so Grófarhús venues matched Hafnarhús. Fixes: coordinates outside Iceland are ignored everywhere, distance never decides without a similar name, and venues approved during a pass are not matched against in the same pass. The repair deleted the 45 bad alias rows, cleared the 0,0 coordinates and the content hashes of every non-seed source row, and re-ran every adapter, which re-resolved each event's venue. One wrong venue URL filled in by a bad merge was reset by hand.
+
+## 2026-11-04 — Merged slugs answer 301
+`mergeEvents()` writes the losing slug to `slug_redirects` (and repoints any redirect that already led to it). The proxy holds the whole map in memory, refreshed once a minute, and answers `/vidburdir/<old>` with a 301 without touching the database per request. In the minute before a refresh the page itself calls `permanentRedirect()` (a 308). `GET /api/v1/events/<old>` answers 301 to the new API path.
+
+## 2026-11-04 — Home rails widen instead of emptying
+A rail with fewer than four events borrows from a wider window and is retitled to match: "Í kvöld" → "Í kvöld og á morgun" → "Næstu daga"; "Um helgina" → "Í vikunni" → "Á næstunni"; "Nýtt í sölu" (last 7 days) → "Nýlega komið í sölu". Merged windows never repeat an event.

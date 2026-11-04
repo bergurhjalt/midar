@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { imageProps } from "@/lib/images";
+import { EventArt } from "./event-art";
 import type { EventSummary } from "@/server/data/events";
 import { formatPrice, plural } from "@/lib/format";
 import { formatDate, formatWhen } from "@/lib/time";
@@ -39,7 +40,9 @@ export function EventCard({
             priority={priority}
             className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
-        ) : null}
+        ) : (
+          <EventArt category={event.categorySlug} />
+        )}
         {badge ? <div className="absolute left-3 top-3">{badge}</div> : null}
         <div className="absolute right-2 top-2 z-10">
           <SaveButton eventId={event.id} title={event.title} variant="overlay" />

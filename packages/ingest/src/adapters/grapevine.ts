@@ -138,7 +138,7 @@ function toEvent(entry: ListEntry, ld: LdEvent, now: Date): IngestEvent | undefi
     venue,
     categories: mapCategories([entry.title, ld.name, venue?.name]),
     occurrences,
-    raw: { meta: entry.meta, ld } satisfies Raw,
+    raw: { meta: entry.meta, ld: { ...ld, description: undefined, image: undefined } } satisfies Raw,
   };
 }
 
@@ -189,6 +189,8 @@ export const grapevine: Adapter = {
   label: "Reykjavík Grapevine",
   homepage: LIST,
   method: "jsonld",
+  contentPolicy: "facts",
+  policyReason: "Ritstýrt tímarit: textar og myndir eru ritstjórnarefni. Aðeins staðreyndir og tengill.",
   description: "Viðburðalisti Grapevine á ensku: gallerí, barir, tónleikar og samfélagsviðburðir um allt land. schema.org Event af hverri síðu, að hámarki 60 nýjar á keyrslu.",
   expectedEvents: "150–200 viðburðir",
   fetch: fetchGrapevine,

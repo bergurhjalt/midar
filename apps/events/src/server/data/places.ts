@@ -36,13 +36,18 @@ export async function listVenues(now = new Date()): Promise<VenueSummary[]> {
     .from(venues)
     .leftJoin(e, and(eq(e.venueId, venues.id), ne(e.status, "cancelled"), seedFilter()))
     .leftJoin(o, upcoming(now))
+    .where(eq(venues.isPlaceholder, false))
     .groupBy(venues.id)
     .orderBy(desc(sql`count(distinct ${o.eventId})`), asc(venues.name));
 }
 
 export async function getVenueBySlug(slug: string) {
   const db = getDb();
-  const [row] = await db.select().from(venues).where(eq(venues.slug, slug)).limit(1);
+  const [row] = await db
+    .select()
+    .from(venues)
+    .where(and(eq(venues.slug, slug), eq(venues.isPlaceholder, false)))
+    .limit(1);
   return row ?? null;
 }
 

@@ -126,6 +126,11 @@ export async function mergeEvents(db: Database, keepId: string, dropId: string):
       is_seed = k.is_seed and d.is_seed,
       locked_fields = (select coalesce(array_agg(distinct f), '{}') from unnest(k.locked_fields || d.locked_fields) f)
     from events d where k.id = ${keepId} and d.id = ${dropId}`);
+  // The losing slug (and any slug that already redirected to it) now 301s to the keeper.
+  await db.execute(sql`update slug_redirects set event_id = ${keepId} where event_id = ${dropId}`);
+  await db.execute(sql`
+    insert into slug_redirects (from_slug, event_id) select slug, ${keepId} from events where id = ${dropId}
+    on conflict (from_slug) do update set event_id = excluded.event_id`);
   await db.delete(events).where(eq(events.id, dropId));
 }
 

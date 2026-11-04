@@ -54,7 +54,7 @@ export function parseIcelandicDateRange(text: string, now: Date): [Date, Date] |
   return undefined;
 }
 
-function parseTimes(text: string): [string | undefined, string | undefined] {
+export function parseTimes(text: string): [string | undefined, string | undefined] {
   const m = /(\d{1,2}:\d{2})(?:\s*[-–—]\s*(\d{1,2}:\d{2}))?/.exec(text);
   return m ? [m[1], m[2]] : [undefined, undefined];
 }
@@ -127,6 +127,8 @@ export const visitakureyri: Adapter = {
   label: "Visit Akureyri",
   homepage: LIST,
   method: "html",
+  contentPolicy: "facts",
+  policyReason: "Markaðsstofa (safnsíða), hvorki skipuleggjandi né staður. Aðeins staðreyndir og tengill.",
   description: "Viðburðadagatal Norðurlands (Markaðsstofa Norðurlands). Listinn er lesinn úr HTML, eitt kall á keyrslu, crawl-delay 5 s virt.",
   expectedEvents: "60–100 viðburðir",
   fetch: fetchVisitAkureyri,

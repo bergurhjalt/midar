@@ -1,6 +1,7 @@
 import { mapCategories } from "../categories";
 import { parseFlight, richTextToPlain } from "../rsc";
 import { normalize, truncate } from "../text";
+import { inIceland } from "../venues";
 import type { IngestEvent, IngestOccurrence, IngestVenue } from "../types";
 import type { Adapter, AdapterContext } from "./types";
 
@@ -97,8 +98,9 @@ function venueFromEntry(entry: unknown): IngestVenue | undefined {
     address: f.address || bo.address || undefined,
     postalCode: bo.zipCode || undefined,
     city: bo.city || undefined,
-    lat: typeof f.coordinates?.lat === "number" ? f.coordinates.lat : undefined,
-    lng: typeof f.coordinates?.lon === "number" ? f.coordinates.lon : undefined,
+    // Tix sends 0,0 for venues without a position.
+    lat: inIceland(f.coordinates?.lat, f.coordinates?.lon) ? f.coordinates!.lat : undefined,
+    lng: inIceland(f.coordinates?.lat, f.coordinates?.lon) ? f.coordinates!.lon : undefined,
     url: f.website || undefined,
   };
 }
@@ -196,6 +198,8 @@ export const tix: Adapter = {
   label: "Tix",
   homepage: "https://tix.is",
   method: "rsc",
+  contentPolicy: "full",
+  policyReason: "Miðasölukerfi: lýsingar og myndir koma frá skipuleggjendum til kynningar.",
   description: "Miðasölukerfi landsins (midi.is sameinaðist Tix). Allur vörulistinn er í gögnum forsíðunnar; eitt kall á keyrslu.",
   expectedEvents: "300–400 viðburðir, ~1000 sýningar",
   fetch: fetchTix,

@@ -13,7 +13,7 @@ import {
 import { and, eq, ne, sql } from "drizzle-orm";
 import { contentHash, shortHash, slugify } from "./slug";
 import type { IngestEvent, IngestOrganizer, IngestResult, IngestVenue } from "./types";
-import { VenueMatcher } from "./venues";
+import { classifyVenue, ensurePlaceholder, VenueMatcher } from "./venues";
 
 type SourceRef = { sourceName: string; kind: SourceKind; externalId: string };
 
@@ -22,6 +22,11 @@ export type UpsertOptions = {
   venues?: VenueMatcher;
   /** New venues get needs_review = true (default). The seed passes false. */
   flagNewVenues?: boolean;
+  /**
+   * Facts-only source (see policy.ts): never writes description or image_url on an existing
+   * event, so a merged event keeps the organizer source's text and picture.
+   */
+  factsOnly?: boolean;
 };
 
 async function findSource(db: Database, ref: SourceRef) {
@@ -70,6 +75,12 @@ export async function upsertVenue(
       await touchSource(db, existing.id);
       return { id: existing.venueId, created: false };
     }
+  }
+  const cls = classifyVenue(v);
+  if (cls.kind === "placeholder") {
+    const id = await ensurePlaceholder(db, { address: cls.address ?? v.address ?? null, city: cls.city ?? v.city ?? null });
+    if (ref) await linkSource(db, ref, { venueId: id });
+    return { id, created: false };
   }
   const matcher = opts.venues ?? new VenueMatcher(await db.select({ id: venues.id, name: venues.name, slug: venues.slug, city: venues.city, lat: venues.lat, lng: venues.lng }).from(venues));
   const fill = {
@@ -185,7 +196,19 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb(), op
   const venueOpts: UpsertOptions = { ...opts, flagNewVenues: isSeed ? false : (opts.flagNewVenues ?? true) };
 
   const existing = await findSource(db, ref);
-  if (existing?.eventId && existing.contentHash === hash) {
+  // A listed showing that an earlier run cancelled as stale (the source had dropped it, or a partial
+  // crawl missed it) must come back, so the shortcut only applies when the payload asks for
+  // exactly the cancelled showings it already has.
+  const wantedCancelled = occurrences.filter((o) => o.status === "cancelled").length;
+  const staleCancelled =
+    existing?.eventId && existing.contentHash === hash
+      ? await db
+          .select({ n: sql<number>`count(*)::int` })
+          .from(eventOccurrences)
+          .where(and(eq(eventOccurrences.eventId, existing.eventId), eq(eventOccurrences.status, "cancelled"), sql`${eventOccurrences.startsAt} > now()`))
+          .then((r) => (r[0]?.n ?? 0) > wantedCancelled)
+      : false;
+  if (existing?.eventId && existing.contentHash === hash && !staleCancelled) {
     // Same payload as last time, so the stored occurrences are exactly the ones listed.
     await touchSource(db, existing.id);
     await db
@@ -224,6 +247,10 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb(), op
   if (existing?.eventId) {
     eventId = existing.eventId;
     const [cur] = await db.select({ locked: events.lockedFields }).from(events).where(eq(events.id, eventId)).limit(1);
+    if (opts.factsOnly) {
+      delete values.description;
+      delete values.imageUrl;
+    }
     for (const f of cur?.locked ?? []) {
       if (f in values) {
         delete values[f];

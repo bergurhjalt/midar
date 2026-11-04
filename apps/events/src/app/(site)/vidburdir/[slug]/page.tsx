@@ -2,8 +2,9 @@ import { CalendarDays, ExternalLink, MapPin, Ticket, Users } from "lucide-react"
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
+import { EventArt } from "@/components/event-art";
 import { EventRail } from "@/components/event-rail";
 import { JsonLd } from "@/components/json-ld";
 import { LazyMap } from "@/components/map";
@@ -13,8 +14,10 @@ import { Badge, Chip, Container, EmptyState, buttonClass } from "@/components/ui
 import { formatPrice, plural } from "@/lib/format";
 import { imageProps } from "@/lib/images";
 import { absoluteUrl } from "@/lib/site";
+import { factSummary, sourceInfo } from "@/lib/summary";
 import { formatDate, formatLongDay, formatTime, formatWhen } from "@/lib/time";
 import { getEventBySlug, getSimilarEvents, type EventDetail, type Occurrence } from "@/server/data/events";
+import { resolveRedirect } from "@/server/redirects";
 
 export const revalidate = 300;
 
@@ -23,10 +26,31 @@ type Props = { params: Promise<{ slug: string }> };
 /** Deduplicates the metadata and page lookups within one request. */
 const getEvent = cache(getEventBySlug);
 
-function describe(ev: EventDetail) {
+/** The venue as shown: a placeholder ("Óþekktur staður") shows its address and has no page. */
+function place(ev: EventDetail) {
+  const v = ev.venue;
+  if (!v) return null;
+  return v.isPlaceholder ? { name: v.address ?? v.city ?? null, city: v.address ? v.city : null, slug: null } : { name: v.name, city: v.city, slug: v.slug };
+}
+
+/** Our own one-line summary from structured facts, for events without a description we may show. */
+function summaryOf(ev: EventDetail) {
   const next = ev.occurrences[0];
-  const bits = [next ? formatWhen(next.startsAt) : null, ev.venue?.name, ev.venue?.city].filter(Boolean).join(" · ");
-  return (ev.event.description ? `${bits}. ${ev.event.description}` : bits).slice(0, 300);
+  const p = place(ev);
+  return factSummary({
+    categoryName: ev.categories[0]?.name,
+    startsAt: next?.startsAt,
+    occurrenceCount: ev.occurrences.length,
+    venueName: p?.name,
+    city: p?.city,
+    priceMin: next?.priceMin ?? ev.event.priceMin,
+    priceMax: next?.priceMax ?? ev.event.priceMax,
+    isFree: ev.event.isFree,
+  });
+}
+
+function describe(ev: EventDetail) {
+  return (ev.event.description ? `${summaryOf(ev)} ${ev.event.description}` : summaryOf(ev)).slice(0, 300);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -85,7 +109,7 @@ function jsonLdFor(ev: EventDetail, now: number) {
     "@context": "https://schema.org",
     "@type": "Event",
     name: event.title,
-    description: event.description ?? undefined,
+    description: event.description ?? summaryOf(ev),
     image: event.imageUrl ?? undefined,
     url: absoluteUrl(`/vidburdir/${event.slug}`),
     startDate: o.startsAt.toISOString(),
@@ -95,7 +119,7 @@ function jsonLdFor(ev: EventDetail, now: number) {
     location: venue
       ? {
           "@type": "Place",
-          name: venue.name,
+          name: venue.isPlaceholder ? (venue.address ?? venue.city ?? "Óþekktur staður") : venue.name,
           address: {
             "@type": "PostalAddress",
             streetAddress: venue.address ?? undefined,
@@ -124,7 +148,12 @@ function jsonLdFor(ev: EventDetail, now: number) {
 export default async function EventPage({ params }: Props) {
   const { slug } = await params;
   const ev = await getEvent(slug);
-  if (!ev) notFound();
+  if (!ev) {
+    // A merged duplicate: the proxy normally 301s these; this covers the minute before its cache refreshes.
+    const to = await resolveRedirect(slug);
+    if (to) permanentRedirect(`/vidburdir/${to}`);
+    notFound();
+  }
   const { event, venue, organizer, occurrences, categories } = ev;
   const similar = await getSimilarEvents(
     event.id,
@@ -146,6 +175,9 @@ export default async function EventPage({ params }: Props) {
   const address = venue
     ? [venue.address, [venue.postalCode, venue.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")
     : null;
+  const shownPlace = place(ev);
+  const realVenue = venue && !venue.isPlaceholder ? venue : null;
+  const attribution = ev.sources.map((s) => ({ ...sourceInfo(s.name), url: s.url }));
   const jsonLd = jsonLdFor(ev, now);
 
   return (
@@ -168,7 +200,9 @@ export default async function EventPage({ params }: Props) {
       <div className="relative mt-4 aspect-[16/10] overflow-hidden rounded-3xl bg-surface-2 sm:aspect-[21/9]">
         {event.imageUrl ? (
           <Image {...imageProps(event.imageUrl)} alt="" fill priority sizes="(min-width: 1152px) 1152px, 100vw" className="object-cover" />
-        ) : null}
+        ) : (
+          <EventArt category={categories[0]?.slug} size="hero" />
+        )}
         <div className="absolute left-4 top-4 flex gap-2">
           {allSoldOut ? <Badge tone="solid">Uppselt</Badge> : null}
           {futureSale ? <Badge tone="solid">Í sölu {formatDate(futureSale.onSaleAt!)}</Badge> : null}
@@ -204,15 +238,19 @@ export default async function EventPage({ params }: Props) {
                 </dd>
               </div>
             ) : null}
-            {venue ? (
+            {shownPlace?.name ? (
               <div className="flex items-center gap-2">
                 <MapPin aria-hidden className="size-5 shrink-0 text-accent" />
                 <dt className="sr-only">Hvar</dt>
                 <dd>
-                  <Link href={`/stadir/${venue.slug}`} className="font-semibold hover:underline">
-                    {venue.name}
-                  </Link>
-                  {venue.city ? <span className="text-muted"> · {venue.city}</span> : null}
+                  {shownPlace.slug ? (
+                    <Link href={`/stadir/${shownPlace.slug}`} className="font-semibold hover:underline">
+                      {shownPlace.name}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold">{shownPlace.name}</span>
+                  )}
+                  {shownPlace.city ? <span className="text-muted"> · {shownPlace.city}</span> : null}
                 </dd>
               </div>
             ) : null}
@@ -248,24 +286,33 @@ export default async function EventPage({ params }: Props) {
             <ShareButton title={event.title} text={event.description ?? undefined} />
           </div>
 
-          {event.description ? (
-            <section aria-labelledby="um" className="mt-10">
-              <h2 id="um" className="font-display text-2xl font-bold tracking-tight">
-                Um viðburðinn
-              </h2>
-              <p className="mt-3 max-w-prose whitespace-pre-line text-lg leading-relaxed">{event.description}</p>
-              {event.url ? (
-                <a
-                  href={event.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
-                >
-                  Nánari upplýsingar <ExternalLink aria-hidden className="size-3.5" />
-                </a>
-              ) : null}
-            </section>
-          ) : null}
+          <section aria-labelledby="um" className="mt-10">
+            <h2 id="um" className="font-display text-2xl font-bold tracking-tight">
+              Um viðburðinn
+            </h2>
+            <p className="mt-3 max-w-prose whitespace-pre-line text-lg leading-relaxed">{event.description ?? summaryOf(ev)}</p>
+            {attribution.length ? (
+              <p className="mt-4 text-sm text-muted">
+                {event.description ? "Heimild" : "Nánari upplýsingar"}:{" "}
+                {attribution.map((a, i) => (
+                  <span key={a.label + i}>
+                    {i ? ", " : ""}
+                    {a.url ? (
+                      <a href={a.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-accent hover:underline">
+                        {a.label} <ExternalLink aria-hidden className="size-3.5" />
+                      </a>
+                    ) : (
+                      a.label
+                    )}
+                  </span>
+                ))}
+              </p>
+            ) : event.url ? (
+              <a href={event.url} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline">
+                Nánari upplýsingar <ExternalLink aria-hidden className="size-3.5" />
+              </a>
+            ) : null}
+          </section>
 
           <section aria-labelledby="dagsetningar" className="mt-10">
             <h2 id="dagsetningar" className="font-display text-2xl font-bold tracking-tight">
@@ -286,12 +333,12 @@ export default async function EventPage({ params }: Props) {
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          {venue ? (
+          {realVenue ? (
             <section aria-labelledby="stadur" className="overflow-hidden rounded-2xl border border-border bg-surface">
-              {venue.lat != null && venue.lng != null ? (
+              {realVenue.lat != null && realVenue.lng != null ? (
                 <div className="h-48">
                   <LazyMap
-                    points={[{ id: venue.id, lat: venue.lat, lng: venue.lng, title: venue.name, lines: address ? [address] : [] }]}
+                    points={[{ id: realVenue.id, lat: realVenue.lat, lng: realVenue.lng, title: realVenue.name, lines: address ? [address] : [] }]}
                     zoom={14}
                     className="h-full w-full"
                   />
@@ -299,19 +346,19 @@ export default async function EventPage({ params }: Props) {
               ) : null}
               <div className="p-5">
                 <h2 id="stadur" className="font-display text-xl font-bold">
-                  <Link href={`/stadir/${venue.slug}`} className="hover:underline">
-                    {venue.name}
+                  <Link href={`/stadir/${realVenue.slug}`} className="hover:underline">
+                    {realVenue.name}
                   </Link>
                 </h2>
                 {address ? <p className="mt-1 text-sm text-muted">{address}</p> : null}
-                {venue.description ? <p className="mt-3 text-sm">{venue.description}</p> : null}
+                {realVenue.description ? <p className="mt-3 text-sm">{realVenue.description}</p> : null}
                 <div className="mt-4 flex flex-wrap gap-3 text-sm font-semibold">
-                  <Link href={`/stadir/${venue.slug}`} className="text-accent hover:underline">
+                  <Link href={`/stadir/${realVenue.slug}`} className="text-accent hover:underline">
                     Fleira á þessum stað
                   </Link>
-                  {venue.lat != null && venue.lng != null ? (
+                  {realVenue.lat != null && realVenue.lng != null ? (
                     <a
-                      href={`https://www.openstreetmap.org/?mlat=${venue.lat}&mlon=${venue.lng}#map=16/${venue.lat}/${venue.lng}`}
+                      href={`https://www.openstreetmap.org/?mlat=${realVenue.lat}&mlon=${realVenue.lng}#map=16/${realVenue.lat}/${realVenue.lng}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-accent hover:underline"

@@ -5,11 +5,16 @@
  *   pnpm ingest -- tix.is --limit 20
  *   pnpm ingest -- grapevine.is --dry-run
  *   pnpm ingest -- dedupe [source]      re-run duplicate detection over every event of a source (or all)
+ *   pnpm ingest -- strip-editorial      apply the content policy to data ingested before it existed
+ *   pnpm ingest -- recategorize         run the category fallback over uncategorised events
+ *   pnpm ingest -- cleanup-venues       placeholders, merges and auto-approvals for the review queue
  *   pnpm ingest -- --list
  */
 import { getDb, sources } from "@midar/db";
 import { eq } from "drizzle-orm";
 import { dedupeEvents } from "./dedupe";
+import { recategorize, stripEditorialContent, uncategorisedShare } from "./maintenance";
+import { cleanupVenues } from "./venue-cleanup";
 import { ADAPTERS } from "./registry";
 import { runSource } from "./runner";
 
@@ -28,6 +33,22 @@ if (has("--list") || args.length === 0) {
 
 const positional = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--limit");
 const target = positional[0]!;
+
+if (target === "strip-editorial") {
+  console.log(JSON.stringify(await stripEditorialContent(), null, 2));
+  process.exit(0);
+}
+if (target === "recategorize") {
+  const before = await uncategorisedShare();
+  const r = await recategorize();
+  const after = await uncategorisedShare();
+  console.log(JSON.stringify({ ...r, before, after, share: `${((100 * after.uncategorised) / Math.max(1, after.real)).toFixed(1)} %` }, null, 2));
+  process.exit(0);
+}
+if (target === "cleanup-venues") {
+  console.log(JSON.stringify(await cleanupVenues(getDb(), (l) => console.error(l)), null, 2));
+  process.exit(0);
+}
 
 if (target === "dedupe") {
   const db = getDb();

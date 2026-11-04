@@ -1,7 +1,7 @@
 import "server-only";
-import { eventDuplicates, events as e, getDb, ingestRuns, sources, venues, type IngestRun } from "@midar/db";
-import { ADAPTERS, type Adapter } from "@midar/ingest";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { eventDuplicates, events as e, getDb, ingestRuns, venues, type IngestRun } from "@midar/db";
+import { ADAPTERS, mergeVenueInto as mergeVenues, type Adapter } from "@midar/ingest";
+import { desc, eq, sql } from "drizzle-orm";
 
 export type SourceStatus = {
   adapter: Adapter;
@@ -115,7 +115,7 @@ export async function venuesForReview(): Promise<VenueForReview[]> {
     from venues v
     left join lateral (
       select v2.id, v2.name, similarity(unaccent(lower(v2.name)), unaccent(lower(v.name))) as sim
-      from venues v2 where v2.id <> v.id and v2.needs_review = false
+      from venues v2 where v2.id <> v.id and v2.needs_review = false and not v2.is_placeholder
       order by sim desc limit 1
     ) sug on sug.sim >= 0.3
     where v.needs_review = true
@@ -166,6 +166,29 @@ export async function duplicatesForReview(): Promise<DuplicateForReview[]> {
   return rows.rows.map((r) => ({ id: r.id!, score: Number(r.score), reason: r.reason!, createdAt: new Date(r.created_at!), a: pick(r, "a"), b: pick(r, "b") }));
 }
 
+export type UncategorisedRow = { id: string; title: string; venue: string | null; sources: string | null; nextStart: Date | null };
+
+/** Upcoming real events with no category, soonest first, plus the total they are a share of. */
+export async function uncategorisedEvents(): Promise<{ items: UncategorisedRow[]; total: number }> {
+  const db = getDb();
+  const upcoming = sql`exists (select 1 from event_occurrences o where o.event_id = e.id and o.starts_at >= now() and o.status <> 'cancelled')`;
+  const [rows, total] = await Promise.all([
+    db.execute<{ id: string; title: string; venue: string | null; sources: string | null; next_start: string | null }>(sql`
+      select e.id, e.title, case when v.is_placeholder then coalesce(v.address, v.city) else v.name end as venue,
+        (select string_agg(distinct s.source_name, ', ') from sources s where s.event_id = e.id and s.kind = 'event') as sources,
+        (select min(o.starts_at) from event_occurrences o where o.event_id = e.id and o.starts_at >= now() and o.status <> 'cancelled')::text as next_start
+      from events e left join venues v on v.id = e.venue_id
+      where not e.is_seed and ${upcoming}
+        and not exists (select 1 from event_categories ec where ec.event_id = e.id)
+      order by next_start nulls last limit 300`),
+    db.execute<{ n: number }>(sql`select count(*)::int as n from events e where not e.is_seed and ${upcoming}`),
+  ]);
+  return {
+    items: rows.rows.map((r) => ({ id: r.id, title: r.title, venue: r.venue, sources: r.sources, nextStart: r.next_start ? new Date(r.next_start) : null })),
+    total: Number(total.rows[0]?.n ?? 0),
+  };
+}
+
 export async function reviewCounts(): Promise<{ venues: number; duplicates: number }> {
   const db = getDb();
   const [[v], [d]] = await Promise.all([
@@ -180,24 +203,7 @@ export async function approveVenue(id: string): Promise<void> {
   await getDb().update(venues).set({ needsReview: false }).where(eq(venues.id, id));
 }
 
-/** Merge a reviewed venue into an existing one: repoint events, occurrences and source rows, then delete it. */
+/** Merge a reviewed venue into an existing one. See mergeVenueInto in @midar/ingest. */
 export async function mergeVenueInto(id: string, targetId: string): Promise<void> {
-  if (id === targetId) throw new Error("Sami staður.");
-  const db = getDb();
-  const [target] = await db.select({ id: venues.id }).from(venues).where(eq(venues.id, targetId)).limit(1);
-  if (!target) throw new Error("Markstaður fannst ekki.");
-  await db.execute(sql`update events set venue_id = ${targetId} where venue_id = ${id}`);
-  await db.execute(sql`update event_occurrences set venue_id = ${targetId} where venue_id = ${id}`);
-  await db.execute(sql`
-    update venues t set
-      address = coalesce(t.address, s.address), postal_code = coalesce(t.postal_code, s.postal_code), city = coalesce(t.city, s.city),
-      lat = coalesce(t.lat, s.lat), lng = coalesce(t.lng, s.lng), url = coalesce(t.url, s.url),
-      description = coalesce(t.description, s.description), image_url = coalesce(t.image_url, s.image_url)
-    from venues s where t.id = ${targetId} and s.id = ${id}`);
-  // Source rows for the venue move too, unless the target already has one from the same source (then the duplicate link is dropped).
-  await db.execute(sql`
-    delete from sources s where s.venue_id = ${id} and exists (
-      select 1 from sources t where t.venue_id = ${targetId} and t.source_name = s.source_name and t.kind = s.kind and t.external_id = s.external_id)`);
-  await db.update(sources).set({ venueId: targetId }).where(and(eq(sources.venueId, id), eq(sources.kind, "venue")));
-  await db.delete(venues).where(eq(venues.id, id));
+  return mergeVenues(getDb(), id, targetId);
 }

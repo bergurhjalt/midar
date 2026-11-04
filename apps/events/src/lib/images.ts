@@ -1,5 +1,13 @@
 /** Hosts listed in next.config `images.remotePatterns`. Anything else is served as-is (the admin may enter any URL). */
-const OPTIMIZED_HOSTS = new Set(["images.unsplash.com"]);
+export const OPTIMIZED_HOSTS = new Set([
+  "images.unsplash.com",
+  "cdn.tixly.com",
+  "tix-prod-cdn.s3.eu-west-1.amazonaws.com",
+  "images.ctfassets.net",
+  "hvirfill.reykjavik.is",
+  "menning.kopavogur.is",
+  "nordichouse.is",
+]);
 
 export function imageProps(url: string): { src: string; unoptimized?: boolean } {
   try {

@@ -13,7 +13,7 @@ import type { Adapter, AdapterContext } from "./types";
 
 const BASE = "https://menning.kopavogur.is";
 const PER_PAGE = 50;
-const MAX_PAGES = 6;
+const MAX_PAGES = 10;
 /** The REST API is slow; leave out post content (we use the excerpt) and embed only media and terms. */
 const FIELDS = "_fields=id,link,title,excerpt,acf,featured_media,cultural_house,event_category,event_umbrella,_links,_embedded&_embed=wp:featuredmedia,wp:term";
 const LOOKBACK_DAYS = 14;
@@ -135,6 +135,8 @@ export const kopavogur: Adapter = {
   label: "Menning í Kópavogi",
   homepage: "https://menning.kopavogur.is/vidburdir/",
   method: "wp-rest",
+  contentPolicy: "full",
+  policyReason: "Menningarhús Kópavogsbæjar kynna eigin viðburði.",
   description: "Salurinn, Gerðarsafn, Bókasafn og Náttúrufræðistofa Kópavogs um WordPress REST API með dagsetningum í ACF-reitum.",
   expectedEvents: "100–200 viðburðir framundan",
   fetch: fetchKopavogur,

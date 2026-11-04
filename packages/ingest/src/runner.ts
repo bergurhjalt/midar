@@ -2,7 +2,9 @@ import { getDb, ingestRuns, sources, type Database, type IngestTrigger } from "@
 import { and, eq, sql } from "drizzle-orm";
 import type { Adapter, AdapterContext, KnownSource } from "./adapters/types";
 import { dedupeEvents } from "./dedupe";
+import { cleanupVenues } from "./venue-cleanup";
 import { createHttpClient, RobotsDisallowedError } from "./http";
+import { applyContentPolicy } from "./policy";
 import { getAdapter } from "./registry";
 import { startIngestRun } from "./run";
 import type { IngestEvent } from "./types";
@@ -108,8 +110,9 @@ export async function runSource(adapterOrName: Adapter | string, opts: RunOption
   let status: "ok" | "failed" = "ok";
   try {
     emit(`start ${adapter.name} (${adapter.method}, trigger ${opts.trigger}${opts.dryRun ? ", dry run" : ""})`);
-    const run = opts.dryRun ? null : await startIngestRun(adapter.name, db);
-    for await (const ev of adapter.fetch(ctx)) {
+    const run = opts.dryRun ? null : await startIngestRun(adapter.name, db, { factsOnly: adapter.contentPolicy === "facts" });
+    for await (const fetched of adapter.fetch(ctx)) {
+      const ev = applyContentPolicy(fetched, adapter.contentPolicy);
       report.fetched++;
       const problem = validate(ev, now);
       if (problem) {
@@ -151,6 +154,8 @@ export async function runSource(adapterOrName: Adapter | string, opts: RunOption
         report.cancelled = s.cancelledOccurrences;
         if (s.cancelledOccurrences) emit(`cancelled ${s.cancelledOccurrences} occurrence(s) the source no longer lists`);
       }
+      const vc = await cleanupVenues(db, emit);
+      if (vc.placeholders + vc.merged + vc.approved) emit(`venue cleanup: ${vc.placeholders} turned into placeholders, ${vc.merged} merged, ${vc.approved} auto-approved`);
       if (touched.size) {
         const d = await dedupeEvents(touched, db, emit);
         report.merged = d.merged;
