@@ -180,7 +180,8 @@ export async function getEventBySlug(slug: string, now = new Date()) {
         status: o.status,
         priceMin: sql<number | null>`coalesce(${o.priceMin}, ${e.priceMin})`,
         priceMax: sql<number | null>`coalesce(${o.priceMax}, ${e.priceMax})`,
-        ticketUrl: sql<string | null>`coalesce(${o.ticketUrl}, ${e.url})`,
+        // Only a real ticket link counts; the event URL may be an article or a calendar page.
+        ticketUrl: o.ticketUrl,
         soldOut: o.soldOut,
         onSaleAt: o.onSaleAt,
         venueName: v.name,

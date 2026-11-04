@@ -50,7 +50,10 @@ export default async function CategoryPage({ params }: Props) {
         {result.items.length === 0 ? (
           <EmptyState title="Ekkert á dagskrá í þessum flokki">Kíktu aftur síðar eða skoðaðu aðra flokka.</EmptyState>
         ) : (
-          <EventGrid events={result.items} priorityCount={4} />
+          <>
+            <h2 className="sr-only">Viðburðir í flokknum</h2>
+            <EventGrid events={result.items} priorityCount={4} />
+          </>
         )}
       </section>
       {result.hasMore ? (

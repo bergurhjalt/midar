@@ -144,3 +144,12 @@ The first cleanup pass made bad merges and was repaired the same hour. Two cause
 
 ## 2026-11-04 — Home rails widen instead of emptying
 A rail with fewer than four events borrows from a wider window and is retitled to match: "Í kvöld" → "Í kvöld og á morgun" → "Næstu daga"; "Um helgina" → "Í vikunni" → "Á næstunni"; "Nýtt í sölu" (last 7 days) → "Nýlega komið í sölu". Merged windows never repeat an event.
+
+## 2026-11-04 — Fixes found on real data
+- Kópavogur paging back to ten pages. Trimming it to six for the cron budget cut off recurring library events published months ahead, and the run cancelled their 22 showings. The "whole page older than two weeks" stop already bounds the crawl.
+- An unchanged payload no longer skips an event that has stale-cancelled future showings. Before, a showing cancelled because one run missed it stayed cancelled even after the source listed it again.
+- A showing's ticket link no longer falls back to the event URL. For facts-only sources that URL is an article or calendar page, and a "Miðar" button pointing at Grapevine was wrong.
+- All-day showings (midnight start) show no clock time in the date list either.
+
+## 2026-11-04 — Launch check
+Production build with `HIDE_SEED_EVENTS=1`, Lighthouse mobile (simulated slow 4G, Moto G class): home, listing, a tix.is event and a facts-only event all score 100 for performance, accessibility, best practices and SEO. The only failing audit on the first pass was heading order on the listing, category and saved pages (cards are `h3` directly under the `h1`); each now has a visually hidden `h2`. Images from the ingest hosts are optimised by `next/image` (they were served as-is before), and fallback artwork costs no request.

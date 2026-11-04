@@ -127,7 +127,11 @@ export default async function EventsPage({ searchParams }: Props) {
         </div>
       ) : null}
 
-      <section className="mt-8" aria-label="Niðurstöður">
+      <section className="mt-8" aria-labelledby="nidurstodur">
+        {/* Cards use h3; this keeps the heading outline h1 → h2 → h3. */}
+        <h2 id="nidurstodur" className="sr-only">
+          Niðurstöður
+        </h2>
         {n === 0 ? (
           <EmptyState title="Ekkert fannst">
             Prófaðu annað tímabil eða{" "}

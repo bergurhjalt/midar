@@ -97,7 +97,7 @@ Basic auth from `ADMIN_USER` / `ADMIN_PASSWORD`, enforced in `src/proxy.ts` and 
 
 ## Ingest
 
-Real events come from five sources: tix.is, Reykjavík's Hvirfill API, menning.kopavogur.is, grapevine.is and visitakureyri.is. Each has an adapter in `packages/ingest/src/adapters`. The survey of every source looked at, what each allows and how each adapter reads it is in `INGEST.md`.
+Real events come from thirteen sources: tix.is, Reykjavík's Hvirfill API, menning.kopavogur.is, Norræna húsið, grapevine.is and the seven regional Visit sites. Editorial and aggregator sources keep facts only (see INGEST.md, "Content rights"). Each has an adapter in `packages/ingest/src/adapters`. The survey of every source looked at, what each allows and how each adapter reads it is in `INGEST.md`.
 
 ```powershell
 pnpm ingest -- --list                        # the adapters

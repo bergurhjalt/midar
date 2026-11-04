@@ -31,7 +31,10 @@ export default async function SavedPage() {
           og ýttu á hjartað.
         </EmptyState>
       ) : (
-        <EventGrid events={items} priorityCount={4} />
+        <>
+          <h2 className="sr-only">Vistaðir viðburðir</h2>
+          <EventGrid events={items} priorityCount={4} />
+        </>
       )}
     </Container>
   );

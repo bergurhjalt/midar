@@ -15,7 +15,7 @@ import { formatPrice, plural } from "@/lib/format";
 import { imageProps } from "@/lib/images";
 import { absoluteUrl } from "@/lib/site";
 import { factSummary, sourceInfo } from "@/lib/summary";
-import { formatDate, formatLongDay, formatTime, formatWhen } from "@/lib/time";
+import { formatDate, formatLongDay, formatTime, formatWhen, isAllDay } from "@/lib/time";
 import { getEventBySlug, getSimilarEvents, type EventDetail, type Occurrence } from "@/server/data/events";
 import { resolveRedirect } from "@/server/redirects";
 
@@ -76,8 +76,8 @@ function OccurrenceRow({ o, mainVenue, now }: { o: Occurrence; mainVenue: string
         <p className="font-semibold">
           <time dateTime={o.startsAt.toISOString()} className="capitalize">
             {formatLongDay(o.startsAt)}
-          </time>{" "}
-          kl. {formatTime(o.startsAt)}
+          </time>
+          {isAllDay(o.startsAt) ? null : <> kl. {formatTime(o.startsAt)}</>}
         </p>
         <p className="text-sm text-muted">
           {[o.venueName && o.venueName !== mainVenue ? o.venueName : null, price].filter(Boolean).join(" · ")}

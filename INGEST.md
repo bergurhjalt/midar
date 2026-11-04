@@ -34,9 +34,9 @@ Enforcement is in code, not in each adapter: every adapter declares `contentPoli
 | 6 | reykjavik.is/borginokkar, visitreykjavik.is, Borgarbókasafn, Listasafn Reykjavíkur | All front ends for Hvirfill data | — | — | Covered by #2 | Skip (duplicate of Hvirfill) |
 | 7 | Harpa, Borgarleikhúsið, Þjóðleikhúsið, Tjarnarbíó, Iðnó, Salurinn, Bæjarbíó, Hof (mak.is), Hljómahöll, Gamla bíó, Háskólabíó | Sell through Tix; their sites embed tix.is. Harpa/Borgarleikhúsið/Tjarnarbíó/visiticeland disallow `/api/` (Sanity). Borgarleikhúsið asks Crawl-delay 10. | robots forbid the API routes | — | Covered by #1 | Skip (duplicate of Tix; API disallowed) |
 | 8 | **gardabaer.is/vidburdir** | Payload CMS. The REST API at `gardabaer.payload.is/api/events` works (131 events, with `repetitions`), but **that host's robots.txt is `Disallow: /`**. The public page loads events client-side, so its HTML carries none. | API host forbids crawling | — | 131 | **Skipped: robots** |
-| 9 | **nordichouse.is** (Norræna húsið) | WP REST `wp/v2/event` is public (2 276 posts) but exposes no event date; dates are only in page HTML (`<time>`), no JSON-LD Event. Needs one page fetch per event. | robots ok | — | ~40 upcoming | Later (2 requests per event) |
+| 9 | **nordichouse.is** (Norræna húsið) | The programme page `/dagskra/` lists every upcoming event with day, month, time, hall, categories and price in one request. One WP REST call with `slug=a,b,…` adds excerpts and full-size images. | robots ok | Weekly | 11 upcoming (4 Nov) | **Adapter: `nordichouse.is`** (full: the venue itself) |
 | 10 | **hafnarfjordur.is**, **mos.is** (Mosfellsbær) | WordPress with an `avista` calendar API, but it serves refuse-collection and school calendars, not events. Events are HTML only. mos.is robots.txt blocks AI crawlers by name (not ours) and carries Content-Signal headers. | ok / ok with signals | — | small | Later (HTML) |
-| 11 | **Visit** regional sites: east.is, south.is, west.is, northiceland.is, westfjords.is, visitreykjanes.is | Same CMS as visitakureyri (same robots, Crawl-delay 5, RSS is blog-only). Event calendars at `/en/experiences/events` etc. are small. | ok | — | 3–20 each | Later (same parser as #5) |
+| 11 | **Visit** regional sites: northiceland.is, westfjords.is, west.is, south.is, east.is, visitreykjanes.is | Same CMS as visitakureyri with a newer list template (`.event__single`: date, category, link, no time or place). Detail pages give "7. nóvember kl. 21:00-00:00", price and sometimes a location; fetched only for new or changed entries (≤25 per run). Without a location the town from the list becomes an "Óþekktur staður" placeholder. | Crawl-delay 5, honoured | Daily | 4–12 each, 42 in all | **Adapters: one per site** (facts only) |
 | 12 | **bioparadis.is** | WordPress, showtimes in HTML. Cinema programme is a different product. | ok | — | — | Out of scope for now |
 | 13 | whatson.is | 403 for our User-Agent | blocks bots | — | — | **Skipped: blocked** |
 | 14 | KSÍ (football fixtures, `www2.ksi.is/vefthjonustur`), sinfonia.is, thjodminjasafn.is, kex.is, haskolabio.is, opera.is | Connection reset / timeout / TLS error / dead during the survey | — | — | — | Retry later |
@@ -69,6 +69,20 @@ What "allows it" meant in practice: robots.txt permits the paths we read, the te
 
 After the runs: 667 real events (plus 63 seed), 5 002 upcoming showings, 172 venues of which 154 wait for review, 21 events carry more than one source, 19 duplicate pairs pending, 1 dismissed, 164 real events (25 %) have no category yet (library and museum programmes with neutral titles). The first run of every adapter was recorded as `failed` because the dedupe step could not bind an array parameter on neon-http; every event had already been written and nothing was cancelled. Fixed and re-run.
 
+### Second round (4 Nov 2026)
+
+| Source | Events (upcoming) | Requests per run | Notes |
+|--------|-------------------|------------------|-------|
+| nordichouse.is | 11 | 3 | 1 merged with Hvirfill's copy of the same talk |
+| northiceland.is | 11 | 14 first run, 2 after | Overlaps visitakureyri; 1 merged |
+| west.is | 9 | 12 / 2 | |
+| visitreykjanes.is | 9 | 11 / 2 | 1 merged with tix.is |
+| westfjords.is | 5 | 8 / 2 | |
+| south.is | 4 | 6 / 2 | |
+| east.is | 4 | 4 / 2 | One listing links to Facebook; kept with an external id from title and date |
+
+State after this round, seed hidden: 711 upcoming real events. 16 have no category (2.3 %), all listed at `/admin/flokkun`. 282 have no description and no image of their own (facts-only listings), and show the generated summary and category artwork. No facts-only event carries text or an image. 168 venues, 15 "Óþekktur staður" placeholders, 14 venues waiting for review. 26 duplicate pairs pending, 5 slug redirects.
+
 ## 2. Framework (`packages/ingest`)
 
 ```
@@ -79,7 +93,10 @@ src/
   rsc.ts           React flight payload reader (for Next.js sites that embed their data)
   text.ts          HTML → text, entity decoding, normalisation, Dice similarity, date-range expansion, ISK price parsing
   categories.ts    source labels → the curated taxonomy (keyword rules, several hits allowed, rule order = priority)
-  venues.ts        VenueMatcher: exact key → coordinates within 150 m → name similarity ≥ 0.88 in the same city
+  venues.ts        VenueMatcher (key, aliases, nearby + similar name, similar name in the same town); non-venue classifier and placeholders
+  venue-cleanup.ts after every run: placeholders, merges, auto-approval; mergeVenueInto() records aliases
+  policy.ts        content policy (facts-only stripping) and the category fallback hook
+  maintenance.ts   strip-editorial, recategorize
   upsert.ts        ingestEvent(): idempotent upsert through sources (source_name, kind, external_id); honours locked fields
   run.ts           startIngestRun(): per-source run that cancels future occurrences the source stopped listing
   dedupe.ts        cross-source duplicates: auto-merge or queue for review; mergeEvents()
@@ -109,6 +126,9 @@ pnpm ingest -- --list                    # adapters
 pnpm ingest -- tix.is --dry-run --limit 5 # parse only, print a table (add --json for full events)
 pnpm ingest -- hvirfill.reykjavik.is     # real run against DATABASE_URL
 pnpm ingest -- all
+pnpm ingest -- strip-editorial         # apply the content policy to older data
+pnpm ingest -- recategorize            # category fallback over uncategorised events
+pnpm ingest -- cleanup-venues          # placeholders, merges and approvals for the review queue
 ```
 
 Admin: `/admin/innlestur` (per-source status, last run, counts, "Keyra núna", recent runs with logs) and `/admin/yfirferd` (new venues, possible duplicates).
