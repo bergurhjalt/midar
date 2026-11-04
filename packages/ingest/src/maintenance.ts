@@ -103,3 +103,37 @@ export async function uncategorisedShare(db: Database = getDb()): Promise<{ real
   return row ?? { real: 0, uncategorised: 0 };
 }
 
+
+export type SeedPurgeReport = { events: number; organizers: number; sourceRows: number; venueImages: number; runs: number; dryRun: boolean };
+
+/**
+ * Permanently removes the dev seed. Seed events go (occurrences, categories, saves, signals and
+ * source rows cascade), and so do the fictional seed organizers once nothing else uses them, the
+ * seed's venue/organizer source rows and its ingest runs. Seed venues are real places and stay,
+ * but their Unsplash stand-in photos are cleared, since a stock photo labelled "Harpa" is not Harpa.
+ * Events that a real source merged with a seed event have is_seed = false and are kept.
+ */
+export async function purgeSeed(db: Database = getDb(), opts: { dryRun?: boolean } = {}): Promise<SeedPurgeReport> {
+  const count = async (q: ReturnType<typeof sql>) => Number((await db.execute<{ n: number }>(q)).rows[0]?.n ?? 0);
+  const orgsQ = sql`from organizers g
+    where exists (select 1 from sources s where s.organizer_id = g.id and s.source_name like 'seed-%')
+      and not exists (select 1 from sources s where s.organizer_id = g.id and s.source_name not like 'seed-%')
+      and not exists (select 1 from events e where e.organizer_id = g.id and not e.is_seed)`;
+  const imagesQ = sql`from venues v where v.image_url like 'https://images.unsplash.com/%'`;
+  const report: SeedPurgeReport = {
+    events: await count(sql`select count(*)::int as n from events where is_seed`),
+    organizers: await count(sql`select count(*)::int as n ${orgsQ}`),
+    sourceRows: await count(sql`select count(*)::int as n from sources where source_name like 'seed-%' and kind <> 'event'`),
+    venueImages: await count(sql`select count(*)::int as n ${imagesQ}`),
+    runs: await count(sql`select count(*)::int as n from ingest_runs where source_name like 'seed-%'`),
+    dryRun: Boolean(opts.dryRun),
+  };
+  if (opts.dryRun) return report;
+  const orgIds = (await db.execute<{ id: string }>(sql`select g.id ${orgsQ}`)).rows.map((r) => r.id);
+  await db.execute(sql`delete from events where is_seed`);
+  await db.execute(sql`delete from sources where source_name like 'seed-%'`);
+  if (orgIds.length) await db.execute(sql`delete from organizers where id in (${sql.join(orgIds.map((id) => sql`${id}`), sql`, `)})`);
+  await db.execute(sql`update venues v set image_url = null where v.image_url like 'https://images.unsplash.com/%'`);
+  await db.execute(sql`delete from ingest_runs where source_name like 'seed-%'`);
+  return report;
+}

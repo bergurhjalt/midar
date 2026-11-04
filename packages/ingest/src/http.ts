@@ -6,7 +6,15 @@ import { isAllowed, parseRobots, type RobotsRules } from "./robots";
  * host, robots.txt honoured, a clear User-Agent, timeouts and one retry on transient errors.
  */
 
-export const DEFAULT_USER_AGENT = `midar-ingest/0.1 (+${process.env.SITE_URL ?? "https://midar.local"}; Icelandic event aggregator)`;
+/** Contact origin for the User-Agent: SITE_URL unless it is localhost, else the Vercel production domain. */
+function contactOrigin(): string {
+  const site = process.env.SITE_URL?.trim();
+  if (site && !/\/\/(localhost|127\.0\.0\.1)\b/.test(site)) return site.replace(/\/+$/, "");
+  const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return prod ? `https://${prod}` : "https://midar-taupe.vercel.app";
+}
+
+export const DEFAULT_USER_AGENT = `midar-ingest/0.1 (+${contactOrigin()}; Icelandic event aggregator)`;
 
 export class HttpError extends Error {
   constructor(

@@ -12,6 +12,7 @@ import {
 } from "@midar/db";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { contentHash, shortHash, slugify } from "./slug";
+import { titleLanguage } from "./text";
 import type { IngestEvent, IngestOrganizer, IngestResult, IngestVenue } from "./types";
 import { classifyVenue, ensurePlaceholder, VenueMatcher } from "./venues";
 
@@ -176,7 +177,7 @@ async function upsertCategory(db: Database, c: { slug: string; name?: string }):
 }
 
 /** Column keys the admin can lock. Must match the keys used in upsertEvent's `values`. */
-export const LOCKABLE_EVENT_FIELDS = ["title", "description", "imageUrl", "url", "status", "priceMin", "priceMax", "isFree", "popularity", "venueId", "organizerId", "categories"] as const;
+export const LOCKABLE_EVENT_FIELDS = ["title", "titleEn", "description", "imageUrl", "url", "status", "priceMin", "priceMax", "isFree", "popularity", "venueId", "organizerId", "categories"] as const;
 export type LockableEventField = (typeof LOCKABLE_EVENT_FIELDS)[number];
 
 /**
@@ -215,6 +216,7 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb(), op
       .update(eventOccurrences)
       .set({ lastSeenAt: sql`now()` })
       .where(and(eq(eventOccurrences.eventId, existing.eventId), ne(eventOccurrences.status, "cancelled")));
+    if (input.festival) await linkFestival(db, existing.eventId, input.festival);
     return { eventId: existing.eventId, created: false, unchanged: true, occurrences: 0, venuesCreated, lockedSkipped: [] };
   }
 
@@ -240,16 +242,40 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb(), op
     organizerId,
     isSeed: isSeed ?? false,
   };
+  // Only written when the source has one; an event merged from an English listing keeps its title_en.
+  if (fields.titleEn?.trim()) values.titleEn = fields.titleEn.trim();
+  delete values.festival;
 
   let eventId: string;
   const created = !existing?.eventId;
   const lockedSkipped: string[] = [];
   if (existing?.eventId) {
     eventId = existing.eventId;
-    const [cur] = await db.select({ locked: events.lockedFields }).from(events).where(eq(events.id, eventId)).limit(1);
+    const [cur] = await db.select({ locked: events.lockedFields, title: events.title, titleEn: events.titleEn }).from(events).where(eq(events.id, eventId)).limit(1);
     if (opts.factsOnly) {
       delete values.description;
       delete values.imageUrl;
+    }
+    if (cur && cur.title !== values.title) {
+      // A merged event hears from several sources. The Icelandic title wins over an English one
+      // (which becomes title_en), and between titles in the same language the event's first
+      // source keeps its wording, so titles don't flip with every run.
+      const incoming = titleLanguage(String(values.title));
+      const stored = titleLanguage(cur.title);
+      if (incoming === "en" && stored === "is") {
+        values.titleEn = values.title;
+        delete values.title;
+      } else if (incoming === "is" && stored === "en") {
+        values.titleEn = cur.titleEn ?? cur.title;
+      } else {
+        const [first] = await db
+          .select({ name: sources.sourceName })
+          .from(sources)
+          .where(and(eq(sources.eventId, eventId), eq(sources.kind, "event")))
+          .orderBy(sources.firstSeenAt)
+          .limit(1);
+        if (first && first.name !== input.source) delete values.title;
+      }
     }
     for (const f of cur?.locked ?? []) {
       if (f in values) {
@@ -306,5 +332,14 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb(), op
   }
 
   await linkSource(db, ref, { eventId }, { url: input.url, hash, raw });
+  if (input.festival) await linkFestival(db, eventId, input.festival);
   return { eventId, created, unchanged: false, occurrences: occurrences.length, venuesCreated, lockedSkipped };
+}
+
+/** Links an event to a festival by slug. A festival that does not exist (yet) is ignored. */
+async function linkFestival(db: Database, eventId: string, festivalSlug: string): Promise<void> {
+  await db.execute(sql`
+    insert into festival_events (festival_id, event_id)
+    select f.id, ${eventId} from festivals f where f.slug = ${festivalSlug}
+    on conflict do nothing`);
 }

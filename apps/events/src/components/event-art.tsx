@@ -4,6 +4,7 @@ import {
   Church,
   Disc3,
   Drama,
+  Film,
   Laugh,
   MapPin,
   Music,
@@ -35,6 +36,7 @@ const ART: Record<string, Art> = {
   naeturlif: { from: "#e0409b", to: "#3a0d2b", ink: "#fbe0ef", icon: Disc3, label: "Næturlíf" },
   hatidir: { from: "#ff5577", to: "#5c1430", ink: "#ffe0e7", icon: PartyPopper, label: "Hátíðir" },
   truarlegt: { from: "#c9a64a", to: "#2a2340", ink: "#f6efd9", icon: Church, label: "Trúarlegt" },
+  kvikmyndir: { from: "#d64545", to: "#1c1426", ink: "#fbe1e1", icon: Film, label: "Bíó" },
 };
 const DEFAULT_ART: Art = { from: "#5a5148", to: "#15120e", ink: "#f4f0e9", icon: CalendarDays, label: "Viðburður" };
 const PLACE_ART: Art = { from: "#4f6b7a", to: "#141c22", ink: "#e3edf2", icon: MapPin, label: "Staður" };
@@ -43,18 +45,27 @@ export function artFor(category: string | null | undefined): Art {
   return (category && ART[category]) || DEFAULT_ART;
 }
 
+/**
+ * The category label is drawn with a CSS pseudo-element (`content: attr(data-label)`) so it is
+ * decoration only: it never enters the page text, search snippets or a screen reader's reading,
+ * which is what made tiles read "Trúarlegt Trúarlegt" and "Staður Bókasafn Kópavogs". Tiles,
+ * whose own caption already names the category or place, pass `label={false}`.
+ */
 export function EventArt({
   category,
   kind = "event",
-  title,
   size = "card",
+  label = true,
+  labelText,
   className,
 }: {
   category?: string | null;
   kind?: "event" | "place";
-  /** Shown large on hero-sized art only. */
-  title?: string;
   size?: "card" | "hero";
+  /** Show the small category label in the corner. */
+  label?: boolean;
+  /** Overrides the built-in (Icelandic) label, e.g. for English pages. */
+  labelText?: string;
   className?: string;
 }) {
   const art = kind === "place" ? PLACE_ART : artFor(category);
@@ -70,12 +81,11 @@ export function EventArt({
       }}
     >
       <Icon strokeWidth={1.1} className={cn("absolute opacity-25", size === "hero" ? "-bottom-16 -right-10 size-[22rem]" : "-bottom-6 -right-6 size-40")} />
-      <div className={cn("absolute left-0 top-0 flex items-center gap-2 font-semibold", size === "hero" ? "p-6 text-base" : "p-3 pt-12 text-xs")}>
-        <Icon strokeWidth={2} className={size === "hero" ? "size-6" : "size-4"} />
-        <span className="uppercase tracking-wider opacity-90">{art.label}</span>
-      </div>
-      {title && size === "hero" ? (
-        <p className="absolute bottom-0 left-0 max-w-[80%] p-6 font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{title}</p>
+      {label ? (
+        <div className={cn("absolute left-0 top-0 flex items-center gap-2 font-semibold", size === "hero" ? "p-6 text-base" : "p-3 pt-12 text-xs")}>
+          <Icon strokeWidth={2} className={size === "hero" ? "size-6" : "size-4"} />
+          <span data-label={labelText ?? art.label} className="uppercase tracking-wider opacity-90 before:content-[attr(data-label)]" />
+        </div>
       ) : null}
     </div>
   );

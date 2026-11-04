@@ -42,6 +42,12 @@ export const CATEGORY_TAXONOMY = [
     imageUrl: img("1554907984-15263bfd63bd"),
   },
   {
+    slug: "kvikmyndir",
+    name: "Bíó",
+    description: "Kvikmyndasýningar í bíóhúsum, kvikmyndahátíðir og sérsýningar.",
+    imageUrl: null,
+  },
+  {
     slug: "namskeid",
     name: "Námskeið",
     description: "Námskeið, fyrirlestrar og vinnustofur.",

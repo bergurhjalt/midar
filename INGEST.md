@@ -14,6 +14,10 @@ Organizer and venue sources publish their descriptions and images so they get sp
 | hvirfill.reykjavik.is | Municipal calendar, open licence | full | Description, image, everything |
 | menning.kopavogur.is | Municipal culture houses | full | Excerpt, image, everything |
 | nordichouse.is | The venue itself | full | Excerpt, image, everything |
+| icelandairwaves.is | The festival itself | full | Artist bio, image, everything |
+| hsi.is, ksi.is | The federations' own fixtures | full | Facts (teams, competition, hall, time); no text or images exist |
+| bioparadis.is, sambio.is, smarabio.is, laugarasbio.is | The cinemas themselves | full | Synopsis, poster, every showtime |
+| graenihatturinn.is | The venue itself (own ticketing) | full | Description, poster, everything |
 | grapevine.is | Editorial magazine | facts | Title, dates, venue, price, categories, link. No description, no image, and the cached JSON-LD has both removed. |
 | visitakureyri.is | Regional tourism office (aggregator) | facts | As above |
 | northiceland.is, westfjords.is, west.is, south.is, east.is, visitreykjanes.is | Regional tourism offices (aggregators) | facts | As above |
@@ -37,11 +41,26 @@ Enforcement is in code, not in each adapter: every adapter declares `contentPoli
 | 9 | **nordichouse.is** (Norræna húsið) | The programme page `/dagskra/` lists every upcoming event with day, month, time, hall, categories and price in one request. One WP REST call with `slug=a,b,…` adds excerpts and full-size images. | robots ok | Weekly | 11 upcoming (4 Nov) | **Adapter: `nordichouse.is`** (full: the venue itself) |
 | 10 | **hafnarfjordur.is**, **mos.is** (Mosfellsbær) | WordPress with an `avista` calendar API, but it serves refuse-collection and school calendars, not events. Events are HTML only. mos.is robots.txt blocks AI crawlers by name (not ours) and carries Content-Signal headers. | ok / ok with signals | — | small | Later (HTML) |
 | 11 | **Visit** regional sites: northiceland.is, westfjords.is, west.is, south.is, east.is, visitreykjanes.is | Same CMS as visitakureyri with a newer list template (`.event__single`: date, category, link, no time or place). Detail pages give "7. nóvember kl. 21:00-00:00", price and sometimes a location; fetched only for new or changed entries (≤25 per run). Without a location the town from the list becomes an "Óþekktur staður" placeholder. | Crawl-delay 5, honoured | Daily | 4–12 each, 42 in all | **Adapters: one per site** (facts only) |
-| 12 | **bioparadis.is** | WordPress, showtimes in HTML. Cinema programme is a different product. | ok | — | — | Out of scope for now |
+| 12 | **bioparadis.is** | WordPress; the front page's "DAGSKRÁ" tab (`#shows_ALLT`) has every film with dated showtimes and booking links. One request, plus `og:description` of each new film page. | robots: `/wp-admin/` only | Daily | ~70 films listed, ~20–40 inside 14 days | **Adapter: `bioparadis.is`** (round 3) |
 | 13 | whatson.is | 403 for our User-Agent | blocks bots | — | — | **Skipped: blocked** |
-| 14 | KSÍ (football fixtures, `www2.ksi.is/vefthjonustur`), sinfonia.is, thjodminjasafn.is, kex.is, haskolabio.is, opera.is | Connection reset / timeout / TLS error / dead during the survey | — | — | — | Retry later |
+| 14 | sinfonia.is, thjodminjasafn.is, kex.is, opera.is | Connection reset / timeout / TLS error / dead during the survey | — | — | — | Retry later |
+| 14a | KSÍ `www2.ksi.is/vefthjonustur` (old SOAP service) | Still times out (4 Nov 2026, round 3) | — | — | — | Not used; see #17 |
+| 14b | haskolabio.is | No answer (connection fails). Háskólabíó's events are sold through tix.is (102 venues in the tix catalogue include it). | — | — | — | Covered by #1 |
 | 15 | akureyri.is, kopavogur.is (municipal sites) | Next.js; no public events page found (kopavogur.is links to menning.kopavogur.is) | ok | — | — | Covered by #3 / nothing to take |
 | 16 | sena.is | Corporate events and conferences | ok | — | — | Not consumer events |
+| 17 | **ksi.is** (football) | New Astro site renders club fixtures server-side: `/leikir-felaga/felagslid/?category=Fullorðnir&dateFrom=&dateTo=&page=`, 20 cards a page (day + time, pitch, competition, teams, match id). School tournaments appear under adults and are dropped. | robots: `Allow: /` | Continuous | Off season in Nov: 12 cards in 30 days, all school matches → 0. Sept test: 67 senior matches in 30 days. | **Adapter: `ksi.is`** (round 3) |
+| 18 | **hsi.is** (handball) | Drupal; "Næstu leikir" fills itself from the site's own unauthenticated JSON route `/api/hsi/matches/M/upcoming?months=1` (M = senior). One request. Away European games (hall = a country) skipped. | robots: Drupal default (admin, user, search…); `/api/` not disallowed. No terms on reuse. | Continuous | ~160 senior matches in 6 weeks (Olís, Grill 66, 2. deild, bikar, EHF) | **Adapter: `hsi.is`** (round 3) |
+| 19 | kki.is (basketball) | No fixtures in kki.is HTML. Schedules come from third-party widgets (Baskethotel `widgets.baskethotel.com`, MBT `web1.mbt.lt`) that call vendor APIs with an embedded client key; otherwise PDFs (keppnisdagatal). | kki.is robots 404 (allows) | — | — | **Skipped:** only a vendor API with a key; PDFs only otherwise |
+| 20 | **sambio.is** (Sambíóin) | MCS/Markus platform. `/showtimes?1636-dt=DD.MM.YYYY&1636-theatreAreaID=` (GET works; the form posts) renders one card per showing server-side. Areas 1002 (Kringlan + Egilshöll) and 1005 (Akureyri). | robots: only `/account/`, `/mypage/`, `/websales/` (linked, never fetched). Terms page says nothing about automated reading. | Daily | ~420 showings / ~45 film×cinema events in 14 days | **Adapter: `sambio.is`** (round 3) |
+| 21 | **smarabio.is** (Smárabíó) | Webflow. `/bio` lists every film and the dates of its first showings (nested collection, no times); each film page has every showing as `.show-item` (date, time, screen, internet-ticketing.com booking link) plus Movie JSON-LD. | robots: only a sitemap line | Daily | 77 films listed, 20 with showings in 14 days, ~200 showings | **Adapter: `smarabio.is`** (round 3) |
+| 22 | **laugarasbio.is** (Laugarásbíó) | Own PHP site; the day tabs call `/movies/frontpagePreviews/YYYY-MM-DD` (HTML fragment: films, posters, times). | robots.txt is a 404 page (allows) | Daily | ~10 films, ~100 showings in 7 bookable days | **Adapter: `laugarasbio.is`** (round 3) |
+| 23 | **graenihatturinn.is** (Græni hatturinn, Akureyri) | Own ticketing (not on tix.is). Front page lists every show (`a.events--item`: id, date, title, price, poster); the event page has the time in `og:title` and the text. | robots: `Disallow:` (empty) | Weekly | 19 shows | **Adapter: `graenihatturinn.is`** (round 3) |
+| 24 | **icelandairwaves.is** (Iceland Airwaves 2026, 4–7 Nov) | WordPress/Elementor. `/schedule/` is the official timetable (108 sets, `article.ia-set` with ISO start/end, venue, artist link); `/extra-events/` lists off-venue, partner and conference events per day. Artist bios and photos via `wp/v2/artist?slug=…` (50 per call). The `event` REST type holds 2023 data only. | robots: `Allow: /` for `*`; Cloudflare Content-Signal `search=yes, ai-train=no, use=reference` — listing with a link back is search/reference use, nothing is used for AI. Named AI crawlers blocked (not us). | During the festival | 108 sets + 32 extra events (57 slots) | **Adapter: `icelandairwaves.is`** (round 3), `festival: iceland-airwaves-2026` |
+| 25 | www.eventbrite.com (Iceland listings) | Public API needs an OAuth token. robots allows `/d/iceland/` pages but disallows `/api/v3/destination/events/` (what the search page calls). | Terms: "Scraping or Commercial Use of Site Content is Prohibited" (automated extraction banned) | — | — | **Skipped: terms forbid scraping; API needs a key** |
+| 26 | www.meetup.com (Iceland groups) | Public GraphQL API needs OAuth. robots disallows `/api/`, `?keywords=`, `?source=`, etc. Terms page returns 403 to our UA; Meetup's terms ban automated collection without permission. | Terms forbid scraping; API needs a key | — | — | **Skipped: terms; API needs a key** |
+| 27 | gaukurinn.is | WordPress; no events route or event markup on the front page (programme lives on social media / tix). | robots: `/wp-admin/` only | — | — | Nothing to take |
+| 28 | gamlabio.is, lemmy.is, baejarbio.is, kexhostel.is, mengi.net | Gamla bíó, Bæjarbíó and Iðnó sell through tix.is (covered by #1); Mengi's front page is a 4 KB shell with no programme; Lemmy and Kex were only probed (robots and front page answer), not examined in depth. | ok / Content-Signal (gamlabio) | — | — | Covered by #1 / later |
+| 29 | borgarbio.is (Akureyri cinema) | No answer | — | — | — | Retry later |
 
 What "allows it" meant in practice: robots.txt permits the paths we read, the terms do not forbid automated reading, and we never bypass anything (no API hosts whose robots say no, no auth-only routes, no 403s). Everything we take links back to the source for tickets and details.
 
@@ -56,6 +75,16 @@ What "allows it" meant in practice: robots.txt permits the paths we read, the te
 **grapevine.is.** `/events/` list → `article[data-event-id]` with title, date text and location. For each id: if the previous run stored JSON-LD and the list text is unchanged, that JSON-LD is reused; otherwise the event page is fetched (≤60 per run, `INGEST_GRAPEVINE_MAX_DETAIL`). Multi-day listings (exhibitions) become one slot per day for the next 30 days. Midnight start times mean "all day" and the site shows no clock time for them.
 
 **visitakureyri.is.** The list page's `.event` blocks. Icelandic date text ("6. júní - 31. desember", "3. - 7. nóvember", "5. nóvember") gets the year that puts it nearest to today; ranges expand to daily slots for 30 days. `/xs/` images are swapped for `/lg/`.
+
+**icelandairwaves.is.** Each timetable set is its own event (artist at venue, one showing, ISO times from `<time datetime>`, already UTC) with `festival: "iceland-airwaves-2026"`; the description opens with "Iceland Airwaves 2026, <venue>. Armband þarf." followed by the artist bio. Timetable column headings (CITY HALL, KOLAPORT, NASA…) map to real venue names and addresses in the adapter; extra-event place names go through the same map plus a few aliases ("Bío Paradís"). Extra events with the same title and place on several days ("The World of Icelandic Music", record-store off-venues) are one event with several showings; their link points at the organizer page (often icelandmusic.is). Outside the festival the pages may disappear or show the next year's lineup; the adapter then yields nothing and the run is not used for cancellation.
+
+**hsi.is.** One JSON call; one event per match, titled "Home – Away (Competition)", 105-minute slot, category Íþróttir, organizer = home club. Halls carry no address or town, so new halls land in the venue review queue on the first run.
+
+**ksi.is.** Up to 15 pages of 20 cards for the next 30 days. Card dates have no year; the year nearest the run's clock is used. School tournaments (`Grunnskólamót`) and old-boys matches are dropped. Pitches carry no address. Out of season (Nov–Jan) the run usually yields nothing.
+
+**Cinemas (bioparadis.is, sambio.is, smarabio.is, laugarasbio.is).** Category Bíó (`kvikmyndir`, new in round 3) plus Fyrir börn for family films and Tónlist only for concert films and live viewings. One event per film (per cinema for Sambíóin), every showing in the next 14 days as an occurrence with its booking link. Synopses come from film pages fetched once and then reused from `ctx.known` (`adapters/cinema.ts`, ≤40 per run); Smárabíó's film pages are fetched every run because they are the only place with times. Sambíóin uses the film page's running time for end times.
+
+**graenihatturinn.is.** List page, then each event page once (≤30 per run) for the start time (`og:title` "TITLE - DD.MM.YYYY HH:MM") and text; reused while the list entry's date and title are unchanged. Without a time, 21:00 is assumed.
 
 ### First runs against the dev database (4 Nov 2026)
 
@@ -142,12 +171,14 @@ Cron: `GET /api/cron/ingest` with `Authorization: Bearer $CRON_SECRET` (or `?sec
 | :00 | tix | | :00 | south |
 | :05 | hvirfill | | :05 | east |
 | :10 | kopavogur (15 min slot to itself) | | :10 | visitreykjanes |
-| :25 | grapevine | | | |
-| :35 | nordichouse | | | |
-| :40 | visitakureyri | | | |
-| :45 | northiceland | | | |
-| :50 | westfjords | | | |
-| :55 | west | | | |
+| :25 | grapevine | | :15 | icelandairwaves |
+| :35 | nordichouse | | :20 | hsi |
+| :40 | visitakureyri | | :25 | ksi |
+| :45 | northiceland | | :30 | bioparadis |
+| :50 | westfjords | | :35 | sambio (28 listing requests, ~60 s) |
+| :55 | west | | :40 | smarabio |
+| | | | :45 | laugarasbio |
+| | | | :50 | graenihatturinn |
 
 Every run also upserts the category taxonomy, so a fresh production database gets its categories from the first run.
 

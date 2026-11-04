@@ -1,25 +1,32 @@
 import type { MetadataRoute } from "next";
+import { localize } from "@/lib/i18n";
 import { absoluteUrl } from "@/lib/site";
 import { listEventSlugs } from "@/server/data/events";
+import { listFestivalSlugs } from "@/server/data/festivals";
 import { listCategories, listVenues } from "@/server/data/places";
 
 export const revalidate = 3600;
 
+type Entry = MetadataRoute.Sitemap[number];
+
+/** One entry per Icelandic page with its English twin as an hreflang alternate. */
+function page(path: string, rest: Omit<Entry, "url" | "alternates"> = {}): Entry {
+  return { url: absoluteUrl(path), alternates: { languages: { is: absoluteUrl(path), en: absoluteUrl(localize(path, "en")) } }, ...rest };
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [events, categories, venues] = await Promise.all([listEventSlugs(), listCategories(), listVenues()]);
+  const [events, categories, venues, festivals] = await Promise.all([listEventSlugs(), listCategories(), listVenues(), listFestivalSlugs()]);
   const now = new Date();
   return [
-    { url: absoluteUrl("/"), lastModified: now, changeFrequency: "hourly", priority: 1 },
-    { url: absoluteUrl("/vidburdir"), lastModified: now, changeFrequency: "hourly", priority: 0.9 },
-    { url: absoluteUrl("/flokkar"), changeFrequency: "weekly", priority: 0.6 },
-    { url: absoluteUrl("/stadir"), changeFrequency: "weekly", priority: 0.6 },
-    ...categories.map((c) => ({ url: absoluteUrl(`/flokkar/${c.slug}`), changeFrequency: "daily" as const, priority: 0.7 })),
-    ...venues.map((v) => ({ url: absoluteUrl(`/stadir/${v.slug}`), changeFrequency: "daily" as const, priority: 0.6 })),
-    ...events.map((e) => ({
-      url: absoluteUrl(`/vidburdir/${e.slug}`),
-      lastModified: e.updatedAt,
-      changeFrequency: "daily" as const,
-      priority: 0.8,
-    })),
+    page("/", { lastModified: now, changeFrequency: "hourly", priority: 1 }),
+    page("/vidburdir", { lastModified: now, changeFrequency: "hourly", priority: 0.9 }),
+    page("/flokkar", { changeFrequency: "weekly", priority: 0.6 }),
+    page("/stadir", { changeFrequency: "weekly", priority: 0.6 }),
+    page("/hatidir", { changeFrequency: "weekly", priority: 0.6 }),
+    page("/senda-inn", { changeFrequency: "monthly", priority: 0.3 }),
+    ...festivals.map((f) => page(`/hatidir/${f.slug}`, { lastModified: f.updatedAt, changeFrequency: "daily", priority: 0.8 })),
+    ...categories.map((c) => page(`/flokkar/${c.slug}`, { changeFrequency: "daily", priority: 0.7 })),
+    ...venues.map((v) => page(`/stadir/${v.slug}`, { changeFrequency: "daily", priority: 0.6 })),
+    ...events.map((e) => page(`/vidburdir/${e.slug}`, { lastModified: e.updatedAt, changeFrequency: "daily", priority: 0.8 })),
   ];
 }

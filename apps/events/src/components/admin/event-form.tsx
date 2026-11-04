@@ -25,6 +25,9 @@ export function EventForm({
       <Field label="Titill" className="sm:col-span-2">
         <TextInput name="title" required maxLength={200} defaultValue={event?.title} />
       </Field>
+      <Field label="Enskur titill (valfrjálst, birtist á /en)" className="sm:col-span-2">
+        <TextInput name="titleEn" maxLength={200} defaultValue={event?.titleEn ?? ""} />
+      </Field>
       <Field label="Lýsing" className="sm:col-span-2">
         <TextArea name="description" maxLength={5000} defaultValue={event?.description ?? ""} />
       </Field>

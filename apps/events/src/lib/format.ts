@@ -1,19 +1,18 @@
+import { t, type Lang } from "./i18n";
+
+export { plural } from "./i18n";
+
 const isk = new Intl.NumberFormat("is-IS", { maximumFractionDigits: 0 });
 
-export function formatKr(n: number): string {
-  return `${isk.format(n)} kr.`;
+export function formatKr(n: number, lang: Lang = "is"): string {
+  return t(lang).kr(isk.format(n));
 }
 
-/** "Ókeypis", "4.900 kr.", "Frá 4.900 kr." or null when unknown. */
-export function formatPrice(min: number | null | undefined, max: number | null | undefined, isFree = false): string | null {
-  if (isFree || (min === 0 && (max ?? 0) === 0)) return "Ókeypis";
+/** "Ókeypis", "4.900 kr.", "Frá 4.900 kr." (or the English equivalents), or null when unknown. */
+export function formatPrice(min: number | null | undefined, max: number | null | undefined, isFree = false, lang: Lang = "is"): string | null {
+  if (isFree || (min === 0 && (max ?? 0) === 0)) return t(lang).free;
   if (min == null && max == null) return null;
   const lo = min ?? max!;
   const hi = max ?? min!;
-  return lo === hi ? formatKr(lo) : `Frá ${formatKr(lo)}`;
-}
-
-/** Icelandic plural for counts: 1 sýning, 2 sýningar, 21 sýning. */
-export function plural(n: number, one: string, many: string): string {
-  return n % 10 === 1 && n % 100 !== 11 ? one : many;
+  return lo === hi ? formatKr(lo, lang) : t(lang).priceFrom(formatKr(lo, lang));
 }

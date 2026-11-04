@@ -10,6 +10,7 @@ import { Badge, buttonClass } from "@/components/ui";
 import { formatPrice } from "@/lib/format";
 import { formatDay, formatTime } from "@/lib/time";
 import { deleteEventAction, deleteOccurrenceAction } from "@/server/admin/actions";
+import { togglePinAction } from "@/server/admin/retention-actions";
 import { unlockEventAction } from "@/server/admin/ingest-actions";
 import { adminGetEvent, adminListCategories, adminListOrganizers, adminListVenues } from "@/server/admin/data";
 import { requireAdmin } from "@/server/admin/require";
@@ -42,9 +43,18 @@ export default async function EditEvent({ params, searchParams }: Props) {
       </p>
       <AdminTitle
         actions={
-          <Link href={`/vidburdir/${ev.event.slug}`} target="_blank" className={buttonClass("secondary", "sm")}>
-            Skoða á vefnum <ExternalLink aria-hidden className="size-3.5" />
-          </Link>
+          <div className="flex gap-2">
+            <form action={togglePinAction}>
+              <input type="hidden" name="id" value={ev.event.id} />
+              <input type="hidden" name="pin" value={ev.event.pinnedAt ? "0" : "1"} />
+              <button type="submit" className={buttonClass(ev.event.pinnedAt ? "primary" : "secondary", "sm")} aria-pressed={Boolean(ev.event.pinnedAt)}>
+                {ev.event.pinnedAt ? "★ Val ritstjórnar" : "☆ Festa á forsíðu"}
+              </button>
+            </form>
+            <Link href={`/vidburdir/${ev.event.slug}`} target="_blank" className={buttonClass("secondary", "sm")}>
+              Skoða á vefnum <ExternalLink aria-hidden className="size-3.5" />
+            </Link>
+          </div>
         }
       >
         {ev.event.title}

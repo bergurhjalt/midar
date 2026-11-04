@@ -58,6 +58,7 @@ function done(path: string, ok = "Vistað.") {
 const eventSchema = z.object({
   id: uuidOpt,
   title: required(200),
+  titleEn: text(200),
   description: text(5000),
   imageUrl: httpUrl,
   url: httpUrl,

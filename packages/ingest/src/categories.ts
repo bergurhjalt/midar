@@ -33,7 +33,9 @@ const RULES: [CategorySlug, string[]][] = [
       "heilsulaesi", "fullveldi", "sogufelag", "konunglegur", "myndlaesi", "teikning", "drawing", "skrift", "ritlist", "writing", "utgafu", "launch", "baekur", "baekurnar", "how to become",
     ],
   ],
-  ["syningar", ["syning", "myndlist", "listasafn", "art", "exhibition", "exhibit", "gallery", "galleri", "honnun", "design", "ljosmynd", "photo", "opnun", "opening", "safn", "museum", "skulptur", "sculpture", "installation", "showroom", "screening", "kvikmynd", "film", "cinema", "video premiere"]],
+  // Film screenings. Before Sýningar, which also keeps its film words, so a screening gets both.
+  ["kvikmyndir", ["kvikmynd", "film screening", "screening", "cinema", "biosyning", "bioparadis", "movie night", "biokvold"]],
+  ["syningar", ["syning","myndlist", "listasafn", "art", "exhibition", "exhibit", "gallery", "galleri", "honnun", "design", "ljosmynd", "photo", "opnun", "opening", "safn", "museum", "skulptur", "sculpture", "installation", "showroom", "screening", "kvikmynd", "film", "cinema", "video premiere"]],
   [
     "leikhus",
     ["leikhus", "leiksyning", "songleik", "musical", "dans", "dance", "ballet", "svidslist", "theatre", "theater", "performance", "leikrit", "opera", "sirkus", "circus", "revia", "kabarett", "cabaret", "pointe"],
@@ -51,6 +53,7 @@ const RULES: [CategorySlug, string[]][] = [
  * because a library hosts story time, craft clubs and talks alike.
  */
 const VENUE_RULES: [CategorySlug, string[]][] = [
+  ["kvikmyndir", ["bio paradis", "sambio", "smarabio", "laugarasbio", "borgarbio", "bioparadis"]],
   ["namskeid", ["bokasafn", "lindasafn", "grofin", "gerduberg", "library", "bibliotek", "amtsbokasafn", "haskol", "university", "fraedasetur", "skjalasafn", "fab lab", "makerspace"]],
   ["syningar", ["listasafn", "safn", "museum", "gallery", "galleri", "kjarvalsstadir", "hafnarhus", "hafnarborg", "asmundars", "gerdarsafn", "i8", "thula", "herma", "stett", "arctic space", "showroom", "honnunarsafn", "ljosmyndasafn", "minjasafn", "listamidstod"]],
   ["leikhus", ["leikhus", "tjarnarbio", "borgarleikhus", "thjodleikhus", "frumleikhus", "leikfelag", "dansverkstaed", "samkomuhus"]],

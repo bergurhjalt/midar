@@ -8,8 +8,8 @@ export type VenueRow = { id: string; name: string; slug: string; city: string | 
 /** Words that differ between sources naming the same place. */
 const STOP = new Set([
   "i", "a", "the", "og", "hall",
-  // Town names, nominative and dative, as they get appended to venue names ("Sláturhúsið Egilsstöðum").
-  "reykjavik", "kopavogi", "kopavogur", "hafnarfirdi", "hafnarfjordur", "gardabae", "gardabaer", "mosfellsbae", "mosfellsbaer", "akureyri",
+  // Town names, nominative, dative and genitive, as they get appended to venue names ("Sláturhúsið Egilsstöðum").
+  "reykjavik", "reykjavikur", "kopavogs", "hafnarfjardar", "akureyrar", "gardabaejar", "mosfellsbaejar", "isafjardar", "keflavikur", "husavikur", "kopavogi", "kopavogur", "hafnarfirdi", "hafnarfjordur", "gardabae", "gardabaer", "mosfellsbae", "mosfellsbaer", "akureyri",
   "isafjordur", "isafirdi", "egilsstodum", "egilsstadir", "selfossi", "selfoss", "keflavik", "reykjanesbae", "reykjanesbaer", "husavik",
   "borgarnesi", "borgarnes", "akranesi", "akranes", "vestmannaeyjum", "vestmannaeyjar", "seydisfirdi", "seydisfjordur", "hveragerdi",
   "hvolsvelli", "hvolsvollur", "blonduosi", "blonduos", "stykkisholmi", "stykkisholmur", "eyrarbakka", "myvatni", "myvatn", "myvatnssveit",
@@ -73,7 +73,8 @@ export function venueKey(name: string): string {
 }
 
 function keyOf(folded: string): string {
-  const words = folded.split(" ").filter((w) => w && !STOP.has(w) && !STOP_PREFIX.some((p) => w.startsWith(p)));
+  // "Ráðhúsið" and "Ráðhús", "Sláturhúsið" and "Sláturhús": the definite article on -hús names is dropped.
+  const words = folded.split(" ").filter((w) => w && !STOP.has(w) && !STOP_PREFIX.some((p) => w.startsWith(p))).map((w) => w.replace(/husid$/, "hus"));
   // Never reduce a name to nothing ("Salurinn" alone must still be matchable).
   return words.length ? words.join(" ") : folded;
 }

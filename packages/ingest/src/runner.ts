@@ -3,6 +3,8 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Adapter, AdapterContext, KnownSource } from "./adapters/types";
 import { dedupeEvents } from "./dedupe";
 import { cleanupVenues } from "./venue-cleanup";
+import { recomputeImportance } from "./importance";
+import { autoLinkFestivals } from "./festivals";
 import { createHttpClient, RobotsDisallowedError } from "./http";
 import { applyContentPolicy } from "./policy";
 import { getAdapter } from "./registry";
@@ -167,6 +169,10 @@ export async function runSource(adapterOrName: Adapter | string, opts: RunOption
         report.queued = d.queued;
         if (d.queued) emit(`${d.queued} possible duplicate(s) queued for review`);
       }
+      const linked = await autoLinkFestivals(db);
+      if (linked) emit(`linked ${linked} event(s) to festivals`);
+      const imp = await recomputeImportance(db);
+      if (imp.updated) emit(`importance recomputed for ${imp.updated} event(s)`);
     }
   } catch (err) {
     status = "failed";

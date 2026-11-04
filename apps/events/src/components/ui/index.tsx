@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "../lang";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 /* Small design system. Tokens live in app/globals.css; everything here uses them via Tailwind. */

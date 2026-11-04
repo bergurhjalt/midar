@@ -2,6 +2,8 @@
 
 import { Heart } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { t } from "@/lib/i18n";
+import { useLang } from "./lang";
 import { cn } from "./ui";
 
 type SavedCtx = { ids: Set<string>; ready: boolean; toggle: (id: string) => Promise<void> };
@@ -65,8 +67,9 @@ export function SaveButton({
   variant?: "overlay" | "button";
 }) {
   const ctx = useContext(Ctx);
+  const s = t(useLang());
   const saved = ctx?.ids.has(eventId) ?? false;
-  const label = saved ? `Fjarlægja ${title} úr vistuðu` : `Vista ${title}`;
+  const label = saved ? s.unsaveLabel(title) : s.saveLabel(title);
 
   if (variant === "overlay") {
     return (
@@ -92,7 +95,7 @@ export function SaveButton({
       )}
     >
       <Heart aria-hidden className={cn("size-4", saved && "fill-current")} />
-      {saved ? "Vistað" : "Vista"}
+      {saved ? s.saved : s.save}
       <span className="sr-only">: {title}</span>
     </button>
   );

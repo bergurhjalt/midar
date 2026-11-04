@@ -15,3 +15,7 @@ export { applyContentPolicy, stripEditorial } from "./policy";
 export { categorize, venueCategories } from "./categories";
 export * from "./text";
 export type * from "./types";
+export { recomputeImportance, MAJOR_VENUES, HEADLINE_SOURCES } from "./importance";
+export { purgeSeed, type SeedPurgeReport } from "./maintenance";
+export { translationScore } from "./glossary";
+export { ensureFestivals, autoLinkFestivals, KNOWN_FESTIVALS, type FestivalDef } from "./festivals";

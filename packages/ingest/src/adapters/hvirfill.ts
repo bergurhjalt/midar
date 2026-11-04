@@ -131,6 +131,7 @@ export const hvirfill: Adapter = {
   homepage: "https://reykjavik.is/borgin-okkar/vidburdardagatal",
   method: "api",
   contentPolicy: "full",
+  family: "reykjavik-listings",
   policyReason: "Opinbert viðburðadagatal Reykjavíkurborgar undir opnu leyfi; efnið skrá skipuleggjendur sjálfir.",
   description: "Opin forritaskil viðburðadagatals Reykjavíkurborgar: söfn, bókasöfn, hátíðir og fleira. Næstu 120 dagar í hverri keyrslu.",
   expectedEvents: "100–150 viðburðir, ~900 sýningar á 90 dögum",

@@ -22,6 +22,9 @@ const NAV = [
   { href: "/admin/innlestur", label: "Innlestur" },
   { href: "/admin/yfirferd", label: "Yfirferð" },
   { href: "/admin/flokkun", label: "Flokkun" },
+  { href: "/admin/innsent", label: "Innsent" },
+  { href: "/admin/hatidir", label: "Hátíðir" },
+  { href: "/admin/postur", label: "Póstur" },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {

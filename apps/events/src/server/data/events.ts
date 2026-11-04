@@ -22,6 +22,7 @@ export type EventSummary = {
   id: string;
   slug: string;
   title: string;
+  titleEn: string | null;
   imageUrl: string | null;
   isFree: boolean;
   venueName: string | null;
@@ -42,12 +43,24 @@ export type EventSummary = {
   isNew: boolean;
   /** First category by taxonomy order; picks the fallback artwork when there is no image. */
   categorySlug: string | null;
+  /** Popularity over the last 7 days from real signals (saves, detail views, ticket clicks). */
   score: number;
+  /** Editorial weight for date rails (events.importance). */
+  importance: number;
 };
 
 export type SearchResult = { items: EventSummary[]; hasMore: boolean; page: number };
 
-const scoreSql = sql<number>`(${e.popularity} + 10 * (select count(*) from ${savedEvents} where ${savedEvents.eventId} = ${e.id}))::int`;
+/**
+ * "Vinsælt": unique devices over the last 7 days, weighted by intent. A save counts 3, a ticket
+ * click 4, a detail view 1. No source-provided or seeded popularity.
+ */
+export const TREND_DAYS = 7;
+const scoreSql = sql<number>`(
+  3 * (select count(*) from ${savedEvents} where ${savedEvents.eventId} = ${e.id} and ${savedEvents.createdAt} > now() - make_interval(days => ${TREND_DAYS}))
+  + (select coalesce(sum(case g.kind when 'ticket_click' then 4 when 'view' then 1 else 0 end), 0) from event_signals g
+     where g.event_id = ${e.id} and g.day > current_date - ${TREND_DAYS}::int)
+)::int`;
 const newOnSaleSql = sql<boolean>`coalesce(max(${o.onSaleAt}) between now() - make_interval(days => ${NEW_ON_SALE_DAYS}) and now(), false)`;
 
 /** Dev seed events drop out of every public list when HIDE_SEED_EVENTS is set. */
@@ -98,7 +111,8 @@ export async function searchEvents(f: EventFilters, now = new Date()): Promise<S
 
   const order = {
     dags: [asc(nextStart), asc(e.title)],
-    vinsaelt: [desc(scoreSql), asc(nextStart)],
+    vinsaelt: [desc(scoreSql), desc(e.importance), asc(nextStart)],
+    mikilvaegt: [desc(e.importance), asc(nextStart), asc(e.title)],
     verd: [sql`${minPrice} asc nulls last`, asc(nextStart)],
     nytt: [sql`max(${o.onSaleAt}) desc nulls last`, asc(nextStart)],
   }[f.sort];
@@ -108,6 +122,7 @@ export async function searchEvents(f: EventFilters, now = new Date()): Promise<S
       id: e.id,
       slug: e.slug,
       title: e.title,
+      titleEn: e.titleEn,
       imageUrl: e.imageUrl,
       isFree: e.isFree,
       venueName: venueNameSql,
@@ -125,6 +140,7 @@ export async function searchEvents(f: EventFilters, now = new Date()): Promise<S
       latestOnSaleAt: latestOnSale,
       isNew: newOnSaleSql,
       score: scoreSql,
+      importance: e.importance,
     })
     .from(e)
     .innerJoin(o, occJoin)
@@ -263,6 +279,7 @@ export async function getEventsByIds(ids: string[], now = new Date()): Promise<E
       id: e.id,
       slug: e.slug,
       title: e.title,
+      titleEn: e.titleEn,
       imageUrl: e.imageUrl,
       isFree: e.isFree,
       venueName: venueNameSql,
@@ -282,10 +299,34 @@ export async function getEventsByIds(ids: string[], now = new Date()): Promise<E
       latestOnSaleAt: sql`max(${o.onSaleAt})`.mapWith(o.onSaleAt),
       isNew: newOnSaleSql,
       score: scoreSql,
+      importance: e.importance,
     })
     .from(e)
     .innerJoin(o, and(eq(o.eventId, e.id), ne(o.status, "cancelled")))
     .leftJoin(v, eq(v.id, e.venueId))
     .where(inArray(e.id, ids))
     .groupBy(e.id, v.id);
+}
+
+/** "Val ritstjórnar": pinned events with an upcoming showing, most recently pinned first. */
+export async function listPinned(limit = 10, now = new Date()): Promise<EventSummary[]> {
+  const db = getDb();
+  const rows = await db
+    .select({ id: e.id, pinnedAt: e.pinnedAt })
+    .from(e)
+    .where(and(sql`${e.pinnedAt} is not null`, ne(e.status, "cancelled"), seedFilter(), sql`exists (select 1 from ${o} where ${o.eventId} = ${e.id} and ${o.status} <> 'cancelled' and ${o.startsAt} >= ${now})`))
+    .orderBy(desc(e.pinnedAt))
+    .limit(limit);
+  if (rows.length === 0) return [];
+  const order = new Map(rows.map((r, i) => [r.id, i]));
+  const items = await getEventsByIds(rows.map((r) => r.id), now);
+  return items.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+}
+
+/** Festivals an event belongs to, for the event page. */
+export async function getEventFestivals(eventId: string) {
+  const r = await getDb().execute<{ slug: string; name: string }>(sql`
+    select f.slug, f.name from festival_events fe join festivals f on f.id = fe.festival_id
+    where fe.event_id = ${eventId} order by f.starts_on`);
+  return r.rows;
 }

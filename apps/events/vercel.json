@@ -48,6 +48,46 @@
     {
       "path": "/api/cron/ingest?source=visitreykjanes",
       "schedule": "10 1-23/6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=icelandairwaves",
+      "schedule": "15 1-23/6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=hsi",
+      "schedule": "20 1-23/6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=ksi",
+      "schedule": "25 1-23/6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=bioparadis",
+      "schedule": "30 1-23/6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=sambio",
+      "schedule": "35 1-23/6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=smarabio",
+      "schedule": "40 1-23/6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=laugarasbio",
+      "schedule": "45 1-23/6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=graenihatturinn",
+      "schedule": "50 1-23/6 * * *"
+    },
+    {
+      "path": "/api/cron/digest",
+      "schedule": "0 10 * * 4"
+    },
+    {
+      "path": "/api/cron/alerts",
+      "schedule": "0 9 * * *"
     }
   ]
 }

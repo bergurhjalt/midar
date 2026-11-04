@@ -1,6 +1,8 @@
 import { eventDuplicates, events, getDb, type Database } from "@midar/db";
-import { and, eq, or, sql, type SQL } from "drizzle-orm";
-import { dice, normalizeTitle } from "./text";
+import { and, eq, or, sql } from "drizzle-orm";
+import { getAdapter } from "./registry";
+import { translationScore } from "./glossary";
+import { dice, normalizeTitle, titleContains, titleLanguage } from "./text";
 import { venueKey } from "./venues";
 
 /**
@@ -8,8 +10,23 @@ import { venueKey } from "./venues";
  * other sources with an occurrence within 36 hours of one of its upcoming occurrences.
  *   - title ≥ 0.92 similar, same venue, a start time within 15 minutes: merged automatically
  *   - title ≥ 0.70 similar (or ≥ 0.85 with no venue to compare): queued for admin review
- * Merging keeps one event (prefers real over seed, admin-edited over untouched, then the
- * older one) and moves the other's source rows, occurrences, saves and categories onto it.
+ * Strong signals merge even when the titles differ, because the place and the clock agree
+ * (never at an "Óþekktur staður" placeholder, which is a town or street, not a venue):
+ *   - "contains": same venue, a start within 5 minutes and one title is the whole-word start of
+ *     the other ("ANOK" and "ANOK – Iceland Airwaves PARTNER EVENT @ Hallgrímskirkja"). Any
+ *     sources, including one source that listed the event twice.
+ *   - "translation": one title Icelandic and the other English, from two different sources of one
+ *     family (Adapter.family), same venue, at least 2 showings at the same times covering half the
+ *     shorter list, and unambiguous both ways: no other listing in the first one's language shares
+ *     two showings with the second, and the first has no other such partner. Libraries and
+ *     galleries run several things at once, so a time match alone is not enough.
+ *   One-off pairs (one showing each, same minute, unique both ways) and ambiguous or cross-family
+ *   pairs with 2+ shared showings go to the review queue instead.
+ * The loose title-only rule never compares a source with itself.
+ * Merging keeps one event (prefers real over seed, admin-edited over untouched, the Icelandic
+ * listing over the English one, then the older one) and moves the other's source rows,
+ * occurrences, saves and categories onto it. The Icelandic title stays as title, the English
+ * one is stored as title_en.
  */
 
 type Row = {
@@ -22,6 +39,7 @@ type Row = {
   created_at: string;
   sources: string[];
   starts: string[];
+  placeholder: boolean;
 };
 
 const AUTO_TITLE = 0.92;
@@ -29,15 +47,44 @@ const QUEUE_TITLE = 0.7;
 const QUEUE_TITLE_NO_VENUE = 0.85;
 const AUTO_TIME_MS = 15 * 60_000;
 const WINDOW_HOURS = 36;
+const STRONG_TIME_MS = 5 * 60_000;
+const TRANSLATION_OVERLAP = 0.5;
+const TRANSLATION_MIN_SHARED = 2;
+/** Share of the English title's words the Icelandic title accounts for (glossary.ts). */
+const TRANSLATION_MIN_WORDS = 0.34;
 
-/** neon-http cannot bind a JS array as text[]; bind each element instead. */
-function sqlList(values: string[]): SQL {
-  return values.length ? sql.join(values.map((v) => sql`${v}`), sql`, `) : sql`null`;
+export function sourceFamily(source: string): string {
+  return getAdapter(source)?.family ?? source;
+}
+
+type Comparable = { title: string; sources: string[]; starts: string[] };
+
+/** How many of `a`'s starts have a start in `b` within STRONG_TIME_MS. */
+export function sharedStarts(a: string[], b: string[]): number {
+  const bt = b.map((x) => new Date(x).getTime());
+  return a.filter((x) => {
+    const t = new Date(x).getTime();
+    return bt.some((y) => Math.abs(t - y) <= STRONG_TIME_MS);
+  }).length;
+}
+
+export function containsMatch(a: Comparable, b: Comparable): boolean {
+  return titleContains(normalizeTitle(a.title), normalizeTitle(b.title)) && closestStart(a.starts, b.starts) <= STRONG_TIME_MS;
+}
+
+/** Icelandic and English titles from two different sources. `family` says whether those sources republish each other. */
+export function translationPair(a: Comparable, b: Comparable): { family: boolean } | null {
+  const la = titleLanguage(a.title);
+  const lb = titleLanguage(b.title);
+  if (!((la === "is" && lb === "en") || (la === "en" && lb === "is"))) return null;
+  if (a.sources.some((x) => b.sources.includes(x))) return null;
+  const fa = new Set(a.sources.map(sourceFamily));
+  return { family: b.sources.some((x) => fa.has(sourceFamily(x))) };
 }
 
 async function loadEvent(db: Database, id: string): Promise<Row | null> {
   const r = await db.execute<Row>(sql`
-    select e.id, e.title, e.venue_id, v.name as venue_name, e.is_seed, cardinality(e.locked_fields) as locked, e.created_at::text,
+    select e.id, e.title, e.venue_id, v.name as venue_name, e.is_seed, cardinality(e.locked_fields) as locked, e.created_at::text, coalesce(v.is_placeholder, false) as placeholder,
       coalesce((select array_agg(distinct s.source_name) from sources s where s.event_id = e.id), '{}') as sources,
       coalesce((select array_agg(o.starts_at::text order by o.starts_at) from event_occurrences o
                 where o.event_id = e.id and o.status <> 'cancelled' and o.starts_at >= now() - interval '1 day'), '{}') as starts
@@ -51,15 +98,15 @@ async function loadCandidates(db: Database, ev: Row): Promise<Row[]> {
   const from = new Date(new Date(starts[0]!).getTime() - WINDOW_HOURS * 3_600_000);
   const to = new Date(new Date(starts.at(-1)!).getTime() + WINDOW_HOURS * 3_600_000);
   const r = await db.execute<Row>(sql`
-    select e.id, e.title, e.venue_id, v.name as venue_name, e.is_seed, cardinality(e.locked_fields) as locked, e.created_at::text,
+    select e.id, e.title, e.venue_id, v.name as venue_name, e.is_seed, cardinality(e.locked_fields) as locked, e.created_at::text, coalesce(v.is_placeholder, false) as placeholder,
       coalesce((select array_agg(distinct s.source_name) from sources s where s.event_id = e.id), '{}') as sources,
       coalesce((select array_agg(o2.starts_at::text order by o2.starts_at) from event_occurrences o2
                 where o2.event_id = e.id and o2.status <> 'cancelled' and o2.starts_at between ${from} and ${to}), '{}') as starts
     from events e left join venues v on v.id = e.venue_id
     where e.id <> ${ev.id}
       and exists (select 1 from event_occurrences o where o.event_id = e.id and o.status <> 'cancelled' and o.starts_at between ${from} and ${to})
-      and not exists (select 1 from sources s where s.event_id = e.id and s.source_name in (${sqlList(ev.sources)}))
-    limit 300`);
+    order by (e.venue_id is not distinct from ${ev.venue_id}) desc
+    limit 400`);
   return r.rows;
 }
 
@@ -85,12 +132,30 @@ function closestStart(a: string[], b: string[]): number {
 export function pickKeeper(a: Row, b: Row): [keep: Row, drop: Row] {
   if (a.is_seed !== b.is_seed) return a.is_seed ? [b, a] : [a, b];
   if ((a.locked > 0) !== (b.locked > 0)) return a.locked > 0 ? [a, b] : [b, a];
+  const la = titleLanguage(a.title);
+  const lb = titleLanguage(b.title);
+  if (la !== lb && (la === "is" || lb === "is")) return la === "is" ? [a, b] : [b, a];
   return new Date(a.created_at) <= new Date(b.created_at) ? [a, b] : [b, a];
 }
 
 /** Moves everything from `dropId` onto `keepId` and deletes `dropId`. Idempotent steps (no transaction on neon-http). */
 export async function mergeEvents(db: Database, keepId: string, dropId: string): Promise<void> {
   if (keepId === dropId) return;
+  // The Icelandic title stays as title, the English one goes to title_en (unless an admin locked the title).
+  const pair = await db.execute<{ id: string; title: string; locked: string[] }>(
+    sql`select id, title, locked_fields as locked from events where id in (${keepId}, ${dropId})`,
+  );
+  const keep = pair.rows.find((r) => r.id === keepId);
+  const drop = pair.rows.find((r) => r.id === dropId);
+  if (keep && drop) {
+    const lk = titleLanguage(keep.title);
+    const ld = titleLanguage(drop.title);
+    if (lk === "en" && ld === "is" && !keep.locked.includes("title")) {
+      await db.execute(sql`update events set title = ${drop.title}, title_en = coalesce(title_en, ${keep.title}) where id = ${keepId}`);
+    } else if (ld === "en" && lk !== "en") {
+      await db.execute(sql`update events set title_en = coalesce(title_en, ${drop.title}) where id = ${keepId}`);
+    }
+  }
   await db.execute(sql`update sources set event_id = ${keepId} where event_id = ${dropId}`);
   await db.execute(sql`
     insert into event_occurrences (event_id, starts_at, ends_at, venue_id, status, price_min, price_max, ticket_url, sold_out, on_sale_at, last_seen_at)
@@ -134,6 +199,18 @@ export async function mergeEvents(db: Database, keepId: string, dropId: string):
   await db.delete(events).where(eq(events.id, dropId));
 }
 
+/** Adds a pair to the review queue unless it is already there (pending, merged or dismissed). */
+async function queuePair(db: Database, a: string, b: string, score: number, reason: string): Promise<boolean> {
+  const existing = await db
+    .select({ status: eventDuplicates.status })
+    .from(eventDuplicates)
+    .where(and(eq(eventDuplicates.eventId, a), eq(eventDuplicates.duplicateId, b)))
+    .limit(1);
+  if (existing.length) return false;
+  await db.insert(eventDuplicates).values({ eventId: a, duplicateId: b, score, reason }).onConflictDoNothing();
+  return true;
+}
+
 export type DedupeReport = { merged: number; queued: number; details: string[] };
 
 export async function dedupeEvents(eventIds: Iterable<string>, db: Database = getDb(), log: (m: string) => void = () => {}): Promise<DedupeReport> {
@@ -145,11 +222,61 @@ export async function dedupeEvents(eventIds: Iterable<string>, db: Database = ge
     if (!ev) continue;
     const title = normalizeTitle(ev.title);
     if (title.length < 4) continue;
-    for (const c of await loadCandidates(db, ev)) {
+    const candidates = await loadCandidates(db, ev);
+    const atVenue = (c: Row) => !ev.placeholder && !c.placeholder && venueMatch(ev, c) === "same";
+    // Every other-language listing at this venue sharing showings with ev, for the uniqueness checks.
+    const lev = titleLanguage(ev.title);
+    const score = (a: Row, b: Row) => (titleLanguage(a.title) === "is" ? translationScore(a.title, b.title) : translationScore(b.title, a.title));
+    const partners = candidates
+      .filter((c) => atVenue(c) && translationPair(ev, c))
+      .map((c) => ({ id: c.id, shared: sharedStarts(ev.starts, c.starts), words: score(ev, c) }))
+      .filter((x) => x.shared > 0);
+    for (const c of candidates) {
       if (gone.has(c.id)) continue;
+      const vm = venueMatch(ev, c);
+      const sameSource = c.sources.some((x) => ev.sources.includes(x));
+      const [pa, pb] = ev.id < c.id ? [ev.id, c.id] : [c.id, ev.id];
+      let merge: string | null = null;
+      if (atVenue(c) && containsMatch(ev, c)) merge = "title contained, same venue and time";
+      const tp = atVenue(c) ? translationPair(ev, c) : null;
+      if (!merge && tp) {
+        const shared = sharedStarts(ev.starts, c.starts);
+        const shorter = Math.min(ev.starts.length, c.starts.length) || 1;
+        const words = score(ev, c);
+        // Unambiguous both ways: c is ev's best-worded partner by a margin, and nothing else in
+        // ev's language at this venue shares a showing with c and words at least as well.
+        const others = partners.filter((x) => x.id !== c.id).map((x) => x.words);
+        const rivals = candidates.filter(
+          (o) => o.id !== c.id && o.id !== ev.id && !gone.has(o.id) && atVenue(o) && titleLanguage(o.title) === lev && sharedStarts(o.starts, c.starts) > 0 && score(o, c) >= words,
+        ).length;
+        const unique = others.every((w) => w < words) && rivals === 0;
+        const oneOff = ev.starts.length === 1 && c.starts.length === 1 && shared === 1;
+        const timesAgree = oneOff || (shared >= TRANSLATION_MIN_SHARED && shared / shorter >= TRANSLATION_OVERLAP);
+        if (tp.family && timesAgree && unique && words >= TRANSLATION_MIN_WORDS) {
+          merge = `Icelandic and English listing, same venue and showings, one source family, title words ${Math.round(words * 100)}%`;
+        } else if (timesAgree && (words > 0 || (oneOff && partners.length === 1 && rivals === 0))) {
+          const why = shared >= TRANSLATION_MIN_SHARED ? `${shared} sameiginlegar sýningar` : "sami tími";
+          if (await queuePair(db, pa, pb, 0.9, `líklega sami viðburður á íslensku og ensku: sami staður, ${why}`)) {
+            report.queued++;
+            report.details.push(`queued "${ev.title}" ~ "${c.title}" (Icelandic/English, ${why}${tp.family ? "" : ", different source families"})`);
+          }
+          continue;
+        }
+      }
+      if (merge) {
+        const [keep, drop] = pickKeeper(ev, c);
+        await mergeEvents(db, keep.id, drop.id);
+        gone.add(drop.id);
+        report.merged++;
+        const line = `merged "${drop.title}" [${drop.sources.join(",")}] into "${keep.title}" [${keep.sources.join(",")}] (${merge})`;
+        report.details.push(line);
+        log(line);
+        if (drop.id === ev.id) break;
+        continue;
+      }
+      if (sameSource) continue; // the loose title queue never compares a source with itself
       const sim = dice(title, normalizeTitle(c.title));
       if (sim < QUEUE_TITLE) continue;
-      const vm = venueMatch(ev, c);
       if (vm === "different" && sim < 0.97) continue;
       const dt = closestStart(ev.starts, c.starts);
       const [a, b] = ev.id < c.id ? [ev.id, c.id] : [c.id, ev.id];
@@ -165,14 +292,8 @@ export async function dedupeEvents(eventIds: Iterable<string>, db: Database = ge
         continue;
       }
       if (sim >= QUEUE_TITLE && (vm !== "unknown" || sim >= QUEUE_TITLE_NO_VENUE)) {
-        const existing = await db
-          .select({ status: eventDuplicates.status })
-          .from(eventDuplicates)
-          .where(and(eq(eventDuplicates.eventId, a), eq(eventDuplicates.duplicateId, b)))
-          .limit(1);
-        if (existing.length) continue; // already pending or dismissed
         const reason = `titill ${Math.round(sim * 100)}%, ${vm === "same" ? "sami staður" : vm === "different" ? "annar staður" : "staður óþekktur"}, ${Number.isFinite(dt) ? `${Math.round(dt / 3_600_000)} klst. á milli` : "engin sameiginleg dagsetning"}`;
-        await db.insert(eventDuplicates).values({ eventId: a, duplicateId: b, score: sim, reason }).onConflictDoNothing();
+        if (!(await queuePair(db, a, b, sim, reason))) continue; // already pending or dismissed
         report.queued++;
         report.details.push(`queued "${ev.title}" ~ "${c.title}" (${reason})`);
       }

@@ -5,17 +5,20 @@
   "type": "module",
   "scripts": {
     "dev": "cross-env NEXT_TELEMETRY_DISABLED=1 next dev --port 3000",
-    "build": "cross-env NEXT_TELEMETRY_DISABLED=1 next build",
+    "build": "cross-env NEXT_TELEMETRY_DISABLED=1 next build && node scripts/check-build.mjs",
     "start": "cross-env NEXT_TELEMETRY_DISABLED=1 next start --port 3000",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@midar/db": "workspace:*",
     "@midar/ingest": "workspace:*",
+    "@react-email/components": "1.0.12",
+    "@react-email/render": "2.2.0",
     "drizzle-orm": "0.45.4",
     "lucide-react": "1.67.0",
     "maplibre-gl": "6.16.0",
     "next": "16.4.5",
+    "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
@@ -24,6 +27,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.4",
     "@types/node": "26.6.6",
+    "@types/pg": "8.23.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "cross-env": "10.1.0",

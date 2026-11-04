@@ -32,7 +32,7 @@ Copy-Item .env.example .env
 notepad .env            # paste the Neon DATABASE_URL, set ADMIN_USER / ADMIN_PASSWORD
 
 pnpm db:migrate         # applies packages/db/drizzle/*.sql
-pnpm db:seed            # 63 Icelandic events over the next 8 weeks, through ingestEvent()
+pnpm db:seed            # 63 Icelandic events; refuses production (NODE_ENV) and any non-local DB with real data
 pnpm dev                # http://localhost:3000
 ```
 
@@ -43,6 +43,10 @@ One `.env` at the repo root is read by drizzle-kit, the seed and the Next app. V
 | `DATABASE_URL` | Neon pooled connection string with `sslmode=require` |
 | `SITE_URL` | Public origin, used for canonical URLs, sitemap and Open Graph. Default `http://localhost:3000` |
 | `ADMIN_USER`, `ADMIN_PASSWORD` | HTTP basic auth for `/admin`. Unset = admin disabled (503) |
+| `APP_SECRET` | Signs email links, salts popularity signals. Required in production |
+| `EMAIL_PROVIDER` | `log` (default, the only one): emails go to `email_log` / `/admin/postur`, nothing is sent |
+
+**Use a development database.** A `DATABASE_URL` on localhost uses node-postgres, so a local Postgres works (e.g. a `pg_dump` copy of production). Pointing `.env` at the production branch means every seed, ingest and migration on your machine writes to the live site.
 
 ## Everyday commands
 
@@ -71,7 +75,9 @@ pnpm --filter @midar/events exec next dev --port 3001
 
 ## What is where
 
-### Site (`apps/events/src/app/(site)`)
+### Site (`apps/events/src/app/[lang]`)
+
+Icelandic at the root, English under `/en` (same paths). The proxy rewrites Icelandic paths to `/is/...` internally; see DECISIONS.md "English at /en".
 
 | Route | Page |
 |---|---|
@@ -80,7 +86,12 @@ pnpm --filter @midar/events exec next dev --port 3001
 | `/vidburdir/[slug]` | Event: dates, tickets, venue map, save, share, JSON-LD, similar events |
 | `/flokkar`, `/flokkar/[slug]` | Categories |
 | `/stadir`, `/stadir/[slug]` | Venues with map |
-| `/vistad` | Saved events for this device (cookie `midar_device`) |
+| `/vistad` | Saved events for this device (cookie `midar_device`); pick up to 5 into a "Við förum" plan |
+| `/vid-forum/[code]` | A shared plan with its own OG image and one .ics |
+| `/hatidir`, `/hatidir/[slug]` | Festivals with the schedule by day and venue |
+| `/senda-inn` | Organizer submission form (no account), lands in `/admin/innsent` |
+| `/askrift`, `/askrift/stadfesta` | Manage or confirm the weekend email and follows (signed links) |
+| `/dagatal/{stadur,flokkur,hatid,plan,vidburdur}/[slug].ics` | iCal feeds for Google or Apple Calendar |
 
 Filter parameters are Icelandic in page URLs (`hvenaer`, `flokkur`, `stadur`, `baer`, `okeypis`, `born`, `nytt`, `rodun`, `sida`, `fra`, `til`, `syn`) and English in the API. Both map onto the same `EventFilters` in `src/lib/filters.ts`.
 
@@ -90,7 +101,7 @@ See [API.md](API.md).
 
 ### Admin (`/admin`)
 
-Basic auth from `ADMIN_USER` / `ADMIN_PASSWORD`, enforced in `src/proxy.ts` and again inside every server action. Events (create, edit, delete), their dates, venues and organizers. Events that came from an ingest source are overwritten by the next ingest run; events created in the admin have no source row and stay as they are.
+Basic auth from `ADMIN_USER` / `ADMIN_PASSWORD`, enforced in `src/proxy.ts` and again inside every server action. Events (create, edit, delete, pin to "Val ritstjórnar", English title), their dates, venues and organizers; festivals (`/admin/hatidir`), organizer submissions (`/admin/innsent`) and the email outbox (`/admin/postur`). Events that came from an ingest source are overwritten by the next ingest run; events created in the admin have no source row and stay as they are.
 
 ### Metadata
 
@@ -98,7 +109,7 @@ Basic auth from `ADMIN_USER` / `ADMIN_PASSWORD`, enforced in `src/proxy.ts` and 
 
 ## Ingest
 
-Real events come from twelve sources: tix.is, Reykjavík's Hvirfill API, menning.kopavogur.is, Norræna húsið, grapevine.is and the seven regional Visit sites. Editorial and aggregator sources keep facts only (see INGEST.md, "Content rights"). Each has an adapter in `packages/ingest/src/adapters`. The survey of every source looked at, what each allows and how each adapter reads it is in `INGEST.md`.
+Real events come from twenty sources, including Iceland Airwaves, HSÍ and KSÍ fixtures, four cinemas and Græni hatturinn, besides tix.is, Reykjavík's Hvirfill API, menning.kopavogur.is, Norræna húsið, grapevine.is and the seven regional Visit sites. Editorial and aggregator sources keep facts only (see INGEST.md, "Content rights"). Each has an adapter in `packages/ingest/src/adapters`. The survey of every source looked at, what each allows and how each adapter reads it is in `INGEST.md`.
 
 ```powershell
 pnpm ingest -- --list                        # the adapters
@@ -106,6 +117,9 @@ pnpm ingest -- tix.is --dry-run --limit 5    # parse only; add --json for whole 
 pnpm ingest -- hvirfill.reykjavik.is         # real run against DATABASE_URL
 pnpm ingest -- all
 pnpm ingest -- dedupe                        # re-run duplicate detection over everything
+pnpm ingest -- purge-seed [--dry-run]        # permanently delete the dev seed
+pnpm ingest -- importance                    # recompute the importance score used by the home rails
+pnpm ingest -- festivals                     # create Iceland Airwaves 2026 and link its events
 ```
 
 Every run is recorded in `ingest_runs` and shown at `/admin/innlestur`, where each source also has a "Keyra núna" button. New venues and possible duplicates wait at `/admin/yfirferd`. Fields an admin edits on an event are locked against ingest until unlocked on the event page.

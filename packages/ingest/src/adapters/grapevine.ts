@@ -190,6 +190,7 @@ export const grapevine: Adapter = {
   homepage: LIST,
   method: "jsonld",
   contentPolicy: "facts",
+  family: "reykjavik-listings",
   policyReason: "Ritstýrt tímarit: textar og myndir eru ritstjórnarefni. Aðeins staðreyndir og tengill.",
   description: "Viðburðalisti Grapevine á ensku: gallerí, barir, tónleikar og samfélagsviðburðir um allt land. schema.org Event af hverri síðu, að hámarki 60 nýjar á keyrslu.",
   expectedEvents: "150–200 viðburðir",

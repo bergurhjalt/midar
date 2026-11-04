@@ -6,9 +6,18 @@ import { tix } from "./adapters/tix";
 import type { Adapter } from "./adapters/types";
 import { visitakureyri } from "./adapters/visitakureyri";
 import { visitRegions } from "./adapters/visit-regions";
+import { bioparadis } from "./adapters/bioparadis";
+import { graenihatturinn } from "./adapters/graenihatturinn";
+import { hsi } from "./adapters/hsi";
+import { icelandairwaves } from "./adapters/icelandairwaves";
+import { ksi } from "./adapters/ksi";
+import { laugarasbio } from "./adapters/laugarasbio";
+import { sambio } from "./adapters/sambio";
+import { smarabio } from "./adapters/smarabio";
 
 /** Every live adapter, in the order the cron runs them (biggest and most reliable first). */
-export const ADAPTERS: Adapter[] = [tix, hvirfill, kopavogur, nordichouse, grapevine, visitakureyri, ...visitRegions];
+export const ADAPTERS: Adapter[] = [tix, hvirfill, kopavogur, nordichouse, grapevine, visitakureyri, ...visitRegions,
+  icelandairwaves, hsi, ksi, bioparadis, sambio, smarabio, laugarasbio, graenihatturinn];
 
 export function getAdapter(name: string): Adapter | undefined {
   return ADAPTERS.find((a) => a.name === name);

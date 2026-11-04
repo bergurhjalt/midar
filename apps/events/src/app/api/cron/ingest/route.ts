@@ -1,6 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
 import { resolveAdapter, runAll, runSource, type RunReport } from "@midar/ingest";
 import type { NextRequest } from "next/server";
+import { cronGuard } from "@/server/cron";
+import { pruneSignals } from "@/server/signals";
 
 /**
  * Cron entry point. Vercel Cron calls it with `Authorization: Bearer $CRON_SECRET`; `?secret=` works for other schedulers.
@@ -13,18 +14,9 @@ import type { NextRequest } from "next/server";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-function authorized(req: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
-  const given = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? req.nextUrl.searchParams.get("secret") ?? "";
-  const a = Buffer.from(given);
-  const b = Buffer.from(secret);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 export async function GET(req: NextRequest) {
-  if (!process.env.CRON_SECRET) return Response.json({ error: "CRON_SECRET is not configured" }, { status: 503 });
-  if (!authorized(req)) return Response.json({ error: "unauthorized" }, { status: 401, headers: { "cache-control": "no-store" } });
+  const denied = cronGuard(req);
+  if (denied) return denied;
 
   const asked = req.nextUrl.searchParams.getAll("source").filter(Boolean);
   let reports: RunReport[];
@@ -40,6 +32,8 @@ export async function GET(req: NextRequest) {
   } else {
     reports = await runAll({ trigger: "cron", totalDeadlineMs: 280_000 });
   }
+  // Housekeeping that rides along with ingest: popularity signals older than 30 days.
+  await pruneSignals().catch(() => 0);
   const failed = reports.filter((r) => r.status === "failed").length;
   return Response.json(
     {

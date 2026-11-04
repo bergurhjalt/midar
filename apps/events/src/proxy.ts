@@ -1,26 +1,47 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { localize, type Lang } from "@/lib/i18n";
 import { adminConfigured, checkBasicAuth, UNAUTHORIZED_HEADERS } from "@/server/admin/auth";
 import { redirectMap } from "@/server/redirects";
 
 /**
- * 1. Event slugs that were merged into another event answer 301 to the surviving slug.
- * 2. HTTP basic auth in front of the admin. Server actions check again (see requireAdmin).
+ * 1. HTTP basic auth in front of the admin. Server actions check again (see requireAdmin).
+ * 2. Language: pages live under app/[lang]. English is served at /en/...; Icelandic paths have no
+ *    prefix and are rewritten to /is/... here, so the browser never sees /is.
+ * 3. Event slugs that were merged into another event answer 301 to the surviving slug.
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname.startsWith("/vidburdir/")) {
-    const slug = pathname.slice("/vidburdir/".length).split("/")[0];
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return admin(request);
+
+  let lang: Lang = "is";
+  let rest = pathname;
+  if (pathname === "/en" || pathname.startsWith("/en/")) {
+    lang = "en";
+    rest = pathname.slice(3) || "/";
+  } else if (pathname === "/is" || pathname.startsWith("/is/")) {
+    // Already internal form (generated metadata image URLs use it); serve as is.
+    return NextResponse.next();
+  }
+
+  if (rest.startsWith("/vidburdir/")) {
+    const slug = rest.slice("/vidburdir/".length).split("/")[0];
     if (slug && process.env.DATABASE_URL) {
       const to = (await redirectMap()).get(decodeURIComponent(slug));
       if (to) {
         const url = request.nextUrl.clone();
-        url.pathname = `/vidburdir/${to}${pathname.slice(`/vidburdir/${slug}`.length)}`;
+        url.pathname = localize(`/vidburdir/${to}${rest.slice(`/vidburdir/${slug}`.length)}`, lang);
         return NextResponse.redirect(url, 301);
       }
     }
-    return NextResponse.next();
   }
 
+  if (lang === "en") return NextResponse.next();
+  const url = request.nextUrl.clone();
+  url.pathname = `/is${rest === "/" ? "" : rest}`;
+  return NextResponse.rewrite(url);
+}
+
+function admin(request: NextRequest) {
   if (!adminConfigured()) {
     return new NextResponse("Stjórnborðið er ekki stillt: ADMIN_USER og ADMIN_PASSWORD vantar í .env.", {
       status: 503,
@@ -35,4 +56,7 @@ export async function proxy(request: NextRequest) {
   return new NextResponse("Innskráning nauðsynleg.", { status: 401, headers: UNAUTHORIZED_HEADERS });
 }
 
-export const config = { matcher: ["/admin", "/admin/:path*", "/vidburdir/:slug", "/vidburdir/:slug/:path*"] };
+export const config = {
+  // Everything except API routes, calendar feeds, Next internals, root metadata images and files with an extension.
+  matcher: ["/((?!api/|_next/|dagatal/|opengraph-image|twitter-image|apple-icon|icon|maplibre-worker|.*\\.[A-Za-z0-9]+$).*)"],
+};

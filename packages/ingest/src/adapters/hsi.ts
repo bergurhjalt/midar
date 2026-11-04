@@ -1,0 +1,76 @@
+import { atTime } from "../text";
+import type { IngestEvent } from "../types";
+import type { Adapter, AdapterContext } from "./types";
+
+/**
+ * HSÍ (Handknattleikssamband Íslands), the handball federation. Its "Næstu leikir" page fills
+ * itself from the site's own JSON route `/api/hsi/matches/M/upcoming?months=1` (M = meistaraflokkur,
+ * senior teams): date, time, competition, hall, home and away team. One request per run. Each
+ * match is one event. European away games played abroad (the hall field is a country) are skipped.
+ */
+
+const BASE = "https://www.hsi.is";
+
+type Match = {
+  MATCH_ID: string;
+  GAMES_ACTUAL_MATCHDAY?: string;
+  GAMES_MATCHDAY_TIME?: string;
+  TOURNAMENT_SHORT_NAME?: string;
+  TOURNAMENT_CLASS_NAME?: string;
+  PLAYING_FIELD_NAME?: string;
+  HOME?: string;
+  GUESTS?: string;
+};
+
+const ABROAD = /^(slóvenía|ungverjaland|spánn|danmörk|portúgal|frakkland|þýskaland|noregur|svíþjóð|færeyjar|pólland|króatía|serbía|svartfjallaland|norður-makedónía|austurríki|sviss|ítalía|grikkland|tékkland|slóvakía|rúmenía|holland|belgía|bosnía|litháen|lettland|eistland|finnland|tyrkland|úkraína|ísrael|kósóvó|georgía|bretland|england|lúxemborg|búlgaría|svartfjallaland)$/i;
+
+export async function* fetchHsi(ctx: AdapterContext): AsyncGenerator<IngestEvent> {
+  const res = await ctx.http.getJson<{ data?: Match[] }>(`${BASE}/api/hsi/matches/M/upcoming?months=1`);
+  const matches = Array.isArray(res?.data) ? res.data : [];
+  ctx.log(`${matches.length} upcoming senior matches`);
+  if (!Array.isArray(res?.data)) throw new Error("hsi.is upcoming matches: unexpected response shape");
+
+  let yielded = 0;
+  let abroad = 0;
+  for (const m of matches) {
+    const field = (m.PLAYING_FIELD_NAME ?? "").trim();
+    if (!m.MATCH_ID || !m.HOME || !m.GUESTS || !m.GAMES_ACTUAL_MATCHDAY) continue;
+    if (!field || field === "undefined" || ABROAD.test(field)) {
+      abroad++;
+      continue;
+    }
+    const startsAt = atTime(m.GAMES_ACTUAL_MATCHDAY, m.GAMES_MATCHDAY_TIME);
+    if (!startsAt || startsAt.getTime() < ctx.now.getTime() - 3 * 3_600_000) continue;
+    const competition = (m.TOURNAMENT_SHORT_NAME ?? "").trim();
+    const home = m.HOME.trim();
+    const guests = m.GUESTS.trim();
+    const ev: IngestEvent = {
+      source: hsi.name,
+      externalId: m.MATCH_ID,
+      title: `${home} – ${guests}${competition ? ` (${competition})` : ""}`,
+      url: `${BASE}/match/${m.MATCH_ID}`,
+      description: `Handbolti${competition ? `, ${competition}` : ""}: ${home} tekur á móti ${guests} í ${field}.`,
+      venue: { name: field },
+      organizer: { name: home },
+      categories: [{ slug: "ithrottir", name: "Íþróttir" }],
+      occurrences: [{ startsAt, endsAt: new Date(startsAt.getTime() + 105 * 60_000) }],
+      raw: { id: m.MATCH_ID, day: m.GAMES_ACTUAL_MATCHDAY, time: m.GAMES_MATCHDAY_TIME, competition, field, home, guests, cls: m.TOURNAMENT_CLASS_NAME },
+    };
+    yielded++;
+    yield ev;
+    if (ctx.limit && yielded >= ctx.limit) return;
+  }
+  if (abroad) ctx.log(`${abroad} matches abroad or without a hall skipped`);
+}
+
+export const hsi: Adapter = {
+  name: "hsi.is",
+  label: "HSÍ (handbolti)",
+  homepage: `${BASE}/naestu-leikir`,
+  method: "api",
+  contentPolicy: "full",
+  policyReason: "Leikjadagskrá sambandsins sjálfs; staðreyndir um leiki.",
+  description: "Næstu leikir meistaraflokka í handbolta (Olís-deildir, Grill 66, 2. deild, bikar, Evrópuleikir á Íslandi) úr JSON-leið hsi.is.",
+  expectedEvents: "80–160 leikir á mánuði yfir tímabilið",
+  fetch: fetchHsi,
+};

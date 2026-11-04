@@ -2,6 +2,8 @@
  * Time helpers. Iceland is UTC+0 all year with no DST, so a "local" Icelandic day is a UTC day.
  * Everything here works on UTC to stay correct regardless of the server's timezone.
  */
+import { t, type Lang } from "./i18n";
+
 export const TIME_ZONE = "Atlantic/Reykjavik";
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -46,24 +48,28 @@ export function parseDay(s: string): Date {
   return new Date(`${s}T00:00:00Z`);
 }
 
-const fmtTime = new Intl.DateTimeFormat("is-IS", { hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE });
-const fmtDay = new Intl.DateTimeFormat("is-IS", { weekday: "short", day: "numeric", month: "short", timeZone: TIME_ZONE });
-const fmtLongDay = new Intl.DateTimeFormat("is-IS", { weekday: "long", day: "numeric", month: "long", timeZone: TIME_ZONE });
-const fmtDate = new Intl.DateTimeFormat("is-IS", { day: "numeric", month: "long", timeZone: TIME_ZONE });
+const formatters = (locale: string) => ({
+  time: new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: TIME_ZONE }),
+  day: new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: TIME_ZONE }),
+  longDay: new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: TIME_ZONE }),
+  date: new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: TIME_ZONE }),
+});
+const FMT: Record<Lang, ReturnType<typeof formatters>> = { is: formatters("is-IS"), en: formatters("en-GB") };
 
-export const formatTime = (d: Date) => fmtTime.format(d);
-export const formatDay = (d: Date) => fmtDay.format(d);
-export const formatLongDay = (d: Date) => fmtLongDay.format(d);
-export const formatDate = (d: Date) => fmtDate.format(d);
+export const formatTime = (d: Date, lang: Lang = "is") => FMT[lang].time.format(d);
+export const formatDay = (d: Date, lang: Lang = "is") => FMT[lang].day.format(d);
+export const formatLongDay = (d: Date, lang: Lang = "is") => FMT[lang].longDay.format(d);
+export const formatDate = (d: Date, lang: Lang = "is") => FMT[lang].date.format(d);
 
 /** Midnight means "no start time given" (all-day listings such as exhibitions), so no clock time is shown. */
 export const isAllDay = (d: Date) => d.getUTCHours() === 0 && d.getUTCMinutes() === 0;
 
-/** "Í kvöld kl. 21:00", "Á morgun kl. 19:30", "fös. 6. nóv. kl. 20:00"; all-day: "Í dag", "fös. 6. nóv.". */
-export function formatWhen(d: Date, now = new Date()): string {
+/** "Í kvöld kl. 21:00", "Á morgun kl. 19:30", "fös. 6. nóv. kl. 20:00"; all-day: "Í dag", "fös. 6. nóv.". English likewise. */
+export function formatWhen(d: Date, now = new Date(), lang: Lang = "is"): string {
+  const s = t(lang);
   const diff = Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / DAY);
-  const time = isAllDay(d) ? "" : ` kl. ${formatTime(d)}`;
-  if (diff === 0) return `${d.getUTCHours() >= 17 ? "Í kvöld" : "Í dag"}${time}`;
-  if (diff === 1) return `Á morgun${time}`;
-  return `${formatDay(d)}${time}`;
+  const time = isAllDay(d) ? "" : ` ${s.at} ${formatTime(d, lang)}`;
+  if (diff === 0) return `${d.getUTCHours() >= 17 ? s.tonightShort : s.today}${time}`;
+  if (diff === 1) return `${s.tomorrowShort}${time}`;
+  return `${formatDay(d, lang)}${time}`;
 }

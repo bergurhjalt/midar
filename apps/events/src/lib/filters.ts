@@ -18,7 +18,7 @@ export type EventFilters = {
   limit: number;
 };
 
-export const SORT_KEYS = ["dags", "vinsaelt", "verd", "nytt"] as const;
+export const SORT_KEYS = ["dags", "vinsaelt", "verd", "nytt", "mikilvaegt"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 export const WHEN_KEYS = ["ikvold", "amorgun", "helgin", "vikan", "manudur"] as const;
 
@@ -115,14 +115,14 @@ export const apiEventQuery = z
     free: flag.optional(),
     kids: flag.optional(),
     newOnSale: flag.optional(),
-    sort: z.enum(["date", "popular", "price", "new"]).default("date"),
+    sort: z.enum(["date", "popular", "price", "new", "importance"]).default("date"),
     page: z.coerce.number().int().min(1).max(100).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(24),
   })
   .strict();
 
 const API_WHEN: Record<string, WhenKey> = { tonight: "ikvold", tomorrow: "amorgun", weekend: "helgin", week: "vikan", month: "manudur" };
-const API_SORT: Record<string, SortKey> = { date: "dags", popular: "vinsaelt", price: "verd", new: "nytt" };
+const API_SORT: Record<string, SortKey> = { date: "dags", popular: "vinsaelt", price: "verd", new: "nytt", importance: "mikilvaegt" };
 
 export function apiToFilters(q: z.infer<typeof apiEventQuery>): EventFilters {
   return {

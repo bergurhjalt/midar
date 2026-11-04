@@ -8,13 +8,18 @@
  *   pnpm ingest -- strip-editorial      apply the content policy to data ingested before it existed
  *   pnpm ingest -- recategorize         run the category fallback over uncategorised events
  *   pnpm ingest -- cleanup-venues       placeholders, merges and auto-approvals for the review queue
+ *   pnpm ingest -- purge-seed [--dry-run]   permanently delete the dev seed events (see maintenance.ts)
+ *   pnpm ingest -- festivals          create the known festivals (Iceland Airwaves 2026) and link their events
+ *   pnpm ingest -- importance          recompute every event's importance score
  *   pnpm ingest -- --list
  */
 import { getDb, sources, syncTaxonomy } from "@midar/db";
 import { eq } from "drizzle-orm";
 import { dedupeEvents } from "./dedupe";
-import { recategorize, stripEditorialContent, uncategorisedShare } from "./maintenance";
+import { purgeSeed, recategorize, stripEditorialContent, uncategorisedShare } from "./maintenance";
 import { cleanupVenues } from "./venue-cleanup";
+import { recomputeImportance } from "./importance";
+import { autoLinkFestivals, ensureFestivals } from "./festivals";
 import { ADAPTERS } from "./registry";
 import { runSource } from "./runner";
 
@@ -34,6 +39,21 @@ if (has("--list") || args.length === 0) {
 const positional = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--limit");
 const target = positional[0]!;
 
+if (target === "purge-seed") {
+  console.log(JSON.stringify(await purgeSeed(getDb(), { dryRun: has("--dry-run") }), null, 2));
+  process.exit(0);
+}
+if (target === "festivals") {
+  const ids = await ensureFestivals();
+  const linked = await autoLinkFestivals();
+  const imp = await recomputeImportance();
+  console.log(JSON.stringify({ festivals: ids.length, linked, importance: imp.updated }, null, 2));
+  process.exit(0);
+}
+if (target === "importance") {
+  console.log(JSON.stringify(await recomputeImportance(), null, 2));
+  process.exit(0);
+}
 if (target === "strip-editorial") {
   console.log(JSON.stringify(await stripEditorialContent(), null, 2));
   process.exit(0);

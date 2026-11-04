@@ -188,3 +188,28 @@ export function parsePriceIsk(s: string | undefined | null): [number, number] | 
 }
 
 export const FREE_RE = /\b(ókeypis|frítt inn|frír aðgangur|aðgangur er ókeypis|aðgangur ókeypis|enginn aðgangseyrir|free admission|free entry|admission is free)\b/i;
+
+const IS_LETTERS = /[þðæöáéíóúýÞÐÆÖÁÉÍÓÚÝ]/;
+const IS_WORDS = /\b(og|í|á|fyrir|með|um|við|frá|til|af|hjá|sýning|tónleikar|vikulegar|samfélagsstundir|brautryðjendur|kvöld|helgi)\b/i;
+const EN_WORDS = /\b(the|and|of|with|for|by|in|at|on|weekly|community|meetups?|exhibition|concert|workshop|pioneers|architecture|night|live|presents|tour|show)\b/i;
+
+/**
+ * Rough language of a title. Icelandic letters or common Icelandic words mean "is"; ASCII with
+ * common English words means "en"; a bare name ("ANOK") is "unknown". Good enough to tell the
+ * Icelandic and English listing of one event apart, which is all it is used for.
+ */
+export function titleLanguage(s: string): "is" | "en" | "unknown" {
+  if (IS_LETTERS.test(s) || IS_WORDS.test(s)) return "is";
+  if (EN_WORDS.test(s)) return "en";
+  return "unknown";
+}
+
+/**
+ * One normalised title is the whole-word start of the other ("anok" and "anok iceland airwaves
+ * partner event hallgrimskirkja"). The shorter must have at least 4 characters.
+ */
+export function titleContains(a: string, b: string): boolean {
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  if (short.length < 4) return false;
+  return long === short || long.startsWith(`${short} `);
+}

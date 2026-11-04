@@ -127,6 +127,7 @@ export async function adminGetEvent(id: string) {
 export type EventInput = {
   id?: string;
   title: string;
+  titleEn?: string;
   description?: string;
   imageUrl?: string;
   url?: string;
@@ -144,6 +145,7 @@ export async function upsertEvent(input: EventInput): Promise<string> {
   const db = getDb();
   const values = {
     title: input.title,
+    titleEn: input.titleEn ?? null,
     description: input.description ?? null,
     imageUrl: input.imageUrl ?? null,
     url: input.url ?? null,

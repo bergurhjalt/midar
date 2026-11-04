@@ -47,6 +47,8 @@ export type IngestEvent = {
   externalId: string;
   url?: string;
   title: string;
+  /** English title when the source gives one alongside the Icelandic title. */
+  titleEn?: string;
   description?: string;
   imageUrl?: string;
   status?: IngestStatus;
@@ -62,6 +64,8 @@ export type IngestEvent = {
   occurrences: IngestOccurrence[];
   /** Raw payload from the source, stored in sources.raw. Keep it small. */
   raw?: unknown;
+  /** Festival slug (festivals.slug) this event belongs to, e.g. "iceland-airwaves-2026". Linked when that festival exists. */
+  festival?: string;
   /** Dev seed data (hidden from the site with HIDE_SEED_EVENTS). */
   isSeed?: boolean;
 };

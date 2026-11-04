@@ -1,0 +1,39 @@
+import type { Metadata } from "next";
+import { CategoryTile } from "@/components/tiles";
+import { Container, PageTitle } from "@/components/ui";
+import { t, toLang } from "@/lib/i18n";
+import { alternates } from "@/lib/seo";
+import { listCategories } from "@/server/data/places";
+
+export const revalidate = 300;
+
+type Props = { params: Promise<{ lang: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const lang = toLang((await params).lang);
+  return {
+    title: t(lang).nav.categories,
+    description:
+      lang === "en"
+        ? "Music, comedy, theatre, sports, exhibitions, courses, food, nightlife and festivals in Iceland."
+        : "Tónlist, uppistand, leikhús, íþróttir, sýningar, námskeið, matur, næturlíf og hátíðir.",
+    alternates: alternates("/flokkar", lang),
+  };
+}
+
+export default async function CategoriesPage({ params }: Props) {
+  const lang = toLang((await params).lang);
+  const categories = await listCategories();
+  return (
+    <Container>
+      <PageTitle sub={lang === "en" ? "Pick a category to see everything that's on." : "Veldu flokk til að sjá allt sem er á dagskrá."}>{t(lang).nav.categories}</PageTitle>
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {categories.map((c) => (
+          <li key={c.id}>
+            <CategoryTile category={c} lang={lang} sizes="(min-width: 1024px) 220px, (min-width: 640px) 33vw, 50vw" />
+          </li>
+        ))}
+      </ul>
+    </Container>
+  );
+}

@@ -1,16 +1,28 @@
 import { existsSync } from "node:fs";
 import type { NextConfig } from "next";
+import { isLocalOrigin, isProductionBuild, resolveSiteUrl } from "./src/lib/site-url";
 
 // One .env at the monorepo root. Variables already set (e.g. on the host or in
 // apps/events/.env.local) take precedence; loadEnvFile never overwrites them.
 const rootEnv = new URL("../../.env", import.meta.url);
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
+// Build guard: a production build must never put localhost into canonical, og:url or og:image.
+// resolveSiteUrl() already ignores a localhost SITE_URL on Vercel; this catches anything else
+// (MIDAR_PRODUCTION_BUILD=1 off Vercel with no public origin). scripts/check-build.mjs then scans
+// the prerendered output after the build.
+const siteUrl = resolveSiteUrl();
+if (isProductionBuild() && isLocalOrigin(siteUrl)) {
+  throw new Error(`Production build would emit ${siteUrl} as the site origin. Set SITE_URL to the public origin.`);
+}
+
 const nextConfig: NextConfig = {
   transpilePackages: ["@midar/db", "@midar/ingest"],
   // The worker route reads this file at runtime; keep it in traced deployments (Vercel/standalone).
   outputFileTracingIncludes: { "/maplibre-worker.js": ["./node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs"] },
   poweredByHeader: false,
+  // /senda-inn uploads one image of up to 3 MB through a server action; leave room for multipart overhead.
+  experimental: { serverActions: { bodySizeLimit: "3.5mb" } },
   // next dev would otherwise write apps/events/AGENTS.md on every start.
   agentRules: false,
   images: {
@@ -24,6 +36,12 @@ const nextConfig: NextConfig = {
       "hvirfill.reykjavik.is",
       "menning.kopavogur.is",
       "nordichouse.is",
+      "icelandairwaves.is",
+      "web.iceland.mycloudcinema.com",
+      "images.markus.live",
+      "cdn.taposapp.com",
+      "laugarasbio.is",
+      "www.graenihatturinn.is",
     ].map((hostname) => ({ protocol: "https" as const, hostname })),
   },
 };

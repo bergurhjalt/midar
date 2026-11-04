@@ -44,6 +44,13 @@ export type Adapter = {
   contentPolicy: ContentPolicy;
   /** One line for INGEST.md and the admin: why this policy. */
   policyReason: string;
+  /**
+   * Sources that republish each other's listings share a family (the Reykjavík city calendar and
+   * Grapevine's English listings both carry organizer submissions for the same Reykjavík events).
+   * Dedupe treats a same-venue, same-start pair within one family as the same event even when the
+   * titles are in different languages. Defaults to `name`.
+   */
+  family?: string;
   /** One line for the admin dashboard. */
   description: string;
   /** Rough events per run, for the dashboard. */

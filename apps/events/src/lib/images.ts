@@ -7,6 +7,12 @@ export const OPTIMIZED_HOSTS = new Set([
   "hvirfill.reykjavik.is",
   "menning.kopavogur.is",
   "nordichouse.is",
+  "icelandairwaves.is",
+  "web.iceland.mycloudcinema.com",
+  "images.markus.live",
+  "cdn.taposapp.com",
+  "laugarasbio.is",
+  "www.graenihatturinn.is",
 ]);
 
 export function imageProps(url: string): { src: string; unoptimized?: boolean } {

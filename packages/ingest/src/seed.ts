@@ -9,8 +9,27 @@
  *
  *   pnpm db:seed
  */
-import { syncTaxonomy, type CategorySlug } from "@midar/db";
+import { getDb, isLocalDatabaseUrl, syncTaxonomy, type CategorySlug } from "@midar/db";
+import { sql } from "drizzle-orm";
 import { startIngestRun } from "./run";
+
+// Refuse to seed a production database. NODE_ENV/VERCEL_ENV catch a production process; the
+// real-data check catches a laptop whose DATABASE_URL points at production (as this repo's did).
+// ALLOW_SEED=1 overrides the real-data check only, never NODE_ENV=production.
+if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
+  console.error("seed: refused, NODE_ENV/VERCEL_ENV is production. The seed is for development databases only.");
+  process.exit(1);
+}
+if (process.env.ALLOW_SEED !== "1" && !isLocalDatabaseUrl(process.env.DATABASE_URL ?? "")) {
+  const r = await getDb().execute<{ n: number }>(
+    sql`select count(*)::int as n from sources where kind = 'event' and source_name not like 'seed-%'`,
+  );
+  const real = Number(r.rows[0]?.n ?? 0);
+  if (real > 0) {
+    console.error(`seed: refused, this database holds ${real} ingested events and is not on localhost (it looks like production). Set ALLOW_SEED=1 to seed it anyway.`);
+    process.exit(1);
+  }
+}
 import type { IngestEvent, IngestOccurrence, IngestVenue } from "./types";
 
 const HOUR = 3_600_000;

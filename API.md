@@ -29,7 +29,7 @@ Search upcoming events. One item per event, summarising its occurrences inside t
 | `free` | `1`/`true` | Only free events |
 | `kids` | `1`/`true` | Category `fjolskyldan` |
 | `newOnSale` | `1`/`true` | Tickets opened in the last 7 days |
-| `sort` | `date` (default) `popular` `price` `new` | `popular` = popularity + 10 × saves |
+| `sort` | `date` (default) `popular` `price` `new` `importance` | `popular` = unique devices over the last 7 days (save 3, ticket click 4, detail view 1); `importance` = editorial weight used by the home rails |
 | `page` | 1..100 | Default 1 |
 | `limit` | 1..100 | Default 24 |
 
