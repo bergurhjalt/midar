@@ -13,20 +13,22 @@ import {
 import { and, eq, ne, sql } from "drizzle-orm";
 import { contentHash, shortHash, slugify } from "./slug";
 import type { IngestEvent, IngestOrganizer, IngestResult, IngestVenue } from "./types";
+import { VenueMatcher } from "./venues";
 
 type SourceRef = { sourceName: string; kind: SourceKind; externalId: string };
+
+export type UpsertOptions = {
+  /** Shared across a run so venues created early in the run are matched later in it. */
+  venues?: VenueMatcher;
+  /** New venues get needs_review = true (default). The seed passes false. */
+  flagNewVenues?: boolean;
+};
 
 async function findSource(db: Database, ref: SourceRef) {
   const [row] = await db
     .select()
     .from(sources)
-    .where(
-      and(
-        eq(sources.sourceName, ref.sourceName),
-        eq(sources.kind, ref.kind),
-        eq(sources.externalId, ref.externalId),
-      ),
-    )
+    .where(and(eq(sources.sourceName, ref.sourceName), eq(sources.kind, ref.kind), eq(sources.externalId, ref.externalId)))
     .limit(1);
   return row;
 }
@@ -43,43 +45,67 @@ async function linkSource(
 ) {
   await db
     .insert(sources)
-    .values({
-      ...ref,
-      ...target,
-      url: extra.url,
-      contentHash: extra.hash,
-      raw: extra.raw ?? null,
-    })
+    .values({ ...ref, ...target, url: extra.url, contentHash: extra.hash, raw: extra.raw ?? null })
     .onConflictDoUpdate({
       target: [sources.sourceName, sources.kind, sources.externalId],
-      set: {
-        url: extra.url,
-        contentHash: extra.hash,
-        raw: extra.raw ?? null,
-        lastSeenAt: sql`now()`,
-      },
+      set: { ...target, url: extra.url, contentHash: extra.hash, raw: extra.raw ?? null, lastSeenAt: sql`now()` },
     });
 }
 
 /**
- * Venue: 1) look up by (source, external_id), 2) otherwise by name slug so the
- * same venue from two sources merges, 3) otherwise create.
+ * Venue: 1) by (source, external_id); 2) fuzzy match on name / coordinates against existing
+ * venues; 3) create, flagged for review. Existing rows only get empty fields filled in, so
+ * admin edits and other sources are never overwritten.
  */
-export async function upsertVenue(db: Database, sourceName: string, v: IngestVenue): Promise<string> {
+export async function upsertVenue(
+  db: Database,
+  sourceName: string,
+  v: IngestVenue,
+  opts: UpsertOptions = {},
+): Promise<{ id: string; created: boolean }> {
   const ref = v.externalId ? { sourceName, kind: "venue" as const, externalId: v.externalId } : undefined;
   if (ref) {
     const existing = await findSource(db, ref);
     if (existing?.venueId) {
       await touchSource(db, existing.id);
-      return existing.venueId;
+      return { id: existing.venueId, created: false };
     }
   }
-  const { externalId: _externalId, ...fields } = v;
-  const slug = slugify(v.name);
+  const matcher = opts.venues ?? new VenueMatcher(await db.select({ id: venues.id, name: venues.name, slug: venues.slug, city: venues.city, lat: venues.lat, lng: venues.lng }).from(venues));
+  const fill = {
+    address: v.address ?? null,
+    postalCode: v.postalCode ?? null,
+    city: v.city ?? null,
+    lat: v.lat ?? null,
+    lng: v.lng ?? null,
+    url: v.url ?? null,
+    description: v.description ?? null,
+    imageUrl: v.imageUrl ?? null,
+  };
+  const matched = matcher.match(v);
+  if (matched) {
+    await db
+      .update(venues)
+      .set({
+        address: sql`coalesce(${venues.address}, ${fill.address})`,
+        postalCode: sql`coalesce(${venues.postalCode}, ${fill.postalCode})`,
+        city: sql`coalesce(${venues.city}, ${fill.city})`,
+        lat: sql`coalesce(${venues.lat}, ${fill.lat})`,
+        lng: sql`coalesce(${venues.lng}, ${fill.lng})`,
+        url: sql`coalesce(${venues.url}, ${fill.url})`,
+        description: sql`coalesce(${venues.description}, ${fill.description})`,
+        imageUrl: sql`coalesce(${venues.imageUrl}, ${fill.imageUrl})`,
+      })
+      .where(eq(venues.id, matched.row.id));
+    if (ref) await linkSource(db, ref, { venueId: matched.row.id });
+    return { id: matched.row.id, created: false };
+  }
+
+  const slug = slugify(v.name) || `stadur-${shortHash(v.name)}`;
   const [row] = await db
     .insert(venues)
-    .values({ ...fields, slug })
-    // Never overwrite what another source filled in; only fill empty fields.
+    .values({ name: v.name.trim(), slug, ...fill, needsReview: opts.flagNewVenues ?? true })
+    // Same slug means the same place under a spelling the matcher missed: fill, do not overwrite.
     .onConflictDoUpdate({
       target: venues.slug,
       set: {
@@ -93,10 +119,12 @@ export async function upsertVenue(db: Database, sourceName: string, v: IngestVen
         imageUrl: sql`coalesce(${venues.imageUrl}, excluded.image_url)`,
       },
     })
-    .returning({ id: venues.id });
-  const venueId = row!.id;
-  if (ref) await linkSource(db, ref, { venueId });
-  return venueId;
+    // xmax = 0 is true for a freshly inserted row, false when ON CONFLICT updated an existing one.
+    .returning({ id: venues.id, name: venues.name, slug: venues.slug, city: venues.city, lat: venues.lat, lng: venues.lng, inserted: sql<boolean>`(xmax = 0)` });
+  const created = row!.inserted;
+  matcher.add({ id: row!.id, name: row!.name, slug: row!.slug, city: row!.city, lat: row!.lat, lng: row!.lng });
+  if (ref) await linkSource(db, ref, { venueId: row!.id });
+  return { id: row!.id, created };
 }
 
 export async function upsertOrganizer(db: Database, sourceName: string, o: IngestOrganizer): Promise<string> {
@@ -109,7 +137,7 @@ export async function upsertOrganizer(db: Database, sourceName: string, o: Inges
     }
   }
   const { externalId: _externalId, ...fields } = o;
-  const slug = slugify(o.name);
+  const slug = slugify(o.name) || `skipuleggjandi-${shortHash(o.name)}`;
   const [row] = await db
     .insert(organizers)
     .values({ ...fields, slug })
@@ -136,18 +164,25 @@ async function upsertCategory(db: Database, c: { slug: string; name?: string }):
   return row!.id;
 }
 
+/** Column keys the admin can lock. Must match the keys used in upsertEvent's `values`. */
+export const LOCKABLE_EVENT_FIELDS = ["title", "description", "imageUrl", "url", "status", "priceMin", "priceMax", "isFree", "popularity", "venueId", "organizerId", "categories"] as const;
+export type LockableEventField = (typeof LOCKABLE_EVENT_FIELDS)[number];
+
 /**
  * Insert or update one event. Idempotent: the same (source, externalId) again updates
  * the same row; occurrences are upserted on (event_id, starts_at).
  * Uses neon-http (no interactive transactions), so the steps are a sequence of idempotent upserts.
  *
+ * Fields listed in events.locked_fields (edited by an admin) are never written.
  * Every occurrence it sees gets last_seen_at = now(). Use an ingest run (see run.ts)
  * to cancel future occurrences a source stopped listing.
  */
-export async function ingestEvent(input: IngestEvent, db: Database = getDb()): Promise<IngestResult> {
+export async function ingestEvent(input: IngestEvent, db: Database = getDb(), opts: UpsertOptions = {}): Promise<IngestResult> {
   const ref: SourceRef = { sourceName: input.source, kind: "event", externalId: input.externalId };
-  const { raw, occurrences, categories: cats, venue, organizer, source: _s, externalId: _e, ...fields } = input;
+  const { raw, occurrences, categories: cats, venue, organizer, source: _s, externalId: _e, isSeed, ...fields } = input;
   const hash = contentHash({ fields, occurrences, cats, venue, organizer, raw });
+  const venuesCreated: string[] = [];
+  const venueOpts: UpsertOptions = { ...opts, flagNewVenues: isSeed ? false : (opts.flagNewVenues ?? true) };
 
   const existing = await findSource(db, ref);
   if (existing?.eventId && existing.contentHash === hash) {
@@ -157,14 +192,19 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb()): P
       .update(eventOccurrences)
       .set({ lastSeenAt: sql`now()` })
       .where(and(eq(eventOccurrences.eventId, existing.eventId), ne(eventOccurrences.status, "cancelled")));
-    return { eventId: existing.eventId, created: false, unchanged: true, occurrences: 0 };
+    return { eventId: existing.eventId, created: false, unchanged: true, occurrences: 0, venuesCreated, lockedSkipped: [] };
   }
 
-  const venueId = venue ? await upsertVenue(db, input.source, venue) : null;
+  let venueId: string | null = null;
+  if (venue) {
+    const r = await upsertVenue(db, input.source, venue, venueOpts);
+    venueId = r.id;
+    if (r.created) venuesCreated.push(venue.name);
+  }
   const organizerId = organizer ? await upsertOrganizer(db, input.source, organizer) : null;
 
-  const values = {
-    title: fields.title,
+  const values: Record<string, unknown> = {
+    title: fields.title.trim(),
     description: fields.description ?? null,
     imageUrl: fields.imageUrl ?? null,
     url: fields.url ?? null,
@@ -175,26 +215,40 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb()): P
     popularity: fields.popularity ?? 0,
     venueId,
     organizerId,
+    isSeed: isSeed ?? false,
   };
 
   let eventId: string;
   const created = !existing?.eventId;
+  const lockedSkipped: string[] = [];
   if (existing?.eventId) {
     eventId = existing.eventId;
+    const [cur] = await db.select({ locked: events.lockedFields }).from(events).where(eq(events.id, eventId)).limit(1);
+    for (const f of cur?.locked ?? []) {
+      if (f in values) {
+        delete values[f];
+        lockedSkipped.push(f);
+      } else if (f === "categories") lockedSkipped.push(f);
+    }
     await db.update(events).set(values).where(eq(events.id, eventId));
   } else {
     // Slug gets a hash of (source, id) so two events with the same title don't collide.
-    const slug = `${slugify(input.title)}-${shortHash(`${input.source}:${input.externalId}`)}`;
+    const slug = `${slugify(input.title) || "vidburdur"}-${shortHash(`${input.source}:${input.externalId}`)}`;
     const [row] = await db
       .insert(events)
-      .values({ ...values, slug })
+      .values({ ...(values as typeof events.$inferInsert), slug })
       .onConflictDoUpdate({ target: events.slug, set: values })
       .returning({ id: events.id });
     eventId = row!.id;
   }
 
   for (const occ of occurrences) {
-    const occVenueId = occ.venue ? await upsertVenue(db, input.source, occ.venue) : null;
+    let occVenueId: string | null = null;
+    if (occ.venue) {
+      const r = await upsertVenue(db, input.source, occ.venue, venueOpts);
+      occVenueId = r.id;
+      if (r.created) venuesCreated.push(occ.venue.name);
+    }
     const occValues = {
       endsAt: occ.endsAt ?? null,
       status: occ.status ?? "scheduled",
@@ -215,7 +269,7 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb()): P
       });
   }
 
-  if (cats?.length) {
+  if (cats?.length && !lockedSkipped.includes("categories")) {
     const categoryIds = [];
     for (const c of cats) categoryIds.push(await upsertCategory(db, c));
     await db
@@ -225,5 +279,5 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb()): P
   }
 
   await linkSource(db, ref, { eventId }, { url: input.url, hash, raw });
-  return { eventId, created, unchanged: false, occurrences: occurrences.length };
+  return { eventId, created, unchanged: false, occurrences: occurrences.length, venuesCreated, lockedSkipped };
 }

@@ -196,6 +196,9 @@ importers:
       '@midar/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@midar/ingest':
+        specifier: workspace:*
+        version: link:../../packages/ingest
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@neondatabase/serverless@1.2.0)

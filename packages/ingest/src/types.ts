@@ -3,7 +3,7 @@ import type { EventStatus } from "@midar/db";
 /** `sold_out` is a boolean on the occurrence now; the enum value is legacy and never written. */
 export type IngestStatus = Exclude<EventStatus, "sold_out">;
 
-/** A venue as a source describes it. Without externalId it is matched on name slug only. */
+/** A venue as a source describes it. Without externalId it is matched on name (see venues.ts). */
 export type IngestVenue = {
   externalId?: string;
   name: string;
@@ -39,7 +39,7 @@ export type IngestOccurrence = {
   venue?: IngestVenue;
 };
 
-/** Normalized shape every scraper/adapter returns. */
+/** Normalized shape every adapter returns. */
 export type IngestEvent = {
   /** Source name, e.g. "tix.is". Stored as sources.source_name. */
   source: string;
@@ -60,8 +60,10 @@ export type IngestEvent = {
   /** Category slugs; created if missing. Name defaults to the slug. */
   categories?: { slug: string; name?: string }[];
   occurrences: IngestOccurrence[];
-  /** Raw payload from the source, stored in sources.raw. */
+  /** Raw payload from the source, stored in sources.raw. Keep it small. */
   raw?: unknown;
+  /** Dev seed data (hidden from the site with HIDE_SEED_EVENTS). */
+  isSeed?: boolean;
 };
 
 export type IngestResult = {
@@ -69,6 +71,10 @@ export type IngestResult = {
   created: boolean;
   unchanged: boolean;
   occurrences: number;
+  /** Names of venues this event caused to be created (flagged for review unless seed). */
+  venuesCreated: string[];
+  /** Fields skipped because an admin edited them. */
+  lockedSkipped: string[];
 };
 
 export type IngestRunSummary = {

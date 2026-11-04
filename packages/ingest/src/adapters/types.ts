@@ -1,0 +1,43 @@
+import type { HttpClient } from "../http";
+import type { IngestEvent } from "../types";
+
+/** What the runner remembers about an event from the previous run of the same source. */
+export type KnownSource = {
+  externalId: string;
+  url: string | null;
+  raw: unknown;
+  lastSeenAt: Date;
+};
+
+export type AdapterContext = {
+  http: HttpClient;
+  /** The run's clock. Adapters derive "today" from this, never from Date.now(). */
+  now: Date;
+  log(message: string): void;
+  /** Events this source produced before, by external id. Lets an adapter skip refetching unchanged detail pages. */
+  known: Map<string, KnownSource>;
+  /** Stop after this many events (CLI testing). */
+  limit?: number;
+  /** Epoch millis. Adapters doing many requests stop politely before this. */
+  deadline: number;
+  /**
+   * Call when the crawl did not cover the whole source (deadline, cap). The runner then
+   * skips cancelling occurrences it did not see, so a partial run never hides live events.
+   */
+  markPartial(reason: string): void;
+};
+
+export type AdapterMethod = "api" | "rsc" | "wp-rest" | "jsonld" | "html";
+
+export type Adapter = {
+  /** Stored as sources.source_name. A hostname. */
+  name: string;
+  label: string;
+  homepage: string;
+  method: AdapterMethod;
+  /** One line for the admin dashboard. */
+  description: string;
+  /** Rough events per run, for the dashboard. */
+  expectedEvents: string;
+  fetch(ctx: AdapterContext): AsyncGenerator<IngestEvent>;
+};

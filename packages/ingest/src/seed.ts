@@ -285,6 +285,7 @@ function buildEvent(def: Def, index: number): IngestEvent {
     categories: def.c.map((slug) => ({ slug })),
     occurrences,
     raw: { seed: true, externalId },
+    isSeed: true,
   };
 }
 
@@ -292,7 +293,7 @@ const payloads = defs.map(buildEvent);
 
 await syncTaxonomy();
 for (const source of SOURCES) {
-  const run = await startIngestRun(source);
+  const run = await startIngestRun(source, undefined, { flagNewVenues: false });
   for (const e of payloads.filter((p) => p.source === source)) await run.ingest(e);
   const s = await run.finish();
   console.log(

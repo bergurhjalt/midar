@@ -42,9 +42,11 @@ export const venues = pgTable(
     url: text("url"),
     description: text("description"),
     imageUrl: text("image_url"),
+    /** Set when ingest created the venue without matching an existing one; cleared in the admin review queue. */
+    needsReview: boolean("needs_review").notNull().default(false),
     ...timestamps,
   },
-  (t) => [uniqueIndex("venues_slug_uq").on(t.slug), index("venues_city_idx").on(t.city)],
+  (t) => [uniqueIndex("venues_slug_uq").on(t.slug), index("venues_city_idx").on(t.city), index("venues_needs_review_idx").on(t.needsReview)],
 );
 
 export const organizers = pgTable(
@@ -80,10 +82,15 @@ export const events = pgTable(
     isFree: boolean("is_free").notNull().default(false),
     /** Source-provided popularity signal (e.g. tickets sold rank). Saves are added on top at query time. */
     popularity: integer("popularity").notNull().default(0),
+    /** Column names an admin has edited. Ingest never writes these again until the lock is cleared. */
+    lockedFields: text("locked_fields").array().notNull().default(sql`'{}'::text[]`),
+    /** Dev seed data; hidden from the public site when HIDE_SEED_EVENTS is set. */
+    isSeed: boolean("is_seed").notNull().default(false),
     ...timestamps,
   },
   (t) => [
     uniqueIndex("events_slug_uq").on(t.slug),
+    index("events_is_seed_idx").on(t.isSeed),
     index("events_organizer_idx").on(t.organizerId),
     index("events_venue_idx").on(t.venueId),
   ],
@@ -206,6 +213,71 @@ export const savedEvents = pgTable(
   ],
 );
 
+export const ingestRunStatus = pgEnum("ingest_run_status", ["running", "ok", "failed"]);
+export const ingestTrigger = pgEnum("ingest_trigger", ["cron", "manual", "cli"]);
+
+/** One row per adapter run. Counts are events (not occurrences). */
+export const ingestRuns = pgTable(
+  "ingest_runs",
+  {
+    id: id(),
+    sourceName: text("source_name").notNull(),
+    trigger: ingestTrigger("trigger").notNull(),
+    status: ingestRunStatus("status").notNull().default("running"),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    /** Events the adapter produced. */
+    fetched: integer("fetched").notNull().default(0),
+    created: integer("created").notNull().default(0),
+    updated: integer("updated").notNull().default(0),
+    /** Unchanged since last run (content hash matched). */
+    skipped: integer("skipped").notNull().default(0),
+    /** Events the adapter or upsert rejected; details in log. */
+    failed: integer("failed").notNull().default(0),
+    /** Future occurrences cancelled because the source stopped listing them. */
+    cancelled: integer("cancelled").notNull().default(0),
+    /** Events merged into another event as duplicates. */
+    merged: integer("merged").notNull().default(0),
+    /** HTTP requests made. */
+    requests: integer("requests").notNull().default(0),
+    error: text("error"),
+    /** Last N log lines. */
+    log: jsonb("log").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  },
+  (t) => [index("ingest_runs_source_started_idx").on(t.sourceName, t.startedAt)],
+);
+
+export const duplicateStatus = pgEnum("duplicate_status", ["pending", "merged", "dismissed"]);
+
+/**
+ * Two events that look like the same event from different sources. High-confidence pairs are
+ * merged automatically by ingest (status merged); the rest wait in the admin review queue.
+ * event_id < duplicate_id (as text) so a pair is stored once.
+ */
+export const eventDuplicates = pgTable(
+  "event_duplicates",
+  {
+    id: id(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    duplicateId: uuid("duplicate_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    /** 0..1 similarity. */
+    score: doublePrecision("score").notNull(),
+    reason: text("reason").notNull(),
+    status: duplicateStatus("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("event_duplicates_pair_uq").on(t.eventId, t.duplicateId),
+    index("event_duplicates_status_idx").on(t.status),
+    check("event_duplicates_ordered", sql`${t.eventId} < ${t.duplicateId}`),
+  ],
+);
+
 export const venuesRelations = relations(venues, ({ many }) => ({
   events: many(events),
   occurrences: many(eventOccurrences),
@@ -265,5 +337,9 @@ export type NewEventOccurrence = typeof eventOccurrences.$inferInsert;
 export type Category = typeof categories.$inferSelect;
 export type Source = typeof sources.$inferSelect;
 export type SavedEvent = typeof savedEvents.$inferSelect;
+export type IngestRun = typeof ingestRuns.$inferSelect;
+export type IngestRunStatus = (typeof ingestRunStatus.enumValues)[number];
+export type IngestTrigger = (typeof ingestTrigger.enumValues)[number];
+export type EventDuplicate = typeof eventDuplicates.$inferSelect;
 export type EventStatus = (typeof eventStatus.enumValues)[number];
 export type SourceKind = (typeof sourceKind.enumValues)[number];

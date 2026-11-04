@@ -1,4 +1,14 @@
-export { ingestEvent, upsertOrganizer, upsertVenue } from "./upsert";
+export { ingestEvent, upsertOrganizer, upsertVenue, LOCKABLE_EVENT_FIELDS, type LockableEventField, type UpsertOptions } from "./upsert";
 export { startIngestRun, type IngestRun } from "./run";
 export { contentHash, shortHash, slugify } from "./slug";
+export { runSource, runAll, type RunOptions, type RunReport } from "./runner";
+export { ADAPTERS, getAdapter } from "./registry";
+export type { Adapter, AdapterContext, AdapterMethod, KnownSource } from "./adapters/types";
+export { dedupeEvents, mergeEvents, resolveDuplicate, type DedupeReport } from "./dedupe";
+export { mapCategories } from "./categories";
+export { createHttpClient, HttpError, RobotsDisallowedError, DEFAULT_USER_AGENT, type HttpClient } from "./http";
+export { parseRobots, isAllowed, type RobotsRules } from "./robots";
+export { parseFlight, extractFlight, richTextToPlain, type FlightDoc } from "./rsc";
+export { VenueMatcher, loadVenueMatcher, venueKey } from "./venues";
+export * from "./text";
 export type * from "./types";
