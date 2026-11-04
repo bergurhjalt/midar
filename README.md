@@ -11,6 +11,7 @@ apps/events        Next.js 16 app (site, /admin, /api/v1)
 packages/db        Drizzle schema, Neon client, migrations, category taxonomy
 packages/ingest    ingestEvent(), ingest runs, dev seed
 DECISIONS.md       Why things are the way they are (append-only log)
+DEPLOY.md          Vercel environment variables
 API.md             Public API reference
 ```
 
@@ -109,7 +110,7 @@ pnpm ingest -- dedupe                        # re-run duplicate detection over e
 
 Every run is recorded in `ingest_runs` and shown at `/admin/innlestur`, where each source also has a "Keyra núna" button. New venues and possible duplicates wait at `/admin/yfirferd`. Fields an admin edits on an event are locked against ingest until unlocked on the event page.
 
-In production `GET /api/cron/ingest` (bearer `CRON_SECRET`) runs all adapters; `apps/events/vercel.json` schedules it every six hours. Set `HIDE_SEED_EVENTS=1` to hide the dev seed once real data is in.
+In production `apps/events/vercel.json` calls `GET /api/cron/ingest?source=…` (bearer `CRON_SECRET`) once per source every six hours, staggered across the hour; without `source` the route runs the longest-waiting sources. Set `HIDE_SEED_EVENTS=1` to hide the dev seed once real data is in. Vercel environment variables are listed in [DEPLOY.md](DEPLOY.md).
 
 Adapters only ever GET, one request at a time per host, at least one second apart (or the host's Crawl-delay), with robots.txt honoured and the User-Agent `midar-ingest/0.1`.
 

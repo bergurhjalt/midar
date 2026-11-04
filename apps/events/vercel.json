@@ -2,8 +2,52 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
     {
-      "path": "/api/cron/ingest",
+      "path": "/api/cron/ingest?source=tix",
       "schedule": "0 */6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=hvirfill",
+      "schedule": "5 */6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=kopavogur",
+      "schedule": "10 */6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=grapevine",
+      "schedule": "25 */6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=nordichouse",
+      "schedule": "35 */6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=visitakureyri",
+      "schedule": "40 */6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=northiceland",
+      "schedule": "45 */6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=westfjords",
+      "schedule": "50 */6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=west",
+      "schedule": "55 */6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=south",
+      "schedule": "0 1-23/6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=east",
+      "schedule": "5 1-23/6 * * *"
+    },
+    {
+      "path": "/api/cron/ingest?source=visitreykjanes",
+      "schedule": "10 1-23/6 * * *"
     }
   ]
 }

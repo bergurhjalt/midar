@@ -1,4 +1,4 @@
-import { getDb, ingestRuns, sources, type Database, type IngestTrigger } from "@midar/db";
+import { getDb, ingestRuns, sources, syncTaxonomy, type Database, type IngestTrigger } from "@midar/db";
 import { and, eq, sql } from "drizzle-orm";
 import type { Adapter, AdapterContext, KnownSource } from "./adapters/types";
 import { dedupeEvents } from "./dedupe";
@@ -76,6 +76,11 @@ export async function runSource(adapterOrName: Adapter | string, opts: RunOption
   const report = { runId: null as string | null, source: adapter.name, fetched: 0, created: 0, updated: 0, skipped: 0, failed: 0, cancelled: 0, merged: 0, queued: 0, venuesCreated: 0, requests: 0, partial: null as string | null, error: null as string | null };
   const http = createHttpClient({ log: emit });
   const now = new Date();
+
+  if (!opts.dryRun) {
+    // Categories are reference data; a fresh production database gets them from its first run.
+    await syncTaxonomy(db).catch((e: unknown) => emit(`taxonomy sync failed: ${String(e)}`));
+  }
 
   if (!opts.dryRun) {
     const [row] = await db.insert(ingestRuns).values({ sourceName: adapter.name, trigger: opts.trigger, status: "running" }).returning({ id: ingestRuns.id });

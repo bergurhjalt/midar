@@ -8,6 +8,13 @@ import { normalize } from "./text";
  * ("jolatonleikar" contains "tonleik"). A label may hit several rules; rule order is priority.
  */
 const RULES: [CategorySlug, string[]][] = [
+  // Church services. First, so a "fjölskyldumessa" or "jólamessa" is Trúarlegt before Fyrir börn or Hátíðir.
+  // Concerts in churches are not services: their titles hit Tónlist and nothing here.
+  // "messa " with the space so English "message" does not match.
+  [
+    "truarlegt",
+    ["messa ", "messu", "messur", "gudsthjonust", "helgistund", "baenastund", "kyrrdarstund", "bibliu", "biblia", "sunnudagaskol", "aftansong", "taize", "altarisgang", "predik", "worship", "church service", "sunday school", "mass ", "vesper", "lofgjord", "samkirkjuleg", "ecumenical", "prayer", "evening church", "kvoldkirkj"],
+  ],
   [
     "fjolskyldan",
     ["barn", "born", "fjolskyld", "children", "child", "kids", "family", "families", "krakka", "krilastund", "sogustund", "foreldramorg", "ungling", "teen", "toddler", "storytime", "story time", "storytelling", "playgroup", "leikskol", "ungbarn", "baby", "babies", "hyggestund", "lesid fyrir hunda", "13 16 ara", "anime"],
@@ -48,14 +55,19 @@ const VENUE_RULES: [CategorySlug, string[]][] = [
   ["syningar", ["listasafn", "safn", "museum", "gallery", "galleri", "kjarvalsstadir", "hafnarhus", "hafnarborg", "asmundars", "gerdarsafn", "i8", "thula", "herma", "stett", "arctic space", "showroom", "honnunarsafn", "ljosmyndasafn", "minjasafn", "listamidstod"]],
   ["leikhus", ["leikhus", "tjarnarbio", "borgarleikhus", "thjodleikhus", "frumleikhus", "leikfelag", "dansverkstaed", "samkomuhus"]],
   ["tonlist", ["salurinn", "harpa", "hof", "graeni hatturinn", "mengi", "hannesarholt", "gaukurinn", "lucky records", "12 tonar", "austurbaejarbio", "idno", "gamla bio", "haskolabio", "space odyssey", "fischersund", "hljomaholl", "baejarbio", "langholtskirkja", "tonabio", "tonlistar", "kex", "dillon", "bird", "lemmy"]],
+  ["truarlegt", ["kirkja", "kirkju", "church", "kapella", "chapel", "safnadarheimil"]],
 ];
 
 const VALID = new Set<string>(CATEGORY_TAXONOMY.map((c) => c.slug));
 const NAMES = new Map<string, string>(CATEGORY_TAXONOMY.map((c) => [c.slug, c.name]));
 
+/** Words removed from the label before one rule is tested: Þorláksmessa is a day, not a mass. */
+const IGNORE: Partial<Record<CategorySlug, RegExp>> = { truarlegt: /thorlaksmessw*/g };
+
 function hits(label: string, rules: [CategorySlug, string[]][], out: CategorySlug[]) {
   for (const [slug, needles] of rules) {
-    if (needles.some((n) => label.includes(` ${n}`) || (n.length >= 5 && label.includes(n)))) {
+    const l = IGNORE[slug] ? label.replace(IGNORE[slug], " ") : label;
+    if (needles.some((n) => l.includes(` ${n}`) || (n.length >= 5 && l.includes(n)))) {
       if (!out.includes(slug)) out.push(slug);
     }
   }

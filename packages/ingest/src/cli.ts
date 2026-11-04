@@ -10,7 +10,7 @@
  *   pnpm ingest -- cleanup-venues       placeholders, merges and auto-approvals for the review queue
  *   pnpm ingest -- --list
  */
-import { getDb, sources } from "@midar/db";
+import { getDb, sources, syncTaxonomy } from "@midar/db";
 import { eq } from "drizzle-orm";
 import { dedupeEvents } from "./dedupe";
 import { recategorize, stripEditorialContent, uncategorisedShare } from "./maintenance";
@@ -39,6 +39,7 @@ if (target === "strip-editorial") {
   process.exit(0);
 }
 if (target === "recategorize") {
+  await syncTaxonomy();
   const before = await uncategorisedShare();
   const r = await recategorize();
   const after = await uncategorisedShare();

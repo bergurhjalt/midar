@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { EventArt } from "@/components/event-art";
 import { EventGrid } from "@/components/event-card";
 import { ButtonLink, Chip, Container, EmptyState } from "@/components/ui";
 import { imageProps } from "@/lib/images";
@@ -30,7 +31,9 @@ export default async function CategoryPage({ params }: Props) {
       <header className="relative mt-4 overflow-hidden rounded-3xl bg-surface-2">
         {category.imageUrl ? (
           <Image {...imageProps(category.imageUrl)} alt="" fill priority sizes="(min-width: 1152px) 1152px, 100vw" className="object-cover" />
-        ) : null}
+        ) : (
+          <EventArt category={category.slug} size="hero" />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10" />
         <div className="relative flex min-h-56 flex-col justify-end p-6 text-white sm:min-h-72 sm:p-10">
           <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-6xl">{category.name}</h1>

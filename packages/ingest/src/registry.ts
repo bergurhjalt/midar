@@ -13,3 +13,13 @@ export const ADAPTERS: Adapter[] = [tix, hvirfill, kopavogur, nordichouse, grape
 export function getAdapter(name: string): Adapter | undefined {
   return ADAPTERS.find((a) => a.name === name);
 }
+
+/**
+ * Finds an adapter by its full name ("tix.is") or a short form: any dot-separated part of the
+ * name except the TLD ("tix", "hvirfill", "kopavogur", "westfjords"). Unknown names give undefined.
+ */
+export function resolveAdapter(name: string): Adapter | undefined {
+  const n = name.trim().toLowerCase();
+  if (!n || n === "is") return undefined;
+  return getAdapter(n) ?? ADAPTERS.find((a) => a.name.split(".").slice(0, -1).includes(n));
+}

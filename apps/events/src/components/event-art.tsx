@@ -1,6 +1,7 @@
 import {
   BookOpen,
   CalendarDays,
+  Church,
   Disc3,
   Drama,
   Laugh,
@@ -33,6 +34,7 @@ const ART: Record<string, Art> = {
   "matur-og-drykkur": { from: "#e8833a", to: "#5a2a0c", ink: "#fde9da", icon: UtensilsCrossed, label: "Matur og drykkur" },
   naeturlif: { from: "#e0409b", to: "#3a0d2b", ink: "#fbe0ef", icon: Disc3, label: "Næturlíf" },
   hatidir: { from: "#ff5577", to: "#5c1430", ink: "#ffe0e7", icon: PartyPopper, label: "Hátíðir" },
+  truarlegt: { from: "#c9a64a", to: "#2a2340", ink: "#f6efd9", icon: Church, label: "Trúarlegt" },
 };
 const DEFAULT_ART: Art = { from: "#5a5148", to: "#15120e", ink: "#f4f0e9", icon: CalendarDays, label: "Viðburður" };
 const PLACE_ART: Art = { from: "#4f6b7a", to: "#141c22", ink: "#e3edf2", icon: MapPin, label: "Staður" };

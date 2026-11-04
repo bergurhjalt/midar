@@ -2,7 +2,7 @@ export { ingestEvent, upsertOrganizer, upsertVenue, LOCKABLE_EVENT_FIELDS, type 
 export { startIngestRun, type IngestRun } from "./run";
 export { contentHash, shortHash, slugify } from "./slug";
 export { runSource, runAll, type RunOptions, type RunReport } from "./runner";
-export { ADAPTERS, getAdapter } from "./registry";
+export { ADAPTERS, getAdapter, resolveAdapter } from "./registry";
 export type { Adapter, AdapterContext, AdapterMethod, ContentPolicy, KnownSource } from "./adapters/types";
 export { dedupeEvents, mergeEvents, resolveDuplicate, type DedupeReport } from "./dedupe";
 export { mapCategories } from "./categories";

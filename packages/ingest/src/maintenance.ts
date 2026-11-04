@@ -1,6 +1,6 @@
 import { categories, eventCategories, getDb, sources, type Database } from "@midar/db";
 import { eq, sql } from "drizzle-orm";
-import { categorize } from "./categories";
+import { categorize, mapCategories } from "./categories";
 import { stripEditorial } from "./policy";
 import { ADAPTERS } from "./registry";
 
@@ -36,8 +36,12 @@ export async function stripEditorialContent(db: Database = getDb()): Promise<{ e
   return { events: ev.rowCount ?? 0, rows: rows.length, refill: refill.rowCount ?? 0 };
 }
 
-/** Runs the category fallback chain over every uncategorised event whose categories are not admin-locked. */
-export async function recategorize(db: Database = getDb()): Promise<{ checked: number; categorised: number }> {
+/**
+ * Runs the category fallback chain over every uncategorised event whose categories are not admin-locked,
+ * then adds Trúarlegt to already-categorised events whose title names a church service (additive:
+ * a "jólamessa" keeps Hátíðir). Categories that came from a source are never removed here.
+ */
+export async function recategorize(db: Database = getDb()): Promise<{ checked: number; categorised: number; religious: number }> {
   const rows = await db.execute<{ id: string; title: string; description: string | null; venue: string | null; raw: unknown }>(sql`
     select e.id, e.title, e.description, v.name as venue,
       (select s.raw from sources s where s.event_id = e.id and s.kind = 'event' order by s.first_seen_at limit 1) as raw
@@ -56,7 +60,24 @@ export async function recategorize(db: Database = getDb()): Promise<{ checked: n
     await db.insert(eventCategories).values(ids.map((categoryId) => ({ eventId: r.id, categoryId }))).onConflictDoNothing();
     categorised++;
   }
-  return { checked: rows.rows.length, categorised };
+  const religious = await addReligious(db, bySlug.get("truarlegt"));
+  return { checked: rows.rows.length, categorised, religious };
+}
+
+async function addReligious(db: Database, categoryId: string | undefined): Promise<number> {
+  if (!categoryId) return 0;
+  const rows = await db.execute<{ id: string; title: string }>(sql`
+    select e.id, e.title from events e
+    where not ('categories' = any(e.locked_fields))
+      and exists (select 1 from event_categories ec where ec.event_id = e.id)
+      and not exists (select 1 from event_categories ec where ec.event_id = e.id and ec.category_id = ${categoryId})`);
+  let n = 0;
+  for (const r of rows.rows) {
+    if (!mapCategories([r.title]).some((c) => c.slug === "truarlegt")) continue;
+    await db.insert(eventCategories).values({ eventId: r.id, categoryId }).onConflictDoNothing();
+    n++;
+  }
+  return n;
 }
 
 function collectLabels(raw: unknown): string[] {

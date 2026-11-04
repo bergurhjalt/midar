@@ -65,6 +65,12 @@ export const CATEGORY_TAXONOMY = [
     description: "Tónlistarhátíðir, bæjarhátíðir og stærri viðburðir.",
     imageUrl: img("1517457373958-b7bdd4587205"),
   },
+  {
+    slug: "truarlegt",
+    name: "Trúarlegt",
+    description: "Messur, helgistundir og annað kirkjustarf. Tónleikar í kirkjum eru undir Tónlist.",
+    imageUrl: null,
+  },
 ] as const;
 
 export type CategorySlug = (typeof CATEGORY_TAXONOMY)[number]["slug"];

@@ -133,7 +133,23 @@ pnpm ingest -- cleanup-venues          # placeholders, merges and approvals for 
 
 Admin: `/admin/innlestur` (per-source status, last run, counts, "Keyra núna", recent runs with logs) and `/admin/yfirferd` (new venues, possible duplicates).
 
-Cron: `GET /api/cron/ingest` with `Authorization: Bearer $CRON_SECRET` (or `?secret=`) runs all adapters within a 280 s budget; `?source=tix.is` runs one. `apps/events/vercel.json` schedules it every six hours (`0 */6 * * *`). Vercel sends the bearer header itself when `CRON_SECRET` is set in the project.
+Cron: `GET /api/cron/ingest` with `Authorization: Bearer $CRON_SECRET` (or `?secret=`). `?source=tix` runs that one adapter with a 270 s budget; the full name (`tix.is`) or any part of it before the TLD works (`hvirfill`, `kopavogur`, `westfjords`); an unknown name answers 400. Without `source` it falls back to running adapters longest-waiting first within 280 s. Vercel sends the bearer header itself when `CRON_SECRET` is set in the project.
+
+`apps/events/vercel.json` has one schedule per source, each every six hours, staggered so no two overlap (slowest runs in the last round: grapevine 205 s, Kópavogur 171 s, tix 153 s):
+
+| Minute past hours 0, 6, 12, 18 | Source | | Minute past hours 1, 7, 13, 19 | Source |
+|---|---|---|---|---|
+| :00 | tix | | :00 | south |
+| :05 | hvirfill | | :05 | east |
+| :10 | kopavogur (15 min slot to itself) | | :10 | visitreykjanes |
+| :25 | grapevine | | | |
+| :35 | nordichouse | | | |
+| :40 | visitakureyri | | | |
+| :45 | northiceland | | | |
+| :50 | westfjords | | | |
+| :55 | west | | | |
+
+Every run also upserts the category taxonomy, so a fresh production database gets its categories from the first run.
 
 Environment: `CRON_SECRET` (required for the cron route), `HIDE_SEED_EVENTS=1` (hide the dev seed on the public site), `INGEST_USER_AGENT` (override the UA), `INGEST_GRAPEVINE_MAX_DETAIL` (detail pages per run, default 60).
 
