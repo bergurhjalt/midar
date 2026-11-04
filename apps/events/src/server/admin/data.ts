@@ -11,6 +11,7 @@ import {
   venues,
   type EventStatus,
 } from "@midar/db";
+import { LOCKABLE_EVENT_FIELDS } from "@midar/ingest";
 import { and, asc, desc, eq, gte, ne, sql } from "drizzle-orm";
 import { shortId, slugify } from "@/lib/slug";
 
@@ -155,8 +156,22 @@ export async function upsertEvent(input: EventInput): Promise<string> {
   };
   let id = input.id;
   if (id) {
-    const updated = await db.update(e).set(values).where(eq(e.id, id)).returning({ id: e.id });
-    if (updated.length === 0) throw new Error("Viðburður fannst ekki.");
+    const [cur] = await db.select().from(e).where(eq(e.id, id)).limit(1);
+    if (!cur) throw new Error("Viðburður fannst ekki.");
+    // Every field the admin changes is locked against ingest until unlocked on the event page.
+    const curCats = (await db.select({ slug: categories.slug }).from(eventCategories).innerJoin(categories, eq(categories.id, eventCategories.categoryId)).where(eq(eventCategories.eventId, id)))
+      .map((c) => c.slug)
+      .sort();
+    // Compare loosely so a form round trip (CRLF, trailing whitespace) does not lock an untouched field.
+    const norm = (v: unknown) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() || null : (v ?? null));
+    const changed: string[] = [];
+    for (const k of LOCKABLE_EVENT_FIELDS) {
+      if (k === "categories") {
+        if (curCats.join(",") !== [...input.categorySlugs].sort().join(",")) changed.push(k);
+      } else if (norm(cur[k]) !== norm(values[k])) changed.push(k);
+    }
+    const lockedFields = [...new Set([...cur.lockedFields, ...changed])];
+    await db.update(e).set({ ...values, lockedFields }).where(eq(e.id, id));
   } else {
     const [row] = await db
       .insert(e)

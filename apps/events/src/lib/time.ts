@@ -56,11 +56,14 @@ export const formatDay = (d: Date) => fmtDay.format(d);
 export const formatLongDay = (d: Date) => fmtLongDay.format(d);
 export const formatDate = (d: Date) => fmtDate.format(d);
 
-/** "Í kvöld kl. 21:00", "Á morgun kl. 19:30", "fös. 6. nóv. kl. 20:00". */
+/** Midnight means "no start time given" (all-day listings such as exhibitions), so no clock time is shown. */
+export const isAllDay = (d: Date) => d.getUTCHours() === 0 && d.getUTCMinutes() === 0;
+
+/** "Í kvöld kl. 21:00", "Á morgun kl. 19:30", "fös. 6. nóv. kl. 20:00"; all-day: "Í dag", "fös. 6. nóv.". */
 export function formatWhen(d: Date, now = new Date()): string {
   const diff = Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / DAY);
-  const time = `kl. ${formatTime(d)}`;
-  if (diff === 0) return `${d.getUTCHours() >= 17 ? "Í kvöld" : "Í dag"} ${time}`;
-  if (diff === 1) return `Á morgun ${time}`;
-  return `${formatDay(d)} ${time}`;
+  const time = isAllDay(d) ? "" : ` kl. ${formatTime(d)}`;
+  if (diff === 0) return `${d.getUTCHours() >= 17 ? "Í kvöld" : "Í dag"}${time}`;
+  if (diff === 1) return `Á morgun${time}`;
+  return `${formatDay(d)}${time}`;
 }

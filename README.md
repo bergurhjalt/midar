@@ -58,6 +58,8 @@ pnpm db:generate         # new migration from schema.ts changes
 pnpm db:migrate
 pnpm db:studio           # Drizzle Studio
 pnpm db:seed             # idempotent; rerun any day
+
+pnpm ingest -- all       # pull real events from every source (see INGEST.md)
 ```
 
 Run the dev server on another port when 3000 is taken:
@@ -95,15 +97,21 @@ Basic auth from `ADMIN_USER` / `ADMIN_PASSWORD`, enforced in `src/proxy.ts` and 
 
 ## Ingest
 
-`packages/ingest` exposes `ingestEvent()` and `startIngestRun(source)`. A source adapter maps its feed to `IngestEvent` and runs:
+Real events come from five sources: tix.is, Reykjavík's Hvirfill API, menning.kopavogur.is, grapevine.is and visitakureyri.is. Each has an adapter in `packages/ingest/src/adapters`. The survey of every source looked at, what each allows and how each adapter reads it is in `INGEST.md`.
 
-```ts
-const run = await startIngestRun("tix.is");
-for (const event of feed) await run.ingest(event);
-await run.finish(); // cancels future occurrences the feed no longer lists
+```powershell
+pnpm ingest -- --list                        # the adapters
+pnpm ingest -- tix.is --dry-run --limit 5    # parse only; add --json for whole events
+pnpm ingest -- hvirfill.reykjavik.is         # real run against DATABASE_URL
+pnpm ingest -- all
+pnpm ingest -- dedupe                        # re-run duplicate detection over everything
 ```
 
-`finish()` must only run after a complete crawl. Details in `DECISIONS.md`.
+Every run is recorded in `ingest_runs` and shown at `/admin/innlestur`, where each source also has a "Keyra núna" button. New venues and possible duplicates wait at `/admin/yfirferd`. Fields an admin edits on an event are locked against ingest until unlocked on the event page.
+
+In production `GET /api/cron/ingest` (bearer `CRON_SECRET`) runs all adapters; `apps/events/vercel.json` schedules it every six hours. Set `HIDE_SEED_EVENTS=1` to hide the dev seed once real data is in.
+
+Adapters only ever GET, one request at a time per host, at least one second apart (or the host's Crawl-delay), with robots.txt honoured and the User-Agent `midar-ingest/0.1`.
 
 ## Database
 

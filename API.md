@@ -124,6 +124,12 @@ Body `{ "eventId": "uuid" }`. `201 { "data": { "eventId": "…", "saved": true }
 
 `204` whether or not the event was saved. `400 invalid_id` for a malformed id.
 
+## Cron
+
+### `GET /api/cron/ingest`
+
+Runs every ingest adapter in sequence inside a 280 s budget and answers `{ ok, ranAt, sources: [ { source, status, fetched, created, updated, skipped, failed, cancelled, merged, requests, error, log } ] }`. Requires `Authorization: Bearer $CRON_SECRET` (what Vercel Cron sends) or `?secret=`; `401` otherwise, `503` when `CRON_SECRET` is unset. `?source=tix.is` (repeatable) runs only those adapters. `500` when every adapter failed. Scheduled every six hours by `apps/events/vercel.json`.
+
 ## Not in the API
 
 Writes to events, venues and organizers happen through `/admin` (HTTP basic auth) or through `packages/ingest`. There is no write API yet.

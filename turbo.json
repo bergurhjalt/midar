@@ -8,7 +8,11 @@
     "DATABASE_URL",
     "SITE_URL",
     "ADMIN_USER",
-    "ADMIN_PASSWORD"
+    "ADMIN_PASSWORD",
+    "CRON_SECRET",
+    "HIDE_SEED_EVENTS",
+    "INGEST_USER_AGENT",
+    "INGEST_GRAPEVINE_MAX_DETAIL"
   ],
   "tasks": {
     "build": {

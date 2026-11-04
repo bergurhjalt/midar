@@ -10,6 +10,7 @@ import { Badge, buttonClass } from "@/components/ui";
 import { formatPrice } from "@/lib/format";
 import { formatDay, formatTime } from "@/lib/time";
 import { deleteEventAction, deleteOccurrenceAction } from "@/server/admin/actions";
+import { unlockEventAction } from "@/server/admin/ingest-actions";
 import { adminGetEvent, adminListCategories, adminListOrganizers, adminListVenues } from "@/server/admin/data";
 import { requireAdmin } from "@/server/admin/require";
 
@@ -51,9 +52,43 @@ export default async function EditEvent({ params, searchParams }: Props) {
       <Notice ok={typeof sp.ok === "string" ? sp.ok : undefined} villa={typeof sp.villa === "string" ? sp.villa : undefined} />
 
       {ev.sources.length ? (
-        <p className="mb-6 rounded-xl border border-border bg-surface-2 px-4 py-3 text-sm">
-          Innlesinn frá <strong>{ev.sources.map((s) => s.sourceName).join(", ")}</strong>. Næsti innlestur frá þeim uppruna skrifar yfir breytingar hér.
-        </p>
+        <div className="mb-6 rounded-xl border border-border bg-surface-2 px-4 py-3 text-sm">
+          <p>
+            Innlesinn frá{" "}
+            <strong>
+              {ev.sources.map((s, i) => (
+                <span key={s.sourceName + s.externalId}>
+                  {i ? ", " : ""}
+                  {s.url ? (
+                    <a href={s.url} target="_blank" rel="noreferrer" className="underline">
+                      {s.sourceName}
+                    </a>
+                  ) : (
+                    s.sourceName
+                  )}
+                </span>
+              ))}
+            </strong>
+            . Reitir sem þú breytir hér læsast og innlestur skrifar ekki yfir þá aftur.
+            {ev.event.isSeed ? (
+              <>
+                {" "}
+                <Badge tone="neutral">Prufugögn</Badge>
+              </>
+            ) : null}
+          </p>
+          {ev.event.lockedFields.length ? (
+            <form action={unlockEventAction} className="mt-2 flex flex-wrap items-center gap-2">
+              <input type="hidden" name="id" value={ev.event.id} />
+              <span>
+                Læstir reitir: <strong>{ev.event.lockedFields.join(", ")}</strong>
+              </span>
+              <ConfirmSubmit confirm="Aflétta læsingum? Næsti innlestur má þá skrifa yfir þessa reiti." className={buttonClass("ghost", "sm")}>
+                Aflétta læsingum
+              </ConfirmSubmit>
+            </form>
+          ) : null}
+        </div>
       ) : null}
 
       <EventForm event={ev.event} categorySlugs={ev.categorySlugs} categories={categories} venues={venues} organizers={organizers} />

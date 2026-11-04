@@ -7,7 +7,7 @@ const rootEnv = new URL("../../.env", import.meta.url);
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@midar/db"],
+  transpilePackages: ["@midar/db", "@midar/ingest"],
   // The worker route reads this file at runtime; keep it in traced deployments (Vercel/standalone).
   outputFileTracingIncludes: { "/maplibre-worker.js": ["./node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs"] },
   poweredByHeader: false,

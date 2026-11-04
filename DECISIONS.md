@@ -85,3 +85,39 @@ Drizzle renders column references unqualified in a single-table select, so a cor
 
 ## 2026-11-03 — MapLibre worker is served by a route handler
 MapLibre GL 6 builds its worker URL at runtime, so Turbopack never emits the worker chunk and every map failed silently in the browser (`Worker failed to load`, found by Lighthouse's console audit). `app/maplibre-worker.js/route.ts` serves `maplibre-gl/dist/maplibre-gl-worker.mjs` straight from the installed package, immutable-cached and versioned by query string, and `map-view.tsx` calls `setWorkerUrl()` with it. This keeps the worker in lockstep with the library version instead of vendoring a copy into `public/`. `outputFileTracingIncludes` keeps the file in traced deployments.
+
+## 2026-11-04 — Source survey and the five adapters
+See `INGEST.md` for the table. Chosen: tix.is (midi.is now redirects to it; no API, but the front page server-renders the whole catalogue in the React flight payload), Hvirfill (Reykjavík city's open event API, open-data licence), menning.kopavogur.is (WordPress REST with ACF dates), grapevine.is (schema.org JSON-LD per event page; the REST routes need auth) and visitakureyri.is (HTML list, Crawl-delay 5 honoured). Skipped on robots.txt: Garðabær's Payload API host (`Disallow: /`) and whatson.is (403). Venue sites that sell through Tix (Harpa, Borgarleikhúsið, Þjóðleikhúsið, Tjarnarbíó, Iðnó, Hof, Salurinn…) are covered through Tix and their own `/api/` routes are disallowed, so they are not crawled.
+
+## 2026-11-04 — Reading a Next.js flight payload counts as structured data
+tix.is has no feed or API, and its category pages are 404; the data lives only in the RSC payload of the front page. `packages/ingest/src/rsc.ts` parses that format (rows, `T` text chunks, `$row:path` references) instead of scraping markup, so it is one request per run and breaks only if Tix changes its data model, not its CSS. The checkout link is used as both event URL and ticket URL because the catalogue page URLs are built client-side and could not be confirmed.
+
+## 2026-11-04 — Hvirfill: `accepted` is ignored, `active` is honoured
+Most rows from `/find` have `accepted: false`. The city's own calendar app (`hvirfill_pro/js/dist/main.js` on reykjavik.is) never looks at that flag and shows everything the endpoint returns, so neither do we. Rows are grouped on `parent` into one event with many occurrences; the next 120 days are fetched.
+
+## 2026-11-04 — Polite HTTP client is the only way adapters fetch
+`createHttpClient()` is GET-only, serialises requests per host with at least 1 s between them (or the host's Crawl-delay), fetches and obeys robots.txt before the first request to a host, sends `midar-ingest/0.1 (+SITE_URL)` and retries once on 5xx/429/network errors. An adapter cannot bypass it because the context only exposes this client. Robots disallows surface as a failed run with the URL in the error.
+
+## 2026-11-04 — Admin edits lock fields; ingest never overwrites them
+Supersedes "Admin edits versus ingest" (2026-11-03). `events.locked_fields` lists the column keys an admin changed in the admin form (computed by diffing the saved values against the row). `ingestEvent()` drops those keys from its update, and `categories` locks the category links. The event page shows the locks with an "Aflétta læsingum" button. Venues were already safe (ingest only fills empty venue fields). Occurrence-level admin edits are not locked; a source that changes a showing wins there.
+
+## 2026-11-04 — New venues from ingest are flagged, not auto-trusted
+`VenueMatcher` matches on a normalised name key (stop words, city names and hall suffixes removed), then on coordinates within 150 m with a loose name check, then on name similarity ≥ 0.88 within the same city. Anything else is created with `needs_review = true` and listed in `/admin/yfirferd`, where it is approved or merged into an existing venue (events, occurrences and source rows move; empty fields are filled). The seed's venues are curated and never flagged. First real run flagged ~40 venues, including junk like "Reykjavík" and a street address, which is exactly what the queue is for.
+
+## 2026-11-04 — Duplicate detection: strict auto-merge, loose queue
+Same event from two sources: title similarity (Dice on bigrams of a normalised title) ≥ 0.92, same venue (id or venue-name similarity ≥ 0.8) and a start within 15 minutes merges automatically; title ≥ 0.70 (≥ 0.85 when a venue is missing) with a showing within 36 hours is queued in `event_duplicates`. The keeper is the real event over a seed one, the admin-edited over the untouched, else the older; the other's source rows, occurrences, saves and categories move over and it is deleted (its slug stops resolving; no redirect table yet). Dismissed pairs are remembered so they are not re-queued. Rows from the same source are never compared.
+
+## 2026-11-04 — Runs are recorded; stale cancellation only after a complete run
+`ingest_runs` holds one row per run with trigger, status, counts and the last 300 log lines. `run.finish()` (cancel future occurrences the source stopped listing) is skipped when the run was partial (deadline, `--limit`), returned zero events, or more than half failed. The first tix.is run ingested all 168 events and then failed in the dedupe step (neon-http cannot bind a JS array as `text[]`); the run row says so, nothing was cancelled, and the query now binds each value.
+
+## 2026-11-04 — Multi-day listings become daily slots, midnight means all day
+Exhibitions and festivals arrive as a date range. The occurrence model is point-in-time, so a range becomes one occurrence per day for the next 30 days (regenerated every run, so the window rolls). A start time of exactly 00:00 is treated as "no time given": `formatWhen()` prints the day without a clock time.
+
+## 2026-11-04 — Cron route and "Keyra núna"
+`GET /api/cron/ingest` requires `CRON_SECRET` (bearer header, as Vercel Cron sends it, or `?secret=`) and runs every adapter in sequence within a 280 s budget (`maxDuration = 300`); `apps/events/vercel.json` schedules it every six hours. The admin "Keyra núna" button runs one adapter inside the server action with a 230 s budget. Adapters doing many requests (Grapevine) cap their work per run and carry the rest to the next run rather than overrunning.
+
+## 2026-11-04 — Seed events are marked, hidden by an env flag
+`events.is_seed` is set by the seed (`IngestEvent.isSeed`) and was backfilled from `source_name like 'seed-%'`. `HIDE_SEED_EVENTS=1` removes them from every public list, the sitemap and event pages (they 404), while the admin still shows them. An env flag rather than an admin toggle because there is no settings table yet and the flip happens once per environment.
+
+## 2026-11-04 — Cron runs the longest-waiting source first
+One full pass of all five adapters takes about five minutes (menning.kopavogur.is alone needs ~125 s, Grapevine ~2 min), which is close to the 280 s cron budget. Instead of a fixed order that would starve the last adapter, `runAll()` sorts adapters by the time of their last run, so whatever was skipped goes first next time. Over a day of six-hourly runs every source still gets refreshed. Kópavogur paging was trimmed to six pages (300 newest posts), which covers everything upcoming.

@@ -1,5 +1,6 @@
 import "server-only";
 import { categories, eventCategories, eventOccurrences as o, events as e, getDb, venues } from "@midar/db";
+import { hideSeedEvents } from "@/lib/seed";
 import { and, asc, desc, eq, gte, ne, sql } from "drizzle-orm";
 
 const upcoming = (now: Date) => and(eq(o.eventId, e.id), ne(o.status, "cancelled"), gte(o.startsAt, now));
@@ -16,6 +17,9 @@ export type VenueSummary = {
 };
 
 /** All venues, busiest first. Venues with nothing on still show (count 0). */
+/** Dev seed events drop out of every public list when HIDE_SEED_EVENTS is set. */
+const seedFilter = () => (hideSeedEvents() ? eq(e.isSeed, false) : undefined);
+
 export async function listVenues(now = new Date()): Promise<VenueSummary[]> {
   const db = getDb();
   return db
@@ -30,7 +34,7 @@ export async function listVenues(now = new Date()): Promise<VenueSummary[]> {
       upcomingCount: sql<number>`count(distinct ${o.eventId})::int`,
     })
     .from(venues)
-    .leftJoin(e, and(eq(e.venueId, venues.id), ne(e.status, "cancelled")))
+    .leftJoin(e, and(eq(e.venueId, venues.id), ne(e.status, "cancelled"), seedFilter()))
     .leftJoin(o, upcoming(now))
     .groupBy(venues.id)
     .orderBy(desc(sql`count(distinct ${o.eventId})`), asc(venues.name));
@@ -64,7 +68,7 @@ export async function listCategories(now = new Date()): Promise<CategorySummary[
     })
     .from(categories)
     .leftJoin(eventCategories, eq(eventCategories.categoryId, categories.id))
-    .leftJoin(e, and(eq(e.id, eventCategories.eventId), ne(e.status, "cancelled")))
+    .leftJoin(e, and(eq(e.id, eventCategories.eventId), ne(e.status, "cancelled"), seedFilter()))
     .leftJoin(o, upcoming(now))
     .groupBy(categories.id)
     .orderBy(asc(categories.sortOrder), asc(categories.name));
@@ -82,7 +86,7 @@ export async function listCities(now = new Date()): Promise<{ city: string; coun
   const rows = await db
     .select({ city: venues.city, count: sql<number>`count(distinct ${e.id})::int` })
     .from(venues)
-    .innerJoin(e, and(eq(e.venueId, venues.id), ne(e.status, "cancelled")))
+    .innerJoin(e, and(eq(e.venueId, venues.id), ne(e.status, "cancelled"), seedFilter()))
     .innerJoin(o, upcoming(now))
     .where(sql`${venues.city} is not null`)
     .groupBy(venues.city)

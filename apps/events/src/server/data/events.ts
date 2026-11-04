@@ -11,6 +11,7 @@ import {
 } from "@midar/db";
 import { and, asc, desc, eq, gte, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { resolveRange, type EventFilters } from "@/lib/filters";
+import { hideSeedEvents } from "@/lib/seed";
 
 export const KIDS_CATEGORY = "fjolskyldan";
 const NEW_ON_SALE_DAYS = 7;
@@ -46,6 +47,9 @@ export type SearchResult = { items: EventSummary[]; hasMore: boolean; page: numb
 const scoreSql = sql<number>`(${e.popularity} + 10 * (select count(*) from ${savedEvents} where ${savedEvents.eventId} = ${e.id}))::int`;
 const newOnSaleSql = sql<boolean>`coalesce(max(${o.onSaleAt}) between now() - make_interval(days => ${NEW_ON_SALE_DAYS}) and now(), false)`;
 
+/** Dev seed events drop out of every public list when HIDE_SEED_EVENTS is set. */
+const seedFilter = (): SQL | undefined => (hideSeedEvents() ? eq(e.isSeed, false) : undefined);
+
 function escapeLike(s: string) {
   return s.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
@@ -66,7 +70,7 @@ export async function searchEvents(f: EventFilters, now = new Date()): Promise<S
     range.to ? lt(o.startsAt, range.to) : undefined,
   );
 
-  const where: (SQL | undefined)[] = [ne(e.status, "cancelled")];
+  const where: (SQL | undefined)[] = [ne(e.status, "cancelled"), seedFilter()];
   if (f.q) {
     const pattern = `%${escapeLike(f.q.toLowerCase())}%`;
     where.push(
@@ -152,7 +156,7 @@ export async function getEventBySlug(slug: string, now = new Date()) {
     .from(e)
     .leftJoin(v, eq(v.id, e.venueId))
     .leftJoin(organizers, eq(organizers.id, e.organizerId))
-    .where(eq(e.slug, slug))
+    .where(and(eq(e.slug, slug), seedFilter()))
     .limit(1);
   if (!row) return null;
 
@@ -229,7 +233,7 @@ export async function listEventSlugs(now = new Date()) {
     .selectDistinct({ slug: e.slug, updatedAt: e.updatedAt })
     .from(e)
     .innerJoin(o, and(eq(o.eventId, e.id), ne(o.status, "cancelled"), gte(o.startsAt, now)))
-    .where(ne(e.status, "cancelled"));
+    .where(and(ne(e.status, "cancelled"), seedFilter()));
 }
 
 export async function getEventsByIds(ids: string[], now = new Date()): Promise<EventSummary[]> {

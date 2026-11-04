@@ -1,0 +1,108 @@
+# Ingest: sources, research and the adapter framework
+
+How real events get into miðar. The first half is the source survey (what exists, what it allows, what it carries), the second half documents the framework in `packages/ingest`.
+
+Research date: 3–4 November 2026. Every probe was a read-only GET with the User-Agent `midar-ingest/0.1`, at least one second apart per host, after reading the host's robots.txt. No API keys, no logins, no POSTs.
+
+## 1. Source survey
+
+### Ranking: value for effort
+
+| # | Source | Access | robots.txt / terms | Updates | Volume (Nov 2026) | Status |
+|---|--------|--------|--------------------|---------|-------------------|--------|
+| 1 | **tix.is** (Tixly) — national ticketing; **midi.is now redirects here** | No public API. The Next.js front page server-renders the whole catalogue (event groups, showings, venues with coordinates, prices, sale windows, sold-out status) in the React flight payload. One request. | robots: no disallow rules. Terms (`/is/page/skilmalar`) say nothing about automated reading; they cover ticket purchases. | Continuous (box-office data) | 248 event groups on the front page, 168 with upcoming showings, ~1 050 showings, 102 venues | **Adapter: `tix.is`** |
+| 2 | **Hvirfill** — Reykjavík city's event system (`hvirfill.reykjavik.is`), feeds reykjavik.is/borgin-okkar, Vísir and the GJUGG app | **Open REST API**, JSON, documented in the browsable endpoint: `/find?f=&t=&sort=start&limit=1000&offset=`, plus `/categories/`, `/eventtypes/`. Published on gagnagatt.reykjavik.is, licence "Annað (opið)". | robots: only `/admin` disallowed. Open data licence. | Continuous | ~1 030 showings / ~120 events in the next 120 days (museums, libraries, pools, festivals) | **Adapter: `hvirfill.reykjavik.is`** |
+| 3 | **menning.kopavogur.is** — Salurinn, Gerðarsafn, Bókasafn Kópavogs, Náttúrufræðistofa | WordPress REST, `event` post type with ACF dates/prices/links, `cultural_house` taxonomy with addresses. Slow server (~12 s per 50 posts), so content is left out and the excerpt used. | robots: standard WP (`/wp-admin/` only). No terms about reuse. | Daily-ish | 3 474 posts all time, ~150 upcoming | **Adapter: `menning.kopavogur.is`** |
+| 4 | **grapevine.is/events** — Reykjavík Grapevine's listing (English, nationwide, lots of free gallery, bar and community events no ticket site carries) | WP REST event routes need auth (401). Every event page has a **schema.org Event in JSON-LD** with venue address and geo. List page gives ids; detail pages only fetched for new/changed events (≤60 per run). | robots: `/wp-admin/` only. | Daily | 165–190 events listed | **Adapter: `grapevine.is`** |
+| 5 | **visitakureyri.is/is/vidburdadagatal** — Markaðsstofa Norðurlands, the calendar for Akureyri and the north | HTML only, but the list page carries dates, times, place, categories and image for every event; one request per run. | robots: ten disallows (search, `/_w/`, …), **Crawl-delay 5**, honoured. | Daily | 81 events | **Adapter: `visitakureyri.is`** |
+| 6 | reykjavik.is/borginokkar, visitreykjavik.is, Borgarbókasafn, Listasafn Reykjavíkur | All front ends for Hvirfill data | — | — | Covered by #2 | Skip (duplicate of Hvirfill) |
+| 7 | Harpa, Borgarleikhúsið, Þjóðleikhúsið, Tjarnarbíó, Iðnó, Salurinn, Bæjarbíó, Hof (mak.is), Hljómahöll, Gamla bíó, Háskólabíó | Sell through Tix; their sites embed tix.is. Harpa/Borgarleikhúsið/Tjarnarbíó/visiticeland disallow `/api/` (Sanity). Borgarleikhúsið asks Crawl-delay 10. | robots forbid the API routes | — | Covered by #1 | Skip (duplicate of Tix; API disallowed) |
+| 8 | **gardabaer.is/vidburdir** | Payload CMS. The REST API at `gardabaer.payload.is/api/events` works (131 events, with `repetitions`), but **that host's robots.txt is `Disallow: /`**. The public page loads events client-side, so its HTML carries none. | API host forbids crawling | — | 131 | **Skipped: robots** |
+| 9 | **nordichouse.is** (Norræna húsið) | WP REST `wp/v2/event` is public (2 276 posts) but exposes no event date; dates are only in page HTML (`<time>`), no JSON-LD Event. Needs one page fetch per event. | robots ok | — | ~40 upcoming | Later (2 requests per event) |
+| 10 | **hafnarfjordur.is**, **mos.is** (Mosfellsbær) | WordPress with an `avista` calendar API, but it serves refuse-collection and school calendars, not events. Events are HTML only. mos.is robots.txt blocks AI crawlers by name (not ours) and carries Content-Signal headers. | ok / ok with signals | — | small | Later (HTML) |
+| 11 | **Visit** regional sites: east.is, south.is, west.is, northiceland.is, westfjords.is, visitreykjanes.is | Same CMS as visitakureyri (same robots, Crawl-delay 5, RSS is blog-only). Event calendars at `/en/experiences/events` etc. are small. | ok | — | 3–20 each | Later (same parser as #5) |
+| 12 | **bioparadis.is** | WordPress, showtimes in HTML. Cinema programme is a different product. | ok | — | — | Out of scope for now |
+| 13 | whatson.is | 403 for our User-Agent | blocks bots | — | — | **Skipped: blocked** |
+| 14 | KSÍ (football fixtures, `www2.ksi.is/vefthjonustur`), sinfonia.is, thjodminjasafn.is, kex.is, haskolabio.is, opera.is | Connection reset / timeout / TLS error / dead during the survey | — | — | — | Retry later |
+| 15 | akureyri.is, kopavogur.is (municipal sites) | Next.js; no public events page found (kopavogur.is links to menning.kopavogur.is) | ok | — | — | Covered by #3 / nothing to take |
+| 16 | sena.is | Corporate events and conferences | ok | — | — | Not consumer events |
+
+What "allows it" meant in practice: robots.txt permits the paths we read, the terms do not forbid automated reading, and we never bypass anything (no API hosts whose robots say no, no auth-only routes, no 403s). Everything we take links back to the source for tickets and details.
+
+### Notes per adapter
+
+**tix.is.** `parseFlight()` in `packages/ingest/src/rsc.ts` reads the React Server Components payload (`self.__next_f.push` chunks), resolves `$row:path` references and walks every row for objects with `boxOfficeData.events`. Per group: name, description (Contentful rich text to plain text), image (`eventImagePath` on the Tixly CDN), venue (Contentful venue entry with coordinates), promoter as organizer, per-showing price range, status (`SoldOut`/`FewTickets`), sale start, checkout link. Event URL and ticket URL are both the checkout link, because the catalogue page URLs are built client-side and could not be confirmed. Category pages (`/is/music` etc.) are 404 and the search page carries a subset, so the front page is the only listing found; groups not in any front-page collection would be missed.
+
+**hvirfill.reykjavik.is.** `/find?f=today&t=today+120d&sort=start&limit=1000`, paged by `offset`. One row per showing; rows are grouped on `parent` into one event with many occurrences. The city's own calendar app ignores the `accepted` flag (most rows are `accepted: false`), so only `active` is honoured. Image paths are relative to the API host. No price field exists; "free" is detected from the text.
+
+**menning.kopavogur.is.** `wp/v2/event?per_page=50&orderby=date&order=desc&_fields=…&_embed=wp:featuredmedia,wp:term`, newest first, stopping when a page is entirely older than two weeks ago. Dates from ACF (`start_date`, `start_time`, `end_date`, `end_time`), price text parsed ("5.400-6.000 kr."), ticket link when the action button points at Tix. The venue is the `cultural_house` term with its first address.
+
+**grapevine.is.** `/events/` list → `article[data-event-id]` with title, date text and location. For each id: if the previous run stored JSON-LD and the list text is unchanged, that JSON-LD is reused; otherwise the event page is fetched (≤60 per run, `INGEST_GRAPEVINE_MAX_DETAIL`). Multi-day listings (exhibitions) become one slot per day for the next 30 days. Midnight start times mean "all day" and the site shows no clock time for them.
+
+**visitakureyri.is.** The list page's `.event` blocks. Icelandic date text ("6. júní - 31. desember", "3. - 7. nóvember", "5. nóvember") gets the year that puts it nearest to today; ranges expand to daily slots for 30 days. `/xs/` images are swapped for `/lg/`.
+
+### First runs against the dev database (4 Nov 2026)
+
+| Source | Run 1 (new) | Run 2 | Requests | Time | Notes |
+|--------|-------------|-------|----------|------|-------|
+| tix.is | 168 events | 173 fetched: 10 new, 3 updated, 160 unchanged, 4 showings cancelled, 1 merged | 2 | 36 s (126 s on first insert) | 80 of 248 groups had no upcoming showing. Locked-field test passed: an admin-edited title and description survived a forced re-ingest. |
+| hvirfill.reykjavik.is | 119 events (1 031 showings) | 119 unchanged | 3 | 20 s | 24 new venues flagged (Borgarbókasafn branches, Árbæjarsafn, Kjarvalsstaðir…) |
+| menning.kopavogur.is | 133 events | 133 unchanged | 10 | 125 s | Slow upstream; 7 of its Salurinn concerts were auto-merged with the same events from tix.is |
+| grapevine.is | 60 events (detail cap) | 177 fetched: 57 new, 60 updated, 60 reused, 6 merged | 59–62 | 105–139 s | Multi-day exhibitions re-upsert daily because the 30-day slot window rolls; merges hit tix.is, Hvirfill and visitakureyri |
+| visitakureyri.is | 81 events | 81 unchanged | 2 | 14 s | 14 new venues flagged; "Menningarhúsið Hof" merged into the existing "Hof" through the review queue |
+
+After the runs: 667 real events (plus 63 seed), 5 002 upcoming showings, 172 venues of which 154 wait for review, 21 events carry more than one source, 19 duplicate pairs pending, 1 dismissed, 164 real events (25 %) have no category yet (library and museum programmes with neutral titles). The first run of every adapter was recorded as `failed` because the dedupe step could not bind an array parameter on neon-http; every event had already been written and nothing was cancelled. Fixed and re-run.
+
+## 2. Framework (`packages/ingest`)
+
+```
+src/
+  adapters/        one file per source; each exports an Adapter { name, label, homepage, method, fetch(ctx) }
+  http.ts          polite client: GET only, per-host queue, ≥1 s gap (or Crawl-delay), robots.txt, UA, timeout, one retry
+  robots.ts        robots.txt parser (longest match, wildcards, Crawl-delay)
+  rsc.ts           React flight payload reader (for Next.js sites that embed their data)
+  text.ts          HTML → text, entity decoding, normalisation, Dice similarity, date-range expansion, ISK price parsing
+  categories.ts    source labels → the curated taxonomy (keyword rules, several hits allowed, rule order = priority)
+  venues.ts        VenueMatcher: exact key → coordinates within 150 m → name similarity ≥ 0.88 in the same city
+  upsert.ts        ingestEvent(): idempotent upsert through sources (source_name, kind, external_id); honours locked fields
+  run.ts           startIngestRun(): per-source run that cancels future occurrences the source stopped listing
+  dedupe.ts        cross-source duplicates: auto-merge or queue for review; mergeEvents()
+  runner.ts        runSource()/runAll(): ingest_runs row, counts, log, time budget, dedupe pass
+  registry.ts      ADAPTERS in cron order
+  cli.ts           pnpm ingest -- <source|all> [--limit N] [--dry-run] [--json]
+```
+
+### Normalised shape
+
+Adapters yield `IngestEvent` (see `types.ts`): source, externalId, title, description, imageUrl, url, status, price summary, isFree, venue (name, address, postal code, city, lat/lng, url), organizer, categories (taxonomy slugs via `mapCategories`), occurrences (startsAt, endsAt, price, ticketUrl, soldOut, onSaleAt, optional per-showing venue) and a small `raw` payload stored on the source row.
+
+### Rules the runner enforces
+
+- **Identity**: `sources` is unique on (source_name, kind, external_id). The same external id always updates the same event; a new id creates one. Occurrences upsert on (event_id, starts_at).
+- **Unchanged skip**: a content hash of the normalised event is stored on the source row. Same hash → only `last_seen_at` is bumped (counted as "skipped").
+- **Admin edits win**: `events.locked_fields` lists every field an admin changed in the admin UI. Ingest removes those keys from its update. The event page shows the locks and can clear them. Venues only ever get empty fields filled in, so venue edits are safe by construction.
+- **Venues**: matched with `VenueMatcher` against all existing venues (name key with stop words and hall suffixes stripped, then coordinates within 150 m, then similarity). No match → created with `needs_review = true`, which puts it in the admin review queue (approve, or merge into an existing venue). Seed venues are never flagged.
+- **Stale showings**: after a complete run, future occurrences of that source's events not seen in the run are set to `cancelled`. Never after a partial run (deadline, `--limit`, more than half failing, or an empty result), so a bad crawl cannot hide live events.
+- **Duplicates across sources**: for every created/updated event, other sources' events with a showing within 36 h are compared. Title similarity ≥ 0.92 + same venue + start within 15 min → merged automatically (keeper: real over seed, admin-edited over untouched, then older; the other event's sources, occurrences, saves and categories move over, empty fields are filled, the loser is deleted). Title ≥ 0.70 (≥ 0.85 when neither has a venue) → `event_duplicates` row, pending, shown in `/admin/yfirferd` with "Sameina" / "Ekki sama".
+- **Runs**: every run writes an `ingest_runs` row (trigger cron/manual/cli, status, counts for fetched/created/updated/skipped/failed/cancelled/merged/requests, error, last 300 log lines).
+
+### Running
+
+```powershell
+pnpm ingest -- --list                    # adapters
+pnpm ingest -- tix.is --dry-run --limit 5 # parse only, print a table (add --json for full events)
+pnpm ingest -- hvirfill.reykjavik.is     # real run against DATABASE_URL
+pnpm ingest -- all
+```
+
+Admin: `/admin/innlestur` (per-source status, last run, counts, "Keyra núna", recent runs with logs) and `/admin/yfirferd` (new venues, possible duplicates).
+
+Cron: `GET /api/cron/ingest` with `Authorization: Bearer $CRON_SECRET` (or `?secret=`) runs all adapters within a 280 s budget; `?source=tix.is` runs one. `apps/events/vercel.json` schedules it every six hours (`0 */6 * * *`). Vercel sends the bearer header itself when `CRON_SECRET` is set in the project.
+
+Environment: `CRON_SECRET` (required for the cron route), `HIDE_SEED_EVENTS=1` (hide the dev seed on the public site), `INGEST_USER_AGENT` (override the UA), `INGEST_GRAPEVINE_MAX_DETAIL` (detail pages per run, default 60).
+
+### Adding a source
+
+1. Probe it: robots.txt, feeds (`<link rel=alternate>`, `.ics`), JSON-LD, `wp-json`, Next/Nuxt payloads. Record it in the table above.
+2. Write `src/adapters/<host>.ts` exporting an `Adapter`; use `ctx.http`, `ctx.now`, `ctx.known` (previous raw payloads), `ctx.log`, and call `ctx.markPartial()` if you stop early.
+3. Add it to `registry.ts`. Dry-run it, then run it for real and check `/admin/yfirferd` for venue matches.
