@@ -257,3 +257,6 @@ Tix, Airwaves and Grapevine described the same Harpa concert three ways („Dað
 
 ## 2026-11-05 — Venues geocode by name alone
 HSÍ halls and KSÍ pitches arrive with a name and nothing else, so the geocoder was asking Nominatim about none of them. Real (non-placeholder) venues now qualify by name: address first, then „name, town“, then „name, Ísland“, each answer required to fall inside Iceland. Placeholders still need an address.
+
+## 2026-11-05 — Blob authenticates with OIDC, not a token
+Vercel no longer issues `BLOB_READ_WRITE_TOKEN` for a connected store; it sets `BLOB_STORE_ID` and lets functions and builds authenticate with the project's OIDC token. `@vercel/blob` 2.8.2 (the current release) resolves that itself: `put()` without a token looks for `VERCEL_OIDC_TOKEN` (environment or request context) plus `BLOB_STORE_ID`, then falls back to a classic token. `imageStore()` therefore only decides whether Blob is configured (`blobConfigured()`) and passes no token. A laptop running the production image pass gets the same two variables from `vercel link` and `vercel env pull .env.local --environment=production`; the SDK refreshes an expired token through the linked project. Every script now loads root `.env` and then `.env.local` (both already gitignored), shell variables first.

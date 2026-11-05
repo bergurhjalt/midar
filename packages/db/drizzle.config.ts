@@ -1,9 +1,11 @@
 import { existsSync } from "node:fs";
 import { defineConfig } from "drizzle-kit";
 
-// Ein .env í rót monorepo-sins.
-const rootEnv = new URL("../../.env", import.meta.url);
-if (!process.env.DATABASE_URL && existsSync(rootEnv)) process.loadEnvFile(rootEnv);
+// Ein .env í rót monorepo-sins, plus .env.local (written by `vercel env pull`). Shell variables win.
+for (const name of ["../../.env", "../../.env.local"]) {
+  const file = new URL(name, import.meta.url);
+  if (existsSync(file)) process.loadEnvFile(file);
+}
 
 export default defineConfig({
   dialect: "postgresql",

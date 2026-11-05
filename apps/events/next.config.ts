@@ -4,8 +4,10 @@ import { isLocalOrigin, isProductionBuild, resolveSiteUrl } from "./src/lib/site
 
 // One .env at the monorepo root. Variables already set (e.g. on the host or in
 // apps/events/.env.local) take precedence; loadEnvFile never overwrites them.
-const rootEnv = new URL("../../.env", import.meta.url);
-if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
+for (const name of ["../../.env", "../../.env.local"]) {
+  const file = new URL(name, import.meta.url);
+  if (existsSync(file)) process.loadEnvFile(file);
+}
 
 // Build guard: a production build must never put localhost into canonical, og:url or og:image.
 // resolveSiteUrl() already ignores a localhost SITE_URL on Vercel; this catches anything else

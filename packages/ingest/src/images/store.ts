@@ -3,13 +3,22 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * Where resized images are kept. Vercel Blob when BLOB_READ_WRITE_TOKEN is set (production);
- * otherwise a folder served as static files by the Next app (`apps/events/public/media`, gitignored),
+ * Where resized images are kept.
+ *
+ * Vercel Blob in production. The SDK authenticates itself from the environment: on Vercel with the
+ * project's OIDC token (`VERCEL_OIDC_TOKEN`, injected into every function and build) plus the store
+ * id the Blob integration sets (`BLOB_STORE_ID`); on a laptop running a production pass with the
+ * same two variables pulled by `vercel env pull`; or with a classic `BLOB_READ_WRITE_TOKEN` where
+ * one exists. We only decide *whether* Blob is configured and hand over to `put()`.
+ *
+ * Otherwise a folder served as static files by the Next app (`apps/events/public/media`, gitignored),
  * so development and the local production build render stored images without a cloud account.
  * MEDIA_DIR overrides the folder; MEDIA_DISABLED=1 turns the pipeline off (CI, dry runs).
  */
 export type ImageStore = {
   readonly kind: "blob" | "local" | "none";
+  /** Why the store is "none", for logs. */
+  readonly reason?: string;
   put(path: string, body: Buffer, contentType: string): Promise<string>;
 };
 
@@ -18,24 +27,38 @@ function localDir(): string {
   return join(dirname(fileURLToPath(import.meta.url)), "../../../../apps/events/public/media");
 }
 
+/** True when the Blob SDK will find credentials in the environment. */
+export function blobConfigured(): { ok: true; auth: "oidc" | "token" } | { ok: false; reason: string } {
+  if (process.env.BLOB_READ_WRITE_TOKEN) return { ok: true, auth: "token" };
+  const storeId = process.env.BLOB_STORE_ID?.trim();
+  const oidc = process.env.VERCEL_OIDC_TOKEN?.trim();
+  // On Vercel the token may arrive through the request context rather than the environment; the store id is enough to try.
+  if (storeId && (oidc || process.env.VERCEL)) return { ok: true, auth: "oidc" };
+  if (storeId) return { ok: false, reason: "BLOB_STORE_ID is set but VERCEL_OIDC_TOKEN is missing (run `vercel env pull` again; the token lasts 12 hours)" };
+  if (oidc) return { ok: false, reason: "VERCEL_OIDC_TOKEN is set but BLOB_STORE_ID is missing (connect the Blob store to the project and pull the environment again)" };
+  return { ok: false, reason: "no Blob credentials (BLOB_STORE_ID with VERCEL_OIDC_TOKEN, or BLOB_READ_WRITE_TOKEN)" };
+}
+
 let cached: ImageStore | undefined;
 
 export function imageStore(): ImageStore {
   if (cached) return cached;
+  const blob = blobConfigured();
   if (process.env.MEDIA_DISABLED === "1") {
-    cached = { kind: "none", put: async () => { throw new Error("image store disabled"); } };
-  } else if (process.env.BLOB_READ_WRITE_TOKEN) {
+    cached = { kind: "none", reason: "MEDIA_DISABLED=1", put: async () => { throw new Error("image store disabled"); } };
+  } else if (blob.ok) {
     cached = {
       kind: "blob",
       async put(path, body, contentType) {
         const { put } = await import("@vercel/blob");
+        // No token passed: the SDK picks OIDC (VERCEL_OIDC_TOKEN + BLOB_STORE_ID) or BLOB_READ_WRITE_TOKEN from the environment.
         const r = await put(path, body, { access: "public", contentType, addRandomSuffix: false, cacheControlMaxAge: 31_536_000 });
         return r.url;
       },
     };
   } else if (process.env.VERCEL) {
-    // Read-only filesystem and no Blob token: nothing can be stored. Cards fall back to designed posters.
-    cached = { kind: "none", put: async () => { throw new Error("BLOB_READ_WRITE_TOKEN is not set"); } };
+    // Read-only filesystem and no Blob credentials: nothing can be stored. Cards fall back to designed posters.
+    cached = { kind: "none", reason: blob.reason, put: async () => { throw new Error(blob.reason); } };
   } else {
     const dir = localDir();
     cached = {

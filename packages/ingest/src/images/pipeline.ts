@@ -225,8 +225,9 @@ type Candidate = { id: string; imageUrl: string | null; url: string | null; venu
 export async function enrichImages(db: Database = getDb(), opts: { limit?: number; deadline?: number; log?: (m: string) => void } = {}): Promise<ImageReport> {
   const log = opts.log ?? (() => {});
   const report: ImageReport = { checked: 0, fromFeed: 0, fromOg: 0, fromVenue: 0, venues: 0, venuesWikimedia: 0, crests: 0, failed: 0, skipped: null };
-  if (imageStore().kind === "none") {
-    report.skipped = process.env.VERCEL ? "BLOB_READ_WRITE_TOKEN is not set" : "image store disabled";
+  const store = imageStore();
+  if (store.kind === "none") {
+    report.skipped = store.reason ?? "image store disabled";
     log(`images: skipped (${report.skipped})`);
     return report;
   }

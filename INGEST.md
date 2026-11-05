@@ -167,7 +167,7 @@ pnpm ingest -- coverage            # image coverage per source, category and kin
 pnpm ingest -- fix-data            # alias venues, classify, geocode, dedupe, images, importance, coverage: the release pass
 ```
 
-Environment: `BLOB_READ_WRITE_TOKEN` (Vercel Blob; without it on Vercel nothing is stored and cards use generated posters), `MEDIA_DIR` (development folder, default `apps/events/public/media`), `MEDIA_DISABLED=1`.
+Environment: `BLOB_STORE_ID` with Vercel's OIDC token `VERCEL_OIDC_TOKEN` (Vercel Blob; both come from Vercel, locally via `vercel env pull`, see DEPLOY.md; without them on Vercel nothing is stored and cards use generated posters), `BLOB_READ_WRITE_TOKEN` (classic token, optional), `MEDIA_DIR` (development folder, default `apps/events/public/media`), `MEDIA_DISABLED=1`.
 
 Rights: og:image is read only from organizer, venue and ticketing pages (every `full` policy adapter's host and known ticketing hosts), never from grapevine.is or the regional Visit sites, and never from social networks. Wikimedia Commons photos carry their licence and author in `images.credit`, shown under the picture. Pictures are stored once, resized, and served from our own storage; the original URL is kept only as the identity.
 

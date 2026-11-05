@@ -37,7 +37,7 @@ pnpm db:seed            # 63 Icelandic events; refuses production (NODE_ENV) and
 pnpm dev                # http://localhost:3000
 ```
 
-One `.env` at the repo root is read by drizzle-kit, the seed and the Next app. Variables already set in the shell win.
+One `.env` at the repo root is read by drizzle-kit, the seed, the ingest CLI and the Next app, then `.env.local` on top of it (what `vercel env pull` writes). Variables already set in the shell win.
 
 | Variable | Purpose |
 |---|---|
@@ -46,7 +46,7 @@ One `.env` at the repo root is read by drizzle-kit, the seed and the Next app. V
 | `ADMIN_USER`, `ADMIN_PASSWORD` | HTTP basic auth for `/admin`. Unset = admin disabled (503) |
 | `APP_SECRET` | Signs email links, salts popularity signals. Required in production |
 | `EMAIL_PROVIDER` | `log` (default, the only one): emails go to `email_log` / `/admin/postur`, nothing is sent |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob for stored pictures. Unset in development: pictures go to `apps/events/public/media` |
+| `BLOB_STORE_ID`, `VERCEL_OIDC_TOKEN` | Vercel Blob for stored pictures (OIDC; Vercel sets both, `vercel env pull` fetches them for a production pass). Unset in development: pictures go to `apps/events/public/media` |
 | `KKI_API_URL`, `KKI_API_KEY` | KKÍ fixtures feed, once the federation grants access (INGEST.md) |
 
 **Use a development database.** A `DATABASE_URL` on localhost uses node-postgres, so a local Postgres works (e.g. a `pg_dump` copy of production). Pointing `.env` at the production branch means every seed, ingest and migration on your machine writes to the live site.
@@ -143,7 +143,7 @@ Adapters only ever GET, one request at a time per host, at least one second apar
 
 ## Pictures
 
-Every picture is downloaded once, resized to 480/960/1600 WebP, measured and stored (`images`), then served from our storage with `<img srcset>` and the dominant colour behind it. Vercel Blob in production (`BLOB_READ_WRITE_TOKEN`), `apps/events/public/media` (gitignored) in development. Sources in order: the feed, og:image of organizer and ticketing pages, the venue's photo (own site or Wikimedia Commons with credit), team crests, else a generated poster with the title typeset. `pnpm ingest -- coverage` prints the share per source, category and kind.
+Every picture is downloaded once, resized to 480/960/1600 WebP, measured and stored (`images`), then served from our storage with `<img srcset>` and the dominant colour behind it. Vercel Blob in production (OIDC: `BLOB_STORE_ID` plus Vercel's `VERCEL_OIDC_TOKEN`; see DEPLOY.md), `apps/events/public/media` (gitignored) in development. Sources in order: the feed, og:image of organizer and ticketing pages, the venue's photo (own site or Wikimedia Commons with credit), team crests, else a generated poster with the title typeset. `pnpm ingest -- coverage` prints the share per source, category and kind.
 
 ## Database
 

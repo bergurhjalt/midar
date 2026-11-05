@@ -13,7 +13,8 @@ Vercel environment variables for the `apps/events` project. Set them for **Produ
 | `EMAIL_PROVIDER` | `log`, or leave unset. Every email goes to `email_log` (`/admin/postur`) and nothing is sent. Any other value fails until a real provider is implemented. | no |
 | `EMAIL_FROM` | Sender for when a real provider is connected, e.g. `miðar <helgin@midar.is>` | no |
 | `HIDE_SEED_EVENTS` | `1`. Moot once `pnpm ingest -- purge-seed` has run. | no |
-| `BLOB_READ_WRITE_TOKEN` | Create a Blob store under the Vercel project (Storage → Blob) and connect it; Vercel adds the token itself. Without it no picture is stored and every card shows a generated poster. | yes |
+| `BLOB_STORE_ID` | Set by Vercel when the Blob store (`midar-blob`) is connected to the project. Functions and builds authenticate with the project's OIDC token (`VERCEL_OIDC_TOKEN`, injected by Vercel; keep "Secure backend access with OIDC federation" on under Settings → Security). Nothing to type. Without a store id no picture is stored and every card shows a generated poster. | set by Vercel |
+| `BLOB_READ_WRITE_TOKEN` | Only for a store that still issues a classic token; not needed with OIDC. | no |
 | `KKI_API_URL`, `KKI_API_KEY`, `KKI_API_KEY_PARAM` | KKÍ fixtures feed, once granted (INGEST.md, "KKÍ: applying for API access"). Unset: the kki cron runs and stores nothing. | no |
 
 Remove from Production if present: `SITE_URL=http://localhost:3000` (copied from the dev `.env`), `ALLOW_SEED`, `MIDAR_PRODUCTION_BUILD`.
@@ -35,7 +36,19 @@ pnpm ingest -- importance
 pnpm ingest -- fix-data           # round 4: alias venues, kinds, coordinates, dedupe, pictures (Blob), coverage. 20–40 minutes the first time.
 ```
 
-The image pass downloads every picture once; with `BLOB_READ_WRITE_TOKEN` set in the shell it writes to the production Blob store. Run it from a machine, not a cron: the first pass is long, later crons only top up.
+The image pass downloads every picture once and writes to the production Blob store. Run it from a machine, not a cron: the first pass is long, later crons only top up.
+
+## Blob from a laptop (OIDC)
+
+A local run that should write to the production store needs the same two variables Vercel has: `BLOB_STORE_ID` and a short-lived `VERCEL_OIDC_TOKEN` (12 hours). The Vercel CLI provides both:
+
+```powershell
+pnpm dlx vercel@latest login                                   # once per machine
+pnpm dlx vercel@latest link --yes                              # once per clone; writes .vercel/project.json (gitignored)
+pnpm dlx vercel@latest env pull .env.local --environment=production
+```
+
+`.env.local` (gitignored) then holds the production `DATABASE_URL`, `BLOB_STORE_ID`, `VERCEL_OIDC_TOKEN` and the rest. Every script in the repo reads `.env` first and `.env.local` after it, and shell variables beat both. The Blob SDK refreshes an expired OIDC token itself through the linked project when the CLI is logged in; if that fails, run `env pull` again. Delete `.env.local` when the production pass is done, so day-to-day `pnpm dev` and `pnpm ingest` go back to the local copy.
 
 Then run each new adapter once instead of waiting for its cron: `icelandairwaves.is`, `hsi.is`, `ksi.is`, `bioparadis.is`, `sambio.is`, `smarabio.is`, `laugarasbio.is`, `graenihatturinn.is`.
 

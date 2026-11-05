@@ -13,3 +13,6 @@ next-env.d.ts
 
 # Stored images in development (production uses Vercel Blob)
 apps/events/public/media
+
+# Vercel CLI link
+.vercel

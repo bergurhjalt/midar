@@ -21,7 +21,7 @@ export { translationScore } from "./glossary";
 export { ensureFestivals, autoLinkFestivals, KNOWN_FESTIVALS, type FestivalDef } from "./festivals";
 export { classifyEvents, detectAges, detectAccessibility } from "./classify";
 export { enrichImages, imageCoverage, storeImage, ogImageOf, mayReadOg, wikimediaPhotoOf, STORE_WIDTHS, type ImageReport, type CoverageRow } from "./images/pipeline";
-export { imageStore } from "./images/store";
+export { imageStore, blobConfigured } from "./images/store";
 export { geocodeVenues, geocode } from "./geocode";
 export { REGIONS, regionFor, regionName, type RegionSlug } from "./regions";
 export { filmKey, upsertFilm, fillFilmPosters, fillFilmAges, linkOrphanFilms } from "./films";
