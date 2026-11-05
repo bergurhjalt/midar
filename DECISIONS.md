@@ -260,3 +260,6 @@ HSÍ halls and KSÍ pitches arrive with a name and nothing else, so the geocoder
 
 ## 2026-11-05 — Blob authenticates with OIDC, not a token
 Vercel no longer issues `BLOB_READ_WRITE_TOKEN` for a connected store; it sets `BLOB_STORE_ID` and lets functions and builds authenticate with the project's OIDC token. `@vercel/blob` 2.8.2 (the current release) resolves that itself: `put()` without a token looks for `VERCEL_OIDC_TOKEN` (environment or request context) plus `BLOB_STORE_ID`, then falls back to a classic token. `imageStore()` therefore only decides whether Blob is configured (`blobConfigured()`) and passes no token. A laptop running the production image pass gets the same two variables from `vercel link` and `vercel env pull .env.local --environment=production`; the SDK refreshes an expired token through the linked project. Every script now loads root `.env` and then `.env.local` (both already gitignored), shell variables first.
+
+## 2026-11-05 — HSÍ crests from the site's own logo route
+The hsi.is scripts reference `/logo/team/<club id>`, which answers a WebP crest for every club id the match feed carries (unknown ids get 406). The handball adapter now sets that as each side's crest URL, so handball sides stop depending on a football club of the same name for a crest; the KSÍ fallback stays for the few without one.

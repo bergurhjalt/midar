@@ -7,9 +7,11 @@ import type { Adapter, AdapterContext } from "./types";
  * itself from the site's own JSON route `/api/hsi/matches/M/upcoming?months=1` (M = meistaraflokkur,
  * senior teams): date, time, competition, hall, home and away team. One request per run. Each
  * match is one event. European away games played abroad (the hall field is a country) are skipped.
+ * Club crests come from the site's own `/logo/team/<club id>` route (WebP; 406 for unknown ids).
  */
 
 const BASE = "https://www.hsi.is";
+const crestOf = (id?: string) => (id && /^\d+$/.test(id) && id !== "0" ? `${BASE}/logo/team/${id}` : undefined);
 
 type Match = {
   MATCH_ID: string;
@@ -60,8 +62,8 @@ export async function* fetchHsi(ctx: AdapterContext): AsyncGenerator<IngestEvent
       match: {
         sport: "handball",
         competition: competition || undefined,
-        home: { name: home, externalId: m.CLUB_HOME_ID },
-        away: { name: guests, externalId: m.CLUB_GUEST_ID },
+        home: { name: home, externalId: m.CLUB_HOME_ID, crestUrl: crestOf(m.CLUB_HOME_ID) },
+        away: { name: guests, externalId: m.CLUB_GUEST_ID, crestUrl: crestOf(m.CLUB_GUEST_ID) },
         national: /landslið|national/i.test(m.TOURNAMENT_CLASS_NAME ?? "") || /^(Ísland|Iceland)$/i.test(home),
       },
       occurrences: [{ startsAt, endsAt: new Date(startsAt.getTime() + 105 * 60_000) }],
@@ -80,8 +82,8 @@ export const hsi: Adapter = {
   homepage: `${BASE}/naestu-leikir`,
   method: "api",
   contentPolicy: "full",
-  policyReason: "Leikjadagskrá sambandsins sjálfs; staðreyndir um leiki.",
-  description: "Næstu leikir meistaraflokka í handbolta (Olís-deildir, Grill 66, 2. deild, bikar, Evrópuleikir á Íslandi) úr JSON-leið hsi.is.",
+  policyReason: "Leikjadagskrá sambandsins sjálfs; staðreyndir um leiki og merki félaganna.",
+  description: "Næstu leikir meistaraflokka í handbolta (Olís-deildir, Grill 66, 2. deild, bikar, Evrópuleikir á Íslandi) úr JSON-leið hsi.is, með merkjum félaganna.",
   expectedEvents: "80–160 leikir á mánuði yfir tímabilið",
   fetch: fetchHsi,
 };

@@ -188,7 +188,9 @@ export async function storeImage(db: Database, sourceUrl: string, origin: string
     const width = meta.width ?? 0;
     const height = meta.height ?? 0;
     if (!width || !height) throw new Error("no dimensions");
-    if (width < 120 || height < 120) throw new Error(`too small (${width}×${height})`);
+    // Crests are drawn at 40–96 px and federations publish them small (HSÍ: 100×100); pictures must be real.
+    const minSide = origin === "crest" ? 48 : 120;
+    if (width < minSide || height < minSide) throw new Error(`too small (${width}×${height})`);
     const stats = await base.clone().resize(32, 32, { fit: "cover" }).stats();
     const dominant = `#${hex(stats.channels[0]?.mean ?? 0)}${hex(stats.channels[1]?.mean ?? 0)}${hex(stats.channels[2]?.mean ?? 0)}`;
     const key = createHash("sha1").update(sourceUrl).digest("hex").slice(0, 20);

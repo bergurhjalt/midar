@@ -25,6 +25,8 @@ Vercel sets `VERCEL_ENV`, `VERCEL_URL` and `VERCEL_PROJECT_PRODUCTION_URL` itsel
 
 Run from a machine whose `DATABASE_URL` is the production branch:
 
+Migrate **before** the deploy: `next build` prerenders the home and festival pages from the database, so a build against a schema without `images` fails with `relation "images" does not exist` and the deploy never goes live.
+
 ```powershell
 pnpm db:migrate                   # 0008_plakat (kinds, images, films, teams, matches, geocode cache) and 0009_image_credit, after 0007_retention
 pnpm ingest -- purge-seed --dry-run

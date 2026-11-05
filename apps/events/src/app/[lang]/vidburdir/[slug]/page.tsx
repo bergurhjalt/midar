@@ -158,11 +158,11 @@ function jsonLdFor(ev: EventDetail, now: number, lang: Lang) {
 
 function HeroCrest({ side }: { side: NonNullable<EventDetail["match"]>["home"] }) {
   return side.crest ? (
-    <span className="size-20 overflow-hidden rounded-full bg-white/90 p-2 sm:size-28">
+    <span className="size-20 overflow-hidden rounded-full bg-white/90 p-2 @xl:size-28">
       <StoredImage picture={side.crest} sizes="112px" targetWidth={160} className="object-contain" style={{ background: "transparent" }} />
     </span>
   ) : (
-    <span aria-hidden className="grid size-20 place-items-center rounded-full border border-white/30 bg-white/10 font-display text-2xl font-extrabold sm:size-28">
+    <span aria-hidden className="grid size-20 place-items-center rounded-full border border-white/30 bg-white/10 font-display text-2xl font-extrabold @xl:size-28">
       {side.name.replace(/[^A-ZÁÐÉÍÓÚÝÞÆÖ]/g, "").slice(0, 2) || side.name.slice(0, 2).toUpperCase()}
     </span>
   );
@@ -174,28 +174,29 @@ function MatchHero({ ev, lang }: { ev: EventDetail; lang: Lang }) {
   const played = m.result === "finished" && m.homeScore != null;
   const next = ev.occurrences[0];
   return (
-    <div className="print relative overflow-hidden rounded-lg text-white" style={{ background: inkFor("ithrottir") }}>
+    <div className="print @container relative overflow-hidden rounded-lg text-white" style={{ background: inkFor("ithrottir") }}>
       <p className="eyebrow px-6 pt-5 text-white/85">{[s.sports[m.sport] ?? m.sport, m.competition].filter(Boolean).join(" · ")}</p>
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-6 pb-8 pt-4 sm:gap-8">
+      {/* Sized by the hero's own width (it sits in a 420 px column on desktop), so both crests always fit. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 pb-8 pt-4 @xl:gap-8 @xl:px-6">
         <div className="flex flex-col items-center gap-3 text-center">
           <HeroCrest side={m.home} />
-          <span className="display text-lg leading-tight sm:text-2xl">{m.home.name}</span>
+          <span className="display text-lg leading-tight @xl:text-2xl">{m.home.name}</span>
         </div>
         <div className="flex flex-col items-center">
           {played ? (
-            <span className="plakat text-5xl tabular-nums sm:text-7xl">
+            <span className="plakat text-5xl tabular-nums @xl:text-7xl">
               {m.homeScore}–{m.awayScore}
             </span>
           ) : next ? (
             <>
               <span className="eyebrow text-white/85">{formatLongDay(next.startsAt, lang)}</span>
-              <span className="plakat text-5xl tabular-nums sm:text-7xl">{isAllDay(next.startsAt) ? "–" : formatTime(next.startsAt, lang)}</span>
+              <span className="plakat text-5xl tabular-nums @xl:text-7xl">{isAllDay(next.startsAt) ? "–" : formatTime(next.startsAt, lang)}</span>
             </>
           ) : null}
         </div>
         <div className="flex flex-col items-center gap-3 text-center">
           <HeroCrest side={m.away} />
-          <span className="display text-lg leading-tight sm:text-2xl">{m.away.name}</span>
+          <span className="display text-lg leading-tight @xl:text-2xl">{m.away.name}</span>
         </div>
       </div>
     </div>
