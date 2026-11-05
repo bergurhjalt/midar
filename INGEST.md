@@ -48,9 +48,9 @@ Enforcement is in code, not in each adapter: every adapter declares `contentPoli
 | 14b | haskolabio.is | No answer (connection fails). Háskólabíó's events are sold through tix.is (102 venues in the tix catalogue include it). | — | — | — | Covered by #1 |
 | 15 | akureyri.is, kopavogur.is (municipal sites) | Next.js; no public events page found (kopavogur.is links to menning.kopavogur.is) | ok | — | — | Covered by #3 / nothing to take |
 | 16 | sena.is | Corporate events and conferences | ok | — | — | Not consumer events |
-| 17 | **ksi.is** (football) | New Astro site renders club fixtures server-side: `/leikir-felaga/felagslid/?category=Fullorðnir&dateFrom=&dateTo=&page=`, 20 cards a page (day + time, pitch, competition, teams, match id). School tournaments appear under adults and are dropped. | robots: `Allow: /` | Continuous | Off season in Nov: 12 cards in 30 days, all school matches → 0. Sept test: 67 senior matches in 30 days. | **Adapter: `ksi.is`** (round 3) |
+| 17 | **ksi.is** (football) | New Astro site renders fixtures and results server-side, 20 cards a page: club fixtures `/leikir-felaga/felagslid/?category=Fullorðnir|Yngri flokkar&dateFrom=&dateTo=&page=`, national teams `/leikir-felaga/landslid/`, results `/leikir-og-urslit/{felagslid,landslid}/?month=M&year=Y&toggle=results` (month 0-based; the date parameters are ignored there and the list repeats its first page for unknown page numbers). Each card carries day and time, pitch, competition, both teams with crests (`comet.ksi.is/file?id=…`, or `noImageAvailable.png`) and, for played matches, the score. School tournaments appear under adults and are dropped. | robots: `Allow: /` | Continuous | Nov 2026: 73 winter-league fixtures + 15 national-team fixtures + 14 results; 54 kept after dropping school matches. Sept test: 67 senior matches in 30 days. | **Adapter: `ksi.is`** (round 3; crests, results, youth and national teams in round 4) |
 | 18 | **hsi.is** (handball) | Drupal; "Næstu leikir" fills itself from the site's own unauthenticated JSON route `/api/hsi/matches/M/upcoming?months=1` (M = senior). One request. Away European games (hall = a country) skipped. | robots: Drupal default (admin, user, search…); `/api/` not disallowed. No terms on reuse. | Continuous | ~160 senior matches in 6 weeks (Olís, Grill 66, 2. deild, bikar, EHF) | **Adapter: `hsi.is`** (round 3) |
-| 19 | kki.is (basketball) | No fixtures in kki.is HTML. Schedules come from third-party widgets (Baskethotel `widgets.baskethotel.com`, MBT `web1.mbt.lt`) that call vendor APIs with an embedded client key; otherwise PDFs (keppnisdagatal). | kki.is robots 404 (allows) | — | — | **Skipped:** only a vendor API with a key; PDFs only otherwise |
+| 19 | **kki.is** (basketball) | No fixtures in kki.is HTML. Schedules come from third-party widgets (Baskethotel `widgets.baskethotel.com`, MBT `web1.mbt.lt`) that call vendor APIs with an embedded client key; otherwise PDFs (keppnisdagatal). | kki.is robots 404 (allows) | — | — | **Adapter: `kki.is`**, ready for a key; yields nothing until `KKI_API_URL` and `KKI_API_KEY` are set (see "KKÍ: applying for API access" below) |
 | 20 | **sambio.is** (Sambíóin) | MCS/Markus platform. `/showtimes?1636-dt=DD.MM.YYYY&1636-theatreAreaID=` (GET works; the form posts) renders one card per showing server-side. Areas 1002 (Kringlan + Egilshöll) and 1005 (Akureyri). | robots: only `/account/`, `/mypage/`, `/websales/` (linked, never fetched). Terms page says nothing about automated reading. | Daily | ~420 showings / ~45 film×cinema events in 14 days | **Adapter: `sambio.is`** (round 3) |
 | 21 | **smarabio.is** (Smárabíó) | Webflow. `/bio` lists every film and the dates of its first showings (nested collection, no times); each film page has every showing as `.show-item` (date, time, screen, internet-ticketing.com booking link) plus Movie JSON-LD. | robots: only a sitemap line | Daily | 77 films listed, 20 with showings in 14 days, ~200 showings | **Adapter: `smarabio.is`** (round 3) |
 | 22 | **laugarasbio.is** (Laugarásbíó) | Own PHP site; the day tabs call `/movies/frontpagePreviews/YYYY-MM-DD` (HTML fragment: films, posters, times). | robots.txt is a 404 page (allows) | Daily | ~10 films, ~100 showings in 7 bookable days | **Adapter: `laugarasbio.is`** (round 3) |
@@ -60,7 +60,8 @@ Enforcement is in code, not in each adapter: every adapter declares `contentPoli
 | 26 | www.meetup.com (Iceland groups) | Public GraphQL API needs OAuth. robots disallows `/api/`, `?keywords=`, `?source=`, etc. Terms page returns 403 to our UA; Meetup's terms ban automated collection without permission. | Terms forbid scraping; API needs a key | — | — | **Skipped: terms; API needs a key** |
 | 27 | gaukurinn.is | WordPress; no events route or event markup on the front page (programme lives on social media / tix). | robots: `/wp-admin/` only | — | — | Nothing to take |
 | 28 | gamlabio.is, lemmy.is, baejarbio.is, kexhostel.is, mengi.net | Gamla bíó, Bæjarbíó and Iðnó sell through tix.is (covered by #1); Mengi's front page is a 4 KB shell with no programme; Lemmy and Kex were only probed (robots and front page answer), not examined in depth. | ok / Content-Signal (gamlabio) | — | — | Covered by #1 / later |
-| 29 | borgarbio.is (Akureyri cinema) | No answer | — | — | — | Retry later |
+| 29 | borgarbio.is (Akureyri cinema) | No answer (4 and 5 Nov 2026: connection fails) | — | — | — | Retry later |
+| 30 | haskolabio.is | No answer (5 Nov 2026: connection fails). Háskólabíó's events sell through tix.is. | — | — | — | Covered by #1 |
 
 What "allows it" meant in practice: robots.txt permits the paths we read, the terms do not forbid automated reading, and we never bypass anything (no API hosts whose robots say no, no auth-only routes, no 403s). Everything we take links back to the source for tickets and details.
 
@@ -78,11 +79,11 @@ What "allows it" meant in practice: robots.txt permits the paths we read, the te
 
 **icelandairwaves.is.** Each timetable set is its own event (artist at venue, one showing, ISO times from `<time datetime>`, already UTC) with `festival: "iceland-airwaves-2026"`; the description opens with "Iceland Airwaves 2026, <venue>. Armband þarf." followed by the artist bio. Timetable column headings (CITY HALL, KOLAPORT, NASA…) map to real venue names and addresses in the adapter; extra-event place names go through the same map plus a few aliases ("Bío Paradís"). Extra events with the same title and place on several days ("The World of Icelandic Music", record-store off-venues) are one event with several showings; their link points at the organizer page (often icelandmusic.is). Outside the festival the pages may disappear or show the next year's lineup; the adapter then yields nothing and the run is not used for cancellation.
 
-**hsi.is.** One JSON call; one event per match, titled "Home – Away (Competition)", 105-minute slot, category Íþróttir, organizer = home club. Halls carry no address or town, so new halls land in the venue review queue on the first run.
+**hsi.is.** One JSON call; one event per match of kind `match`, titled "Home – Away (Competition)", 105-minute slot, category Íþróttir, organizer = home club, both clubs with their HSÍ club ids. No results route and no crest URLs were found on hsi.is (`/api/hsi/matches/M/results`, `/played`, `/latest` and `/clubs` all answer 404; the "Nýjustu úrslit" page is rendered by Drupal scripts without a public route), so handball results are not shown and handball sides borrow the KSÍ crest of their football club where one exists. Halls carry no address or town, so new halls land in the venue review queue on the first run and are geocoded by name.
 
-**ksi.is.** Up to 15 pages of 20 cards for the next 30 days. Card dates have no year; the year nearest the run's clock is used. School tournaments (`Grunnskólamót`) and old-boys matches are dropped. Pitches carry no address. Out of season (Nov–Jan) the run usually yields nothing.
+**ksi.is.** Five listings per run: senior club fixtures, senior club results (last 10 days), national-team fixtures and results, youth club fixtures; up to 15 pages of 20 cards each for the next 30 days. Card dates have no year; the year nearest the run's clock is used. Each card yields an event of kind `match` with an `IngestMatch`: both teams with KSÍ team ids and crest URLs, the competition, the score when played, and `national` for landslið. School tournaments (`Grunnskólamót`) and old-boys matches are dropped. Pitches carry no address, so they are geocoded by name and town. Out of season (Nov–Jan) the club lists hold winter indoor leagues only.
 
-**Cinemas (bioparadis.is, sambio.is, smarabio.is, laugarasbio.is).** Category Bíó (`kvikmyndir`, new in round 3) plus Fyrir börn for family films and Tónlist only for concert films and live viewings. One event per film (per cinema for Sambíóin), every showing in the next 14 days as an occurrence with its booking link. Synopses come from film pages fetched once and then reused from `ctx.known` (`adapters/cinema.ts`, ≤40 per run); Smárabíó's film pages are fetched every run because they are the only place with times. Sambíóin uses the film page's running time for end times.
+**Cinemas (bioparadis.is, sambio.is, smarabio.is, laugarasbio.is).** Every film listing is an event of kind `film` with an `IngestFilm` (original title, running time, age rating and genres from Sambíóin's cards, subtitle language from Bíó Paradís, "ísl. tal" from every title); `upsertFilm` keys them into one `films` row per film across cinemas, so /bio shows one poster with every cinema's times. Category Bíó (`kvikmyndir`, new in round 3) plus Fyrir börn for family films and Tónlist only for concert films and live viewings. One event per film (per cinema for Sambíóin), every showing in the next 14 days as an occurrence with its booking link. Synopses come from film pages fetched once and then reused from `ctx.known` (`adapters/cinema.ts`, ≤40 per run); Smárabíó's film pages are fetched every run because they are the only place with times. Sambíóin uses the film page's running time for end times.
 
 **graenihatturinn.is.** List page, then each event page once (≤30 per run) for the start time (`og:title` "TITLE - DD.MM.YYYY HH:MM") and text; reused while the list entry's date and title are unchanged. Without a time, 21:00 is assumed.
 
@@ -129,7 +130,13 @@ src/
   upsert.ts        ingestEvent(): idempotent upsert through sources (source_name, kind, external_id); honours locked fields
   run.ts           startIngestRun(): per-source run that cancels future occurrences the source stopped listing
   dedupe.ts        cross-source duplicates: auto-merge or queue for review; mergeEvents()
-  runner.ts        runSource()/runAll(): ingest_runs row, counts, log, time budget, dedupe pass
+  runner.ts        runSource()/runAll(): ingest_runs row, counts, log, time budget, dedupe, classify, geocode, images
+  classify.ts      event kinds (exhibition, programme), range and cadence, age limits and access from text
+  films.ts         films across cinemas (filmKey, upsertFilm, posters, ages)
+  matches.ts       teams and fixtures (upsertTeam, upsertMatch)
+  geocode.ts       Iceland bounding box, Nominatim lookups (cached, 1 req/s), regions
+  regions.ts       town → region for the "svæði" filter
+  images/          store.ts (Vercel Blob or a local folder), pipeline.ts (download, resize, dominant colour, og:image, Wikimedia, crests, coverage)
   registry.ts      ADAPTERS in cron order
   cli.ts           pnpm ingest -- <source|all> [--limit N] [--dry-run] [--json]
 ```
@@ -147,6 +154,36 @@ Adapters yield `IngestEvent` (see `types.ts`): source, externalId, title, descri
 - **Stale showings**: after a complete run, future occurrences of that source's events not seen in the run are set to `cancelled`. Never after a partial run (deadline, `--limit`, more than half failing, or an empty result), so a bad crawl cannot hide live events.
 - **Duplicates across sources**: for every created/updated event, other sources' events with a showing within 36 h are compared. Title similarity ≥ 0.92 + same venue + start within 15 min → merged automatically (keeper: real over seed, admin-edited over untouched, then older; the other event's sources, occurrences, saves and categories move over, empty fields are filled, the loser is deleted). Title ≥ 0.70 (≥ 0.85 when neither has a venue) → `event_duplicates` row, pending, shown in `/admin/yfirferd` with "Sameina" / "Ekki sama".
 - **Runs**: every run writes an `ingest_runs` row (trigger cron/manual/cli, status, counts for fetched/created/updated/skipped/failed/cancelled/merged/requests, error, last 300 log lines).
+
+### Pictures, coordinates, kinds
+
+After every run the runner classifies kinds, detects ages and access, geocodes up to 15 venues and stores up to 40 pictures within what is left of its time budget. The full passes are CLI commands:
+
+```powershell
+pnpm ingest -- classify            # kinds, ranges, cadences, ages, access, film posters
+pnpm ingest -- geocode --limit 200 # drop coordinates outside Iceland, Nominatim for the rest, regions
+pnpm ingest -- images --limit 400  # feed images, og:image, venue photos (own site, Wikimedia), crests; prints coverage
+pnpm ingest -- coverage            # image coverage per source, category and kind
+pnpm ingest -- fix-data            # alias venues, classify, geocode, dedupe, images, importance, coverage: the release pass
+```
+
+Environment: `BLOB_READ_WRITE_TOKEN` (Vercel Blob; without it on Vercel nothing is stored and cards use generated posters), `MEDIA_DIR` (development folder, default `apps/events/public/media`), `MEDIA_DISABLED=1`.
+
+Rights: og:image is read only from organizer, venue and ticketing pages (every `full` policy adapter's host and known ticketing hosts), never from grapevine.is or the regional Visit sites, and never from social networks. Wikimedia Commons photos carry their licence and author in `images.credit`, shown under the picture. Pictures are stored once, resized, and served from our own storage; the original URL is kept only as the identity.
+
+### KKÍ: applying for API access
+
+kki.is has no readable fixtures: the schedule widgets load from Baskethotel (`widgets.baskethotel.com`) and MBT (`web1.mbt.lt`) with a client key embedded in the federation's pages, and using that key would be using someone else's credential. The adapter `kki.is` is written against a JSON fixtures feed and accepts the common field spellings (Baskethotel/Genius Sports game objects, or a plain list with `homeTeam`, `awayTeam`, `startTime`, `competition`, `venue`, scores, logos).
+
+To get a key: write to KKÍ's office (kki@kki.is, Körfuknattleikssamband Íslands, Laugardal, 104 Reykjavík) and ask for read access to the fixtures and results feed for all competitions (Subway-deildir, 1. deild, bikar, yngri flokkar, landslið) for an Icelandic event listing that links every match back to kki.is. Ask for the feed URL, the key and how it is sent (bearer header or query parameter). Then set, in Vercel and in `.env`:
+
+```
+KKI_API_URL=https://…/games?…        # the feed
+KKI_API_KEY=…                        # the key
+KKI_API_KEY_PARAM=key                # only if the key goes in a query parameter instead of "Authorization: Bearer"
+```
+
+and run `pnpm ingest -- kki.is --dry-run --limit 5` to check the field mapping (adjust `normaliseGame` in `adapters/kki.ts` if their names differ), then `pnpm ingest -- kki.is`. The cron entry already exists in `vercel.json`.
 
 ### Running
 
@@ -179,6 +216,7 @@ Cron: `GET /api/cron/ingest` with `Authorization: Bearer $CRON_SECRET` (or `?sec
 | :55 | west | | :40 | smarabio |
 | | | | :45 | laugarasbio |
 | | | | :50 | graenihatturinn |
+| | | | :55 | kki (yields nothing until a key is set) |
 
 Every run also upserts the category taxonomy, so a fresh production database gets its categories from the first run.
 

@@ -10,7 +10,7 @@ export { createHttpClient, HttpError, RobotsDisallowedError, DEFAULT_USER_AGENT,
 export { parseRobots, isAllowed, type RobotsRules } from "./robots";
 export { parseFlight, extractFlight, richTextToPlain, type FlightDoc } from "./rsc";
 export { VenueMatcher, loadVenueMatcher, venueKey, classifyVenue, ensurePlaceholder, PLACEHOLDER_NAME, VENUE_ALIAS_SOURCE } from "./venues";
-export { cleanupVenues, mergeVenueInto, type VenueCleanupReport } from "./venue-cleanup";
+export { cleanupVenues, mergeVenueInto, mergeAliasVenues, type VenueCleanupReport } from "./venue-cleanup";
 export { applyContentPolicy, stripEditorial } from "./policy";
 export { categorize, venueCategories } from "./categories";
 export * from "./text";
@@ -19,3 +19,10 @@ export { recomputeImportance, MAJOR_VENUES, HEADLINE_SOURCES } from "./importanc
 export { purgeSeed, type SeedPurgeReport } from "./maintenance";
 export { translationScore } from "./glossary";
 export { ensureFestivals, autoLinkFestivals, KNOWN_FESTIVALS, type FestivalDef } from "./festivals";
+export { classifyEvents, detectAges, detectAccessibility } from "./classify";
+export { enrichImages, imageCoverage, storeImage, ogImageOf, mayReadOg, wikimediaPhotoOf, STORE_WIDTHS, type ImageReport, type CoverageRow } from "./images/pipeline";
+export { imageStore } from "./images/store";
+export { geocodeVenues, geocode } from "./geocode";
+export { REGIONS, regionFor, regionName, type RegionSlug } from "./regions";
+export { filmKey, upsertFilm, fillFilmPosters, fillFilmAges, linkOrphanFilms } from "./films";
+export { upsertTeam, upsertMatch, competitionKey } from "./matches";

@@ -23,6 +23,12 @@ import { venueKey } from "./venues";
  *   One-off pairs (one showing each, same minute, unique both ways) and ambiguous or cross-family
  *   pairs with 2+ shared showings go to the review queue instead.
  * The loose title-only rule never compares a source with itself.
+ *   - "long-running": both listings run for a week or more at the same real venue (or one source
+ *     named the other's title as its venue), their date ranges overlap by at least half of the
+ *     shorter, and the titles agree: one is contained in the other once combined titles are split
+ *     at " / ", " | " or " – " ("Heimur íslenskrar tónlistar | Ævintýraleg tónlistarsaga í Hörpu"),
+ *     or they are a translation by the glossary. Exhibitions get listed by the venue, the city
+ *     calendar and the English press with three different titles; this catches all three.
  * Merging keeps one event (prefers real over seed, admin-edited over untouched, the Icelandic
  * listing over the English one, then the older one) and moves the other's source rows,
  * occurrences, saves and categories onto it. The Icelandic title stays as title, the English
@@ -32,6 +38,8 @@ import { venueKey } from "./venues";
 type Row = {
   id: string;
   title: string;
+  /** Has at least one full-policy (organizer, venue, ticketing) source. */
+  full: boolean;
   venue_id: string | null;
   venue_name: string | null;
   is_seed: boolean;
@@ -59,6 +67,37 @@ export function sourceFamily(source: string): string {
 
 type Comparable = { title: string; sources: string[]; starts: string[] };
 
+/** Title parts of a combined title: "Heimur íslenskrar tónlistar | Ævintýraleg tónlistarsaga" → both halves and the whole. */
+export function titleParts(title: string): string[] {
+  const parts = title.split(/s+[|/]s+|s+[–—-]s+|:s+/).map((p) => normalizeTitle(p)).filter((p) => p.length >= 4);
+  return [...new Set([normalizeTitle(title), ...parts])];
+}
+
+/** True when any part of one title is the whole-word start of any part of the other, or they translate each other. */
+export function longRunningTitlesAgree(a: string, b: string): { how: string } | null {
+  const pa = titleParts(a);
+  const pb = titleParts(b);
+  for (const x of pa) for (const y of pb) if (titleContains(x, y) || dice(x, y) >= 0.9) return { how: "title part shared" };
+  const la = titleLanguage(a);
+  const lb = titleLanguage(b);
+  if (la !== lb && la !== "unknown" && lb !== "unknown") {
+    for (const x of la === "is" ? pa : pb) for (const y of la === "is" ? pb : pa) if (translationScore(x, y) >= 0.5) return { how: "translation" };
+  }
+  return null;
+}
+
+const LONG_RUN_MIN_SHOWINGS = 7;
+
+/** Overlap of two date ranges as a share of the shorter one. */
+function rangeOverlap(a: string[], b: string[]): number {
+  if (a.length === 0 || b.length === 0) return 0;
+  const [a0, a1] = [new Date(a[0]!).getTime(), new Date(a.at(-1)!).getTime()];
+  const [b0, b1] = [new Date(b[0]!).getTime(), new Date(b.at(-1)!).getTime()];
+  const shorter = Math.max(1, Math.min(a1 - a0, b1 - b0));
+  const overlap = Math.min(a1, b1) - Math.max(a0, b0);
+  return overlap <= 0 ? 0 : overlap / shorter;
+}
+
 /** How many of `a`'s starts have a start in `b` within STRONG_TIME_MS. */
 export function sharedStarts(a: string[], b: string[]): number {
   const bt = b.map((x) => new Date(x).getTime());
@@ -70,6 +109,23 @@ export function sharedStarts(a: string[], b: string[]): number {
 
 export function containsMatch(a: Comparable, b: Comparable): boolean {
   return titleContains(normalizeTitle(a.title), normalizeTitle(b.title)) && closestStart(a.starts, b.starts) <= STRONG_TIME_MS;
+}
+
+/**
+ * Two one-off listings at the same venue and minute whose titles open with the same name of at
+ * least two words ("Daði Freyr og Sinfó – IA26 Special Event" and "Daði Freyr & The Iceland
+ * Symphony Orchestra"). A ticket seller and a festival describing the same concert differently.
+ */
+export function sharedLeadingName(a: Comparable, b: Comparable): boolean {
+  if (a.starts.length !== 1 || b.starts.length !== 1 || closestStart(a.starts, b.starts) > STRONG_TIME_MS) return false;
+  // Two listings from one source are two products (a festival pass and one of its concerts), never one event.
+  if (a.sources.some((x) => b.sources.includes(x))) return false;
+  if (/\b(passi|pass|armband|wristband|hátíðarpassi|dagspassi)\b/i.test(`${a.title} ${b.title}`)) return false;
+  const wa = normalizeTitle(a.title).split(" ").filter(Boolean);
+  const wb = normalizeTitle(b.title).split(" ").filter(Boolean);
+  if (wa.length < 2 || wb.length < 2) return false;
+  const lead = wa.slice(0, 2).join(" ");
+  return lead.length >= 6 && lead === wb.slice(0, 2).join(" ");
 }
 
 /** Icelandic and English titles from two different sources. `family` says whether those sources republish each other. */
@@ -87,7 +143,8 @@ async function loadEvent(db: Database, id: string): Promise<Row | null> {
     select e.id, e.title, e.venue_id, v.name as venue_name, e.is_seed, cardinality(e.locked_fields) as locked, e.created_at::text, coalesce(v.is_placeholder, false) as placeholder,
       coalesce((select array_agg(distinct s.source_name) from sources s where s.event_id = e.id), '{}') as sources,
       coalesce((select array_agg(o.starts_at::text order by o.starts_at) from event_occurrences o
-                where o.event_id = e.id and o.status <> 'cancelled' and o.starts_at >= now() - interval '1 day'), '{}') as starts
+                where o.event_id = e.id and o.status <> 'cancelled' and o.starts_at >= now() - interval '1 day'), '{}') as starts,
+      (e.description is not null or e.image_url is not null or e.kind in ('film', 'match')) as full
     from events e left join venues v on v.id = e.venue_id where e.id = ${id}`);
   return r.rows[0] ?? null;
 }
@@ -101,7 +158,8 @@ async function loadCandidates(db: Database, ev: Row): Promise<Row[]> {
     select e.id, e.title, e.venue_id, v.name as venue_name, e.is_seed, cardinality(e.locked_fields) as locked, e.created_at::text, coalesce(v.is_placeholder, false) as placeholder,
       coalesce((select array_agg(distinct s.source_name) from sources s where s.event_id = e.id), '{}') as sources,
       coalesce((select array_agg(o2.starts_at::text order by o2.starts_at) from event_occurrences o2
-                where o2.event_id = e.id and o2.status <> 'cancelled' and o2.starts_at between ${from} and ${to}), '{}') as starts
+                where o2.event_id = e.id and o2.status <> 'cancelled' and o2.starts_at between ${from} and ${to}), '{}') as starts,
+      (e.description is not null or e.image_url is not null or e.kind in ('film', 'match')) as full
     from events e left join venues v on v.id = e.venue_id
     where e.id <> ${ev.id}
       and exists (select 1 from event_occurrences o where o.event_id = e.id and o.status <> 'cancelled' and o.starts_at between ${from} and ${to})
@@ -114,6 +172,9 @@ function venueMatch(a: Row, b: Row): "same" | "unknown" | "different" {
   if (a.venue_id && b.venue_id) {
     if (a.venue_id === b.venue_id) return "same";
     if (a.venue_name && b.venue_name && dice(venueKey(a.venue_name), venueKey(b.venue_name)) >= 0.8) return "same";
+    // One source put the exhibition's name in the venue field ("Heimur íslenskrar tónlistar" at Harpa).
+    if (a.venue_name && titleParts(b.title).some((p) => dice(p, normalizeTitle(a.venue_name!)) >= 0.9)) return "same";
+    if (b.venue_name && titleParts(a.title).some((p) => dice(p, normalizeTitle(b.venue_name!)) >= 0.9)) return "same";
     return "different";
   }
   return "unknown";
@@ -132,6 +193,8 @@ function closestStart(a: string[], b: string[]): number {
 export function pickKeeper(a: Row, b: Row): [keep: Row, drop: Row] {
   if (a.is_seed !== b.is_seed) return a.is_seed ? [b, a] : [a, b];
   if ((a.locked > 0) !== (b.locked > 0)) return a.locked > 0 ? [a, b] : [b, a];
+  // The organizer's listing (text, picture, film or match facts) beats a facts-only aggregator entry.
+  if (a.full !== b.full) return a.full ? [a, b] : [b, a];
   const la = titleLanguage(a.title);
   const lb = titleLanguage(b.title);
   if (la !== lb && (la === "is" || lb === "is")) return la === "is" ? [a, b] : [b, a];
@@ -189,8 +252,18 @@ export async function mergeEvents(db: Database, keepId: string, dropId: string):
       is_free = k.is_free or d.is_free,
       popularity = greatest(k.popularity, d.popularity),
       is_seed = k.is_seed and d.is_seed,
+      kind = case when k.kind = 'event' and d.kind <> 'event' then d.kind else k.kind end,
+      image_id = coalesce(k.image_id, d.image_id),
+      film_id = coalesce(k.film_id, d.film_id),
+      age_min = coalesce(k.age_min, d.age_min),
+      accessible = coalesce(k.accessible, d.accessible),
+      range_start = coalesce(k.range_start, d.range_start),
+      range_end = coalesce(k.range_end, d.range_end),
+      recurrence = coalesce(k.recurrence, d.recurrence),
       locked_fields = (select coalesce(array_agg(distinct f), '{}') from unnest(k.locked_fields || d.locked_fields) f)
     from events d where k.id = ${keepId} and d.id = ${dropId}`);
+  // A fixture row follows its event.
+  await db.execute(sql`update matches set event_id = ${keepId} where event_id = ${dropId} and not exists (select 1 from matches where event_id = ${keepId})`);
   // The losing slug (and any slug that already redirected to it) now 301s to the keeper.
   await db.execute(sql`update slug_redirects set event_id = ${keepId} where event_id = ${dropId}`);
   await db.execute(sql`
@@ -238,6 +311,11 @@ export async function dedupeEvents(eventIds: Iterable<string>, db: Database = ge
       const [pa, pb] = ev.id < c.id ? [ev.id, c.id] : [c.id, ev.id];
       let merge: string | null = null;
       if (atVenue(c) && containsMatch(ev, c)) merge = "title contained, same venue and time";
+      if (!merge && atVenue(c) && sharedLeadingName(ev, c)) merge = "same leading name, same venue and minute, both one-off";
+      if (!merge && atVenue(c) && ev.starts.length >= LONG_RUN_MIN_SHOWINGS && c.starts.length >= LONG_RUN_MIN_SHOWINGS && rangeOverlap(ev.starts, c.starts) >= 0.5) {
+        const agree = longRunningTitlesAgree(ev.title, c.title);
+        if (agree) merge = `long-running at the same venue, overlapping dates, ${agree.how}`;
+      }
       const tp = atVenue(c) ? translationPair(ev, c) : null;
       if (!merge && tp) {
         const shared = sharedStarts(ev.starts, c.starts);

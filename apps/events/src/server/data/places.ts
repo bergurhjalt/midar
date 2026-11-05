@@ -1,7 +1,8 @@
 import "server-only";
-import { categories, eventCategories, eventOccurrences as o, events as e, getDb, venues } from "@midar/db";
-import { hideSeedEvents } from "@/lib/seed";
+import { categories, eventCategories, eventOccurrences as o, events as e, getDb, images, venues } from "@midar/db";
 import { and, asc, desc, eq, gte, ne, sql } from "drizzle-orm";
+import { pictureFrom, type Picture } from "@/lib/images";
+import { hideSeedEvents } from "@/lib/seed";
 
 const upcoming = (now: Date) => and(eq(o.eventId, e.id), ne(o.status, "cancelled"), gte(o.startsAt, now));
 
@@ -10,25 +11,29 @@ export type VenueSummary = {
   slug: string;
   name: string;
   city: string | null;
-  imageUrl: string | null;
+  region: string | null;
+  picture: Picture | null;
   lat: number | null;
   lng: number | null;
   upcomingCount: number;
 };
 
-/** All venues, busiest first. Venues with nothing on still show (count 0). */
 /** Dev seed events drop out of every public list when HIDE_SEED_EVENTS is set. */
 const seedFilter = () => (hideSeedEvents() ? eq(e.isSeed, false) : undefined);
 
+const pictureSql = sql<Record<string, unknown> | null>`(select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant) from images i where i.id = ${venues.imageId} and i.status = 'ok')`;
+
+/** All venues, busiest first. Venues with nothing on still show (count 0). */
 export async function listVenues(now = new Date()): Promise<VenueSummary[]> {
   const db = getDb();
-  return db
+  const rows = await db
     .select({
       id: venues.id,
       slug: venues.slug,
       name: venues.name,
       city: venues.city,
-      imageUrl: venues.imageUrl,
+      region: venues.region,
+      picture: pictureSql,
       lat: venues.lat,
       lng: venues.lng,
       upcomingCount: sql<number>`count(distinct ${o.eventId})::int`,
@@ -39,16 +44,19 @@ export async function listVenues(now = new Date()): Promise<VenueSummary[]> {
     .where(eq(venues.isPlaceholder, false))
     .groupBy(venues.id)
     .orderBy(desc(sql`count(distinct ${o.eventId})`), asc(venues.name));
+  return rows.map((r) => ({ ...r, picture: pictureFrom(r.picture as never) }));
 }
 
 export async function getVenueBySlug(slug: string) {
   const db = getDb();
   const [row] = await db
-    .select()
+    .select({ venue: venues, picture: images })
     .from(venues)
+    .leftJoin(images, and(eq(images.id, venues.imageId), eq(images.status, "ok")))
     .where(and(eq(venues.slug, slug), eq(venues.isPlaceholder, false)))
     .limit(1);
-  return row ?? null;
+  if (!row) return null;
+  return { ...row.venue, picture: pictureFrom(row.picture), credit: row.picture?.credit ?? null, creditUrl: row.picture?.creditUrl ?? null };
 }
 
 export type CategorySummary = {
@@ -97,4 +105,31 @@ export async function listCities(now = new Date()): Promise<{ city: string; coun
     .groupBy(venues.city)
     .orderBy(desc(sql`count(distinct ${e.id})`), asc(venues.city));
   return rows.filter((r): r is { city: string; count: number } => r.city !== null);
+}
+
+const REGION_NAMES: Record<string, { is: string; en: string }> = {
+  hofudborgarsvaedid: { is: "Höfuðborgarsvæðið", en: "Capital region" },
+  reykjanes: { is: "Reykjanes", en: "Reykjanes" },
+  vesturland: { is: "Vesturland", en: "West" },
+  vestfirdir: { is: "Vestfirðir", en: "Westfjords" },
+  nordurland: { is: "Norðurland", en: "North" },
+  austurland: { is: "Austurland", en: "East" },
+  sudurland: { is: "Suðurland", en: "South" },
+};
+const REGION_ORDER = Object.keys(REGION_NAMES);
+
+/** Regions with at least one upcoming event, in geographic order. */
+export async function listRegions(lang: "is" | "en" = "is", now = new Date()): Promise<{ slug: string; name: string; count: number }[]> {
+  const db = getDb();
+  const rows = await db
+    .select({ region: venues.region, count: sql<number>`count(distinct ${e.id})::int` })
+    .from(venues)
+    .innerJoin(e, and(eq(e.venueId, venues.id), ne(e.status, "cancelled"), seedFilter()))
+    .innerJoin(o, upcoming(now))
+    .where(sql`${venues.region} is not null`)
+    .groupBy(venues.region);
+  return rows
+    .filter((r): r is { region: string; count: number } => r.region !== null && r.region in REGION_NAMES)
+    .sort((a, b) => REGION_ORDER.indexOf(a.region) - REGION_ORDER.indexOf(b.region))
+    .map((r) => ({ slug: r.region, name: REGION_NAMES[r.region]![lang], count: r.count }));
 }

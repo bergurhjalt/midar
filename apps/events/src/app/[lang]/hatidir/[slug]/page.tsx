@@ -1,16 +1,17 @@
 import { ExternalLink, Ticket } from "lucide-react";
 import type { Metadata } from "next";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { StoredImage } from "@/components/cards/stored-image";
 import { CalendarSubscribe } from "@/components/calendar-subscribe";
-import { EventArt } from "@/components/event-art";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/lang";
 import { Badge, Chip, Container, EmptyState, buttonClass } from "@/components/ui";
+import { categoryDef } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
 import { eventTitle, localize, t, toLang } from "@/lib/i18n";
-import { imageProps } from "@/lib/images";
+import { largestUrl } from "@/lib/images";
 import { alternates } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 import { formatDate, formatLongDay, formatTime, isAllDay } from "@/lib/time";
@@ -18,9 +19,9 @@ import { getFestival, scheduleByDay } from "@/server/data/festivals";
 
 export const revalidate = 300;
 
-type Props = { params: Promise<{ lang: string; slug: string }>; searchParams?: Promise<Record<string, string>> };
-
+type Props = { params: Promise<{ lang: string; slug: string }> };
 const load = cache(getFestival);
+const ink = categoryDef("hatidir")!.ink;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lang: l } = await params;
@@ -29,11 +30,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!data) return { title: lang === "en" ? "Festival not found" : "Hátíð fannst ekki" };
   const f = data.festival;
   const when = `${formatDate(new Date(`${f.startsOn}T12:00:00Z`), lang)} – ${formatDate(new Date(`${f.endsOn}T12:00:00Z`), lang)}`;
+  const img = largestUrl(f.picture) ?? f.heroImageUrl;
   return {
     title: f.name,
     description: lang === "en" ? `${f.name}, ${when}: the full schedule by day and venue, including off-venue.` : `${f.name}, ${when}: öll dagskráin eftir dögum og stöðum, líka off-venue.`,
     alternates: alternates(`/hatidir/${slug}`, lang),
-    openGraph: f.heroImageUrl ? { images: [f.heroImageUrl] } : undefined,
+    openGraph: img ? { images: [img] } : undefined,
   };
 }
 
@@ -59,21 +61,29 @@ export default async function FestivalPage({ params }: Props) {
           startDate: f.startsOn,
           endDate: f.endsOn,
           url: absoluteUrl(localize(`/hatidir/${f.slug}`, lang)),
-          image: f.heroImageUrl ?? undefined,
+          image: largestUrl(f.picture) ?? undefined,
           description: f.description ?? undefined,
           eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
           location: { "@type": "Place", name: "Reykjavík", address: { "@type": "PostalAddress", addressLocality: "Reykjavík", addressCountry: "IS" } },
           subEvent: slots.slice(0, 50).map((x) => ({ "@type": "Event", name: x.title, startDate: x.startsAt.toISOString(), url: absoluteUrl(`/vidburdir/${x.slug}`), location: { "@type": "Place", name: x.venueName } })),
         }}
       />
-      <header className="relative mt-4 overflow-hidden rounded-3xl bg-surface-2">
-        {f.heroImageUrl ? <Image {...imageProps(f.heroImageUrl)} alt="" fill priority sizes="(min-width: 1152px) 1152px, 100vw" className="object-cover" /> : <EventArt category="hatidir" size="hero" label={false} />}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10" />
-        <div className="relative flex min-h-64 flex-col justify-end p-6 text-white sm:min-h-80 sm:p-10">
-          <p className="font-semibold uppercase tracking-wider text-white/85">{dateLine}</p>
-          <h1 className="mt-1 font-display text-4xl font-extrabold tracking-tight sm:text-6xl">{f.name}</h1>
+      <header className="poster relative mt-4 overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: f.picture?.dominant ?? undefined }}>
+        <div className="relative aspect-[16/9] sm:aspect-[21/9]">
+          {f.picture ? <StoredImage picture={f.picture} sizes="(min-width: 1200px) 1200px, 100vw" priority targetWidth={1600} /> : <GeneratedPoster title={f.name} line={dateLine} category="hatidir" lang={lang} size="hero" />}
+          {f.picture ? <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/5" /> : null}
+          <div className={`absolute inset-x-0 bottom-0 p-6 sm:p-10 ${f.picture ? "text-white" : "sr-only"}`}>
+            <p className="eyebrow text-white/85">{dateLine}</p>
+            <h1 className="plakat mt-1 text-4xl sm:text-6xl">{f.name}</h1>
+          </div>
         </div>
       </header>
+      {!f.picture ? (
+        <>
+          <p className="eyebrow mt-6 text-ink-2">{dateLine}</p>
+          <h1 className="plakat mt-1 text-4xl sm:text-6xl">{f.name}</h1>
+        </>
+      ) : null}
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         {pass?.ticketUrl ? (
@@ -84,7 +94,7 @@ export default async function FestivalPage({ params }: Props) {
           </a>
         ) : null}
         {f.url ? (
-          <a href={f.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline">
+          <a href={f.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold underline underline-offset-4">
             {en ? "Festival website" : "Vefur hátíðarinnar"} <ExternalLink aria-hidden className="size-3.5" />
           </a>
         ) : null}
@@ -96,16 +106,14 @@ export default async function FestivalPage({ params }: Props) {
       ) : null}
       <CalendarSubscribe feed={`/dagatal/hatid/${f.slug}.ics`} lang={lang} className="mt-6" />
 
-      <nav aria-label={en ? "Days" : "Dagar"} className="rail -mx-4 mt-8 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+      <nav aria-label={en ? "Days" : "Dagar"} className="rail -mx-4 mt-8 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
         {days.map((d) => (
-          <Chip key={d.day} href={`#dagur-${d.day}`}>
+          <Chip key={d.day} href={`#dagur-${d.day}`} ink={ink}>
             <span className="capitalize">{formatLongDay(new Date(`${d.day}T12:00:00Z`), lang)}</span>
           </Chip>
         ))}
       </nav>
-      {offVenueCount ? (
-        <p className="mt-3 text-sm text-muted">{en ? `${offVenueCount} off-venue showings, usually free.` : `${offVenueCount} off-venue viðburðir, yfirleitt ókeypis.`}</p>
-      ) : null}
+      {offVenueCount ? <p className="mt-3 text-sm text-ink-2">{en ? `${offVenueCount} off-venue showings, usually free.` : `${offVenueCount} off-venue viðburðir, yfirleitt ókeypis.`}</p> : null}
 
       {days.length === 0 ? (
         <div className="mt-8">
@@ -113,14 +121,14 @@ export default async function FestivalPage({ params }: Props) {
         </div>
       ) : (
         days.map((d) => (
-          <section key={d.day} id={`dagur-${d.day}`} aria-labelledby={`h-${d.day}`} className="mt-10 scroll-mt-24">
-            <h2 id={`h-${d.day}`} className="font-display text-2xl font-bold capitalize tracking-tight sm:text-3xl">
+          <section key={d.day} id={`dagur-${d.day}`} aria-labelledby={`h-${d.day}`} className="mt-12 scroll-mt-32">
+            <h2 id={`h-${d.day}`} className="plakat border-b-2 pb-2 text-2xl capitalize sm:text-3xl" style={{ borderColor: ink }}>
               {formatLongDay(new Date(`${d.day}T12:00:00Z`), lang)}
             </h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {d.venues.map((v) => (
-                <section key={v.name} aria-label={v.name} className="rounded-2xl border border-border bg-surface p-4">
-                  <h3 className="flex items-center justify-between gap-2 font-display text-lg font-bold">
+                <section key={v.name} aria-label={v.name} className="rounded-sm border border-line bg-paper-2 p-4">
+                  <h3 className="display flex items-center justify-between gap-2 text-lg">
                     {v.slug ? (
                       <Link href={`/stadir/${v.slug}`} className="hover:underline">
                         {v.name}
@@ -130,17 +138,17 @@ export default async function FestivalPage({ params }: Props) {
                     )}
                     {v.offVenue ? <Badge>Off-venue</Badge> : null}
                   </h3>
-                  <ul className="mt-2 divide-y divide-border">
+                  <ul className="mt-2 divide-y divide-line">
                     {v.items.map((x) => (
                       <li key={x.occurrenceId} className="flex gap-3 py-2.5">
-                        <span className="w-14 shrink-0 text-sm font-semibold tabular-nums text-accent">{isAllDay(x.startsAt) ? (en ? "All day" : "Allan d.") : formatTime(x.startsAt, lang)}</span>
+                        <span className="eyebrow w-16 shrink-0 tabular-nums" style={{ color: ink }}>
+                          {isAllDay(x.startsAt) ? (en ? "All day" : "Allan d.") : formatTime(x.startsAt, lang)}
+                        </span>
                         <span className="min-w-0">
                           <Link href={`/vidburdir/${x.slug}`} className="font-semibold leading-snug hover:underline">
                             {eventTitle(x, lang)}
                           </Link>
-                          <span className="block text-sm text-muted">
-                            {x.soldOut ? s.soldOut : formatPrice(x.priceMin, x.priceMax, x.isFree, lang)}
-                          </span>
+                          <span className="block text-sm text-ink-2">{x.soldOut ? s.soldOut : formatPrice(x.priceMin, x.priceMax, x.isFree, lang)}</span>
                         </span>
                       </li>
                     ))}

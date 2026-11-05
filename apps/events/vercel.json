@@ -82,6 +82,10 @@
       "schedule": "50 1-23/6 * * *"
     },
     {
+      "path": "/api/cron/ingest?source=kki",
+      "schedule": "55 1-23/6 * * *"
+    },
+    {
       "path": "/api/cron/digest",
       "schedule": "0 10 * * 4"
     },

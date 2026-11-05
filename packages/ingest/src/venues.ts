@@ -60,6 +60,10 @@ const ALIASES: [string, string][] = [
   ["kopavogur art museum", "gerdarsafn"],
   ["la art museum", "listasafn arnesinga"],
   ["harpa concert hall", "harpa"],
+  // An exhibition inside Harpa that one source lists as the venue.
+  ["heimur islenskrar tonlistar", "harpa"],
+  ["the world of icelandic music", "harpa"],
+  ["world of icelandic music", "harpa"],
   ["the national theatre", "thjodleikhusid"],
   ["reykjavik city theatre", "borgarleikhusid"],
 ];

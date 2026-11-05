@@ -1,18 +1,20 @@
 import { ExternalLink, MapPin } from "lucide-react";
 import type { Metadata } from "next";
-import Image from "next/image";
 import { notFound } from "next/navigation";
+import { EventGrid } from "@/components/cards/event-card";
+import { StoredImage } from "@/components/cards/stored-image";
 import { CalendarSubscribe } from "@/components/calendar-subscribe";
+import { DayList } from "@/components/day-list";
 import { FollowForm } from "@/components/digest-signup";
-import { EventGrid } from "@/components/event-card";
+import { EventRail } from "@/components/event-rail";
 import { JsonLd } from "@/components/json-ld";
 import { LazyMap } from "@/components/map";
 import { ButtonLink, Container, EmptyState } from "@/components/ui";
-import { localize, toLang } from "@/lib/i18n";
-import { imageProps } from "@/lib/images";
+import { localize, t, toLang } from "@/lib/i18n";
+import { largestUrl } from "@/lib/images";
 import { alternates } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
-import { searchEvents } from "@/server/data/events";
+import { listByDay, listOngoing, searchEvents } from "@/server/data/events";
 import { getVenueBySlug } from "@/server/data/places";
 
 export const revalidate = 300;
@@ -24,10 +26,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang(l);
   const v = await getVenueBySlug(slug);
   if (!v) return { title: lang === "en" ? "Venue not found" : "Staður fannst ekki" };
+  const img = largestUrl(v.picture);
   return {
     title: v.name,
     description: lang === "en" ? `Events at ${v.name}${v.city ? `, ${v.city}` : ""}.` : (v.description ?? `Viðburðir í ${v.name}${v.city ? `, ${v.city}` : ""}.`),
     alternates: alternates(`/stadir/${slug}`, lang),
+    openGraph: img ? { images: [img] } : undefined,
   };
 }
 
@@ -35,9 +39,11 @@ export default async function VenuePage({ params }: Props) {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
   const en = lang === "en";
+  const s = t(lang);
+  const now = new Date();
   const venue = await getVenueBySlug(slug);
   if (!venue) notFound();
-  const result = await searchEvents({ venue: slug, sort: "dags", page: 1, limit: 24 });
+  const [days, ongoing, all] = await Promise.all([listByDay({ venue: slug }, { days: 14, perDay: 30, now }), listOngoing({ venue: slug }, 8, now), searchEvents({ venue: slug, sort: "dags", page: 1, limit: 24, kinds: ["event", "film", "match", "exhibition", "programme"] }, now)]);
   const address = [venue.address, [venue.postalCode, venue.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const hasGeo = venue.lat != null && venue.lng != null;
 
@@ -49,71 +55,87 @@ export default async function VenuePage({ params }: Props) {
           "@type": "Place",
           name: venue.name,
           url: absoluteUrl(localize(`/stadir/${venue.slug}`, lang)),
-          image: venue.imageUrl ?? undefined,
-          address: {
-            "@type": "PostalAddress",
-            streetAddress: venue.address ?? undefined,
-            postalCode: venue.postalCode ?? undefined,
-            addressLocality: venue.city ?? undefined,
-            addressCountry: "IS",
-          },
+          image: largestUrl(venue.picture),
+          address: { "@type": "PostalAddress", streetAddress: venue.address ?? undefined, postalCode: venue.postalCode ?? undefined, addressLocality: venue.city ?? undefined, addressCountry: "IS" },
           geo: hasGeo ? { "@type": "GeoCoordinates", latitude: venue.lat, longitude: venue.lng } : undefined,
         }}
       />
-      <header className="relative mt-4 overflow-hidden rounded-3xl bg-surface-2">
-        {venue.imageUrl ? <Image {...imageProps(venue.imageUrl)} alt="" fill priority sizes="(min-width: 1152px) 1152px, 100vw" className="object-cover" /> : null}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10" />
-        <div className="relative flex min-h-56 flex-col justify-end p-6 text-white sm:min-h-72 sm:p-10">
-          <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-6xl">{venue.name}</h1>
+      <header className="mt-4 grid gap-6 md:grid-cols-[minmax(0,380px)_1fr] md:gap-10">
+        <div className="poster relative aspect-[4/3] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: venue.picture?.dominant ?? undefined }}>
+          {venue.picture ? (
+            <StoredImage picture={venue.picture} sizes="(min-width: 768px) 380px, 100vw" priority targetWidth={960} />
+          ) : hasGeo ? (
+            <LazyMap points={[{ id: venue.id, lat: venue.lat!, lng: venue.lng!, title: venue.name }]} zoom={15} className="h-full w-full" />
+          ) : (
+            <div className="print absolute inset-0 flex items-end bg-ink p-5 text-paper">
+              <p className="plakat text-4xl">{venue.name}</p>
+            </div>
+          )}
+        </div>
+        <div>
+          <p className="eyebrow text-ink-2">{venue.city}</p>
+          <h1 className="plakat mt-1 text-4xl sm:text-5xl">{venue.name}</h1>
           {address ? (
-            <p className="mt-2 flex items-center gap-1.5 text-white/85 sm:text-lg">
+            <p className="mt-3 flex items-center gap-1.5 text-ink-2">
               <MapPin aria-hidden className="size-4" /> {address}
+            </p>
+          ) : null}
+          {venue.description ? (
+            <p className="mt-4 max-w-prose text-lg leading-relaxed" lang="is">
+              {venue.description}
+            </p>
+          ) : null}
+          <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-semibold">
+            {venue.url ? (
+              <a href={venue.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 underline underline-offset-4">
+                {en ? "Venue website" : "Vefsíða staðarins"} <ExternalLink aria-hidden className="size-3.5" />
+              </a>
+            ) : null}
+            {hasGeo ? (
+              <a href={`https://www.openstreetmap.org/?mlat=${venue.lat}&mlon=${venue.lng}#map=16/${venue.lat}/${venue.lng}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+                {s.openMap}
+              </a>
+            ) : null}
+          </div>
+          <div className="mt-6 flex flex-wrap items-start gap-4">
+            <FollowForm kind="venue" targetId={venue.id} name={venue.name} />
+            <CalendarSubscribe feed={`/dagatal/stadur/${venue.slug}.ics`} lang={lang} />
+          </div>
+          {venue.credit ? (
+            <p className="mt-4 text-xs text-ink-3">
+              {en ? "Photo: " : "Mynd: "}
+              {venue.creditUrl ? (
+                <a href={venue.creditUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                  {venue.credit}
+                </a>
+              ) : (
+                venue.credit
+              )}
             </p>
           ) : null}
         </div>
       </header>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
-        <div>
-          {venue.description ? (
-            <p className="max-w-prose text-lg leading-relaxed" lang="is">
-              {venue.description}
-            </p>
-          ) : null}
-          {venue.url ? (
-            <a href={venue.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline">
-              {en ? "Venue website" : "Vefsíða staðarins"} <ExternalLink aria-hidden className="size-3.5" />
-            </a>
-          ) : null}
-          <div className="mt-6 flex flex-wrap items-start gap-4">
-            <FollowForm kind="venue" targetId={venue.id} name={venue.name} />
-            <CalendarSubscribe feed={`/dagatal/stadur/${venue.slug}.ics`} lang={lang} />
-          </div>
-        </div>
-        {hasGeo ? (
-          <div className="h-56 overflow-hidden rounded-2xl border border-border">
-            <LazyMap points={[{ id: venue.id, lat: venue.lat!, lng: venue.lng!, title: venue.name, lines: address ? [address] : [] }]} zoom={14} className="h-full w-full" />
-          </div>
-        ) : null}
-      </div>
-
       <section className="mt-12" aria-labelledby="a-dagskra">
-        <h2 id="a-dagskra" className="mb-4 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+        <h2 id="a-dagskra" className="sr-only">
           {en ? "On the programme" : "Á dagskrá"}
         </h2>
-        {result.items.length === 0 ? (
+        {days.groups.length === 0 && all.items.length === 0 ? (
           <EmptyState title={en ? "Nothing on at the moment" : "Ekkert á dagskrá í augnablikinu"} />
+        ) : days.groups.length ? (
+          <DayList groups={days.groups} lang={lang} now={now} dayHref={(day) => `/vidburdir?stadur=${venue.slug}&dagur=${day}`} />
         ) : (
-          <EventGrid events={result.items} lang={lang} priorityCount={4} />
+          <EventGrid events={all.items} lang={lang} now={now} />
         )}
-        {result.hasMore ? (
+        {all.hasMore || all.total > days.total ? (
           <div className="mt-10 flex justify-center">
-            <ButtonLink variant="secondary" href={`/vidburdir?stadur=${venue.slug}`}>
+            <ButtonLink variant="secondary" href={`/vidburdir?stadur=${venue.slug}&igangi=1`}>
               {en ? `See everything at ${venue.name}` : `Sjá allt í ${venue.name}`}
             </ButtonLink>
           </div>
         ) : null}
       </section>
+      <EventRail title={s.rails.ongoing} events={ongoing} lang={lang} ink="var(--cat-syningar)" now={now} />
     </Container>
   );
 }

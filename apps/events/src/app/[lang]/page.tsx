@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
+import { EventGrid } from "@/components/cards/event-card";
+import { DateStrip } from "@/components/date-strip";
 import { DigestSignup } from "@/components/digest-signup";
 import { EventRail } from "@/components/event-rail";
 import { Link } from "@/components/lang";
-import { SearchForm } from "@/components/site-chrome";
-import { CategoryTile, VenueTile } from "@/components/tiles";
-import { Chip, Container, Rail, SectionHeader } from "@/components/ui";
-import { t, toLang } from "@/lib/i18n";
+import { VenueTile } from "@/components/tiles";
+import { Container, Rail, SectionHeader } from "@/components/ui";
+import { inkFor } from "@/lib/categories";
+import { toPageParams } from "@/lib/filters";
+import { formatCount, t, toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
 import { SITE_DESCRIPTION } from "@/lib/site";
-import { listEvents, listPinned, type EventSummary } from "@/server/data/events";
-import { listCategories, listVenues } from "@/server/data/places";
+import { formatDayLabel, type WhenKey } from "@/lib/time";
+import { countUpcoming, listByDay, listEvents, listOngoing, listPinned, type EventSummary } from "@/server/data/events";
+import { listVenues } from "@/server/data/places";
 
 // ISR: "tonight" and "new on sale" move with the clock, so refresh every 5 minutes.
 export const revalidate = 300;
@@ -23,7 +27,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** A rail with fewer cards than this borrows from its fallback window instead. */
 const MIN_CARDS = 4;
-/** "Vinsælt" needs this many events with real signals before it is shown under that name. */
 const MIN_POPULAR = 4;
 
 type RailData = { title: string; href: string; events: EventSummary[] };
@@ -51,122 +54,96 @@ export default async function HomePage({ params }: Props) {
   const lang = toLang((await params).lang);
   const s = t(lang);
   const r = s.rails;
-  // Date rails rank by importance within their window (ticketed and headline first, weekly library
-  // sessions and long exhibitions last). Those are still in search and on their category pages.
+  const now = new Date();
   const top = { sort: "mikilvaegt" as const };
-  const [pinned, tonight, tomorrow, week, weekend, month, fresh, recentlyOnSale, trending, highlights, kids, categories, venues] = await Promise.all([
+  const [pinned, todayGroups, weekend, week, month, fresh, recentlyOnSale, trending, highlights, films, matches, ongoing, kids, venues, total] = await Promise.all([
     listPinned(10),
-    listEvents({ when: "ikvold", ...top }, 10),
-    listEvents({ when: "amorgun", ...top }, 10),
-    listEvents({ when: "vikan", ...top }, 10),
+    listByDay({}, { days: 1, perDay: 12, now }),
     listEvents({ when: "helgin", ...top }, 10),
+    listEvents({ when: "vikan", ...top }, 10),
     listEvents({ when: "manudur", ...top }, 10),
     listEvents({ newOnSale: true, sort: "nytt" }, 10),
     listEvents({ sort: "nytt" }, 10),
     listEvents({ sort: "vinsaelt", when: "manudur" }, 10),
     listEvents({ when: "manudur", ...top }, 20),
-    listEvents({ kids: true, ...top }, 10),
-    listCategories(),
+    listEvents({ kinds: ["film"], when: "vikan", ...top }, 12),
+    listEvents({ kinds: ["match"], when: "vikan", sort: "dags" }, 10),
+    listOngoing({}, 12, now),
+    listEvents({ kids: true, when: "vikan", ...top }, 10),
     listVenues(),
+    countUpcoming(now),
   ]);
 
-  // Thin windows widen: tonight → tonight and tomorrow → the coming days; weekend → this week → this month;
-  // new on sale (last 7 days) → most recently on sale, whenever that was.
-  const first = pick([
-    { title: r.tonight, href: "/vidburdir?hvenaer=ikvold", events: tonight },
-    { title: r.tonightTomorrow, href: "/vidburdir?hvenaer=amorgun", events: [...tonight, ...tomorrow] },
-    { title: r.nextDays, href: "/vidburdir?hvenaer=vikan", events: week },
-  ]);
+  const tonight = todayGroups.groups[0]?.items ?? [];
   const second = pick([
     { title: r.weekend, href: "/vidburdir?hvenaer=helgin", events: weekend },
-    { title: r.thisWeek, href: "/vidburdir?hvenaer=vikan", events: week.filter((e) => !first.events.some((f) => f.id === e.id)) },
+    { title: r.thisWeek, href: "/vidburdir?hvenaer=vikan", events: week.filter((e) => !tonight.some((f) => f.id === e.id)) },
     { title: r.soon, href: "/vidburdir?hvenaer=manudur", events: month },
   ]);
   const third = pick([
     { title: r.newOnSale, href: "/vidburdir?nytt=1", events: fresh },
     { title: r.recentlyOnSale, href: "/vidburdir?rodun=nytt", events: recentlyOnSale },
   ]);
-  // "Vinsælt" is real signals only (saves, views, ticket clicks over 7 days). Until enough events
-  // have them, the rail shows the biggest upcoming events by importance, under an honest title.
   const popular = trending.filter((e) => e.score > 0);
-  const shown = new Set([...first.events, ...second.events].map((e) => e.id));
+  const shown = new Set([...tonight, ...second.events].map((e) => e.id));
   const popularRail: RailData =
     popular.length >= MIN_POPULAR
       ? { title: r.popular, href: "/vidburdir?rodun=vinsaelt", events: popular }
       : { title: r.highlights, href: "/vidburdir?rodun=mikilvaegt&hvenaer=manudur", events: highlights.filter((e) => !shown.has(e.id)).slice(0, 10) };
-
-  const quick = [
-    { href: "/vidburdir?hvenaer=ikvold", label: s.tonight },
-    { href: "/vidburdir?hvenaer=amorgun", label: s.tomorrow },
-    { href: "/vidburdir?hvenaer=helgin", label: s.weekend },
-    { href: "/vidburdir?okeypis=1", label: s.free },
-    { href: "/vidburdir?born=1", label: s.forKids },
-    { href: "/hatidir", label: s.nav.festivals },
-  ];
+  const hrefFor = (sel: { day?: string; when?: WhenKey }) => `/vidburdir?${toPageParams({ day: sel.day, when: sel.when }).toString()}`;
+  const todayKey = todayGroups.groups[0]?.day;
 
   return (
-    <Container>
-      <section className="pt-8 sm:pt-14" aria-labelledby="hero-title">
-        <h1 id="hero-title" className="max-w-3xl font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
-          {s.heroTitle}
-          <span className="text-accent">?</span>
-        </h1>
-        <p className="mt-3 max-w-xl text-muted sm:text-lg">{s.heroSub}</p>
-        <SearchForm lang={lang} className="mt-6 max-w-xl md:hidden" />
-        <nav aria-label={s.quickLinks} className="rail -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-          {quick.map((q) => (
-            <Chip key={q.href} href={q.href}>
-              {q.label}
-            </Chip>
-          ))}
-        </nav>
+    <>
+      <section className="border-b border-line" aria-labelledby="hero-title">
+        <Container className="pt-8 sm:pt-12">
+          <p className="eyebrow text-ink-2">{s.heroCount(formatCount(total, lang))}</p>
+          <h1 id="hero-title" className="plakat mt-1 text-hero">
+            {s.heroTitle} <span className="font-serif font-normal normal-case italic tracking-normal text-red" style={{ fontStretch: "100%" }}>{s.heroAccent}</span>
+            <span className="text-red">?</span>
+          </h1>
+          <DateStrip lang={lang} hrefFor={hrefFor} now={now} showAny={false} className="mt-6 pb-5" />
+        </Container>
       </section>
 
-      <EventRail title={r.editorsPicks} events={pinned} lang={lang} priority />
-      <EventRail
-        title={first.title}
-        href={first.href}
-        events={first.events}
-        lang={lang}
-        priority={pinned.length === 0}
-        empty={
-          <p className="text-muted">
-            {s.nothingTonight}{" "}
-            <Link href="/vidburdir?hvenaer=amorgun" className="font-semibold text-accent hover:underline">
-              {s.seeTomorrow}
-            </Link>
-          </p>
-        }
-      />
-      <EventRail title={second.title} href={second.href} events={second.events} lang={lang} />
-      <EventRail title={third.title} href={third.href} events={third.events} lang={lang} />
-      <EventRail title={popularRail.title} href={popularRail.href} events={popularRail.events} lang={lang} />
+      <Container>
+        <EventRail title={r.editorsPicks} events={pinned} lang={lang} priority now={now} />
 
-      <section aria-labelledby="flokkar" className="mt-12">
-        <SectionHeader id="flokkar" title={s.nav.categories} href="/flokkar" linkLabel={s.seeAll} />
-        <Rail label={s.nav.categories}>
-          {categories.map((c) => (
-            <li key={c.id} className="w-[42%] shrink-0 sm:w-[200px]">
-              <CategoryTile category={c} lang={lang} sizes="(min-width: 640px) 200px, 42vw" />
-            </li>
-          ))}
-        </Rail>
-      </section>
+        <section aria-labelledby="ikvold" className="mt-12">
+          <SectionHeader id="ikvold" title={r.tonight} eyebrow={todayKey ? formatDayLabel(new Date(`${todayKey}T12:00:00Z`), now, lang) : undefined} href="/vidburdir?dagur=today" linkLabel={s.seeAll} />
+          {tonight.length === 0 ? (
+            <p className="text-ink-2">
+              {s.nothingTonight}{" "}
+              <Link href="/vidburdir?hvenaer=amorgun" className="font-semibold underline underline-offset-4">
+                {s.seeTomorrow}
+              </Link>
+            </p>
+          ) : (
+            <EventGrid events={tonight} lang={lang} day={todayKey} now={now} priorityCount={pinned.length ? 0 : 4} />
+          )}
+        </section>
 
-      <DigestSignup className="mt-12" />
+        <EventRail title={second.title} href={second.href} events={second.events} lang={lang} now={now} />
+        <EventRail title={r.cinema} href="/bio" events={films} lang={lang} ink={inkFor("kvikmyndir")} now={now} />
+        <EventRail title={r.ongoing} href="/vidburdir?igangi=1&tegund=exhibition,programme" events={ongoing} lang={lang} ink={inkFor("syningar")} now={now} />
+        <EventRail title={r.matches} href="/ithrottir" events={matches} lang={lang} ink={inkFor("ithrottir")} now={now} />
+        <EventRail title={third.title} href={third.href} events={third.events} lang={lang} now={now} />
+        <EventRail title={popularRail.title} href={popularRail.href} events={popularRail.events} lang={lang} now={now} />
+        <EventRail title={r.kids} href="/fyrir-born" events={kids} lang={lang} ink={inkFor("fjolskyldan")} now={now} />
 
-      <EventRail title={r.kids} href="/vidburdir?born=1" events={kids} lang={lang} />
+        <DigestSignup className="mt-14" />
 
-      <section aria-labelledby="stadir" className="mt-12">
-        <SectionHeader id="stadir" title={s.nav.venues} href="/stadir" linkLabel={s.seeAll} />
-        <Rail label={s.nav.venues}>
-          {venues.slice(0, 12).map((v) => (
-            <li key={v.id} className="w-[42%] shrink-0 sm:w-[200px]">
-              <VenueTile venue={v} lang={lang} sizes="(min-width: 640px) 200px, 42vw" />
-            </li>
-          ))}
-        </Rail>
-      </section>
-    </Container>
+        <section aria-labelledby="stadir" className="mt-14">
+          <SectionHeader id="stadir" title={s.nav.venues} href="/stadir" linkLabel={s.seeAll} />
+          <Rail label={s.nav.venues}>
+            {venues.slice(0, 12).map((v) => (
+              <li key={v.id} className="w-[42%] shrink-0 sm:w-[200px]">
+                <VenueTile venue={v} lang={lang} sizes="(min-width: 640px) 200px, 42vw" />
+              </li>
+            ))}
+          </Rail>
+        </section>
+      </Container>
+    </>
   );
 }

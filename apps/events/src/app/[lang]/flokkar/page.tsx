@@ -15,8 +15,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t(lang).nav.categories,
     description:
       lang === "en"
-        ? "Music, comedy, theatre, sports, exhibitions, courses, food, nightlife and festivals in Iceland."
-        : "Tónlist, uppistand, leikhús, íþróttir, sýningar, námskeið, matur, næturlíf og hátíðir.",
+        ? "Music, comedy, theatre, film, sports, exhibitions, courses, food, nightlife and festivals in Iceland."
+        : "Tónlist, uppistand, leikhús, bíó, íþróttir, sýningar, námskeið, matur, næturlíf og hátíðir.",
     alternates: alternates("/flokkar", lang),
   };
 }
@@ -26,11 +26,11 @@ export default async function CategoriesPage({ params }: Props) {
   const categories = await listCategories();
   return (
     <Container>
-      <PageTitle sub={lang === "en" ? "Pick a category to see everything that's on." : "Veldu flokk til að sjá allt sem er á dagskrá."}>{t(lang).nav.categories}</PageTitle>
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+      <PageTitle sub={lang === "en" ? "Every category is its own page, with its programme by day." : "Hver flokkur er sín eigin síða með dagskrá eftir dögum."}>{t(lang).nav.categories}</PageTitle>
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {categories.map((c) => (
           <li key={c.id}>
-            <CategoryTile category={c} lang={lang} sizes="(min-width: 1024px) 220px, (min-width: 640px) 33vw, 50vw" />
+            <CategoryTile category={c} lang={lang} sizes="(min-width: 1024px) 280px, (min-width: 640px) 33vw, 50vw" />
           </li>
         ))}
       </ul>

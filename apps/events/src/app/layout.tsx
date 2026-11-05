@@ -1,17 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Inter } from "next/font/google";
+import { Archivo, Instrument_Sans, Instrument_Serif } from "next/font/google";
 import type { ReactNode } from "react";
 import { themeScript } from "@/components/theme-toggle";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({
+// Plakat type (DESIGN.md §1): Archivo on the width axis for posters, Instrument Sans for text,
+// Instrument Serif italic for dates and accents. latin-ext carries ð, þ, æ and ö.
+const display = Archivo({
   subsets: ["latin", "latin-ext"],
   variable: "--ff-display",
   display: "swap",
-  weight: ["600", "700", "800"],
+  weight: "variable",
+  axes: ["wdth"],
 });
-const text = Inter({ subsets: ["latin", "latin-ext"], variable: "--ff-text", display: "swap" });
+const text = Instrument_Sans({ subsets: ["latin", "latin-ext"], variable: "--ff-text", display: "swap", weight: "variable" });
+const serif = Instrument_Serif({ subsets: ["latin", "latin-ext"], variable: "--ff-serif", display: "swap", weight: "400", style: "italic" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -25,14 +29,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f5f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e0d0c" },
+    { media: "(prefers-color-scheme: light)", color: "#f4efe6" },
+    { media: "(prefers-color-scheme: dark)", color: "#121110" },
   ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="is" className={`${display.variable} ${text.variable}`} suppressHydrationWarning>
+    <html lang="is" className={`${display.variable} ${text.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

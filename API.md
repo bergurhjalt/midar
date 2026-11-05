@@ -16,6 +16,8 @@ Read-only public JSON plus a small cookie-scoped "saved events" API. Base path: 
 
 ### `GET /api/v1/events`
 
+New in round 4: `kind` (comma list of `event,film,match,exhibition,programme`; default `event,film,match`), `day` (YYYY-MM-DD), `region`, `price` (`okeypis`, `undir-3000`, `3000-8000`, `yfir-8000`), `age` (`allir`, `18`), `accessible`, `sport`, `competition`. Items carry `kind`, `picture` (stored variants with width, height and dominant colour; never a hotlink), `starts` (that window's start times), `rangeStart`/`rangeEnd`/`recurrence` for exhibitions and programmes, `filmId`, `ageRating`, `dubbed` and `match` (teams with crests, competition, score). `meta.total` is the real count of matching events.
+
 Search upcoming events. One item per event, summarising its occurrences inside the requested time window.
 
 | Parameter | Type | Notes |

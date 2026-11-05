@@ -66,7 +66,7 @@ const COPY = {
   },
 };
 
-const field = "h-11 w-full rounded-xl border border-border bg-bg px-3 text-sm focus:border-fg focus:outline-none aria-[invalid=true]:border-accent";
+const field = "h-11 w-full rounded-md border border-line-strong bg-paper px-3 text-sm focus:border-fg focus:outline-none aria-[invalid=true]:border-accent";
 const label = "mb-1 block text-sm font-semibold";
 
 function F({ name, text, bad, ...rest }: { name: string; text: string; bad: (n: string) => true | undefined } & React.ComponentPropsWithoutRef<"input">) {
@@ -87,7 +87,7 @@ export function SubmitForm({ categories }: { categories: { slug: string; name: s
   const [state, action, pending] = useActionState<SubmitState, FormData>(submitEventAction, { status: "idle" });
   if (state.status === "ok") {
     return (
-      <p role="status" className="rounded-2xl bg-accent-soft p-5 text-lg font-semibold text-accent-soft-fg">
+      <p role="status" className="rounded-md bg-paper-3 p-5 text-lg font-semibold text-ink">
         {c.ok}
       </p>
     );
@@ -102,20 +102,20 @@ export function SubmitForm({ categories }: { categories: { slug: string; name: s
         </label>
       </div>
       {state.status === "error" ? (
-        <p role="alert" className="font-semibold text-accent">
+        <p role="alert" className="font-semibold text-red">
           {state.errors?.includes("rate") ? c.rate : c.error}
         </p>
       ) : null}
 
       <fieldset className="grid gap-4">
-        <legend className="mb-2 font-display text-xl font-bold">{c.event}</legend>
+        <legend className="mb-2 display text-xl">{c.event}</legend>
         <F bad={bad} name="title" text={c.title} required minLength={3} maxLength={160} />
         <div>
           <label htmlFor="s-description" className={label}>
             {c.description}
           </label>
           <textarea id="s-description" name="description" rows={5} maxLength={4000} aria-invalid={bad("description")} className={cn(field, "h-auto py-2")} />
-          <p className="mt-1 text-xs text-muted">{c.descriptionHint}</p>
+          <p className="mt-1 text-xs text-ink-2">{c.descriptionHint}</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <F bad={bad} name="date" text={c.date} type="date" required />
@@ -140,36 +140,36 @@ export function SubmitForm({ categories }: { categories: { slug: string; name: s
             {c.image}
           </label>
           <input id="s-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-invalid={bad("image")} className="block text-sm" />
-          <p className="mt-1 text-xs text-muted">{c.imageHint}</p>
+          <p className="mt-1 text-xs text-ink-2">{c.imageHint}</p>
         </div>
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-3">
-        <legend className="mb-2 font-display text-xl font-bold">{c.place}</legend>
+        <legend className="mb-2 display text-xl">{c.place}</legend>
         <F bad={bad} name="venueName" text={c.venueName} required minLength={2} />
         <F bad={bad} name="venueAddress" text={c.venueAddress} />
         <F bad={bad} name="city" text={c.city} />
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-3">
-        <legend className="mb-2 font-display text-xl font-bold">{c.tickets}</legend>
+        <legend className="mb-2 display text-xl">{c.tickets}</legend>
         <div className="sm:col-span-3">
           <F bad={bad} name="ticketUrl" text={c.ticketUrl} type="url" placeholder="https://" />
         </div>
         <F bad={bad} name="priceMin" text={c.priceMin} inputMode="numeric" />
         <F bad={bad} name="priceMax" text={c.priceMax} inputMode="numeric" />
         <label className="inline-flex items-center gap-2 self-end pb-3 text-sm font-semibold">
-          <input type="checkbox" name="isFree" value="1" className="size-4 accent-accent" /> {c.free}
+          <input type="checkbox" name="isFree" value="1" className="size-4 accent-[var(--ink)]" /> {c.free}
         </label>
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-2">
-        <legend className="mb-2 font-display text-xl font-bold">{c.you}</legend>
+        <legend className="mb-2 display text-xl">{c.you}</legend>
         <F bad={bad} name="organizerName" text={c.organizerName} required minLength={2} />
         <F bad={bad} name="contactEmail" text={c.contactEmail} type="email" required autoComplete="email" />
       </fieldset>
 
-      <button type="submit" disabled={pending} className="h-12 self-start rounded-full bg-fg px-7 font-semibold text-bg disabled:opacity-60">
+      <button type="submit" disabled={pending} className="h-12 self-start rounded-sm bg-ink px-7 font-semibold text-paper disabled:opacity-60">
         {c.send}
       </button>
     </form>

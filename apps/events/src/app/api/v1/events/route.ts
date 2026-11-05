@@ -6,5 +6,5 @@ export async function GET(request: Request) {
   const q = parseQuery(apiEventQuery, request.url);
   if (!q.ok) return q.response;
   const r = await searchEvents(apiToFilters(q.value));
-  return ok(r.items, { meta: { page: r.page, limit: q.value.limit, hasMore: r.hasMore }, cache: PUBLIC_CACHE });
+  return ok(r.items, { meta: { page: r.page, limit: q.value.limit, hasMore: r.hasMore, total: r.total }, cache: PUBLIC_CACHE });
 }

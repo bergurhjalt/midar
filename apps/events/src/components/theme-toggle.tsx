@@ -44,7 +44,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={next === "dark" ? "Skipta yfir í dökkt útlit" : "Skipta yfir í ljóst útlit"}
-      className="grid size-10 place-items-center rounded-full text-fg hover:bg-surface-2"
+      className="grid size-10 place-items-center rounded-full text-ink hover:bg-paper-3"
     >
       {theme === "dark" ? <Sun aria-hidden className="size-5" /> : <Moon aria-hidden className="size-5" />}
     </button>

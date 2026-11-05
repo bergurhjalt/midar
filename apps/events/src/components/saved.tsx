@@ -69,7 +69,13 @@ export function SaveButton({
   const ctx = useContext(Ctx);
   const s = t(useLang());
   const saved = ctx?.ids.has(eventId) ?? false;
+  const [popping, setPopping] = useState(false);
   const label = saved ? s.unsaveLabel(title) : s.saveLabel(title);
+  const press = () => {
+    setPopping(true);
+    setTimeout(() => setPopping(false), 300);
+    void ctx?.toggle(eventId);
+  };
 
   if (variant === "overlay") {
     return (
@@ -77,10 +83,10 @@ export function SaveButton({
         type="button"
         aria-pressed={saved}
         aria-label={label}
-        onClick={() => ctx?.toggle(eventId)}
-        className="grid size-10 place-items-center rounded-full bg-overlay text-white backdrop-blur transition-transform active:scale-90"
+        onClick={press}
+        className="grid size-9 place-items-center rounded-full border border-white/20 bg-overlay text-white backdrop-blur"
       >
-        <Heart aria-hidden className={cn("size-5", saved && "fill-current text-[#ff8669]")} />
+        <Heart aria-hidden className={cn("size-4.5", popping && "pop", saved && "fill-current text-red")} strokeWidth={2} />
       </button>
     );
   }
@@ -88,13 +94,13 @@ export function SaveButton({
     <button
       type="button"
       aria-pressed={saved}
-      onClick={() => ctx?.toggle(eventId)}
+      onClick={press}
       className={cn(
-        "inline-flex h-11 items-center gap-2 rounded-full border px-5 text-sm font-semibold transition-colors",
-        saved ? "border-accent bg-accent-soft text-accent-soft-fg" : "border-border bg-surface hover:bg-surface-2",
+        "inline-flex h-11 items-center gap-2 rounded-sm border px-4 text-sm font-semibold transition-colors",
+        saved ? "border-red bg-paper-2 text-red" : "border-line-strong bg-paper-2 hover:bg-paper-3",
       )}
     >
-      <Heart aria-hidden className={cn("size-4", saved && "fill-current")} />
+      <Heart aria-hidden className={cn("size-4", popping && "pop", saved && "fill-current")} />
       {saved ? s.saved : s.save}
       <span className="sr-only">: {title}</span>
     </button>

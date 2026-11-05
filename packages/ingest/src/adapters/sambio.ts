@@ -112,16 +112,20 @@ export async function* fetchSambio(ctx: AdapterContext): AsyncGenerator<IngestEv
     const venue = cinemaVenue(first.cinema);
     const occurrences = occ.map((o) => ({ ...o, endsAt: detail?.minutes ? new Date(o.startsAt.getTime() + (detail.minutes + 15) * 60_000) : undefined }));
     const facts = [first.genres.length ? first.genres.join(", ") : "", first.rating ?? ""].filter(Boolean).join(" · ");
+    const original = first.original && first.original !== first.title ? first.original : undefined;
     const ev: IngestEvent = {
       source: sambio.name,
       externalId: key,
       title: first.title,
-      titleEn: first.original && first.original !== first.title ? first.original : undefined,
+      titleEn: original,
       url,
       description: truncate([detail?.description, facts].filter(Boolean).join("\n\n") || undefined, 2000),
       imageUrl: first.image,
       venue,
       categories: cinemaCategories([first.title, ...first.genres.map((g) => (/fjölskyld|teikni/i.test(g) ? "fjölskyld" : undefined))]),
+      kind: "film",
+      film: { originalTitle: original, runtimeMinutes: detail?.minutes, ageRating: first.rating, genres: first.genres, dubbed: /ísl\.?\s*tal|íslenskt tal/i.test(first.title) },
+      ageMin: first.rating ? (/^\d+/.test(first.rating) ? Number(/^(\d+)/.exec(first.rating)![1]) : 0) : undefined,
       occurrences,
       raw: { eventId: first.eventId, cinema: first.cinema, title: first.title, genres: first.genres, detail: detail ?? null },
     };

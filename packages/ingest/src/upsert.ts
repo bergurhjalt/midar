@@ -11,10 +11,13 @@ import {
   type SourceKind,
 } from "@midar/db";
 import { and, eq, ne, sql } from "drizzle-orm";
+import { upsertFilm } from "./films";
+import { upsertMatch } from "./matches";
+import { regionFor } from "./regions";
 import { contentHash, shortHash, slugify } from "./slug";
 import { titleLanguage } from "./text";
 import type { IngestEvent, IngestOrganizer, IngestResult, IngestVenue } from "./types";
-import { classifyVenue, ensurePlaceholder, VenueMatcher } from "./venues";
+import { classifyVenue, ensurePlaceholder, inIceland, VenueMatcher } from "./venues";
 
 type SourceRef = { sourceName: string; kind: SourceKind; externalId: string };
 
@@ -84,15 +87,19 @@ export async function upsertVenue(
     return { id, created: false };
   }
   const matcher = opts.venues ?? new VenueMatcher(await db.select({ id: venues.id, name: venues.name, slug: venues.slug, city: venues.city, lat: venues.lat, lng: venues.lng }).from(venues));
+  // Coordinates outside Iceland (0,0 for "unknown", swapped lat/lng) are never stored.
+  const geo = inIceland(v.lat, v.lng) ? { lat: v.lat!, lng: v.lng! } : { lat: null, lng: null };
   const fill = {
     address: v.address ?? null,
     postalCode: v.postalCode ?? null,
     city: v.city ?? null,
-    lat: v.lat ?? null,
-    lng: v.lng ?? null,
+    lat: geo.lat,
+    lng: geo.lng,
     url: v.url ?? null,
     description: v.description ?? null,
     imageUrl: v.imageUrl ?? null,
+    region: regionFor(v.city, v.postalCode),
+    accessible: v.accessible ?? null,
   };
   const matched = matcher.match(v);
   if (matched) {
@@ -107,6 +114,8 @@ export async function upsertVenue(
         url: sql`coalesce(${venues.url}, ${fill.url})`,
         description: sql`coalesce(${venues.description}, ${fill.description})`,
         imageUrl: sql`coalesce(${venues.imageUrl}, ${fill.imageUrl})`,
+        region: sql`coalesce(${venues.region}, ${fill.region})`,
+        accessible: sql`coalesce(${venues.accessible}, ${fill.accessible})`,
       })
       .where(eq(venues.id, matched.row.id));
     if (ref) await linkSource(db, ref, { venueId: matched.row.id });
@@ -129,6 +138,8 @@ export async function upsertVenue(
         url: sql`coalesce(${venues.url}, excluded.url)`,
         description: sql`coalesce(${venues.description}, excluded.description)`,
         imageUrl: sql`coalesce(${venues.imageUrl}, excluded.image_url)`,
+        region: sql`coalesce(${venues.region}, excluded.region)`,
+        accessible: sql`coalesce(${venues.accessible}, excluded.accessible)`,
       },
     })
     // xmax = 0 is true for a freshly inserted row, false when ON CONFLICT updated an existing one.
@@ -177,7 +188,7 @@ async function upsertCategory(db: Database, c: { slug: string; name?: string }):
 }
 
 /** Column keys the admin can lock. Must match the keys used in upsertEvent's `values`. */
-export const LOCKABLE_EVENT_FIELDS = ["title", "titleEn", "description", "imageUrl", "url", "status", "priceMin", "priceMax", "isFree", "popularity", "venueId", "organizerId", "categories"] as const;
+export const LOCKABLE_EVENT_FIELDS = ["title", "titleEn", "description", "imageUrl", "url", "status", "priceMin", "priceMax", "isFree", "popularity", "venueId", "organizerId", "categories", "kind", "ageMin", "accessible"] as const;
 export type LockableEventField = (typeof LOCKABLE_EVENT_FIELDS)[number];
 
 /**
@@ -191,8 +202,8 @@ export type LockableEventField = (typeof LOCKABLE_EVENT_FIELDS)[number];
  */
 export async function ingestEvent(input: IngestEvent, db: Database = getDb(), opts: UpsertOptions = {}): Promise<IngestResult> {
   const ref: SourceRef = { sourceName: input.source, kind: "event", externalId: input.externalId };
-  const { raw, occurrences, categories: cats, venue, organizer, source: _s, externalId: _e, isSeed, ...fields } = input;
-  const hash = contentHash({ fields, occurrences, cats, venue, organizer, raw });
+  const { raw, occurrences, categories: cats, venue, organizer, source: _s, externalId: _e, isSeed, film, match, ...fields } = input;
+  const hash = contentHash({ fields, occurrences, cats, venue, organizer, raw, film, match });
   const venuesCreated: string[] = [];
   const venueOpts: UpsertOptions = { ...opts, flagNewVenues: isSeed ? false : (opts.flagNewVenues ?? true) };
 
@@ -244,6 +255,13 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb(), op
   };
   // Only written when the source has one; an event merged from an English listing keeps its title_en.
   if (fields.titleEn?.trim()) values.titleEn = fields.titleEn.trim();
+  // Kind, age and access only when the source states them; classify.ts fills the rest from the showings.
+  if (fields.kind) values.kind = fields.kind;
+  else if (film) values.kind = "film";
+  else if (match) values.kind = "match";
+  if (fields.ageMin != null) values.ageMin = fields.ageMin;
+  if (fields.accessible != null) values.accessible = fields.accessible;
+  if (film) values.filmId = await upsertFilm(db, fields.title, film);
   delete values.festival;
 
   let eventId: string;
@@ -333,6 +351,7 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb(), op
 
   await linkSource(db, ref, { eventId }, { url: input.url, hash, raw });
   if (input.festival) await linkFestival(db, eventId, input.festival);
+  if (match) await upsertMatch(db, eventId, match);
   return { eventId, created, unchanged: false, occurrences: occurrences.length, venuesCreated, lockedSkipped };
 }
 

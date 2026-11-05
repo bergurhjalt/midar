@@ -1,25 +1,26 @@
 import { Link } from "../lang";
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, ReactNode } from "react";
 
-/* Small design system. Tokens live in app/globals.css; everything here uses them via Tailwind. */
+/* Plakat primitives. Tokens live in app/globals.css (DESIGN.md); everything here uses them via Tailwind. */
 
 export function cn(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(" ");
 }
 
 export function Container({ className, ...props }: ComponentPropsWithoutRef<"div">) {
-  return <div className={cn("mx-auto w-full max-w-6xl px-4 sm:px-6", className)} {...props} />;
+  return <div className={cn("mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8", className)} {...props} />;
 }
 
-type ButtonVariant = "primary" | "secondary" | "ghost";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "ink";
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none";
+  "inline-flex items-center justify-center gap-2 rounded-sm font-semibold transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none";
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-fg hover:bg-accent-hover",
-  secondary: "bg-surface text-fg border border-border hover:bg-surface-2",
-  ghost: "text-fg hover:bg-surface-2",
+  primary: "bg-red text-red-ink hover:brightness-95",
+  ink: "bg-ink text-paper hover:opacity-90",
+  secondary: "bg-paper-2 text-ink border border-line-strong hover:bg-paper-3",
+  ghost: "text-ink hover:bg-paper-2",
 };
-const buttonSizes = { sm: "h-9 px-3.5 text-sm", md: "h-11 px-5 text-sm", lg: "h-12 px-6 text-base" };
+const buttonSizes = { sm: "h-9 px-3 text-sm", md: "h-11 px-4 text-sm", lg: "h-12 px-5 text-base" };
 
 export function buttonClass(variant: ButtonVariant = "primary", size: keyof typeof buttonSizes = "md", className?: string) {
   return cn(buttonBase, buttonVariants[variant], buttonSizes[size], className);
@@ -43,35 +44,42 @@ export function ButtonLink({
   return <Link className={buttonClass(variant, size, className)} {...props} />;
 }
 
-type BadgeTone = "neutral" | "accent" | "solid" | "success";
+type BadgeTone = "neutral" | "accent" | "solid" | "success" | "ink";
 const badgeTones: Record<BadgeTone, string> = {
-  neutral: "bg-surface-2 text-fg",
-  accent: "bg-accent-soft text-accent-soft-fg",
-  solid: "bg-fg text-bg",
-  success: "bg-surface-2 text-success",
+  neutral: "bg-paper-3 text-ink",
+  accent: "bg-red text-red-ink",
+  solid: "bg-ink text-paper",
+  ink: "bg-ink text-paper",
+  success: "bg-paper-3 text-ok",
 };
 
+/** Small rectangular tag (DESIGN.md §4: no pills). */
 export function Badge({ tone = "neutral", className, ...props }: ComponentPropsWithoutRef<"span"> & { tone?: BadgeTone }) {
   return (
     <span
-      className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", badgeTones[tone], className)}
+      className={cn("inline-flex items-center rounded-xs px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide", badgeTones[tone], className)}
       {...props}
     />
   );
 }
 
-/** Filter/quick chip. Renders a link; `active` marks the current filter. */
+/** Filter/quick chip. Renders a link; `active` marks the current filter. `ink` colours the active state. */
 export function Chip({
   active = false,
+  ink,
   className,
+  style,
   ...props
-}: ComponentPropsWithoutRef<typeof Link> & { active?: boolean }) {
+}: ComponentPropsWithoutRef<typeof Link> & { active?: boolean; ink?: string }) {
+  const s: CSSProperties | undefined = active && ink ? { ...style, background: ink, borderColor: ink } : style;
   return (
     <Link
       aria-current={active ? "true" : undefined}
+      style={s}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors",
-        active ? "border-fg bg-fg text-bg" : "border-border bg-surface text-fg hover:border-fg",
+        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-sm border px-3 text-sm font-medium transition-colors duration-150",
+        active ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper-2 text-ink hover:bg-paper-3",
+        active && ink && "text-white",
         className,
       )}
       {...props}
@@ -79,14 +87,34 @@ export function Chip({
   );
 }
 
-export function SectionHeader({ title, href, linkLabel = "Sjá allt", id }: { title: string; href?: string; linkLabel?: string; id?: string }) {
+/** Section title in display type with an optional rule in a category ink and a "see all" link. */
+export function SectionHeader({
+  title,
+  href,
+  linkLabel = "Sjá allt",
+  id,
+  ink,
+  eyebrow,
+  className,
+}: {
+  title: string;
+  href?: string;
+  linkLabel?: string;
+  id?: string;
+  ink?: string;
+  eyebrow?: string;
+  className?: string;
+}) {
   return (
-    <div className="mb-4 flex items-end justify-between gap-4">
-      <h2 id={id} className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-        {title}
-      </h2>
+    <div className={cn("mb-5 flex items-end justify-between gap-4 border-b-2 pb-2", className)} style={{ borderColor: ink ?? "var(--ink)" }}>
+      <div>
+        {eyebrow ? <p className="eyebrow text-ink-2">{eyebrow}</p> : null}
+        <h2 id={id} className="plakat text-2xl sm:text-3xl">
+          {title}
+        </h2>
+      </div>
       {href ? (
-        <Link href={href} className="shrink-0 text-sm font-semibold text-accent hover:underline">
+        <Link href={href} className="shrink-0 pb-0.5 text-sm font-semibold underline-offset-4 hover:underline">
           {linkLabel}
           <span className="sr-only">: {title}</span>
         </Link>
@@ -96,29 +124,29 @@ export function SectionHeader({ title, href, linkLabel = "Sjá allt", id }: { ti
 }
 
 /** Horizontal scroll row. Children should set their own width. */
-export function Rail({ children, label }: { children: ReactNode; label: string }) {
+export function Rail({ children, label, className }: { children: ReactNode; label: string; className?: string }) {
   return (
-    <ul aria-label={label} className="rail -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6">
+    <ul aria-label={label} className={cn("rail -mx-4 flex gap-4 overflow-x-auto px-4 pb-3 pt-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8", className)}>
       {children}
     </ul>
   );
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("animate-pulse rounded-xl bg-surface-2", className)} />;
+  return <div aria-hidden className={cn("animate-pulse rounded-sm bg-paper-3", className)} />;
 }
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center">
-      <p className="font-display text-lg font-semibold">{title}</p>
-      {children ? <div className="mt-2 text-sm text-muted">{children}</div> : null}
+    <div className="rounded-md border border-dashed border-line-strong px-6 py-12 text-center">
+      <p className="display text-xl">{title}</p>
+      {children ? <div className="mt-2 text-sm text-ink-2">{children}</div> : null}
     </div>
   );
 }
 
 export const inputClass =
-  "h-11 w-full rounded-full border border-border bg-surface px-4 text-sm text-fg placeholder:text-muted focus:border-fg focus:outline-none";
+  "h-11 w-full rounded-sm border border-line-strong bg-paper-2 px-3 text-sm text-ink placeholder:text-ink-3 focus:border-ink focus:outline-none";
 
 export function Input({ className, ...props }: ComponentPropsWithoutRef<"input">) {
   return <input className={cn(inputClass, className)} {...props} />;
@@ -128,11 +156,22 @@ export function Select({ className, ...props }: ComponentPropsWithoutRef<"select
   return <select className={cn(inputClass, "appearance-none pr-8", className)} {...props} />;
 }
 
-export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
+/** Page title block: serif eyebrow, plakat title, optional sub line. */
+export function PageTitle({ children, sub, eyebrow, ink, className }: { children: ReactNode; sub?: ReactNode; eyebrow?: ReactNode; ink?: string; className?: string }) {
   return (
-    <header className="mb-6 pt-6 sm:pt-10">
-      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">{children}</h1>
-      {sub ? <p className="mt-2 max-w-2xl text-muted">{sub}</p> : null}
+    <header className={cn("mb-6 pt-6 sm:pt-10", className)}>
+      {eyebrow ? (
+        <p className="eyebrow mb-1 text-ink-2" style={ink ? { color: ink } : undefined}>
+          {eyebrow}
+        </p>
+      ) : null}
+      <h1 className="plakat text-4xl sm:text-5xl">{children}</h1>
+      {sub ? <p className="mt-3 max-w-2xl text-ink-2">{sub}</p> : null}
     </header>
   );
+}
+
+/** A thick rule in a category ink, used under page titles on category pages. */
+export function InkRule({ ink, className }: { ink: string; className?: string }) {
+  return <div aria-hidden className={cn("h-1.5 w-24", className)} style={{ background: ink }} />;
 }

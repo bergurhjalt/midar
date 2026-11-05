@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { categoryDef } from "@/lib/categories";
 import { localize } from "@/lib/i18n";
 import { absoluteUrl } from "@/lib/site";
 import { listEventSlugs } from "@/server/data/events";
@@ -20,12 +21,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     page("/", { lastModified: now, changeFrequency: "hourly", priority: 1 }),
     page("/vidburdir", { lastModified: now, changeFrequency: "hourly", priority: 0.9 }),
-    page("/flokkar", { changeFrequency: "weekly", priority: 0.6 }),
+    page("/flokkar", { changeFrequency: "weekly", priority: 0.5 }),
+    page("/bio", { lastModified: now, changeFrequency: "daily", priority: 0.9 }),
+    page("/ithrottir", { lastModified: now, changeFrequency: "daily", priority: 0.9 }),
+    page("/leikhus", { lastModified: now, changeFrequency: "daily", priority: 0.9 }),
     page("/stadir", { changeFrequency: "weekly", priority: 0.6 }),
     page("/hatidir", { changeFrequency: "weekly", priority: 0.6 }),
     page("/senda-inn", { changeFrequency: "monthly", priority: 0.3 }),
     ...festivals.map((f) => page(`/hatidir/${f.slug}`, { lastModified: f.updatedAt, changeFrequency: "daily", priority: 0.8 })),
-    ...categories.map((c) => page(`/flokkar/${c.slug}`, { changeFrequency: "daily", priority: 0.7 })),
+    ...categories.filter((c) => categoryDef(c.slug) && !["kvikmyndir", "ithrottir", "leikhus", "hatidir"].includes(c.slug)).map((c) => page(categoryDef(c.slug)!.path, { lastModified: now, changeFrequency: "daily", priority: 0.8 })),
     ...venues.map((v) => page(`/stadir/${v.slug}`, { changeFrequency: "daily", priority: 0.6 })),
     ...events.map((e) => page(`/vidburdir/${e.slug}`, { lastModified: e.updatedAt, changeFrequency: "daily", priority: 0.8 })),
   ];

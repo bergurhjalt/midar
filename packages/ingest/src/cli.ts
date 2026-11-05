@@ -11,16 +11,25 @@
  *   pnpm ingest -- purge-seed [--dry-run]   permanently delete the dev seed events (see maintenance.ts)
  *   pnpm ingest -- festivals          create the known festivals (Iceland Airwaves 2026) and link their events
  *   pnpm ingest -- importance          recompute every event's importance score
+ *   pnpm ingest -- classify            set event kinds (film, match, exhibition, programme), ages, access, film posters
+ *   pnpm ingest -- geocode [--limit N] drop coordinates outside Iceland, geocode venues (Nominatim), set regions
+ *   pnpm ingest -- images [--limit N]  download, resize and store pictures (feed, og:image, venue, crests)
+ *   pnpm ingest -- coverage            image coverage per source, category and kind
+ *   pnpm ingest -- fix-data            everything a release needs after migrating: classify, geocode, images, dedupe, importance
  *   pnpm ingest -- --list
  */
 import { getDb, sources, syncTaxonomy } from "@midar/db";
 import { eq } from "drizzle-orm";
 import { dedupeEvents } from "./dedupe";
 import { purgeSeed, recategorize, stripEditorialContent, uncategorisedShare } from "./maintenance";
-import { cleanupVenues } from "./venue-cleanup";
+import { cleanupVenues, mergeAliasVenues } from "./venue-cleanup";
 import { recomputeImportance } from "./importance";
 import { autoLinkFestivals, ensureFestivals } from "./festivals";
 import { ADAPTERS } from "./registry";
+import { classifyEvents, detectAccessibility, detectAges } from "./classify";
+import { fillFilmAges, fillFilmPosters, linkOrphanFilms } from "./films";
+import { geocodeVenues } from "./geocode";
+import { enrichImages, imageCoverage } from "./images/pipeline";
 import { runSource } from "./runner";
 
 const args = process.argv.slice(2);
@@ -48,6 +57,51 @@ if (target === "festivals") {
   const linked = await autoLinkFestivals();
   const imp = await recomputeImportance();
   console.log(JSON.stringify({ festivals: ids.length, linked, importance: imp.updated }, null, 2));
+  process.exit(0);
+}
+const limitFlag = flag("--limit") ? Number(flag("--limit")) : undefined;
+const log = (l: string) => console.error(l);
+async function classifyAll() {
+  const orphans = await linkOrphanFilms();
+  const kinds = await classifyEvents();
+  const ages = await detectAges();
+  const access = await detectAccessibility();
+  const filmAges = await fillFilmAges();
+  const posters = await fillFilmPosters();
+  return { filmsLinked: orphans.linked, kinds: kinds.updated, ages: ages.updated, accessible: access.updated, filmAges: filmAges.updated, posters: posters.updated };
+}
+if (target === "classify") {
+  console.log(JSON.stringify(await classifyAll(), null, 2));
+  process.exit(0);
+}
+if (target === "geocode") {
+  console.log(JSON.stringify(await geocodeVenues(getDb(), { limit: limitFlag ?? 200, deadline: Date.now() + 20 * 60_000, log }), null, 2));
+  process.exit(0);
+}
+if (target === "images") {
+  console.log(JSON.stringify(await enrichImages(getDb(), { limit: limitFlag ?? 400, deadline: Date.now() + 40 * 60_000, log }), null, 2));
+  await fillFilmPosters();
+  console.log(JSON.stringify(await imageCoverage(), null, 2));
+  process.exit(0);
+}
+if (target === "coverage") {
+  console.log(JSON.stringify(await imageCoverage(), null, 2));
+  process.exit(0);
+}
+if (target === "fix-data") {
+  const db = getDb();
+  const out: Record<string, unknown> = {};
+  out.aliasVenues = await mergeAliasVenues(db, log);
+  out.classify = await classifyAll();
+  out.geocode = await geocodeVenues(db, { limit: limitFlag ?? 300, deadline: Date.now() + 20 * 60_000, log });
+  const ids = (await db.selectDistinct({ id: sources.eventId }).from(sources).where(eq(sources.kind, "event"))).map((r) => r.id).filter((id): id is string => Boolean(id));
+  const d = await dedupeEvents(ids, db, log);
+  out.dedupe = { merged: d.merged, queued: d.queued };
+  out.images = await enrichImages(db, { limit: limitFlag ?? 600, deadline: Date.now() + 40 * 60_000, log });
+  await fillFilmPosters();
+  out.importance = await recomputeImportance(db);
+  out.coverage = await imageCoverage(db);
+  console.log(JSON.stringify(out, null, 2));
   process.exit(0);
 }
 if (target === "importance") {
@@ -84,7 +138,7 @@ if (target === "dedupe") {
   console.log(JSON.stringify(report, null, 2));
   process.exit(0);
 }
-const limit = flag("--limit") ? Number(flag("--limit")) : undefined;
+const limit = limitFlag;
 const dryRun = has("--dry-run");
 const json = has("--json");
 const names = target === "all" ? ADAPTERS.map((a) => a.name) : [target];

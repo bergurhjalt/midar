@@ -20,6 +20,9 @@ type Match = {
   PLAYING_FIELD_NAME?: string;
   HOME?: string;
   GUESTS?: string;
+  CLUB_HOME_ID?: string;
+  CLUB_GUEST_ID?: string;
+  TOURNAMENT_ID?: string;
 };
 
 const ABROAD = /^(slóvenía|ungverjaland|spánn|danmörk|portúgal|frakkland|þýskaland|noregur|svíþjóð|færeyjar|pólland|króatía|serbía|svartfjallaland|norður-makedónía|austurríki|sviss|ítalía|grikkland|tékkland|slóvakía|rúmenía|holland|belgía|bosnía|litháen|lettland|eistland|finnland|tyrkland|úkraína|ísrael|kósóvó|georgía|bretland|england|lúxemborg|búlgaría|svartfjallaland)$/i;
@@ -53,6 +56,14 @@ export async function* fetchHsi(ctx: AdapterContext): AsyncGenerator<IngestEvent
       venue: { name: field },
       organizer: { name: home },
       categories: [{ slug: "ithrottir", name: "Íþróttir" }],
+      kind: "match",
+      match: {
+        sport: "handball",
+        competition: competition || undefined,
+        home: { name: home, externalId: m.CLUB_HOME_ID },
+        away: { name: guests, externalId: m.CLUB_GUEST_ID },
+        national: /landslið|national/i.test(m.TOURNAMENT_CLASS_NAME ?? "") || /^(Ísland|Iceland)$/i.test(home),
+      },
       occurrences: [{ startsAt, endsAt: new Date(startsAt.getTime() + 105 * 60_000) }],
       raw: { id: m.MATCH_ID, day: m.GAMES_ACTUAL_MATCHDAY, time: m.GAMES_MATCHDAY_TIME, competition, field, home, guests, cls: m.TOURNAMENT_CLASS_NAME },
     };

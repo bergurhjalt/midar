@@ -1,0 +1,135 @@
+import { Ticket } from "lucide-react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { StoredImage } from "@/components/cards/stored-image";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { JsonLd } from "@/components/json-ld";
+import { Link } from "@/components/lang";
+import { TicketLink } from "@/components/signals";
+import { Badge, Container } from "@/components/ui";
+import { categoryDef } from "@/lib/categories";
+import { t, toLang } from "@/lib/i18n";
+import { largestUrl } from "@/lib/images";
+import { alternates } from "@/lib/seo";
+import { formatDayNumber, formatMonth, formatTime, formatWeekdayLong, parseDay } from "@/lib/time";
+import { getFilm } from "@/server/data/films";
+
+export const revalidate = 300;
+
+type Props = { params: Promise<{ lang: string; key: string }> };
+const load = cache((key: string) => getFilm(decodeURIComponent(key)));
+const film = categoryDef("kvikmyndir")!;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { key, lang: l } = await params;
+  const lang = toLang(l);
+  const f = await load(key);
+  if (!f) return { title: lang === "en" ? "Film not found" : "Mynd fannst ekki" };
+  const img = largestUrl(f.poster);
+  return {
+    title: f.title,
+    description: f.description?.slice(0, 200) ?? `${f.title}: ${t(lang).film.showtimes}.`,
+    alternates: alternates(`/bio/${encodeURIComponent(f.key)}`, lang),
+    openGraph: img ? { images: [img] } : undefined,
+  };
+}
+
+export default async function FilmPage({ params }: Props) {
+  const { key, lang: l } = await params;
+  const lang = toLang(l);
+  const s = t(lang);
+  const f = await load(key);
+  if (!f) notFound();
+  const facts = [f.genres.join(", "), f.runtimeMinutes ? s.film.runtime(f.runtimeMinutes) : null, f.ageRating, f.dubbed ? s.film.dubbed : null, f.subtitles ? `${s.film.subtitles}: ${f.subtitles}` : null].filter(Boolean);
+
+  return (
+    <Container className="pt-6 sm:pt-10">
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "Movie", name: f.title, alternateName: f.originalTitle ?? undefined, image: largestUrl(f.poster), description: f.description ?? undefined, duration: f.runtimeMinutes ? `PT${f.runtimeMinutes}M` : undefined }} />
+      <nav aria-label="Slóð" className="text-sm text-ink-2">
+        <Link href="/bio" className="hover:underline">
+          {s.film.title}
+        </Link>
+      </nav>
+      <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,300px)_1fr]">
+        <div className="poster relative mx-auto aspect-[2/3] w-full max-w-[300px] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: f.poster?.dominant ?? undefined }}>
+          {f.poster ? <StoredImage picture={f.poster} sizes="300px" priority targetWidth={960} /> : <GeneratedPoster title={f.title} category="kvikmyndir" lang={lang} size="hero" />}
+        </div>
+        <div>
+          <p className="eyebrow" style={{ color: film.ink }}>
+            {s.film.title}
+          </p>
+          <h1 className="plakat mt-1 text-4xl sm:text-5xl">{f.title}</h1>
+          {f.originalTitle && f.originalTitle !== f.title ? <p className="mt-1 text-ink-2">{f.originalTitle}</p> : null}
+          {facts.length ? (
+            <ul className="mt-4 flex flex-wrap gap-1.5">
+              {facts.map((x) => (
+                <li key={x}>
+                  <Badge>{x}</Badge>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {f.description ? (
+            <p className="mt-6 max-w-prose text-lg leading-relaxed" lang="is">
+              {f.description}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <section aria-labelledby="synt" className="mt-12">
+        <h2 id="synt" className="plakat border-b-2 pb-2 text-2xl sm:text-3xl" style={{ borderColor: film.ink }}>
+          {s.film.showtimes}
+        </h2>
+        <div className="mt-6 flex flex-col gap-8">
+          {f.days.map((d) => {
+            const date = parseDay(d.day);
+            return (
+              <section key={d.day} aria-labelledby={`d-${d.day}`}>
+                <h3 id={`d-${d.day}`} className="display text-xl capitalize">
+                  {formatWeekdayLong(date, lang)} {formatDayNumber(date, lang)} {formatMonth(date, lang)}
+                </h3>
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {d.cinemas.map((c) => (
+                    <li key={c.venueId} className="rounded-sm border border-line bg-paper-2 p-4">
+                      <p className="font-semibold">
+                        {c.venueSlug ? (
+                          <Link href={`/stadir/${c.venueSlug}`} className="hover:underline">
+                            {c.venueName}
+                          </Link>
+                        ) : (
+                          c.venueName
+                        )}
+                        {c.city ? <span className="text-ink-2"> · {c.city}</span> : null}
+                      </p>
+                      <ul className="mt-2 flex flex-wrap gap-1.5">
+                        {c.times.map((tm) =>
+                          tm.ticketUrl && !tm.soldOut ? (
+                            <li key={tm.startsAt.toISOString()}>
+                              <TicketLink eventId={f.id} href={tm.ticketUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1 rounded-sm border border-ink bg-paper px-2.5 text-sm font-semibold tabular-nums hover:bg-ink hover:text-paper">
+                                <Ticket aria-hidden className="size-3.5" /> {formatTime(tm.startsAt, lang)}
+                                <span className="sr-only">
+                                  , {s.tickets}, {s.opensNewTab}
+                                </span>
+                              </TicketLink>
+                            </li>
+                          ) : (
+                            <li key={tm.startsAt.toISOString()} className="inline-flex h-9 items-center rounded-sm border border-line-strong px-2.5 text-sm font-semibold tabular-nums">
+                              {formatTime(tm.startsAt, lang)}
+                              {tm.soldOut ? <span className="ml-1 text-xs uppercase text-ink-2">{s.soldOut}</span> : null}
+                            </li>
+                          ),
+                        )}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      </section>
+    </Container>
+  );
+}

@@ -1,4 +1,4 @@
-import type { EventStatus } from "@midar/db";
+import type { EventKind, EventStatus, Sport } from "@midar/db";
 
 /** `sold_out` is a boolean on the occurrence now; the enum value is legacy and never written. */
 export type IngestStatus = Exclude<EventStatus, "sold_out">;
@@ -15,6 +15,8 @@ export type IngestVenue = {
   url?: string;
   description?: string;
   imageUrl?: string;
+  /** Wheelchair access when the source states it. */
+  accessible?: boolean;
 };
 
 export type IngestOrganizer = {
@@ -37,6 +39,40 @@ export type IngestOccurrence = {
   onSaleAt?: Date;
   /** Only when this showing is somewhere other than the event's main venue. */
   venue?: IngestVenue;
+};
+
+/** Film facts a cinema gives alongside the showtimes. */
+export type IngestFilm = {
+  originalTitle?: string;
+  runtimeMinutes?: number;
+  /** As the cinema states it: "Leyfð", "12", "16". */
+  ageRating?: string;
+  genres?: string[];
+  /** Icelandic dubbing. */
+  dubbed?: boolean;
+  subtitles?: string;
+};
+
+/** One side of a fixture. */
+export type IngestTeam = {
+  name: string;
+  /** Federation id. */
+  externalId?: string;
+  crestUrl?: string;
+};
+
+/** Fixture facts a federation gives. */
+export type IngestMatch = {
+  sport: Sport;
+  competition?: string;
+  round?: string;
+  home: IngestTeam;
+  away: IngestTeam;
+  homeScore?: number;
+  awayScore?: number;
+  /** scheduled, finished, postponed. */
+  result?: "scheduled" | "finished" | "postponed";
+  national?: boolean;
 };
 
 /** Normalized shape every adapter returns. */
@@ -68,6 +104,17 @@ export type IngestEvent = {
   festival?: string;
   /** Dev seed data (hidden from the site with HIDE_SEED_EVENTS). */
   isSeed?: boolean;
+  /**
+   * What the listing is. Adapters set film and match; exhibitions and programmes are usually
+   * recognised afterwards from the showings (classify.ts), but a source may say so directly.
+   */
+  kind?: EventKind;
+  film?: IngestFilm;
+  match?: IngestMatch;
+  /** Minimum age when the source states one. */
+  ageMin?: number;
+  /** Wheelchair access when the source states it. */
+  accessible?: boolean;
 };
 
 export type IngestResult = {

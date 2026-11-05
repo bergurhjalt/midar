@@ -73,24 +73,24 @@ export default async function ManagePage({ params, searchParams }: Props) {
     <Container className="max-w-2xl">
       <PageTitle sub={data.contact.email}>{c.title}</PageTitle>
       {notice ? (
-        <p role="status" className="mb-6 rounded-2xl bg-accent-soft p-4 font-semibold text-accent-soft-fg">
+        <p role="status" className="mb-6 rounded-md bg-paper-3 p-4 font-semibold text-ink">
           {notice}
         </p>
       ) : null}
 
       {data.digest ? (
-        <section className="rounded-2xl border border-border bg-surface p-5" aria-labelledby="digest">
-          <h2 id="digest" className="font-display text-xl font-bold">
+        <section className="rounded-md border border-line-strong bg-paper-2 p-5" aria-labelledby="digest">
+          <h2 id="digest" className="display text-xl">
             {c.digest}
           </h2>
           {data.digest.confirmedAt ? (
             <form action={digestSettingsAction} className="mt-3 flex flex-wrap items-center gap-3">
               {hidden}
               <label className="inline-flex items-center gap-2">
-                <input type="checkbox" name="active" value="1" defaultChecked={data.digest.active} className="size-4 accent-accent" />
+                <input type="checkbox" name="active" value="1" defaultChecked={data.digest.active} className="size-4 accent-[var(--ink)]" />
                 {c.digestOn}
               </label>
-              <select name="region" defaultValue={data.digest.region} aria-label={s.region} className="h-10 rounded-full border border-border bg-bg px-3 text-sm">
+              <select name="region" defaultValue={data.digest.region} aria-label={s.region} className="h-10 rounded-sm border border-line-strong bg-paper px-3 text-sm">
                 {(Object.keys(s.regions) as (keyof typeof s.regions)[]).map((k) => (
                   <option key={k} value={k}>
                     {s.regions[k]}
@@ -102,23 +102,23 @@ export default async function ManagePage({ params, searchParams }: Props) {
               </button>
             </form>
           ) : (
-            <p className="mt-2 text-muted">{c.pending}</p>
+            <p className="mt-2 text-ink-2">{c.pending}</p>
           )}
         </section>
       ) : null}
 
-      <section className="mt-6 rounded-2xl border border-border bg-surface p-5" aria-labelledby="follows">
-        <h2 id="follows" className="font-display text-xl font-bold">
+      <section className="mt-6 rounded-md border border-line-strong bg-paper-2 p-5" aria-labelledby="follows">
+        <h2 id="follows" className="display text-xl">
           {c.follows}
         </h2>
         {data.follows.length === 0 ? (
-          <p className="mt-2 text-muted">{c.none}</p>
+          <p className="mt-2 text-ink-2">{c.none}</p>
         ) : (
           <ul className="mt-2 divide-y divide-border">
             {data.follows.map((f) => (
               <li key={f.id} className="flex items-center justify-between gap-3 py-3">
                 <span>
-                  <span className="text-sm text-muted">{c.kinds[f.kind]} · </span>
+                  <span className="text-sm text-ink-2">{c.kinds[f.kind]} · </span>
                   {f.slug && f.kind !== "organizer" ? (
                     <Link href={`/${f.kind === "venue" ? "stadir" : "flokkar"}/${f.slug}`} className="font-semibold hover:underline">
                       {f.name}
@@ -126,7 +126,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
                   ) : (
                     <span className="font-semibold">{f.name}</span>
                   )}
-                  {f.confirmed ? null : <span className="text-sm text-muted"> · {c.pending}</span>}
+                  {f.confirmed ? null : <span className="text-sm text-ink-2"> · {c.pending}</span>}
                 </span>
                 <form action={unfollowAction}>
                   {hidden}
@@ -143,7 +143,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
 
       <form action={unsubscribeAllAction} className="mt-8">
         {hidden}
-        <button type="submit" className="text-sm font-semibold text-accent hover:underline">
+        <button type="submit" className="text-sm font-semibold text-red hover:underline">
           {c.all}
         </button>
       </form>

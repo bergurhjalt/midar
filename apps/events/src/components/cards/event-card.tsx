@@ -1,0 +1,294 @@
+import { Ticket } from "lucide-react";
+import type { CSSProperties } from "react";
+import { categoryDef, inkFor } from "@/lib/categories";
+import { formatPrice } from "@/lib/format";
+import { eventTitle, t, type Lang } from "@/lib/i18n";
+import type { Picture } from "@/lib/images";
+import { formatDayLabel, formatRange, formatTime, formatWhen, isAllDay } from "@/lib/time";
+import type { EventSummary } from "@/server/data/events";
+import { Link } from "../lang";
+import { SaveButton } from "../saved";
+import { Badge, cn } from "../ui";
+import { GeneratedPoster } from "./generated-poster";
+import { StoredImage } from "./stored-image";
+
+/**
+ * The four card variants (DESIGN.md §6), chosen from events.kind. Every card is one stretched link
+ * on the title; secondary links sit above it. `day` makes a film card show that day's times only.
+ */
+export type CardProps = {
+  event: EventSummary;
+  lang: Lang;
+  priority?: boolean;
+  sizes?: string;
+  className?: string;
+  /** ISO day the card is shown under (day-grouped lists); times shown are that day's. */
+  day?: string;
+  now?: Date;
+};
+
+export function EventCard(props: CardProps) {
+  switch (props.event.kind) {
+    case "film":
+      return <FilmCard {...props} />;
+    case "match":
+      return <MatchCard {...props} />;
+    case "exhibition":
+    case "programme":
+      return <ExhibitionCard {...props} />;
+    default:
+      return <PosterCard {...props} />;
+  }
+}
+
+function Band({ category, lang, label }: { category: string | null; lang: Lang; label?: string }) {
+  const def = categoryDef(category);
+  const dark = def?.onInk === "dark";
+  return (
+    <div className={cn("flex h-6 items-center gap-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider", dark ? "text-ink" : "text-white")} style={{ background: inkFor(category) }}>
+      {def ? <def.icon aria-hidden className="size-3.5" strokeWidth={2.25} /> : null}
+      <span className="truncate">{label ?? (def ? (lang === "en" ? def.nameEn : def.name) : "")}</span>
+    </div>
+  );
+}
+
+function timesForDay(event: EventSummary, day?: string): Date[] {
+  if (!day) return event.starts;
+  return event.starts.filter((d) => new Date(d.getTime() - 4 * 3_600_000).toISOString().slice(0, 10) === day);
+}
+
+/** Poster card: 3:4 picture with a category band, then date, title, venue, price. */
+export function PosterCard({ event, lang, priority = false, className, sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw", day, now }: CardProps) {
+  const s = t(lang);
+  const title = eventTitle(event, lang);
+  const price = formatPrice(event.priceMin, event.priceMax, event.isFree, lang);
+  const times = timesForDay(event, day);
+  const first = times[0] ?? event.nextStart;
+  const when = day ? (isAllDay(first) ? formatDayLabel(first, now, lang) : `${formatDayLabel(first, now, lang)} ${s.at} ${times.slice(0, 3).map((d) => formatTime(d, lang)).join(" · ")}`) : formatWhen(first, now, lang);
+  const place = [event.venueName, event.venueCity].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ");
+  return (
+    <article className={cn("lift group relative flex flex-col", className)}>
+      <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
+        <Band category={event.categorySlug} lang={lang} />
+        <div className="relative aspect-[3/4]" style={{ background: event.picture?.dominant ?? undefined }}>
+          {event.picture ? (
+            <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} />
+          ) : (
+            <GeneratedPoster title={title} line={[place, formatWhen(first, now, lang)].filter(Boolean).join(" · ")} category={event.categorySlug} lang={lang} />
+          )}
+          {event.allSoldOut ? <div className="ribbon">{s.soldOut}</div> : null}
+          {!event.allSoldOut && event.onSaleAt ? (
+            <div className="absolute left-2 top-2">
+              <Badge tone="solid">{s.onSaleFrom(formatDayLabel(event.onSaleAt, now, lang))}</Badge>
+            </div>
+          ) : !event.allSoldOut && event.isNew ? (
+            <div className="absolute left-2 top-2">
+              <Badge tone="accent">{s.newOnSale}</Badge>
+            </div>
+          ) : null}
+          {event.ageMin && event.ageMin >= 18 ? (
+            <div className="absolute bottom-2 left-2">
+              <Badge tone="ink">{event.ageMin}+</Badge>
+            </div>
+          ) : null}
+        </div>
+        <div className="absolute right-2 top-8 z-10">
+          <SaveButton eventId={event.id} title={title} variant="overlay" />
+        </div>
+      </div>
+      <div className="mt-2.5 flex flex-col gap-0.5 px-0.5">
+        <p className="eyebrow text-ink-2">
+          {when}
+          {!day && event.occurrenceCount > 1 ? <span className="font-sans text-xs not-italic text-ink-3"> · {s.showings(event.occurrenceCount)}</span> : null}
+        </p>
+        <h3 className="display line-clamp-3 text-lg leading-tight sm:text-xl">
+          <Link href={`/vidburdir/${event.slug}`} className="after:absolute after:inset-0 after:content-['']">
+            {title}
+          </Link>
+        </h3>
+        <p className="truncate text-sm text-ink-2">
+          {place}
+          {price ? <span className="text-ink"> · {price}</span> : null}
+        </p>
+      </div>
+    </article>
+  );
+}
+
+/** Film card: 2:3 poster, rating, title, showtime chips for the day. */
+export function FilmCard({ event, lang, priority = false, className, sizes = "(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw", day, now }: CardProps) {
+  const s = t(lang);
+  const title = eventTitle(event, lang);
+  const times = timesForDay(event, day);
+  const shown = times.slice(0, 4);
+  const rest = times.length - shown.length;
+  const first = times[0] ?? event.nextStart;
+  return (
+    <article className={cn("lift group relative flex flex-col", className)}>
+      <div className="poster relative aspect-[2/3] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: event.picture?.dominant ?? undefined }}>
+        {event.picture ? (
+          <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} />
+        ) : (
+          <GeneratedPoster title={title} line={event.venueName} category="kvikmyndir" lang={lang} />
+        )}
+        {event.ageRating ? (
+          <div className="absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-xs bg-paper px-1.5 text-xs font-bold text-ink" title={s.film.ageRating}>
+            {/^\d/.test(event.ageRating) ? event.ageRating.replace(/\D.*$/, "") : "L"}
+          </div>
+        ) : null}
+        {event.dubbed ? (
+          <div className="absolute bottom-2 left-2">
+            <Badge tone="solid">{s.film.dubbed}</Badge>
+          </div>
+        ) : null}
+        <div className="absolute right-2 top-2 z-10">
+          <SaveButton eventId={event.id} title={title} variant="overlay" />
+        </div>
+      </div>
+      <div className="mt-2.5 flex flex-col gap-1 px-0.5">
+        <h3 className="display line-clamp-2 text-base leading-tight sm:text-lg">
+          <Link href={`/vidburdir/${event.slug}`} className="after:absolute after:inset-0 after:content-['']">
+            {title}
+          </Link>
+        </h3>
+        <p className="truncate text-xs text-ink-2">
+          {event.venueName}
+          {!day ? ` · ${formatDayLabel(first, now, lang)}` : ""}
+        </p>
+        {shown.length ? (
+          <ul className="flex flex-wrap gap-1" aria-label={s.film.showtimes}>
+            {shown.map((d) => (
+              <li key={d.toISOString()} className="rounded-xs border border-line-strong px-1.5 py-0.5 text-xs font-semibold tabular-nums">
+                {formatTime(d, lang)}
+              </li>
+            ))}
+            {rest > 0 ? <li className="rounded-xs bg-paper-3 px-1.5 py-0.5 text-xs font-semibold">{s.film.moreTimes(rest)}</li> : null}
+          </ul>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+function Crest({ picture, name, size = 56 }: { picture: Picture | null; name: string; size?: number }) {
+  const style: CSSProperties = { width: size, height: size };
+  if (!picture) {
+    return (
+      <div className="grid shrink-0 place-items-center rounded-full border border-line-strong bg-paper-3 font-display text-base font-extrabold text-ink-2" style={style} aria-hidden>
+        {name.replace(/[^A-ZÁÐÉÍÓÚÝÞÆÖ]/g, "").slice(0, 2) || name.slice(0, 2).toUpperCase()}
+      </div>
+    );
+  }
+  return (
+    <div className="shrink-0 overflow-hidden rounded-full bg-white/90 p-1" style={style}>
+      <StoredImage picture={picture} sizes={`${size}px`} targetWidth={160} className="object-contain" style={{ background: "transparent" }} />
+    </div>
+  );
+}
+
+/** Match card: competition eyebrow, two crests, kick-off or score large in the middle, venue, ticket link. */
+export function MatchCard({ event, lang, className, day, now }: CardProps) {
+  const s = t(lang);
+  const m = event.match;
+  const title = eventTitle(event, lang);
+  const first = timesForDay(event, day)[0] ?? event.nextStart;
+  const played = m?.result === "finished" && m.homeScore != null && m.awayScore != null;
+  const sportLabel = m ? s.sports.sports[m.sport] ?? m.sport : "";
+  const ticket = event.priceMin != null || !event.isFree;
+  return (
+    <article className={cn("lift group relative flex flex-col", className)}>
+      <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
+        <Band category="ithrottir" lang={lang} label={[sportLabel, m?.competition].filter(Boolean).join(" · ")} />
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-4">
+          <div className="flex min-w-0 flex-col items-center gap-2 text-center">
+            <Crest picture={m?.home.crest ?? null} name={m?.home.name ?? ""} />
+            <span className="line-clamp-2 text-sm font-semibold leading-tight">{m?.home.name}</span>
+          </div>
+          <div className="flex flex-col items-center px-1">
+            {played ? (
+              <span className="plakat text-3xl tabular-nums sm:text-4xl">
+                {m!.homeScore}–{m!.awayScore}
+              </span>
+            ) : (
+              <>
+                <span className="eyebrow text-ink-2">{formatDayLabel(first, now, lang)}</span>
+                <span className="plakat text-3xl tabular-nums sm:text-4xl">{isAllDay(first) ? "–" : formatTime(first, lang)}</span>
+              </>
+            )}
+            {played ? <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">{s.sports.finished}</span> : null}
+          </div>
+          <div className="flex min-w-0 flex-col items-center gap-2 text-center">
+            <Crest picture={m?.away.crest ?? null} name={m?.away.name ?? ""} />
+            <span className="line-clamp-2 text-sm font-semibold leading-tight">{m?.away.name}</span>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2 text-xs text-ink-2">
+          <span className="truncate">{[event.venueName, event.venueCity].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ")}</span>
+          {!played && ticket ? (
+            <span className="inline-flex items-center gap-1 font-semibold text-ink">
+              <Ticket aria-hidden className="size-3.5" /> {s.tickets}
+            </span>
+          ) : null}
+        </div>
+        <div className="absolute right-2 top-8 z-10">
+          <SaveButton eventId={event.id} title={title} variant="overlay" />
+        </div>
+      </div>
+      <h3 className="sr-only">
+        <Link href={`/vidburdir/${event.slug}`} className="after:absolute after:inset-0 after:content-['']">
+          {title}
+        </Link>
+      </h3>
+    </article>
+  );
+}
+
+/** Exhibition / programme card: 4:3 picture, title, venue, the range line instead of a clock time. */
+export function ExhibitionCard({ event, lang, priority = false, className, sizes = "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw", now }: CardProps) {
+  const title = eventTitle(event, lang);
+  const range = formatRange({ rangeStart: event.rangeStart, rangeEnd: event.rangeEnd, recurrence: event.recurrence, kind: event.kind }, now, lang);
+  const place = [event.venueName, event.venueCity].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ");
+  const price = formatPrice(event.priceMin, event.priceMax, event.isFree, lang);
+  return (
+    <article className={cn("lift group relative flex flex-col", className)}>
+      <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
+        <Band category={event.categorySlug} lang={lang} label={event.kind === "programme" ? t(lang).kinds.programme : undefined} />
+        <div className="relative aspect-[4/3]" style={{ background: event.picture?.dominant ?? undefined }}>
+          {event.picture ? (
+            <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={960} />
+          ) : (
+            <GeneratedPoster title={title} line={[place, range].filter(Boolean).join(" · ")} category={event.categorySlug} lang={lang} />
+          )}
+        </div>
+        <div className="absolute right-2 top-8 z-10">
+          <SaveButton eventId={event.id} title={title} variant="overlay" />
+        </div>
+      </div>
+      <div className="mt-2.5 flex flex-col gap-0.5 px-0.5">
+        <p className="eyebrow text-ok">{range}</p>
+        <h3 className="display line-clamp-2 text-lg leading-tight sm:text-xl">
+          <Link href={`/vidburdir/${event.slug}`} className="after:absolute after:inset-0 after:content-['']">
+            {title}
+          </Link>
+        </h3>
+        <p className="truncate text-sm text-ink-2">
+          {place}
+          {price ? <span className="text-ink"> · {price}</span> : null}
+        </p>
+      </div>
+    </article>
+  );
+}
+
+/** Grid of cards: 2 columns on mobile for posters and films, 1 for match and exhibition cards. */
+export function EventGrid({ events, lang, priorityCount = 0, day, now }: { events: EventSummary[]; lang: Lang; priorityCount?: number; day?: string; now?: Date }) {
+  return (
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-4">
+      {events.map((e, i) => (
+        <li key={`${e.id}-${day ?? ""}`} className={cn((e.kind === "match" || e.kind === "exhibition" || e.kind === "programme") && "col-span-2 md:col-span-1 lg:col-span-2")}>
+          <EventCard event={e} lang={lang} priority={i < priorityCount} day={day} now={now} />
+        </li>
+      ))}
+    </ul>
+  );
+}

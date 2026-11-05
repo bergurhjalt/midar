@@ -2,7 +2,7 @@ import { CalendarPlus } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { EventGrid } from "@/components/event-card";
+import { EventGrid } from "@/components/cards/event-card";
 import { ShareButton } from "@/components/share-button";
 import { Container, EmptyState, PageTitle } from "@/components/ui";
 import { eventTitle, localize, t, toLang } from "@/lib/i18n";
@@ -44,14 +44,14 @@ export default async function PlanPage({ params, searchParams }: Props) {
     <Container>
       <PageTitle sub={days.join(" · ") || undefined}>{title}</PageTitle>
       {nytt ? (
-        <p role="status" className="mb-6 rounded-2xl bg-accent-soft p-4 font-semibold text-accent-soft-fg">
+        <p role="status" className="mb-6 rounded-md bg-paper-3 p-4 font-semibold text-ink">
           {s.plan.made}
         </p>
       ) : null}
       <div className="mb-8 flex flex-wrap gap-3">
         <ShareButton title={title} text={plan.events.map((e) => eventTitle(e, lang)).join(" · ")} />
         {upcoming.length ? (
-          <a href={`/dagatal/plan/${plan.id}.ics`} className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-surface px-5 text-sm font-semibold hover:bg-surface-2">
+          <a href={`/dagatal/plan/${plan.id}.ics`} className="inline-flex h-11 items-center gap-2 rounded-sm border border-line-strong bg-paper-2 px-5 text-sm font-semibold hover:bg-paper-3">
             <CalendarPlus aria-hidden className="size-4" />
             {s.plan.addAll}
           </a>

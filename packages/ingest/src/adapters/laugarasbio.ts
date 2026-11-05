@@ -72,6 +72,8 @@ export async function* fetchLaugarasbio(ctx: AdapterContext): AsyncGenerator<Ing
       imageUrl: f.poster,
       venue: VENUE,
       categories: cinemaCategories([f.title]),
+      kind: "film",
+      film: { dubbed: /ísl\.?\s*tal|íslenskt tal/i.test(f.title) },
       occurrences: f.occurrences,
       raw: { slug: f.slug, title: f.title, description: description ?? null },
     };

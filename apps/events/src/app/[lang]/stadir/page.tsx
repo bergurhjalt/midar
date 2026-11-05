@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { LazyMap, type MapPoint } from "@/components/map";
 import { VenueTile } from "@/components/tiles";
-import { Container, PageTitle } from "@/components/ui";
+import { Chip, Container, PageTitle } from "@/components/ui";
 import { localize, t, toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
-import { listVenues } from "@/server/data/places";
+import { listRegions, listVenues } from "@/server/data/places";
 
 export const revalidate = 300;
 
-type Props = { params: Promise<{ lang: string }> };
+type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
@@ -22,10 +22,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function VenuesPage({ params }: Props) {
+export default async function VenuesPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
   const s = t(lang);
-  const venues = await listVenues();
+  const sp = await searchParams;
+  const region = Array.isArray(sp.svaedi) ? sp.svaedi[0] : sp.svaedi;
+  const [all, regions] = await Promise.all([listVenues(), listRegions(lang)]);
+  const venues = region ? all.filter((v) => v.region === region) : all;
   const points: MapPoint[] = [];
   for (const v of venues) {
     if (v.lat == null || v.lng == null) continue;
@@ -35,7 +38,17 @@ export default async function VenuesPage({ params }: Props) {
   return (
     <Container>
       <PageTitle sub={lang === "en" ? "Every venue holding events, the busiest first." : "Allir staðir sem halda viðburði, þeir með flest á dagskrá fyrst."}>{s.nav.venues}</PageTitle>
-      <div className="h-72 overflow-hidden rounded-2xl border border-border sm:h-96">
+      <nav aria-label={s.filters.region} className="rail -mx-4 mb-5 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+        <Chip href="/stadir" active={!region}>
+          {s.filters.anyRegion}
+        </Chip>
+        {regions.map((r) => (
+          <Chip key={r.slug} href={`/stadir?svaedi=${r.slug}`} active={region === r.slug}>
+            {r.name}
+          </Chip>
+        ))}
+      </nav>
+      <div className="h-72 overflow-hidden rounded-md border border-line sm:h-96">
         <LazyMap points={points} className="h-full w-full" />
       </div>
       <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

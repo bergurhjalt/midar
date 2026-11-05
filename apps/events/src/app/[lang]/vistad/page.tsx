@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EventGrid } from "@/components/event-card";
+import { EventGrid } from "@/components/cards/event-card";
 import { Link } from "@/components/lang";
 import { PlanBuilder } from "@/components/plan-builder";
 import { Container, EmptyState, PageTitle } from "@/components/ui";
@@ -26,11 +26,12 @@ export default async function SavedPage({ params, searchParams }: Props) {
   return (
     <Container>
       <PageTitle
+        eyebrow={en ? "On this device" : "Á þessu tæki"}
         sub={
           n
             ? en
-              ? `${n} saved ${n === 1 ? "event" : "events"} on this device.`
-              : `${n} ${plural(n, "vistaður viðburður", "vistaðir viðburðir")} á þessu tæki.`
+              ? `${n} saved ${n === 1 ? "event" : "events"}.`
+              : `${n} ${plural(n, "vistaður viðburður", "vistaðir viðburðir")}.`
             : en
               ? "Events you save with the heart show up here, on this device, without an account."
               : "Viðburðir sem þú vistar með hjartanu birtast hér, á þessu tæki, án innskráningar."
@@ -39,13 +40,13 @@ export default async function SavedPage({ params, searchParams }: Props) {
         {s.nav.saved}
       </PageTitle>
       {plan === "villa" ? (
-        <p role="alert" className="mb-6 text-accent">
+        <p role="alert" className="mb-6 text-red">
           {s.tryAgain}
         </p>
       ) : null}
       {n === 0 ? (
         <EmptyState title={en ? "Nothing saved yet" : "Ekkert vistað enn"}>
-          <Link href="/vidburdir" className="font-semibold text-accent hover:underline">
+          <Link href="/vidburdir" className="font-semibold underline underline-offset-4">
             {en ? "Browse events" : "Skoðaðu viðburði"}
           </Link>{" "}
           {en ? "and tap the heart." : "og ýttu á hjartað."}
@@ -53,7 +54,7 @@ export default async function SavedPage({ params, searchParams }: Props) {
       ) : (
         <>
           <h2 className="sr-only">{en ? "Saved events" : "Vistaðir viðburðir"}</h2>
-          <EventGrid events={items} lang={lang} priorityCount={4} />
+          <EventGrid events={items} lang={lang} priorityCount={4} now={now} />
           {upcoming.length ? <PlanBuilder events={upcoming.map((e) => ({ id: e.id, title: eventTitle(e, lang), when: formatWhen(e.nextStart, now, lang) }))} /> : null}
         </>
       )}

@@ -1,17 +1,21 @@
 import "server-only";
 import { festivals, getDb, type Festival } from "@midar/db";
 import { asc, eq, getTableColumns, sql } from "drizzle-orm";
+import { pictureFrom, type Picture } from "@/lib/images";
 import { hideSeedEvents } from "@/lib/seed";
 
-export type FestivalSummary = Festival & { eventCount: number };
+export type FestivalSummary = Festival & { eventCount: number; picture: Picture | null };
+
+const heroPicture = sql<Record<string, unknown> | null>`(select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant) from images i where i.source_url = ${festivals.heroImageUrl} and i.status = 'ok')`;
 
 /** Current and upcoming festivals (and those that ended in the last 30 days). */
 export async function listFestivals(): Promise<FestivalSummary[]> {
-  return getDb()
-    .select({ ...getTableColumns(festivals), eventCount: sql<number>`(select count(*)::int from festival_events fe where fe.festival_id = ${festivals.id})` })
+  const rows = await getDb()
+    .select({ ...getTableColumns(festivals), eventCount: sql<number>`(select count(*)::int from festival_events fe where fe.festival_id = ${festivals.id})`, picture: heroPicture })
     .from(festivals)
     .where(sql`${festivals.endsOn} >= current_date - 30`)
     .orderBy(asc(festivals.startsOn));
+  return rows.map((r) => ({ ...r, picture: pictureFrom(r.picture as never) }));
 }
 
 export type ScheduleSlot = {
@@ -40,8 +44,9 @@ export type ScheduleSlot = {
  */
 export async function getFestival(slug: string) {
   const db = getDb();
-  const [f] = await db.select().from(festivals).where(eq(festivals.slug, slug)).limit(1);
-  if (!f) return null;
+  const [row] = await db.select({ ...getTableColumns(festivals), picture: heroPicture }).from(festivals).where(eq(festivals.slug, slug)).limit(1);
+  if (!row) return null;
+  const f = { ...row, picture: pictureFrom(row.picture as never) };
   const seed = hideSeedEvents() ? sql`and not e.is_seed` : sql``;
   const r = await db.execute<{
     occurrence_id: string;

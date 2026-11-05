@@ -28,7 +28,57 @@ const timestamps = {
 };
 
 export const eventStatus = pgEnum("event_status", ["scheduled", "cancelled", "postponed", "sold_out"]);
+/**
+ * What kind of thing a listing is, which decides its card and whether it belongs in day listings.
+ * event: a one-off or short run (concert, play, talk). film: a cinema film with showtimes.
+ * match: a sports fixture. exhibition: a long-running show open on many days. programme: a weekly
+ * recurring session (library drop-in, open workshop). Exhibitions and programmes live in "Í gangi".
+ */
+export const eventKind = pgEnum("event_kind", ["event", "film", "match", "exhibition", "programme"]);
+export const sport = pgEnum("sport", ["football", "handball", "basketball"]);
 export const sourceKind = pgEnum("source_kind", ["event", "venue", "organizer"]);
+
+/**
+ * Every picture the site shows, downloaded once from its source, resized and stored (Vercel Blob in
+ * production, a local folder in development) so cards never hotlink. `variants` are the stored sizes
+ * (width, height, url); `dominant` is the average colour painted behind the image before it loads.
+ */
+export const images = pgTable(
+  "images",
+  {
+    id: id(),
+    /** Where the picture came from (the original URL). One row per source URL. */
+    sourceUrl: text("source_url").notNull(),
+    /** source (feed image), og (open graph of the organizer or ticket page), venue, crest, upload. */
+    origin: text("origin").notNull().default("source"),
+    status: text("status").notNull().default("ok"),
+    width: integer("width"),
+    height: integer("height"),
+    /** #rrggbb */
+    dominant: text("dominant"),
+    variants: jsonb("variants").$type<{ w: number; h: number; url: string }[]>().notNull().default(sql`'[]'::jsonb`),
+    bytes: integer("bytes"),
+    contentType: text("content_type"),
+    error: text("error"),
+    attempts: integer("attempts").notNull().default(0),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Attribution shown with the picture when its licence asks for one (Wikimedia Commons venue photos). */
+    credit: text("credit"),
+    /** The page the credit links to. */
+    creditUrl: text("credit_url"),
+  },
+  (t) => [uniqueIndex("images_source_url_uq").on(t.sourceUrl), index("images_status_idx").on(t.status)],
+);
+
+/** Nominatim answers, so the same address is never asked twice. */
+export const geocodeCache = pgTable("geocode_cache", {
+  query: text("query").primaryKey(),
+  lat: doublePrecision("lat"),
+  lng: doublePrecision("lng"),
+  displayName: text("display_name"),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const venues = pgTable(
   "venues",
@@ -44,13 +94,63 @@ export const venues = pgTable(
     url: text("url"),
     description: text("description"),
     imageUrl: text("image_url"),
+    /** Stored copy of the venue photo (images). */
+    imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
+    /** Region slug for the "svæði" filter, derived from the town (see packages/ingest/src/regions.ts). */
+    region: text("region"),
+    /** ok: coordinates from a source or Nominatim; failed: Nominatim found nothing; null: not tried. */
+    geocodeStatus: text("geocode_status"),
+    geocodedAt: timestamp("geocoded_at", { withTimezone: true }),
+    /** Wheelchair access, when a source says so. */
+    accessible: boolean("accessible"),
     /** Set when ingest created the venue without matching an existing one; cleared in the admin review queue. */
     needsReview: boolean("needs_review").notNull().default(false),
     /** "Óþekktur staður": stands in for a bare street address or a town name a source gave instead of a venue. Hidden from venue lists. */
     isPlaceholder: boolean("is_placeholder").notNull().default(false),
     ...timestamps,
   },
-  (t) => [uniqueIndex("venues_slug_uq").on(t.slug), index("venues_city_idx").on(t.city), index("venues_needs_review_idx").on(t.needsReview)],
+  (t) => [uniqueIndex("venues_slug_uq").on(t.slug), index("venues_city_idx").on(t.city), index("venues_needs_review_idx").on(t.needsReview), index("venues_region_idx").on(t.region)],
+);
+
+/** A film, shared by every cinema showing it. Events of kind "film" point here. */
+export const films = pgTable(
+  "films",
+  {
+    id: id(),
+    /** Normalised title, the identity across cinemas. */
+    key: text("key").notNull(),
+    title: text("title").notNull(),
+    originalTitle: text("original_title"),
+    runtimeMinutes: integer("runtime_minutes"),
+    /** As the cinema states it: "Leyfð", "12", "16". */
+    ageRating: text("age_rating"),
+    genres: text("genres").array().notNull().default(sql`'{}'::text[]`),
+    /** Icelandic dubbing ("ísl. tal"). */
+    dubbed: boolean("dubbed").notNull().default(false),
+    /** Subtitle language(s) when a cinema states them. */
+    subtitles: text("subtitles"),
+    posterImageId: uuid("poster_image_id").references(() => images.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("films_key_uq").on(t.key)],
+);
+
+/** A club or national team. Crests come from the federation's site. */
+export const teams = pgTable(
+  "teams",
+  {
+    id: id(),
+    sport: sport("sport").notNull(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    /** Federation id (KSÍ team id, HSÍ club id, KKÍ team id). */
+    externalId: text("external_id"),
+    crestUrl: text("crest_url"),
+    crestImageId: uuid("crest_image_id").references(() => images.id, { onDelete: "set null" }),
+    national: boolean("national").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("teams_sport_slug_uq").on(t.sport, t.slug), index("teams_external_idx").on(t.sport, t.externalId)],
 );
 
 export const organizers = pgTable(
@@ -100,10 +200,27 @@ export const events = pgTable(
     importance: integer("importance").notNull().default(0),
     /** "Val ritstjórnar": set when an admin pins the event to the top of the home page. */
     pinnedAt: timestamp("pinned_at", { withTimezone: true }),
+    /** Card variant and listing bucket; see eventKind. Set by ingest (classifyEvents), admin-editable. */
+    kind: eventKind("kind").notNull().default("event"),
+    /** Stored copy of the picture shown on cards and the event page. */
+    imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
+    /** Minimum age when a source states one (18 for a club night, a film's rating). */
+    ageMin: integer("age_min"),
+    /** Wheelchair access, when a source says so. Null is unknown. */
+    accessible: boolean("accessible"),
+    /** For kind = film: the film shared with other cinemas. */
+    filmId: uuid("film_id").references(() => films.id, { onDelete: "set null" }),
+    /** For exhibitions and programmes: the first and last day on the programme ("Opið til 14. des."). */
+    rangeStart: date("range_start"),
+    rangeEnd: date("range_end"),
+    /** For programmes: the human cadence, e.g. "Vikulega, mið. kl. 17:00". */
+    recurrence: text("recurrence"),
     ...timestamps,
   },
   (t) => [
     uniqueIndex("events_slug_uq").on(t.slug),
+    index("events_kind_idx").on(t.kind),
+    index("events_film_idx").on(t.filmId),
     index("events_pinned_idx").on(t.pinnedAt),
     index("events_is_seed_idx").on(t.isSeed),
     index("events_organizer_idx").on(t.organizerId),
@@ -142,6 +259,30 @@ export const eventOccurrences = pgTable(
     index("event_occurrences_on_sale_at_idx").on(t.onSaleAt),
     check("event_occurrences_ends_after_start", sql`${t.endsAt} is null or ${t.endsAt} >= ${t.startsAt}`),
   ],
+);
+
+/** Structured fixture data for events of kind "match". One row per match event. */
+export const matches = pgTable(
+  "matches",
+  {
+    eventId: uuid("event_id")
+      .primaryKey()
+      .references(() => events.id, { onDelete: "cascade" }),
+    sport: sport("sport").notNull(),
+    competition: text("competition"),
+    /** Slug of the competition, for grouping and the league filter. */
+    competitionKey: text("competition_key"),
+    homeTeamId: uuid("home_team_id").references(() => teams.id, { onDelete: "set null" }),
+    awayTeamId: uuid("away_team_id").references(() => teams.id, { onDelete: "set null" }),
+    homeScore: integer("home_score"),
+    awayScore: integer("away_score"),
+    /** scheduled, finished, postponed. */
+    result: text("result").notNull().default("scheduled"),
+    round: text("round"),
+    national: boolean("national").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+  },
+  (t) => [index("matches_sport_competition_idx").on(t.sport, t.competitionKey), index("matches_home_idx").on(t.homeTeamId), index("matches_away_idx").on(t.awayTeamId)],
 );
 
 export const categories = pgTable(
@@ -572,6 +713,13 @@ export type IngestTrigger = (typeof ingestTrigger.enumValues)[number];
 export type EventDuplicate = typeof eventDuplicates.$inferSelect;
 export type SlugRedirect = typeof slugRedirects.$inferSelect;
 export type EventStatus = (typeof eventStatus.enumValues)[number];
+export type EventKind = (typeof eventKind.enumValues)[number];
+export type Sport = (typeof sport.enumValues)[number];
+export type StoredImage = typeof images.$inferSelect;
+export type ImageVariant = { w: number; h: number; url: string };
+export type Film = typeof films.$inferSelect;
+export type Team = typeof teams.$inferSelect;
+export type Match = typeof matches.$inferSelect;
 export type Festival = typeof festivals.$inferSelect;
 export type Submission = typeof submissions.$inferSelect;
 export type DigestRegion = (typeof digestRegion.enumValues)[number];

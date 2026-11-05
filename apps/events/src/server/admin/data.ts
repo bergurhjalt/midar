@@ -171,7 +171,7 @@ export async function upsertEvent(input: EventInput): Promise<string> {
     for (const k of LOCKABLE_EVENT_FIELDS) {
       if (k === "categories") {
         if (curCats.join(",") !== [...input.categorySlugs].sort().join(",")) changed.push(k);
-      } else if (norm(cur[k]) !== norm(values[k])) changed.push(k);
+      } else if (k in values && norm((cur as Record<string, unknown>)[k]) !== norm((values as Record<string, unknown>)[k])) changed.push(k);
     }
     const lockedFields = [...new Set([...cur.lockedFields, ...changed])];
     await db.update(e).set({ ...values, lockedFields }).where(eq(e.id, id));

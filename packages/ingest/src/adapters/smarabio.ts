@@ -115,6 +115,8 @@ export async function* fetchSmarabio(ctx: AdapterContext): AsyncGenerator<Ingest
       imageUrl: f.poster ?? ld.image,
       venue: VENUE,
       categories: cinemaCategories([f.title, /isl\.? tal|ísl\.? tal/i.test(f.title) ? "fjölskyld" : undefined]),
+      kind: "film",
+      film: { dubbed: /isl\.? tal|ísl\.? tal/i.test(f.title) },
       occurrences,
       raw: { slug: f.slug, title: f.title, screens: [...screens] },
     };

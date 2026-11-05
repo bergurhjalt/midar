@@ -1,6 +1,6 @@
 # miðar
 
-Allir viðburðir á Íslandi á einum stað. A Next.js site over a Neon Postgres database, with an ingest package that scrapers feed, an anonymous "save" feature, a JSON API and a small admin.
+Allir viðburðir á Íslandi á einum stað. A Next.js site over a Neon Postgres database, with an ingest package that scrapers feed, an anonymous "save" feature, a JSON API and a small admin. The visual identity („Plakat“: a wall of Icelandic event posters) is defined in [DESIGN.md](DESIGN.md).
 
 Commands below are for **PowerShell** on Windows. They work the same in bash without the `$env:` prefix.
 
@@ -10,6 +10,7 @@ Commands below are for **PowerShell** on Windows. They work the same in bash wit
 apps/events        Next.js 16 app (site, /admin, /api/v1)
 packages/db        Drizzle schema, Neon client, migrations, category taxonomy
 packages/ingest    ingestEvent(), ingest runs, dev seed
+DESIGN.md          Fonts, palette, type scale, card variants, motion: the contract every page follows
 DECISIONS.md       Why things are the way they are (append-only log)
 DEPLOY.md          Vercel environment variables
 API.md             Public API reference
@@ -45,6 +46,8 @@ One `.env` at the repo root is read by drizzle-kit, the seed and the Next app. V
 | `ADMIN_USER`, `ADMIN_PASSWORD` | HTTP basic auth for `/admin`. Unset = admin disabled (503) |
 | `APP_SECRET` | Signs email links, salts popularity signals. Required in production |
 | `EMAIL_PROVIDER` | `log` (default, the only one): emails go to `email_log` / `/admin/postur`, nothing is sent |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob for stored pictures. Unset in development: pictures go to `apps/events/public/media` |
+| `KKI_API_URL`, `KKI_API_KEY` | KKÍ fixtures feed, once the federation grants access (INGEST.md) |
 
 **Use a development database.** A `DATABASE_URL` on localhost uses node-postgres, so a local Postgres works (e.g. a `pg_dump` copy of production). Pointing `.env` at the production branch means every seed, ingest and migration on your machine writes to the live site.
 
@@ -81,10 +84,15 @@ Icelandic at the root, English under `/en` (same paths). The proxy rewrites Icel
 
 | Route | Page |
 |---|---|
-| `/` | Home: tonight, weekend, new on sale, popular, kids, categories, venues (ISR 5 min) |
-| `/vidburdir` | Search and filters, list or map view (`?syn=kort`), pagination |
+| `/` | Home: date strip, tonight's grid, weekend, cinema, „Í gangi núna“, matches, new on sale, popular, kids, venues (ISR 5 min) |
+| `/vidburdir` | The programme grouped by day with sticky day headers; date strip, pill filters and the filter sheet; search, map view (`?syn=kort`) |
+| `/tonlist`, `/uppistand`, `/fyrir-born`, `/syningar`, `/naeturlif`, `/matur-og-drykkur`, `/namskeid`, `/truarlegt` | Category pages (the top bar), each with its own programme by day, ongoing rail and venues |
+| `/bio`, `/bio/[key]` | Every film showing in Iceland: poster wall with showtimes per cinema per day, cinema and language filters; one film across cinemas |
+| `/ithrottir` | Fixtures by day and results, by sport and competition, with crests |
+| `/leikhus` | Every production on stage with all its dates, by theatre |
+| `/leit` | Search page (mobile tab) |
 | `/vidburdir/[slug]` | Event: dates, tickets, venue map, save, share, JSON-LD, similar events |
-| `/flokkar`, `/flokkar/[slug]` | Categories |
+| `/flokkar`, `/flokkar/[slug]` | Category index; `/flokkar/<slug>` 301s to the category page |
 | `/stadir`, `/stadir/[slug]` | Venues with map |
 | `/vistad` | Saved events for this device (cookie `midar_device`); pick up to 5 into a "Við förum" plan |
 | `/vid-forum/[code]` | A shared plan with its own OG image and one .ics |
@@ -93,7 +101,7 @@ Icelandic at the root, English under `/en` (same paths). The proxy rewrites Icel
 | `/askrift`, `/askrift/stadfesta` | Manage or confirm the weekend email and follows (signed links) |
 | `/dagatal/{stadur,flokkur,hatid,plan,vidburdur}/[slug].ics` | iCal feeds for Google or Apple Calendar |
 
-Filter parameters are Icelandic in page URLs (`hvenaer`, `flokkur`, `stadur`, `baer`, `okeypis`, `born`, `nytt`, `rodun`, `sida`, `fra`, `til`, `syn`) and English in the API. Both map onto the same `EventFilters` in `src/lib/filters.ts`.
+Filter parameters are Icelandic in page URLs (`dagur`, `hvenaer`, `flokkur`, `stadur`, `baer`, `svaedi`, `verd`, `okeypis`, `born`, `aldur`, `adgengi`, `igangi`, `tegund`, `grein`, `mot`, `nytt`, `rodun`, `sida`, `fra`, `til`, `syn`) and English in the API. Both map onto the same `EventFilters` in `src/lib/filters.ts`.
 
 ### API (`/api/v1`)
 
@@ -109,7 +117,7 @@ Basic auth from `ADMIN_USER` / `ADMIN_PASSWORD`, enforced in `src/proxy.ts` and 
 
 ## Ingest
 
-Real events come from twenty sources, including Iceland Airwaves, HSÍ and KSÍ fixtures, four cinemas and Græni hatturinn, besides tix.is, Reykjavík's Hvirfill API, menning.kopavogur.is, Norræna húsið, grapevine.is and the seven regional Visit sites. Editorial and aggregator sources keep facts only (see INGEST.md, "Content rights"). Each has an adapter in `packages/ingest/src/adapters`. The survey of every source looked at, what each allows and how each adapter reads it is in `INGEST.md`.
+Real events come from twenty-one sources (KKÍ waits for a key), including Iceland Airwaves, HSÍ and KSÍ fixtures, four cinemas and Græni hatturinn, besides tix.is, Reykjavík's Hvirfill API, menning.kopavogur.is, Norræna húsið, grapevine.is and the seven regional Visit sites. Editorial and aggregator sources keep facts only (see INGEST.md, "Content rights"). Each has an adapter in `packages/ingest/src/adapters`. The survey of every source looked at, what each allows and how each adapter reads it is in `INGEST.md`.
 
 ```powershell
 pnpm ingest -- --list                        # the adapters
@@ -119,6 +127,11 @@ pnpm ingest -- all
 pnpm ingest -- dedupe                        # re-run duplicate detection over everything
 pnpm ingest -- purge-seed [--dry-run]        # permanently delete the dev seed
 pnpm ingest -- importance                    # recompute the importance score used by the home rails
+pnpm ingest -- classify                      # event kinds (film, match, exhibition, programme), ages, access
+pnpm ingest -- geocode                       # coordinates: validate against Iceland, Nominatim for the rest
+pnpm ingest -- images                        # store pictures (feed, og:image, venue, Wikimedia, crests), print coverage
+pnpm ingest -- coverage                      # image coverage per source, category and kind
+pnpm ingest -- fix-data                      # the whole release pass
 pnpm ingest -- festivals                     # create Iceland Airwaves 2026 and link its events
 ```
 
@@ -127,6 +140,10 @@ Every run is recorded in `ingest_runs` and shown at `/admin/innlestur`, where ea
 In production `apps/events/vercel.json` calls `GET /api/cron/ingest?source=…` (bearer `CRON_SECRET`) once per source every six hours, staggered across the hour; without `source` the route runs the longest-waiting sources. Set `HIDE_SEED_EVENTS=1` to hide the dev seed once real data is in. Vercel environment variables are listed in [DEPLOY.md](DEPLOY.md).
 
 Adapters only ever GET, one request at a time per host, at least one second apart (or the host's Crawl-delay), with robots.txt honoured and the User-Agent `midar-ingest/0.1`.
+
+## Pictures
+
+Every picture is downloaded once, resized to 480/960/1600 WebP, measured and stored (`images`), then served from our storage with `<img srcset>` and the dominant colour behind it. Vercel Blob in production (`BLOB_READ_WRITE_TOKEN`), `apps/events/public/media` (gitignored) in development. Sources in order: the feed, og:image of organizer and ticketing pages, the venue's photo (own site or Wikimedia Commons with credit), team crests, else a generated poster with the title typeset. `pnpm ingest -- coverage` prints the share per source, category and kind.
 
 ## Database
 

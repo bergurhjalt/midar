@@ -85,6 +85,8 @@ export async function* fetchBioParadis(ctx: AdapterContext): AsyncGenerator<Inge
       imageUrl: f.poster,
       venue: VENUE,
       categories: cinemaCategories([f.title, f.series]),
+      kind: "film",
+      film: { subtitles: subs.length ? subs.join(", ") : undefined, dubbed: /ísl\.?\s*tal|íslenskt tal/i.test(f.title) },
       occurrences,
       raw: { id: f.id, title: f.title, series: f.series, description: description ?? null },
     };

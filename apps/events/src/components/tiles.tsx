@@ -1,37 +1,55 @@
-import Image from "next/image";
+import { categoryDef, inkFor } from "@/lib/categories";
 import { categoryName, t, type Lang } from "@/lib/i18n";
-import { imageProps } from "@/lib/images";
+import type { Picture } from "@/lib/images";
 import type { CategorySummary, VenueSummary } from "@/server/data/places";
-import { EventArt } from "./event-art";
+import { GeneratedPoster } from "./cards/generated-poster";
+import { StoredImage } from "./cards/stored-image";
 import { Link } from "./lang";
 
-function Tile({ href, title, sub, imageUrl, sizes, art }: { href: string; title: string; sub: string; imageUrl: string | null; sizes: string; art: { kind: "event" | "place"; category?: string } }) {
+function Tile({ href, title, sub, picture, sizes, category, kind }: { href: string; title: string; sub: string; picture: Picture | null; sizes: string; category?: string | null; kind: "category" | "venue" }) {
+  const def = categoryDef(category);
   return (
-    <Link href={href} className="group relative block aspect-[3/4] overflow-hidden rounded-2xl bg-surface-2">
-      {imageUrl ? (
-        <Image {...imageProps(imageUrl)} alt="" fill sizes={sizes} className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
-      ) : (
-        // The caption below already names the category or place, so the art carries no label.
-        <EventArt kind={art.kind} category={art.category} label={false} />
-      )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-        <p className="font-display text-xl font-bold leading-tight">{title}</p>
-        <p className="mt-0.5 text-sm text-white/85">{sub}</p>
+    <Link href={href} className="lift group relative block">
+      <div className="poster relative aspect-[3/4] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: picture?.dominant ?? undefined }}>
+        {picture ? (
+          <StoredImage picture={picture} sizes={sizes} targetWidth={480} />
+        ) : kind === "category" ? (
+          <div aria-hidden className="print absolute inset-0 flex flex-col justify-between p-4 text-white" style={{ background: inkFor(category) }}>
+            {def ? <def.icon className="size-10 opacity-90" strokeWidth={1.5} /> : null}
+            <p className="plakat text-3xl leading-none">{title}</p>
+          </div>
+        ) : (
+          <GeneratedPoster title={title} line={sub} category={null} size="tile" />
+        )}
+        {picture ? <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" /> : null}
+        {picture ? (
+          <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+            <p className="display text-xl leading-tight">{title}</p>
+            <p className="mt-0.5 text-sm text-white/85">{sub}</p>
+          </div>
+        ) : null}
       </div>
+      {!picture ? (
+        <div className="mt-2 px-0.5">
+          <p className="display text-base leading-tight">{title}</p>
+          <p className="text-sm text-ink-2">{sub}</p>
+        </div>
+      ) : null}
     </Link>
   );
 }
 
 export function CategoryTile({ category, lang, sizes = "(min-width: 640px) 220px, 45vw" }: { category: CategorySummary; lang: Lang; sizes?: string }) {
+  const def = categoryDef(category.slug);
   return (
     <Tile
-      href={`/flokkar/${category.slug}`}
+      href={def?.path ?? `/flokkar/${category.slug}`}
       title={categoryName(category, lang)}
       sub={t(lang).eventsCount(category.upcomingCount)}
-      imageUrl={category.imageUrl}
+      picture={null}
       sizes={sizes}
-      art={{ kind: "event", category: category.slug }}
+      category={category.slug}
+      kind="category"
     />
   );
 }
@@ -42,9 +60,9 @@ export function VenueTile({ venue, lang, sizes = "(min-width: 640px) 220px, 45vw
       href={`/stadir/${venue.slug}`}
       title={venue.name}
       sub={[venue.city, t(lang).eventsCount(venue.upcomingCount)].filter(Boolean).join(" · ")}
-      imageUrl={venue.imageUrl}
+      picture={venue.picture}
       sizes={sizes}
-      art={{ kind: "place" }}
+      kind="venue"
     />
   );
 }

@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/format";
 import { eventTitle, localize, t, type Lang } from "@/lib/i18n";
 import { absoluteUrl } from "@/lib/site";
 import { formatDate, formatWhen, rangeFor } from "@/lib/time";
+import { largestUrl } from "@/lib/images";
 import { listPinned, searchEvents, type EventSummary } from "../data/events";
 import { manageUrl, renderEmail, sendEmail } from "./subscriptions";
 
@@ -43,7 +44,7 @@ function toEmail(e: EventSummary, lang: Lang, now: Date): EmailEvent {
     when: formatWhen(e.nextStart, now, lang),
     place: [e.venueName, e.venueCity].filter(Boolean).join(", ") || null,
     price: formatPrice(e.priceMin, e.priceMax, e.isFree, lang),
-    imageUrl: e.imageUrl,
+    imageUrl: (() => { const u = largestUrl(e.picture); return u ? (u.startsWith("/") ? absoluteUrl(u) : u) : null; })(),
   };
 }
 

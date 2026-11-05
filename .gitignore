@@ -10,3 +10,6 @@ next-env.d.ts
 .check.log
 *.log
 .tmp
+
+# Stored images in development (production uses Vercel Blob)
+apps/events/public/media

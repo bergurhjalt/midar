@@ -4,6 +4,33 @@ import { normalize } from "./text";
 import { classifyVenue, ensurePlaceholder, loadVenueMatcher, VENUE_ALIAS_SOURCE, venueKey } from "./venues";
 
 /**
+ * Approved venues whose name is a known alias of another approved venue ("Heimur íslenskrar
+ * tónlistar" is an exhibition inside Harpa; "The Nordic House" is Norræna húsið) are merged into
+ * it. Run from `fix-data`; the normal cleanup only looks at venues waiting for review.
+ */
+export async function mergeAliasVenues(db: Database = getDb(), log: (m: string) => void = () => {}): Promise<number> {
+  const rows = await db.select({ id: venues.id, name: venues.name, createdAt: venues.createdAt }).from(venues).where(eq(venues.isPlaceholder, false)).orderBy(venues.createdAt);
+  const byKey = new Map<string, { id: string; name: string }>();
+  let merged = 0;
+  for (const v of rows) {
+    const key = venueKey(v.name);
+    const plain = normalize(v.name.split(/\s+[-–—/]\s+|,|\s*\(/)[0] ?? v.name);
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, v);
+      continue;
+    }
+    // Only an alias (the key differs from the plain folded name) merges here; same-named venues are the matcher's business.
+    if (existing.id !== v.id && key !== plain) {
+      await mergeVenueInto(db, v.id, existing.id);
+      merged++;
+      log(`venue "${v.name}" merged into "${existing.name}" (alias)`);
+    }
+  }
+  return merged;
+}
+
+/**
  * Keeps the venue review queue to real decisions. For every venue flagged for review:
  *   1. a bare town or street address becomes (merges into) an "Óþekktur staður" placeholder;
  *   2. a venue that matches an approved one (name key, alias, same spot within 40 m, similar

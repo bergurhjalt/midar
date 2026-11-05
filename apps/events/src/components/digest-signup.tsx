@@ -7,15 +7,15 @@ import { digestAction, followAction, type FormState } from "@/server/email/actio
 import { useLang } from "./lang";
 import { cn } from "./ui";
 
-const inputClass = "h-11 w-full rounded-full border border-border bg-bg px-4 text-sm placeholder:text-muted focus:border-fg focus:outline-none";
-const submitClass = "h-11 shrink-0 rounded-full bg-fg px-5 text-sm font-semibold text-bg disabled:opacity-60";
+const inputClass = "h-11 w-full rounded-sm border border-line-strong bg-paper px-4 text-sm placeholder:text-ink-2 focus:border-fg focus:outline-none";
+const submitClass = "h-11 shrink-0 rounded-sm bg-ink px-5 text-sm font-semibold text-paper disabled:opacity-60";
 
 function Message({ state, okText }: { state: FormState; okText: string }) {
   const s = t(useLang());
   if (state.status === "idle") return null;
   const text = state.status === "ok" ? okText : state.error === "email" ? s.invalidEmail : s.tryAgain;
   return (
-    <p role="status" className={cn("mt-3 text-sm", state.status === "ok" ? "text-fg" : "text-accent")}>
+    <p role="status" className={cn("mt-3 text-sm", state.status === "ok" ? "text-fg" : "text-red")}>
       {text}
     </p>
   );
@@ -37,14 +37,14 @@ export function DigestSignup({ className }: { className?: string }) {
   const id = useId();
   const [state, action, pending] = useActionState(digestAction, { status: "idle" });
   return (
-    <section aria-labelledby={`${id}-t`} className={cn("relative rounded-3xl border border-border bg-surface p-6 sm:p-8", className)}>
+    <section aria-labelledby={`${id}-t`} className={cn("relative rounded-md border border-line-strong bg-paper-2 p-6 sm:p-8", className)}>
       <div className="flex items-start gap-3">
-        <Mail aria-hidden className="mt-1 size-6 shrink-0 text-accent" />
+        <Mail aria-hidden className="mt-1 size-6 shrink-0 text-red" />
         <div className="min-w-0 flex-1">
-          <h2 id={`${id}-t`} className="font-display text-2xl font-bold tracking-tight">
+          <h2 id={`${id}-t`} className="plakat text-2xl">
             {s.digestTitle}
           </h2>
-          <p className="mt-1 text-muted">{s.digestSub}</p>
+          <p className="mt-1 text-ink-2">{s.digestSub}</p>
           {state.status === "ok" ? (
             <Message state={state} okText={s.digestSent} />
           ) : (
@@ -71,7 +71,7 @@ export function DigestSignup({ className }: { className?: string }) {
             </form>
           )}
           {state.status === "error" ? <Message state={state} okText="" /> : null}
-          <p className="mt-3 text-xs text-muted">{s.privacyNote}</p>
+          <p className="mt-3 text-xs text-ink-2">{s.privacyNote}</p>
         </div>
       </div>
     </section>
@@ -92,13 +92,13 @@ export function FollowForm({ kind, targetId, name, className }: { kind: "venue" 
         aria-expanded={open}
         aria-controls={`${id}-f`}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-surface px-5 text-sm font-semibold hover:bg-surface-2"
+        className="inline-flex h-11 items-center gap-2 rounded-sm border border-line-strong bg-paper-2 px-5 text-sm font-semibold hover:bg-paper-3"
       >
         <Bell aria-hidden className="size-4" />
         {s.follow}
         <span className="sr-only">: {name}</span>
       </button>
-      <div id={`${id}-f`} hidden={!open} className="mt-3 max-w-md rounded-2xl border border-border bg-surface p-4">
+      <div id={`${id}-f`} hidden={!open} className="mt-3 max-w-md rounded-md border border-line-strong bg-paper-2 p-4">
         <p className="text-sm">{s.followTitle(name)}</p>
         {state.status === "ok" ? (
           <Message state={state} okText={s.followSent} />
