@@ -164,6 +164,7 @@ pnpm ingest -- classify            # kinds, ranges, cadences, ages, access, film
 pnpm ingest -- geocode --limit 200 # drop coordinates outside Iceland, Nominatim for the rest, regions
 pnpm ingest -- images --limit 400  # feed images, og:image, venue photos (own site, Wikimedia), crests; prints coverage
 pnpm ingest -- coverage            # image coverage per source, category and kind
+pnpm ingest -- upload-local [--dry-run]  # move pictures a run wrote to apps/events/public/media into Blob and rewrite their URLs (DEPLOY.md)
 pnpm ingest -- fix-data            # alias venues, classify, geocode, dedupe, images, importance, coverage: the release pass
 ```
 

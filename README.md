@@ -131,6 +131,7 @@ pnpm ingest -- classify                      # event kinds (film, match, exhibit
 pnpm ingest -- geocode                       # coordinates: validate against Iceland, Nominatim for the rest
 pnpm ingest -- images                        # store pictures (feed, og:image, venue, Wikimedia, crests), print coverage
 pnpm ingest -- coverage                      # image coverage per source, category and kind
+pnpm ingest -- upload-local [--dry-run]      # move locally stored pictures into Blob and rewrite their URLs
 pnpm ingest -- fix-data                      # the whole release pass
 pnpm ingest -- festivals                     # create Iceland Airwaves 2026 and link its events
 ```

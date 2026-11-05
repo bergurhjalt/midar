@@ -15,6 +15,7 @@
  *   pnpm ingest -- geocode [--limit N] drop coordinates outside Iceland, geocode venues (Nominatim), set regions
  *   pnpm ingest -- images [--limit N]  download, resize and store pictures (feed, og:image, venue, crests)
  *   pnpm ingest -- coverage            image coverage per source, category and kind
+ *   pnpm ingest -- upload-local [--dry-run] [--limit N]   move pictures a run wrote to apps/events/public/media into Blob and rewrite their URLs
  *   pnpm ingest -- fix-data            everything a release needs after migrating: classify, geocode, images, dedupe, importance
  *   pnpm ingest -- --list
  */
@@ -30,6 +31,7 @@ import { classifyEvents, detectAccessibility, detectAges } from "./classify";
 import { fillFilmAges, fillFilmPosters, linkOrphanFilms } from "./films";
 import { geocodeVenues } from "./geocode";
 import { enrichImages, imageCoverage } from "./images/pipeline";
+import { localMediaCount, uploadLocalMedia } from "./images/upload-local";
 import { runSource } from "./runner";
 
 const args = process.argv.slice(2);
@@ -82,6 +84,12 @@ if (target === "images") {
   console.log(JSON.stringify(await enrichImages(getDb(), { limit: limitFlag ?? 400, deadline: Date.now() + 40 * 60_000, log }), null, 2));
   await fillFilmPosters();
   console.log(JSON.stringify(await imageCoverage(), null, 2));
+  process.exit(0);
+}
+if (target === "upload-local") {
+  const db = getDb();
+  const report = await uploadLocalMedia(db, { dryRun: has("--dry-run"), limit: limitFlag, log });
+  console.log(JSON.stringify({ ...report, stillLocal: await localMediaCount(db) }, null, 2));
   process.exit(0);
 }
 if (target === "coverage") {

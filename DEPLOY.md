@@ -50,7 +50,16 @@ pnpm dlx vercel@latest link --yes                              # once per clone;
 pnpm dlx vercel@latest env pull .env.local --environment=production
 ```
 
-`.env.local` (gitignored) then holds the production `DATABASE_URL`, `BLOB_STORE_ID`, `VERCEL_OIDC_TOKEN` and the rest. Every script in the repo reads `.env` first and `.env.local` after it, and shell variables beat both. The Blob SDK refreshes an expired OIDC token itself through the linked project when the CLI is logged in; if that fails, run `env pull` again. Delete `.env.local` when the production pass is done, so day-to-day `pnpm dev` and `pnpm ingest` go back to the local copy.
+`.env.local` (gitignored) then holds the production `DATABASE_URL`, `BLOB_STORE_ID`, `VERCEL_OIDC_TOKEN` and the rest. Every script in the repo reads `.env` first and `.env.local` after it, and shell variables beat both. The Blob SDK refreshes an expired OIDC token itself through the linked project when the CLI is logged in; if that fails, run `env pull` again. Delete `.env.local` when the production pass is done, so day-to-day `pnpm dev` and `pnpm ingest` go back to the local copy. While it exists, `pnpm build` and `pnpm check` on the laptop stop with "Production build would emit http://localhost:3000": the pulled file sets `VERCEL=1` and `VERCEL_ENV=production`, so the build guard treats it as a production build and the dev `SITE_URL` in `.env` fails it. That is the guard working; build after deleting the file, or override for one run with `$env:VERCEL=""; $env:VERCEL_ENV=""; pnpm check`.
+
+If a production pass ran **without** these variables, it refuses to store pictures (the store reports `none`: "database is remote and no Blob credentials"). A pass from before that guard existed wrote the files to `apps/events/public/media` on the machine that ran it and `/media/<key>/<w>.webp` URLs into `images`, which production cannot serve. Repair once, from that same machine, with `.env.local` in place:
+
+```powershell
+pnpm ingest -- upload-local --dry-run   # counts the rows and checks every file exists; nothing is written
+pnpm ingest -- upload-local             # uploads each variant to Blob under the same key and rewrites images.variants
+```
+
+The command is idempotent (rows with absolute URLs are skipped) and prints `stillLocal`, which must end at 0. A row whose files are gone is deleted so the next `images` run fetches it again.
 
 Then run each new adapter once instead of waiting for its cron: `icelandairwaves.is`, `hsi.is`, `ksi.is`, `bioparadis.is`, `sambio.is`, `smarabio.is`, `laugarasbio.is`, `graenihatturinn.is`.
 

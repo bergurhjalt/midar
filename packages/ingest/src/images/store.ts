@@ -22,7 +22,7 @@ export type ImageStore = {
   put(path: string, body: Buffer, contentType: string): Promise<string>;
 };
 
-function localDir(): string {
+export function localDir(): string {
   if (process.env.MEDIA_DIR) return process.env.MEDIA_DIR;
   return join(dirname(fileURLToPath(import.meta.url)), "../../../../apps/events/public/media");
 }
@@ -37,6 +37,16 @@ export function blobConfigured(): { ok: true; auth: "oidc" | "token" } | { ok: f
   if (storeId) return { ok: false, reason: "BLOB_STORE_ID is set but VERCEL_OIDC_TOKEN is missing (run `vercel env pull` again; the token lasts 12 hours)" };
   if (oidc) return { ok: false, reason: "VERCEL_OIDC_TOKEN is set but BLOB_STORE_ID is missing (connect the Blob store to the project and pull the environment again)" };
   return { ok: false, reason: "no Blob credentials (BLOB_STORE_ID with VERCEL_OIDC_TOKEN, or BLOB_READ_WRITE_TOKEN)" };
+}
+
+/** True when DATABASE_URL points somewhere other than this machine. */
+function remoteDatabase(): boolean {
+  try {
+    const host = new URL(process.env.DATABASE_URL ?? "").hostname;
+    return Boolean(host) && host !== "localhost" && host !== "127.0.0.1" && host !== "::1";
+  } catch {
+    return false;
+  }
 }
 
 let cached: ImageStore | undefined;
@@ -59,6 +69,11 @@ export function imageStore(): ImageStore {
   } else if (process.env.VERCEL) {
     // Read-only filesystem and no Blob credentials: nothing can be stored. Cards fall back to designed posters.
     cached = { kind: "none", reason: blob.reason, put: async () => { throw new Error(blob.reason); } };
+  } else if (remoteDatabase() && !process.env.MEDIA_DIR) {
+    // A production pass without Blob credentials would write files only this machine can serve and URLs
+    // production cannot resolve. Refuse; `upload-local` exists for rows that already went that way.
+    const reason = `database is remote and ${blob.reason}; not writing pictures to the local folder (set MEDIA_DIR to force it)`;
+    cached = { kind: "none", reason, put: async () => { throw new Error(reason); } };
   } else {
     const dir = localDir();
     cached = {
