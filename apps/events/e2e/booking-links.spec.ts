@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import booking from "../src/data/booking-restaurants.json";
+
+const booking = JSON.parse(readFileSync(new URL("../src/data/booking-restaurants.json", import.meta.url), "utf8")) as { places: { bookingUrl: string }[] };
 
 test("book-a-table links resolve to a booking page", async ({ page, request }) => {
   test.setTimeout(300_000);
