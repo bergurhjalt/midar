@@ -86,6 +86,14 @@ export const formatWeekdayLong = (d: Date, lang: Lang = "is") => FMT[lang].weekd
 export const formatDayNumber = (d: Date, lang: Lang = "is") => FMT[lang].dayNum.format(d);
 export const formatMonth = (d: Date, lang: Lang = "is") => FMT[lang].month.format(d);
 
+/** Date heading: "21. des." in Icelandic and "21 Dec" in English. */
+export function formatDateHeading(d: Date, lang: Lang = "is"): string {
+  const day = formatDayNumber(d, lang).replace(/\.$/, "");
+  const month = formatMonth(d, lang);
+  if (lang === "en") return `${day} ${month.replace(/\.$/, "")}`;
+  return `${day}. ${month.endsWith(".") ? month : `${month}.`}`;
+}
+
 /** Midnight means "no start time given" (all-day listings such as exhibitions), so no clock time is shown. */
 export const isAllDay = (d: Date) => d.getUTCHours() === 0 && d.getUTCMinutes() === 0;
 

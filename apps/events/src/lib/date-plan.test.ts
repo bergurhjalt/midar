@@ -8,6 +8,7 @@ const restaurant: Restaurant = {
   id: "",
   name: "Prufa",
   website: "https://stadur.is/",
+  bookingUrl: "https://stadur.is/book",
   street: null,
   housenumber: null,
   postcode: "101",
@@ -42,7 +43,20 @@ describe("date plans", () => {
     assert.equal(plans[0]?.steps[0]?.when, "2026-12-21T19:00:00.000Z");
     assert.equal(plans[0]?.steps[1]?.when, event.nextStart);
     assert.match(walkLabel(plans[0]?.walkMin ?? null, "is") ?? "", /ganga/);
-    assert.equal(plans[0]?.steps[0]?.action?.kind, "call");
+    assert.equal(plans[0]?.steps[0]?.action?.kind, "book");
+    assert.equal(plans[0]?.steps[0]?.action?.href, "https://stadur.is/book");
+  });
+
+  it("drops a plan when the restaurant has no booking page", () => {
+    const phoneOnly = { ...restaurant, bookingUrl: null, website: "https://stadur.is/" };
+    const plans = buildEveningPlans([phoneOnly], [event], parseDateQuery({ hvenaer: "ikvold", svaedi: "Reykjavík" }));
+    assert.equal(plans.length, 0);
+  });
+
+  it("puts an evening with a real photo ahead of one without", () => {
+    const pictured = { ...event, slug: "mynd-2", title: "Önnur mynd", picture: { variants: [{ url: "/x.webp", w: 480, h: 320 }], width: 480, height: 320, dominant: null, sourceUrl: null, origin: "wikimedia" as const, license: null, credit: null, creditUrl: null, fromVenue: true } };
+    const plans = buildEveningPlans([restaurant, { ...restaurant, name: "Annar", website: "https://annar.is/", bookingUrl: "https://annar.is/book", lon: -21.901 }], [event, pictured], parseDateQuery({ hvenaer: "ikvold", svaedi: "Reykjavík" }));
+    assert.ok(plans[0]?.picture);
   });
 
   it("drops a plan when the only event is too far away", () => {

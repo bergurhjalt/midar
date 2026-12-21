@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { formatPrice } from "./format";
-import { formatRange } from "./time";
+import { formatDateHeading, formatRange } from "./time";
 
 describe("formatPrice", () => {
   it("hides a zero from-price and keeps the stated positive price", () => {
@@ -23,5 +23,13 @@ describe("formatRange", () => {
     const line = formatRange({ rangeStart: "2026-11-01", rangeEnd: "2027-12-12", kind: "exhibition" }, new Date("2026-12-21T12:00:00Z"), "is");
     assert.match(line, /2027/);
     assert.equal(line.includes("—"), false);
+  });
+});
+
+describe("formatDateHeading", () => {
+  it("writes 21. des. and 21 Dec", () => {
+    const day = new Date("2026-12-21T12:00:00Z");
+    assert.equal(formatDateHeading(day, "is"), "21. des.");
+    assert.equal(formatDateHeading(day, "en"), "21 Dec");
   });
 });

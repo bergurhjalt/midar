@@ -4,6 +4,7 @@ import { BookingButton } from "@/components/booking-button";
 import { PatternFallback } from "@/components/cards/pattern-fallback";
 import { StoredImage } from "@/components/cards/stored-image";
 import { Link } from "@/components/lang";
+import { ScrollFade } from "@/components/scroll-fade";
 import { Container, PageTitle } from "@/components/ui";
 import { dateQueryString, parseDateQuery, walkLabel, type DateQuery } from "@/lib/date-plan";
 import { formatPrice } from "@/lib/format";
@@ -54,7 +55,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
         {en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
       </PageTitle>
 
-      <div className="rail fade-x -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:[mask-image:none]">
+      <ScrollFade className="rail -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
         {chip(hrefFor(query, { when: "ikvold", day: null }), en ? "Tonight" : "Í kvöld", query.when === "ikvold")}
         {chip(hrefFor(query, { when: "helgin", day: null }), en ? "This weekend" : "Um helgina", query.when === "helgin")}
         {(
@@ -72,7 +73,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
         {chip("/hugmyndir?hugmynd=rigning&hvenaer=ikvold", en ? "Rainy evening" : "Kvöld í rigningu", query.idea === "rigning")}
         {chip("/hugmyndir?hugmynd=fyrsta&hvenaer=ikvold", en ? "First evening out" : "Fyrsta kvöldið úti", query.idea === "fyrsta")}
         <AreaLocate lang={lang} query={dateQueryString(query)} />
-      </div>
+      </ScrollFade>
 
       {plans.length === 0 ? (
         <p className="mt-8">{en ? "No published restaurant and event pair matches that. Try another time or town." : "Ekkert birt par af stað og viðburði passar. Prófaðu annan tíma eða stað."}</p>
