@@ -98,7 +98,7 @@ export default async function HomePage({ params, searchParams }: Props) {
           <p className="eyebrow text-ink-2">{dinner ? s.dinnerSoon : s.homeCount(formatCount(result.total, lang), label.toLowerCase())}</p>
           <h1 id="hero-title" className="plakat mt-1 text-hero">
             {s.heroTitle}{" "}
-            <span className="font-serif font-normal normal-case italic tracking-normal text-red" style={{ fontStretch: "100%" }}>
+            <span className="font-serif font-normal normal-case italic tracking-normal text-red-text" style={{ fontStretch: "100%" }}>
               {label.toLowerCase()}
             </span>
           </h1>

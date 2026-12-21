@@ -84,7 +84,7 @@ export function SaveButton({
         aria-pressed={saved}
         aria-label={label}
         onClick={press}
-        className="grid size-9 place-items-center rounded-full border border-white/20 bg-overlay text-white backdrop-blur"
+        className="grid size-12 place-items-center rounded-full border border-white/20 bg-overlay text-white backdrop-blur"
       >
         <Heart aria-hidden className={cn("size-4.5", popping && "pop", saved && "fill-current text-red")} strokeWidth={2} />
       </button>
@@ -96,7 +96,7 @@ export function SaveButton({
       aria-pressed={saved}
       onClick={press}
       className={cn(
-        "inline-flex h-11 items-center gap-2 rounded-sm border px-4 text-sm font-semibold transition-colors",
+        "inline-flex h-12 items-center gap-2 rounded-sm border px-4 text-sm font-semibold transition-colors",
         saved ? "border-red bg-paper-2 text-red" : "border-line-strong bg-paper-2 hover:bg-paper-3",
       )}
     >
