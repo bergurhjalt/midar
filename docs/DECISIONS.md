@@ -64,6 +64,10 @@ Dineout stays link-only. Tripadvisor, ja.is and Visit Reykjavik are not ingested
 
 Category pages look 14 days ahead by default. Food events can all fall after that window, and the page then said nothing was on that day. When the default view is empty and later events exist, the page lists those next events and says the next 14 days are empty. A chosen day still shows the empty-day message.
 
+## 2026-12-21: Restaurants come from OpenStreetMap facts
+
+The food page lists OpenStreetMap restaurants that have a name and their own website. The line under the name uses only tagged address and cuisine. Opening hours are shown only when tagged. No price is shown. The page credits OpenStreetMap contributors under the ODbL. The snapshot is committed so a preview does not depend on a live Overpass call.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.

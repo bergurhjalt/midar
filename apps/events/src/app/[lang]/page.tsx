@@ -181,8 +181,8 @@ export default async function HomePage({ params, searchParams }: Props) {
           <SectionHeader id="i-dag" title={label} href={`/vidburdir?hvenaer=${when}`} linkLabel={s.seeAll} />
           {dinner ? (
             <EmptyState title={s.dinnerSoon}>
-              <Link href="/" className="font-semibold underline underline-offset-4">
-                {s.today}
+              <Link href="/matur-og-drykkur" className="font-semibold underline underline-offset-4">
+                {lang === "en" ? "Food and drink" : "Matur og drykkur"}
               </Link>
             </EmptyState>
           ) : result.items.length === 0 ? (

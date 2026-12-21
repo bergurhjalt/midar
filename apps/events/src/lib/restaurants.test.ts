@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { restaurantLine, restaurantSnapshot } from "./restaurants";
+
+describe("restaurants", () => {
+  it("writes a line only from stored facts", () => {
+    const line = restaurantLine(
+      {
+        id: "node/1",
+        name: "Neó",
+        website: "https://www.neopizza.is",
+        street: "Laugavegur",
+        housenumber: "1",
+        postcode: "101",
+        city: "Reykjavík",
+        cuisine: "fish_and_chips",
+        phone: null,
+        openingHours: null,
+        lat: null,
+        lon: null,
+      },
+      "is",
+    );
+    assert.equal(line, "Veitingastaður · Laugavegur 1, 101, Reykjavík · fish and chips");
+    assert.equal(line.includes("kr."), false);
+  });
+
+  it("keeps only places with a name and a website", () => {
+    assert.ok(restaurantSnapshot.places.length > 0);
+    for (const place of restaurantSnapshot.places) {
+      assert.ok(place.name);
+      assert.match(place.website, /^https?:\/\//);
+    }
+  });
+});
