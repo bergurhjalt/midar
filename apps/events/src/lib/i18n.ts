@@ -18,7 +18,8 @@ export function localize(href: string, lang: Lang): string {
   const qIndex = href.indexOf("?");
   const path = qIndex === -1 ? href : href.slice(0, qIndex);
   const query = qIndex === -1 ? "" : href.slice(qIndex);
-  if (path === "/deit" || path.startsWith("/deit/")) return `/en/date${path.slice("/deit".length)}${query}`;
+  if (path === "/hugmyndir" || path.startsWith("/hugmyndir/")) return `/en/ideas${path.slice("/hugmyndir".length)}${query}`;
+  if (path === "/deit" || path.startsWith("/deit/")) return `/en/ideas${query}`;
   return href === "/" ? "/en" : `/en${href}`;
 }
 
@@ -66,13 +67,13 @@ const is = {
   searchLabel: "Leita að viðburðum",
   searchPlaceholder: "Leita að viðburði, stað eða listamanni",
   tagline: "Allir viðburðir á Íslandi á einum stað",
-  mapCredit: "Kortagögn © OpenStreetMap. Myndir frá skipuleggjendum og miðasölum.",
+  mapCredit: "Kortagögn © OpenStreetMap. Myndir birtast aðeins þegar heimild og leyfi eru skráð, annars er notað mynstur.",
   allEvents: "Allir viðburðir",
   all: "Allt",
   tonight: "Í kvöld",
   tomorrow: "Á morgun",
   weekend: "Um helgina",
-  free: "Ókeypis",
+  free: "Án miðasölu",
   forKids: "Fyrir börn",
   seeAll: "Sjá allt",
   switchTo: "English",
@@ -187,10 +188,10 @@ const is = {
     clear: "Hreinsa síur",
     price: "Verð",
     anyPrice: "Öll verð",
-    prices: { okeypis: "Ókeypis", "undir-3000": "Undir 3.000 kr.", "3000-8000": "3.000–8.000 kr.", "yfir-8000": "Yfir 8.000 kr." } as Record<string, string>,
+    prices: { okeypis: "Án miðasölu", "undir-3000": "Undir 3.000 kr.", "3000-8000": "3.000–8.000 kr.", "yfir-8000": "Yfir 8.000 kr." } as Record<string, string>,
     region: "Svæði",
     anyRegion: "Allt landið",
-    free: "Ókeypis",
+    free: "Án miðasölu",
     kids: "Fyrir börn",
     age: "Aldur",
     anyAge: "Allir aldrar",
@@ -279,13 +280,13 @@ const en: Dict = {
   searchLabel: "Search events",
   searchPlaceholder: "Search events, venues or artists",
   tagline: "Every event in Iceland in one place",
-  mapCredit: "Map data © OpenStreetMap. Pictures from organizers and ticket sellers.",
+  mapCredit: "Map data © OpenStreetMap. Pictures appear only when the source and licence are recorded; otherwise a pattern is used.",
   allEvents: "All events",
   all: "All",
   tonight: "Tonight",
   tomorrow: "Tomorrow",
   weekend: "This weekend",
-  free: "Free",
+  free: "No ticket sale",
   forKids: "For kids",
   seeAll: "See all",
   switchTo: "Íslenska",
@@ -400,10 +401,10 @@ const en: Dict = {
     clear: "Clear filters",
     price: "Price",
     anyPrice: "Any price",
-    prices: { okeypis: "Free", "undir-3000": "Under ISK 3,000", "3000-8000": "ISK 3,000–8,000", "yfir-8000": "Over ISK 8,000" },
+    prices: { okeypis: "No ticket sale", "undir-3000": "Under ISK 3,000", "3000-8000": "ISK 3,000–8,000", "yfir-8000": "Over ISK 8,000" },
     region: "Region",
     anyRegion: "All of Iceland",
-    free: "Free",
+    free: "No ticket sale",
     kids: "For kids",
     age: "Age",
     anyAge: "All ages",

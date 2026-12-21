@@ -4,12 +4,13 @@ import { categoryDef, inkFor } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
 import { eventTitle, t, type Lang } from "@/lib/i18n";
 import type { Picture } from "@/lib/images";
+import { groupListings } from "@/lib/group-listings";
 import { formatDayLabel, formatRange, formatTime, formatWhen, isAllDay } from "@/lib/time";
 import type { EventSummary } from "@/server/data/events";
 import { Link } from "../lang";
 import { SaveButton } from "../saved";
 import { Badge, cn } from "../ui";
-import { GeneratedPoster } from "./generated-poster";
+import { PatternFallback } from "./pattern-fallback";
 import { StoredImage } from "./stored-image";
 
 /**
@@ -64,7 +65,8 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
   const price = formatPrice(event.priceMin, event.priceMax, event.isFree, lang);
   const times = timesForDay(event, day);
   const first = times[0] ?? event.nextStart;
-  const when = day ? (isAllDay(first) ? formatDayLabel(first, now, lang) : `${formatDayLabel(first, now, lang)} ${s.at} ${times.slice(0, 3).map((d) => formatTime(d, lang)).join(" · ")}`) : formatWhen(first, now, lang);
+  const when = day ? (isAllDay(first) ? formatDayLabel(first, now, lang) : `${formatDayLabel(first, now, lang)} ${s.at} ${times.slice(0, 3).map((d) => formatTime(d, lang)).join(", ")}`) : formatWhen(first, now, lang);
+  const showingLine = event.occurrenceCount > 1 ? (lang === "en" ? `${event.occurrenceCount} showings today` : `${event.occurrenceCount} sýningar í dag`) : null;
   const place = [event.venueName, event.venueCity].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ");
   return (
     <article className={cn("lift group relative flex flex-col", className)}>
@@ -74,7 +76,7 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
           {event.picture ? (
             <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} />
           ) : (
-            <GeneratedPoster title={title} line={[place, formatWhen(first, now, lang)].filter(Boolean).join(" · ")} category={event.categorySlug} lang={lang} />
+            <PatternFallback category={event.categorySlug} />
           )}
           {event.allSoldOut ? <div className="ribbon">{s.soldOut}</div> : null}
           {!event.allSoldOut && event.onSaleAt ? (
@@ -99,7 +101,7 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
       <div className="mt-2.5 flex flex-col gap-0.5 px-0.5">
         <p className="eyebrow text-ink-2">
           {when}
-          {!day && event.occurrenceCount > 1 ? <span className="font-sans text-xs not-italic text-ink-3"> · {s.showings(event.occurrenceCount)}</span> : null}
+          {showingLine ? <span className="font-sans text-xs not-italic text-ink-3"> · {showingLine}</span> : null}
         </p>
         <h3 className="display line-clamp-3 text-lg leading-tight sm:text-xl">
           <Link href={`/vidburdir/${event.slug}`} className="after:absolute after:inset-0 after:content-['']">
@@ -129,7 +131,7 @@ export function FilmCard({ event, lang, priority = false, className, sizes = "(m
         {event.picture ? (
           <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} />
         ) : (
-          <GeneratedPoster title={title} line={event.venueName} category="kvikmyndir" lang={lang} />
+          <PatternFallback category="kvikmyndir" />
         )}
         {event.ageRating ? (
           <div className="absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-xs bg-paper px-1.5 text-xs font-bold text-ink" title={s.film.ageRating}>
@@ -155,6 +157,7 @@ export function FilmCard({ event, lang, priority = false, className, sizes = "(m
           {event.venueName}
           {!day ? ` · ${formatDayLabel(first, now, lang)}` : ""}
         </p>
+        {event.occurrenceCount > 1 ? <p className="text-xs text-ink-2">{lang === "en" ? `${event.occurrenceCount} showings today` : `${event.occurrenceCount} sýningar í dag`}</p> : null}
         {shown.length ? (
           <ul className="flex flex-wrap gap-1" aria-label={s.film.showtimes}>
             {shown.map((d) => (
@@ -257,7 +260,7 @@ export function ExhibitionCard({ event, lang, priority = false, className, sizes
           {event.picture ? (
             <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={960} />
           ) : (
-            <GeneratedPoster title={title} line={[place, range].filter(Boolean).join(" · ")} category={event.categorySlug} lang={lang} />
+            <PatternFallback category={event.categorySlug} />
           )}
         </div>
         <div className="absolute right-2 top-8 z-10">
@@ -282,9 +285,10 @@ export function ExhibitionCard({ event, lang, priority = false, className, sizes
 
 /** Grid of cards: 2 columns on mobile for posters and films, 1 for match and exhibition cards. */
 export function EventGrid({ events, lang, priorityCount = 0, day, now }: { events: EventSummary[]; lang: Lang; priorityCount?: number; day?: string; now?: Date }) {
+  const grouped = groupListings(events, day);
   return (
     <ul className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-4">
-      {events.map((e, i) => (
+      {grouped.map((e, i) => (
         <li key={`${e.id}-${day ?? ""}`} className={cn((e.kind === "match" || e.kind === "exhibition" || e.kind === "programme") && "col-span-2 md:col-span-1 lg:col-span-2")}>
           <EventCard event={e} lang={lang} priority={i < priorityCount} day={day} now={now} />
         </li>

@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookingButton } from "@/components/booking-button";
+import { PatternFallback } from "@/components/cards/pattern-fallback";
+import { LazyMap } from "@/components/map";
+import { Link } from "@/components/lang";
 import { Container, PageTitle } from "@/components/ui";
 import { bookingAction } from "@/lib/booking";
+import { formatOpeningHours } from "@/lib/opening-hours";
 import { toLang } from "@/lib/i18n";
-import { restaurantLine } from "@/lib/restaurants";
-import { restaurantBySlug, restaurantSlugMap } from "@/lib/restaurant-slug";
+import { restaurantLine, restaurantSnapshot } from "@/lib/restaurants";
+import { restaurantBySlug, restaurantSlugMap, slugForRestaurant } from "@/lib/restaurant-slug";
 import { alternates } from "@/lib/seo";
+import { formatTime } from "@/lib/time";
+import { searchEvents } from "@/server/data/events";
 
 export const revalidate = 3600;
 
@@ -28,6 +34,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+function km(aLat: number, aLon: number, bLat: number, bLon: number): number {
+  const toRad = (n: number) => (n * Math.PI) / 180;
+  const dLat = toRad(bLat - aLat);
+  const dLon = toRad(bLon - aLon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
 export default async function RestaurantPage({ params }: Props) {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
@@ -35,23 +49,105 @@ export default async function RestaurantPage({ params }: Props) {
   if (!place) notFound();
   const action = bookingAction(place);
   const en = lang === "en";
+  const hours = formatOpeningHours(place.openingHours, lang);
+  const nearbyPlaces = restaurantSnapshot.places
+    .filter((other) => other.website !== place.website && other.lat != null && other.lon != null && place.lat != null && place.lon != null)
+    .map((other) => ({ other, distance: km(place.lat!, place.lon!, other.lat!, other.lon!) }))
+    .filter((row) => row.distance <= 1.5 && (row.other.city ?? "") === (place.city ?? ""))
+    .sort((a, b) => Number(Boolean(bookingAction(b.other)?.kind === "book")) - Number(Boolean(bookingAction(a.other)?.kind === "book")) || a.distance - b.distance)
+    .slice(0, 4);
+  let tonight: { slug: string; title: string; nextStart: Date; venueName: string | null }[];
+  try {
+    const result = await searchEvents({ when: "ikvold", city: place.city ?? undefined, sort: "dags", page: 1, limit: 12 });
+    tonight = result.items
+      .filter((item) => item.lat != null && item.lng != null && place.lat != null && place.lon != null && km(place.lat, place.lon, item.lat, item.lng) <= 2)
+      .slice(0, 4)
+      .map((item) => ({ slug: item.slug, title: item.title, nextStart: item.nextStart, venueName: item.venueName }));
+  } catch {
+    tonight = [];
+  }
+
   return (
     <Container className="pb-8">
+      <div className="relative mt-6 aspect-[16/7] overflow-hidden bg-paper-3">
+        <PatternFallback category="matur-og-drykkur" />
+      </div>
       <PageTitle sub={restaurantLine(place, lang)}>{place.name}</PageTitle>
-      {place.openingHours ? (
-        <p className="mt-3 text-ink-2">
-          {en ? "Hours in OpenStreetMap: " : "Opnunartími í OpenStreetMap: "}
-          {place.openingHours}
-        </p>
-      ) : null}
+      {hours ? <p className="mt-3 text-ink-2">{hours}</p> : null}
       <div className="mt-6 hidden sm:block">
         <BookingButton action={action} lang={lang} />
       </div>
+
+      {place.lat != null && place.lon != null ? (
+        <section className="mt-8">
+          <h2 className="text-lg font-semibold">{en ? "Where it is" : "Hvar staðurinn er"}</h2>
+          <div className="mt-3 h-64 overflow-hidden border border-line">
+            <LazyMap
+              points={[{ id: slug, lat: place.lat, lng: place.lon, title: place.name, lines: [[place.street, place.housenumber].filter(Boolean).join(" ")].filter(Boolean) }]}
+              className="h-full w-full"
+            />
+          </div>
+        </section>
+      ) : null}
+
+      {tonight.length ? (
+        <section className="mt-8">
+          <h2 className="text-lg font-semibold">{en ? "Nearby tonight" : "Nálægt í kvöld"}</h2>
+          <ul className="mt-3 divide-y divide-line border-y border-line">
+            {tonight.map((item) => (
+              <li key={item.slug}>
+                <Link href={`/vidburdir/${item.slug}`} className="flex min-h-12 items-center justify-between gap-3 py-3">
+                  <span className="font-semibold">{item.title}</span>
+                  <span className="text-sm text-ink-2">
+                    {formatTime(item.nextStart, lang)}
+                    {item.venueName ? ` · ${item.venueName}` : ""}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {nearbyPlaces.length ? (
+        <section className="mt-8">
+          <h2 className="text-lg font-semibold">{en ? "Other places nearby" : "Aðrir staðir nálægt"}</h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {nearbyPlaces.map(({ other }) => {
+              const otherSlug = slugForRestaurant(other);
+              const otherAction = bookingAction(other);
+              return (
+                <li key={other.website} className="border border-line p-4">
+                  {otherSlug ? (
+                    <Link href={`/matur-og-drykkur/${otherSlug}`} className="font-semibold underline">
+                      {other.name}
+                    </Link>
+                  ) : (
+                    <p className="font-semibold">{other.name}</p>
+                  )}
+                  <div className="mt-3">
+                    <BookingButton action={otherAction?.kind === "book" ? otherAction : otherAction} lang={lang} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      <p className="mt-8 text-xs text-ink-2">
+        {en ? "Place facts from " : "Staðreyndir um staðinn frá "}
+        <a className="underline" href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">
+          OpenStreetMap
+        </a>
+        , ODbL.
+      </p>
+
       {action ? (
         <>
-          <style>{`@media (max-width: 639px) { footer { padding-bottom: 10rem; } }`}</style>
-          <div className="h-24 sm:hidden" aria-hidden />
-          <div className="fixed inset-x-0 bottom-16 z-30 border-t border-line bg-paper p-3 sm:hidden">
+          <style>{`@media (max-width: 639px) { footer { padding-bottom: calc(10rem + env(safe-area-inset-bottom)); } }`}</style>
+          <div className="h-28 sm:hidden" aria-hidden />
+          <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-paper p-3 sm:hidden">
             <BookingButton action={action} lang={lang} className="w-full" />
           </div>
         </>

@@ -16,3 +16,5 @@ apps/events/public/media
 
 # Vercel CLI link
 .vercel
+
+test-results/

@@ -15,6 +15,7 @@ import { eventTitle, formatCount, t, toLang, type Lang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { localize } from "@/lib/i18n";
+import { listingKey } from "@/lib/group-listings";
 import { formatWhen, type WhenKey } from "@/lib/time";
 import { listEvents, searchEvents, type EventSummary } from "@/server/data/events";
 import { listRegions } from "@/server/data/places";
@@ -105,10 +106,10 @@ export default async function HomePage({ params, searchParams }: Props) {
           <p className="mt-3 max-w-xl text-ink-2">{s.heroSub}</p>
           <SearchForm lang={lang} action="/" defaultValue={parsed.filters.q} placeholder={s.homeSearch} className="mt-5 max-w-xl" />
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/deit" className="inline-flex h-12 items-center rounded-sm bg-ink px-5 font-semibold text-paper">
-              {lang === "en" ? "Date ideas" : "Deit og hugmyndir"}
+            <Link href="/hugmyndir" className="inline-flex h-12 items-center rounded-sm bg-ink px-5 font-semibold text-paper">
+              {lang === "en" ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
             </Link>
-            <Link href="/deit?hvenaer=ikvold&vibe=matur" className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink">
+            <Link href="/hugmyndir?hvenaer=ikvold&vibe=matur" className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink">
               {lang === "en" ? "Book a table tonight" : "Bóka borð í kvöld"}
             </Link>
           </div>
@@ -138,30 +139,6 @@ export default async function HomePage({ params, searchParams }: Props) {
       </section>
 
       <Container>
-        <nav aria-label={s.categoryBar} className="rail -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <Link
-            href={href({ category: undefined })}
-            aria-current={!filters.category ? "true" : undefined}
-            className={`inline-flex h-12 shrink-0 items-center rounded-sm border px-3 text-sm font-semibold ${!filters.category ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper-2"}`}
-          >
-            {s.all}
-          </Link>
-          {CATEGORIES.filter((c) => c.inBar).map((c) => {
-            const active = filters.category === c.slug;
-            return (
-              <Link
-                key={c.slug}
-                href={href({ category: active ? undefined : c.slug })}
-                aria-current={active ? "true" : undefined}
-                className={`inline-flex h-12 shrink-0 items-center rounded-sm border px-3 text-sm font-semibold ${active ? "border-transparent text-white" : "border-line-strong bg-paper-2"}`}
-                style={active ? { background: c.ink, color: c.onInk === "dark" ? "var(--ink)" : "white" } : undefined}
-              >
-                {categoryLabel(c, lang)}
-              </Link>
-            );
-          })}
-        </nav>
-
         <div className="mt-4 flex items-center gap-3">
           <FilterBar filters={filters} basePath="/" regions={regions} view={parsed.view} className="min-w-0 flex-1" />
           <div role="group" aria-label={s.map} className="hidden shrink-0 gap-0.5 rounded-sm border border-line-strong bg-paper-2 p-0.5 sm:flex">
@@ -204,7 +181,7 @@ export default async function HomePage({ params, searchParams }: Props) {
           )}
         </section>
 
-        <EventRail title={s.rails.cinema} href="/bio" events={films} lang={lang} ink={inkFor("kvikmyndir")} now={now} />
+        <EventRail title={s.rails.cinema} href="/bio" events={films.filter((film) => !result.items.some((item) => listingKey(item) === listingKey(film)))} lang={lang} ink={inkFor("kvikmyndir")} now={now} />
         <EventRail title={s.rails.ongoing} href="/vidburdir?igangi=1&tegund=exhibition,programme" events={ongoing} lang={lang} ink={inkFor("syningar")} now={now} />
       </Container>
     </>

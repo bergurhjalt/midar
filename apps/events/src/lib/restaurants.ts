@@ -12,6 +12,8 @@ export type Restaurant = {
   cuisine: string | null;
   phone: string | null;
   openingHours: string | null;
+  /** A table-booking URL found on the restaurant's own site or a Dineout page. */
+  bookingUrl?: string | null;
   lat: number | null;
   lon: number | null;
 };
@@ -78,18 +80,51 @@ const CUISINE: Record<string, { is: string; en: string }> = {
   latin: { is: "suður-amerískt", en: "Latin American" },
 };
 
+const CUISINE_PHRASE: Record<string, { is: string; en: string; adjective?: boolean }> = {
+  mediterranean: { is: "Miðjarðarhafs", en: "Mediterranean", adjective: true },
+  turkish: { is: "tyrkneskur", en: "Turkish", adjective: true },
+  italian: { is: "ítalskur", en: "Italian", adjective: true },
+  indian: { is: "indverskur", en: "Indian", adjective: true },
+  thai: { is: "taílenskur", en: "Thai", adjective: true },
+  japanese: { is: "japanskur", en: "Japanese", adjective: true },
+  chinese: { is: "kínverskur", en: "Chinese", adjective: true },
+  mexican: { is: "mexíkóskur", en: "Mexican", adjective: true },
+  american: { is: "bandarískur", en: "American", adjective: true },
+  asian: { is: "asískur", en: "Asian", adjective: true },
+  icelandic: { is: "íslenskur", en: "Icelandic", adjective: true },
+  islandaise: { is: "íslenskur", en: "Icelandic", adjective: true },
+  vietnamese: { is: "víetnamskur", en: "Vietnamese", adjective: true },
+  french: { is: "franskur", en: "French", adjective: true },
+};
+
 /** Translate a stored cuisine tag. An unknown tag stays readable and is not guessed. */
 export function cuisineLabel(raw: string, lang: Lang): string {
-  return raw
+  return cuisinePhrase(raw, lang);
+}
+
+/** A readable cuisine line, for example "Miðjarðarhafs og tyrkneskur matur". */
+export function cuisinePhrase(raw: string, lang: Lang): string {
+  const parts = raw
     .split(";")
     .map((part) => part.trim())
     .filter(Boolean)
     .map((part) => {
-      const known = CUISINE[part.toLowerCase()];
-      if (known) return known[lang];
-      return part.replaceAll("_", " ");
-    })
-    .join(", ");
+      const key = part.toLowerCase();
+      const phrase = CUISINE_PHRASE[key];
+      if (phrase) return { text: phrase[lang], adjective: Boolean(phrase.adjective) };
+      const known = CUISINE[key];
+      return { text: known ? known[lang] : part.replaceAll("_", " "), adjective: false };
+    });
+  if (parts.length === 0) return "";
+  const joined =
+    parts.length === 1
+      ? parts[0]!.text
+      : `${parts
+          .slice(0, -1)
+          .map((part) => part.text)
+          .join(", ")} ${lang === "en" ? "and" : "og"} ${parts.at(-1)!.text}`;
+  if (parts.every((part) => part.adjective)) return lang === "en" ? `${joined} food` : `${joined} matur`;
+  return joined;
 }
 
 /** One line from facts the OpenStreetMap tags actually contain. */

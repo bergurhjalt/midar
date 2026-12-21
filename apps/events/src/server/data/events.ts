@@ -44,6 +44,8 @@ export type EventSummary = {
   picture: Picture | null;
   isFree: boolean;
   venueName: string | null;
+  /** Cinemas or venues merged onto a grouped card. */
+  venueNames?: string[];
   venueSlug: string | null;
   venueCity: string | null;
   lat: number | null;
@@ -103,7 +105,7 @@ const venueSlugSql = sql<string | null>`case when ${v.isPlaceholder} then null e
 const primaryCategorySql = sql<string | null>`(select c.slug from event_categories ec join categories c on c.id = ec.category_id
   where ec.event_id = ${e.id} order by c.sort_order limit 1)`;
 /** The stored picture as one JSON object (variants, size, dominant colour), or null. */
-const pictureSql = sql<Record<string, unknown> | null>`(select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant)
+const pictureSql = sql<Record<string, unknown> | null>`(select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant, 'sourceUrl', i.source_url, 'origin', i.origin, 'credit', i.credit, 'creditUrl', i.credit_url)
   from images i where i.id = ${e.imageId} and i.status = 'ok')`;
 const filmSql = sql<{ ageRating: string | null; dubbed: boolean } | null>`(select jsonb_build_object('ageRating', f.age_rating, 'dubbed', f.dubbed) from films f where f.id = ${e.filmId})`;
 const matchSql = sql<Record<string, unknown> | null>`(select jsonb_build_object(

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { StoredImage } from "@/components/cards/stored-image";
-import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { PatternFallback } from "@/components/cards/pattern-fallback";
 import { DateStrip } from "@/components/date-strip";
 import { Link } from "@/components/lang";
 import { Chip, Container, EmptyState, InkRule } from "@/components/ui";
@@ -30,7 +30,7 @@ function FilmWallCard({ f, lang, day, priority }: { f: FilmCard; lang: "is" | "e
   return (
     <article className="lift group relative flex flex-col">
       <div className="poster relative aspect-[2/3] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: f.poster?.dominant ?? undefined }}>
-        {f.poster ? <StoredImage picture={f.poster} sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" priority={priority} /> : <GeneratedPoster title={f.title} line={f.cinemas.map((c) => c.venueName).join(" · ")} category="kvikmyndir" lang={lang} />}
+        {f.poster ? <StoredImage picture={f.poster} sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" priority={priority} /> : <PatternFallback category="kvikmyndir" />}
         {f.ageRating ? (
           <div className="absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-xs bg-paper px-1.5 text-xs font-bold text-ink" title={s.ageRating}>
             {/^\D*(\d+)/.exec(f.ageRating)?.[1] ?? "L"}

@@ -17,7 +17,7 @@ export function CategoryBar({ lang }: { lang: Lang }) {
   return (
     <nav aria-label={t(lang).categoryBar} className="border-t border-line">
       <div className="fade-x mx-auto w-full max-w-[1200px]">
-        <ul className="rail flex gap-0.5 overflow-x-auto px-3 sm:px-5 lg:px-7">
+        <ul className="rail fade-x flex gap-0.5 overflow-x-auto px-4 sm:px-6 lg:px-8">
           {items.map((c) => {
             const active = c.path === "/" ? bare === "/" : bare === c.path || bare.startsWith(`${c.path}/`);
             const Icon = c.icon;

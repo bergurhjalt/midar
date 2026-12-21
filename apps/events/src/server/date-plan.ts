@@ -16,14 +16,24 @@ export async function loadEveningPlans(query: DateQuery): Promise<EveningPlan[]>
       slug: item.slug,
       title: item.title,
       categorySlug: item.categorySlug,
+      venueName: item.venueName,
       venueCity: item.venueCity,
       lat: item.lat,
       lng: item.lng,
       nextStart: item.nextStart.toISOString(),
       ticketUrl: null,
       priceMin: item.priceMin,
+      priceMax: item.priceMax,
+      picture: item.picture,
     }));
-    return buildEveningPlans(restaurantSnapshot.places, events, query);
+    const seen = new Set<string>();
+    const unique = events.filter((event) => {
+      const key = `${event.title.toLocaleLowerCase("is")}|${event.nextStart.slice(0, 10)}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    return buildEveningPlans(restaurantSnapshot.places, unique, query);
   } catch {
     return [];
   }

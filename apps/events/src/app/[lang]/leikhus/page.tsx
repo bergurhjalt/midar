@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { StoredImage } from "@/components/cards/stored-image";
-import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { PatternFallback } from "@/components/cards/pattern-fallback";
 import { Link } from "@/components/lang";
 import { SaveButton } from "@/components/saved";
 import { Chip, Container, EmptyState, InkRule } from "@/components/ui";
@@ -33,7 +33,7 @@ function ProductionCard({ p, lang, priority, now }: { p: Production; lang: Lang;
   return (
     <article className="lift group relative flex flex-col sm:flex-row sm:gap-5">
       <div className="poster relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-sm border border-line bg-paper-2 sm:aspect-[3/4] sm:w-44" style={{ background: p.picture?.dominant ?? undefined }}>
-        {p.picture ? <StoredImage picture={p.picture} sizes="(min-width: 640px) 176px, 100vw" priority={priority} /> : <GeneratedPoster title={title} line={p.venueName} category="leikhus" lang={lang} />}
+        {p.picture ? <StoredImage picture={p.picture} sizes="(min-width: 640px) 176px, 100vw" priority={priority} /> : <PatternFallback category="leikhus" />}
         <div className="absolute right-2 top-2 z-10">
           <SaveButton eventId={p.id} title={title} variant="overlay" />
         </div>

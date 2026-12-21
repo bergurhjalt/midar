@@ -26,7 +26,7 @@ export default async function SiteLayout({ children, params }: { children: React
             {s.skip}
           </a>
           <Header lang={lang} />
-          <main id="efni">{children}</main>
+          <main id="efni" className="pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
           <Footer lang={lang} />
           <BottomNav lang={lang} />
         </div>

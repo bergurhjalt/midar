@@ -10,7 +10,7 @@ describe("alternates", () => {
   });
 
   it("serves the date page at /en/date", () => {
-    const en = alternates("/deit", "en");
-    assert.equal(en?.canonical, "/en/date");
+    const en = alternates("/hugmyndir", "en");
+    assert.equal(en?.canonical, "/en/ideas");
   });
 });

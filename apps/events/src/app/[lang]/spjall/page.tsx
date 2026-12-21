@@ -95,7 +95,7 @@ export default async function ConciergePage({ params, searchParams }: Props) {
               </li>
             ))}
           </ol>
-          <Link className="mt-3 inline-flex h-12 items-center font-semibold underline" href="/deit">
+          <Link className="mt-3 inline-flex h-12 items-center font-semibold underline" href="/hugmyndir">
             {lang === "en" ? "Change the plan" : "Breyta áætluninni"}
           </Link>
         </section>

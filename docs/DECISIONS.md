@@ -120,6 +120,14 @@ In production the adapter rejects a base URL that contains `staging` or `fly.dev
 
 Every restaurant card and restaurant page shows one primary action. The label is "Bóka borð" only when the stored website is a booking path or a Dineout URL, or when an ARVO booking URL is already known. Otherwise the action is "Hringja" when a phone is stored, or "Vefsíða". There is no dead button. Dineout is link-only and was not crawled for booking URLs. ARVO booking stays hidden while the production ARVO variables are unset. Holds and booking requests are not called.
 
+## 2026-12-21: Ideas for tonight replace the date page
+
+The public name is "Hugmyndir fyrir kvöldið" and "Ideas for tonight". The stable URLs are `/hugmyndir` and `/en/ideas`. `/deit`, `/en/date`, `/en/deit` and `/en/hugmyndir` redirect there. The page opens on three evenings for tonight in Reykjavík. A visitor can share location; if they deny it, Reykjavík stays. A plan never leaves the chosen town. Restaurants with a stored booking link are preferred. A phone number is only the fallback. The restaurant stop has no invented clock time. A price appears only when the event source stated one. No licensed restaurant photo was available, so restaurant cards and idea cards without a stored event picture use the designed poster, not an AI image.
+
+## 2026-12-21: One category row, and headings are not clipped
+
+The home page no longer repeats the category bar. Display headings use a line height that keeps Icelandic accents inside the line. Scroll padding clears the sticky header and the bottom bar, including safe-area insets.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
@@ -139,3 +147,19 @@ The showtime parser now treats two cards in the same cinema at the same minute a
 ## 2026-12-21: Date lists keep thin cards, lower down
 
 A date-sorted list still shows every matching event. When two events start at the same time, the one with a picture and a stated price comes first. Day lists use the same tie break after importance.
+
+## 2026-12-21: Walking time uses venue coordinates
+
+A walk is haversine distance times 1.3, at 80 metres a minute, rounded up, with a minimum of 2 minutes. Cinemas, Harpa and the theatres use a small coordinate table checked against OpenStreetMap. A missing point or a city centroid hides the walking time, and that pair is not treated as close. MAR Seafood in Reykjavík is at Frakkastígur 8b, which is the address the restaurant publishes. Flatey in Kringlan is the branch next to Sambíóin Kringlunni.
+
+## 2026-12-21: One card per work and day
+
+Home, category lists and the cinema rail were repeating the same film once per cinema. Listings are grouped by normalized title and date. The card shows the showtimes and the cinemas, plus how many showings are that day.
+
+## 2026-12-21: Pictures need a recorded display licence
+
+Unsplash stand-ins and re-hosted ticket images are not shown, because the ticket terms do not grant republication. A Wikimedia photo is shown only with its credit. Otherwise the card uses the pattern fallback.
+
+## 2026-12-21: Evening ideas name the outing, not the two listings
+
+A plan title is built from the restaurant's cuisine tag, the event category and the area, for example "Pasta og bíó í miðbænum". The card then lists both stops with a dinner time set before the event start and inside stated opening hours, plus a walking time. The main action is booking the table when a real booking URL was found on the restaurant site or a Dineout page. A phone number is only a secondary fallback. Public copy does not call a listing free. Opening hours are shown in Icelandic or English, and the OpenStreetMap credit stays in a short note.

@@ -127,6 +127,23 @@ No restaurant catalogue was added. A listing needs a name, a place and a link th
 
 gefagjof.is is the gift card site. miðar shows six highlights on `/gjafabref` and links to `https://gefagjof.is/gjafir` for the full selection. The highlights use the published name, seller, place and price. Images are not copied. `GEFAGJOF_FEED_URL` can replace those highlights when a JSON feed exists. On 21 December 2026 no JSON feed was published, so the page uses the static highlights. The page revalidates every hour. There is no per-gift page on miðar.
 
+## Venue coordinates for evening walks, checked 21 December 2026
+
+Walking time uses a verified point for each cinema, Harpa, Borgarleikhúsið and Þjóðleikhúsið. The points are OpenStreetMap nodes or ways, listed in `apps/events/src/lib/venue-coords.ts`. A city centroid is not used. Restaurant points come from the OpenStreetMap extract, one point per branch.
+
+## Pictures, checked 21 December 2026
+
+A picture is shown only when the image row records a source and a licence that allows display. The row keeps `source_url`, `origin`, `credit` and `credit_url`.
+
+| Kind | Rule |
+|---|---|
+| Wikimedia Commons venue photo | Shown with the stored credit and a link to the file page. Example: Bíó Paradís, CC BY 4.0, only when that file is the stored venue image. |
+| Unsplash stand-in | Not shown. A stock photo of another cinema is not a picture of the venue. |
+| Tix, cinema and organizer feed images | Not shown while the source terms are silent on copying or re-hosting. The card uses the pattern fallback. Facts and the ticket link stay. |
+| Re-hosted copies | Not used as a way around a missing display licence. |
+
+The footer says pictures appear only when the source and licence are recorded.
+
 ## Rules used for every source
 
 - GET only, one request at a time per host, at least one second apart, or the host crawl-delay.

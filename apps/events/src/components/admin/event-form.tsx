@@ -73,7 +73,7 @@ export function EventForm({
       <Field label="Verð til (kr.)">
         <TextInput name="priceMax" type="number" min={0} step={1} defaultValue={event?.priceMax ?? ""} />
       </Field>
-      <Checkbox name="isFree" label="Ókeypis" defaultChecked={event?.isFree ?? false} />
+      <Checkbox name="isFree" label="Án miðasölu" defaultChecked={event?.isFree ?? false} />
       <fieldset className="sm:col-span-2">
         <legend className="mb-2 text-sm font-semibold">Flokkar</legend>
         <div className="flex flex-wrap gap-x-5 gap-y-2">

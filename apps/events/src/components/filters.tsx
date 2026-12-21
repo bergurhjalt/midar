@@ -52,7 +52,7 @@ export function FilterBar({
 
   return (
     <div className={cn("flex items-center gap-2", className)}>
-      <div className="rail -mx-4 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="rail fade-x -mx-4 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <button
           type="button"
           onClick={() => dialog.current?.showModal()}
@@ -64,7 +64,6 @@ export function FilterBar({
         </button>
         {pill(Boolean(filters.price), filters.price ? s.prices[filters.price]! : s.price, filters.price ? href({ price: undefined, free: undefined }) : href({ price: "undir-3000" }))}
         {pill(Boolean(filters.region), filters.region ? regions.find((r) => r.slug === filters.region)?.name ?? s.region : s.region, filters.region ? href({ region: undefined }) : href({ region: "hofudborgarsvaedid" }))}
-        {pill(Boolean(filters.free || filters.price === "okeypis"), s.free, filters.free || filters.price === "okeypis" ? href({ free: undefined, price: undefined }) : href({ free: true, price: undefined }), "var(--ok)")}
         {hideKids ? null : pill(Boolean(filters.kids), s.kids, href({ kids: filters.kids ? undefined : true }), "var(--cat-fjolskyldan)")}
         {pill(Boolean(filters.age), filters.age ? s.ages[filters.age]! : s.age, filters.age ? href({ age: undefined }) : href({ age: "allir" }))}
         {pill(Boolean(filters.accessible), s.accessible, href({ accessible: filters.accessible ? undefined : true }))}

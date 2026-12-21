@@ -24,7 +24,6 @@ export default async function SearchPage({ params }: Props) {
     { href: "/vidburdir?hvenaer=ikvold", label: s.tonight },
     { href: "/vidburdir?hvenaer=amorgun", label: s.tomorrow },
     { href: "/vidburdir?hvenaer=helgin", label: s.weekend },
-    { href: "/vidburdir?okeypis=1", label: s.free },
     { href: "/fyrir-born", label: s.forKids },
     { href: "/vidburdir?igangi=1&tegund=exhibition,programme", label: s.rails.ongoing },
   ];

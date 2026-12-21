@@ -2,7 +2,7 @@ import { categoryDef, inkFor } from "@/lib/categories";
 import { categoryName, t, type Lang } from "@/lib/i18n";
 import type { Picture } from "@/lib/images";
 import type { CategorySummary, VenueSummary } from "@/server/data/places";
-import { GeneratedPoster } from "./cards/generated-poster";
+import { PatternFallback } from "./cards/pattern-fallback";
 import { StoredImage } from "./cards/stored-image";
 import { Link } from "./lang";
 
@@ -19,7 +19,7 @@ function Tile({ href, title, sub, picture, sizes, category, kind }: { href: stri
             <p className="plakat text-3xl leading-none">{title}</p>
           </div>
         ) : (
-          <GeneratedPoster title={title} line={sub} category={null} size="tile" />
+          <PatternFallback category={category} />
         )}
         {picture ? <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" /> : null}
         {picture ? (

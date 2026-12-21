@@ -6,7 +6,7 @@ import { hideSeedEvents } from "@/lib/seed";
 
 export type FestivalSummary = Festival & { eventCount: number; picture: Picture | null };
 
-const heroPicture = sql<Record<string, unknown> | null>`(select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant) from images i where i.source_url = ${festivals.heroImageUrl} and i.status = 'ok')`;
+const heroPicture = sql<Record<string, unknown> | null>`(select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant, 'sourceUrl', i.source_url, 'origin', i.origin, 'credit', i.credit, 'creditUrl', i.credit_url) from images i where i.source_url = ${festivals.heroImageUrl} and i.status = 'ok')`;
 
 /** Current and upcoming festivals (and those that ended in the last 30 days). */
 export async function listFestivals(): Promise<FestivalSummary[]> {
