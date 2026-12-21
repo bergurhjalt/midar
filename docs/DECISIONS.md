@@ -36,6 +36,10 @@ No current source states indoor or outdoor reliably. A filter that cannot be ans
 
 A phrase such as "í 101 í kvöld" becomes time, postal code and category filters. A dinner request with no restaurant listings shows an honest empty state instead of unrelated concerts.
 
+## 2026-12-21: ARVO testing uses staging only
+
+Bergur owns ARVO and granted permission to build and test. The adapter may call `https://arvo-staging.fly.dev` only. `arvo.is` and `arvo.events` are refused in code. Staging MCP answered without a key. `ARVO_API_KEY` is still read when set. Holds and booking requests stay off unless `ARVO_ALLOW_HOLDS=1`, and this work does not set that flag. Staging vendors are not shown on the public site.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
