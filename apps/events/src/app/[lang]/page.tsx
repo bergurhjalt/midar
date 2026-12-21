@@ -61,7 +61,8 @@ export default async function HomePage({ params, searchParams }: Props) {
   const raw = await searchParams;
   const parsed = parsePageParams(raw);
   const intent = parsed.filters.q ? parseIntent(parsed.filters.q) : null;
-  const when: WhenKey = parsed.filters.when && WHEN.includes(parsed.filters.when) ? parsed.filters.when : "idag";
+  const intentWhen = intent?.when && WHEN.includes(intent.when) ? intent.when : undefined;
+  const when: WhenKey = parsed.filters.when && WHEN.includes(parsed.filters.when) ? parsed.filters.when : (intentWhen ?? "idag");
   const filters: EventFilters = {
     ...(intent ? applyIntent(parsed.filters, intent) : parsed.filters),
     when,
@@ -98,7 +99,12 @@ export default async function HomePage({ params, searchParams }: Props) {
             </span>
           </h1>
           <p className="mt-3 max-w-xl text-ink-2">{s.heroSub}</p>
-          <SearchForm lang={lang} action="/" defaultValue={parsed.filters.q} className="mt-5 max-w-xl" />
+          <SearchForm lang={lang} action="/" defaultValue={parsed.filters.q} placeholder={s.homeSearch} className="mt-5 max-w-xl" />
+          {intent && parsed.filters.q ? (
+            <p className="mt-2 text-sm text-ink-2">
+              {lang === "en" ? "Understood as" : "Skilið sem"}: {[intent.when === "ikvold" ? s.tonight : intent.when === "helgin" ? s.weekend : intent.when === "idag" ? s.today : null, intent.postal, intent.category ? categoryLabel(CATEGORIES.find((c) => c.slug === intent.category) ?? CATEGORIES[0]!, lang) : null, intent.kids ? s.forKids : null].filter(Boolean).join(" · ") || parsed.filters.q}
+            </p>
+          ) : null}
           <div role="tablist" aria-label={s.dateStrip.label} className="mt-5 flex gap-2">
             {WHEN.map((key) => {
               const text = key === "ikvold" ? s.tonight : key === "helgin" ? s.weekend : s.today;
