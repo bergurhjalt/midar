@@ -116,6 +116,13 @@ No restaurant catalogue was added. A listing needs a name, a place and a link th
 | visitreykjavik.is | Sitemap has editorial guides, such as `/foodies-guide-some-best-restaurants-reykjavik`, and no structured restaurant feed. | **excluded** as a catalogue. Guides are their text, not facts to copy. |
 | OpenStreetMap | `robots.txt` asks clients not to scrape the site and points to bulk data. The data is under the Open Database License. The recurring refresh reads the Geofabrik Iceland extract, `https://download.geofabrik.de/europe/iceland-latest.osm.pbf`, and filters restaurants with osmium. On 21 December 2026 that extract produced 260 restaurants with a name and their own website. Official Overpass, `https://overpass-api.de/api/interpreter`, returned 502 on three retries the same day and is only a fallback. Unofficial mirrors are not used. | **use**, facts only. The food page lists restaurants that have a name and their own website. Social-only links are left out. Hours appear only when `opening_hours` is tagged. No prices, no copied images. Attribution: © OpenStreetMap contributors, ODbL. Refresh with `packages/ingest/src/osm-restaurants.ts`. The workflow `.github/workflows/osm-restaurants.yml` installs osmium and opens a pull request with the refreshed snapshot. It does not push to `main` and does not merge. |
 
+## Stays and halls, checked 21 December 2026
+
+| Source | What was checked | Verdict |
+|---|---|---|
+| OpenStreetMap `tourism=hotel` and `tourism=guest_house` | Geofabrik Iceland extract, filtered with osmium. 289 places remain after dropping a repeated name and website. Booking and social links are left out. | **use**, facts only. `/gisting` links to the place's own website. No price and no availability. Attribution: © OpenStreetMap contributors, ODbL. |
+| ARVO staging venues | `search_vendors` with category `venue` returned 62 staging venues. Meeting-room category returned 1. | **dev-only**. `/salir` shows them only when `ARVO_CONCIERGE=1`, outside production. A price is shown only when staging states one. No hold and no availability claim. Staging hosts are not linked as public booking pages beyond the staging profile URL returned by the search. |
+
 ## Rules used for every source
 
 - GET only, one request at a time per host, at least one second apart, or the host crawl-delay.

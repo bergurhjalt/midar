@@ -92,6 +92,10 @@ Generated posters used `overflow-wrap: anywhere`, so Icelandic titles broke insi
 
 The OSM workflow used to upload the snapshot as an artifact only. It now opens a pull request on `cursor/osm-restaurants-refresh-5e80` with the refreshed JSON. It does not push to `main` and does not merge.
 
+## 2026-12-21: Stays come from OpenStreetMap, halls stay on staging
+
+`/gisting` lists OpenStreetMap hotels and guest houses that have a name and their own website. `/salir` shows ARVO staging venues only in development. Neither page invents a price or says a room is free.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
