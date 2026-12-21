@@ -100,7 +100,7 @@ export default async function FilmPage({ params }: Props) {
               </h3>
               <ul className="mt-2 flex flex-col gap-3">
                 {d.cinemas.map((c) => (
-                  <li key={c.venueId}>
+                  <li key={c.venueId} id={`d-${d.day}-${c.venueSlug ?? c.venueId}`}>
                     <p className="text-sm font-semibold text-ink-2">
                       {c.venueSlug ? (
                         <Link href={`/stadir/${c.venueSlug}`} className="hover:underline">
@@ -111,11 +111,11 @@ export default async function FilmPage({ params }: Props) {
                       )}
                       {c.city ? <span className="font-normal"> · {c.city}</span> : null}
                     </p>
-                    <ul className="mt-1 flex flex-wrap gap-1">
+                    <ul className="mt-1 flex flex-wrap gap-2">
                       {c.times.map((tm) =>
                         tm.ticketUrl && !tm.soldOut ? (
                           <li key={tm.startsAt.toISOString()}>
-                            <TicketLink eventId={f.id} href={tm.ticketUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1 rounded-xs border border-ink bg-paper px-2 text-sm font-semibold tabular-nums hover:bg-ink hover:text-paper">
+                            <TicketLink eventId={tm.eventId} href={tm.ticketUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-1 rounded-xs border border-ink bg-paper px-3 text-sm font-semibold tabular-nums hover:bg-ink hover:text-paper">
                               <Ticket aria-hidden className="size-3.5" /> {formatTime(tm.startsAt, lang)}
                               <span className="sr-only">
                                 , {s.tickets}, {s.opensNewTab}
@@ -123,7 +123,7 @@ export default async function FilmPage({ params }: Props) {
                             </TicketLink>
                           </li>
                         ) : (
-                          <li key={tm.startsAt.toISOString()} className="inline-flex h-8 items-center rounded-xs border border-line-strong px-2 text-sm font-semibold tabular-nums">
+                          <li key={tm.startsAt.toISOString()} className="inline-flex min-h-12 items-center rounded-xs border border-line-strong px-3 text-sm font-semibold tabular-nums">
                             {formatTime(tm.startsAt, lang)}
                             {tm.soldOut ? <span className="ml-1 text-xs uppercase text-ink-2">{s.soldOut}</span> : null}
                           </li>

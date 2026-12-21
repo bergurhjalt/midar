@@ -59,7 +59,7 @@ export function FilterBar({
       onClick={() => dialog.current?.showModal()}
       className={cn(
         "inline-flex shrink-0 items-center gap-1.5 rounded-[16px] border border-ink bg-paper-2 font-semibold hover:bg-paper-3",
-        sheetOnly ? "h-10 px-3 text-sm" : "h-12 px-3 text-sm",
+        "h-12 px-3 text-sm",
       )}
     >
       <SlidersHorizontal aria-hidden className="size-3.5" />

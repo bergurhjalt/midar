@@ -80,7 +80,7 @@ export function Chip({
       className={cn(
         "inline-flex h-12 shrink-0 items-center gap-1.5 rounded-sm border px-3 text-sm font-medium transition-colors duration-150",
         active ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper-2 text-ink hover:bg-paper-3",
-        active && ink && "text-white",
+        active && ink && "text-white dark:text-[#121110]",
         className,
       )}
       {...props}
@@ -135,7 +135,7 @@ export function Rail({ children, label, className }: { children: ReactNode; labe
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("animate-pulse rounded-sm bg-paper-3", className)} />;
+  return <div aria-hidden className={cn("animate-pulse rounded-sm bg-paper-3 motion-reduce:animate-none", className)} />;
 }
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {

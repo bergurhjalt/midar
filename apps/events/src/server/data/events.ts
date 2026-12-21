@@ -17,6 +17,7 @@ import { HAPPENING_KINDS, priceBounds, resolveRange, type EventFilters } from "@
 import { pictureFrom, publishedPicture, type Picture } from "@/lib/images";
 import { committedPhoto } from "@/lib/venue-photos";
 import { hideSeedEvents } from "@/lib/seed";
+import { tonightBounds } from "@/lib/tonight";
 import { addDays, isoDay, startOfDay, type Range } from "@/lib/time";
 
 export const KIDS_CATEGORY = "fjolskyldan";
@@ -294,15 +295,17 @@ function havingFor(f: EventFilters): SQL | undefined {
   return parts.length ? sql.join(parts, sql` and `) : undefined;
 }
 
-export async function searchEvents(f: EventFilters, now = new Date(), rangeOverride?: Range): Promise<SearchResult> {
+export async function searchEvents(f: EventFilters, now = new Date(), rangeOverride?: Range, opts?: { stillOn?: boolean }): Promise<SearchResult> {
   const db = getDb();
   const range = rangeOverride ?? resolveRange(f, now);
+  const bounds = opts?.stillOn ? tonightBounds(now) : null;
 
   const occJoin = and(
     eq(o.eventId, e.id),
     ne(o.status, "cancelled"),
-    gte(o.startsAt, range.from),
-    range.to ? lt(o.startsAt, range.to) : undefined,
+    gte(o.startsAt, bounds ? bounds.from : range.from),
+    (bounds ? bounds.to : range.to) ? lt(o.startsAt, (bounds ? bounds.to : range.to)!) : undefined,
+    bounds ? or(gte(o.startsAt, bounds.grace), sql`${o.endsAt} is not null and ${o.endsAt} > ${now}`) : undefined,
   );
   const where = whereFor(f);
   const having = havingFor(f);
@@ -332,6 +335,12 @@ export async function searchEvents(f: EventFilters, now = new Date(), rangeOverr
 /** Convenience for rails: first N matching events. */
 export async function listEvents(partial: Partial<EventFilters>, limit = 8, range?: Range): Promise<EventSummary[]> {
   const r = await searchEvents({ sort: "dags", page: 1, ...partial, limit }, new Date(), range);
+  return r.items;
+}
+
+/** Í kvöld: starts from now (15 min grace) until 04:00, plus shows whose published end is still ahead. */
+export async function listTonight(partial: Partial<EventFilters>, now = new Date(), limit = 8): Promise<EventSummary[]> {
+  const r = await searchEvents({ sort: "dags", page: 1, ...partial, when: undefined, day: undefined, limit }, now, undefined, { stillOn: true });
   return r.items;
 }
 

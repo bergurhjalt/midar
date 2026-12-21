@@ -18,6 +18,7 @@ export function DateStrip({
   now = new Date(),
   showAny = true,
   cinema = false,
+  emptyToday = false,
   className,
 }: {
   lang: Lang;
@@ -29,6 +30,8 @@ export function DateStrip({
   showAny?: boolean;
   /** Cinema row: today, tomorrow, weekdays, and the weekend. No duplicate today tile. */
   cinema?: boolean;
+  /** Today has no showings, so Í dag is not the current day and the strip does not pretend it is. */
+  emptyToday?: boolean;
   className?: string;
 }) {
   const s = t(lang).dateStrip;
@@ -38,7 +41,8 @@ export function DateStrip({
   const active = "border-ink bg-ink text-paper";
   const idle = "border-line-strong bg-paper-2 text-ink hover:bg-paper-3";
   const tomorrow = days[1]!;
-  const todayActive = selectedWhen === "idag" || (!cinema && selectedDay === today);
+  const dayNum = (day: string) => formatDayNumber(parseDay(day), lang).replace(/\.$/, "");
+  const todayActive = !emptyToday && (selectedWhen === "idag" || (!cinema && selectedDay === today));
   const tomorrowActive = cinema ? selectedDay === tomorrow : selectedWhen === "amorgun" || selectedDay === tomorrow;
   return (
     <nav aria-label={s.label} className={cn("flex flex-col gap-2", className)}>
@@ -52,8 +56,8 @@ export function DateStrip({
           label={s.label}
           className="w-full min-[820px]:w-auto min-[820px]:min-w-[280px]"
           tabs={[
-            { href: hrefFor({ when: "idag" }), text: s.today, active: todayActive },
-            { href: cinema ? hrefFor({ day: tomorrow }) : hrefFor({ when: "amorgun" }), text: s.tomorrow, active: tomorrowActive },
+            { href: hrefFor({ when: "idag" }), text: `${s.today} ${dayNum(today)}`, active: todayActive },
+            { href: cinema ? hrefFor({ day: tomorrow }) : hrefFor({ when: "amorgun" }), text: `${s.tomorrow} ${dayNum(tomorrow)}`, active: tomorrowActive },
             { href: hrefFor({ when: "helgin" }), text: lang === "en" ? "Weekend" : s.weekend, active: selectedWhen === "helgin" },
           ]}
         />

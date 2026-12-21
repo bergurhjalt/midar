@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Ticket } from "lucide-react";
 import { StoredImage } from "@/components/cards/stored-image";
+import { TicketLink } from "@/components/signals";
 import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { DateStrip } from "@/components/date-strip";
 import { Link } from "@/components/lang";
@@ -79,15 +81,24 @@ function FilmWallCard({ f, lang, day, later, priority }: { f: FilmCard; lang: "i
             <li key={cinema.venueId} className="text-xs">
               <span className="font-semibold text-ink-2">{cinema.venueName.replace(/^Sambíóin\s+/, "")}</span>
               <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-3">{formatShowDay(parseDay(slot!.day), lang)}</p>
-              <span className="mt-1 flex flex-wrap gap-1">
-                {slot!.times.slice(0, 4).map((tm) => (
-                  <Link key={tm.startsAt.toISOString()} href={`/bio/${encodeURIComponent(f.key)}`} className="relative z-10 inline-flex h-8 items-center rounded-xs border border-line-strong px-2 font-semibold tabular-nums">
-                    {formatTime(tm.startsAt, lang)}
-                  </Link>
-                ))}
-                {slot!.times.length > 4 ? <span className="inline-flex h-8 items-center rounded-xs bg-paper-3 px-2 font-semibold">{s.moreTimes(slot!.times.length - 4)}</span> : null}
+              <span className="mt-1 flex flex-wrap gap-2">
+                {slot!.times.slice(0, 4).map((tm) => {
+                  const anchor = `#d-${slot!.day}-${cinema.venueSlug ?? cinema.venueId}`;
+                  return tm.ticketUrl && !tm.soldOut ? (
+                    <TicketLink key={tm.startsAt.toISOString()} eventId={tm.eventId} href={tm.ticketUrl} target="_blank" rel="noopener noreferrer" className="relative z-10 inline-flex min-h-12 items-center gap-1 rounded-xs border border-ink bg-paper px-3 font-semibold tabular-nums">
+                      <Ticket aria-hidden className="size-3.5" />
+                      {formatTime(tm.startsAt, lang)}
+                      <span className="sr-only">, {t(lang).opensNewTab}</span>
+                    </TicketLink>
+                  ) : (
+                    <Link key={tm.startsAt.toISOString()} href={`/bio/${encodeURIComponent(f.key)}${anchor}`} className="relative z-10 inline-flex min-h-12 items-center rounded-xs border border-line-strong px-3 font-semibold tabular-nums">
+                      {formatTime(tm.startsAt, lang)}
+                    </Link>
+                  );
+                })}
+                {slot!.times.length > 4 ? <span className="inline-flex min-h-12 items-center rounded-xs bg-paper-3 px-3 font-semibold">{s.moreTimes(slot!.times.length - 4)}</span> : null}
                 {slot!.moreDays ? (
-                  <Link href={`/bio/${encodeURIComponent(f.key)}`} className="relative z-10 inline-flex h-8 items-center px-1 font-semibold text-ink-2">
+                  <Link href={`/bio/${encodeURIComponent(f.key)}`} className="relative z-10 inline-flex min-h-12 items-center px-3 font-semibold text-ink-2">
                     {s.moreDays}
                   </Link>
                 ) : null}
@@ -141,7 +152,8 @@ export default async function CinemaPage({ params, searchParams }: Props) {
             lang={lang}
             cinema
             selectedDay={weekend || day === isoDay(startOfDay(now)) ? undefined : day}
-            selectedWhen={weekend ? "helgin" : day === isoDay(startOfDay(now)) ? "idag" : undefined}
+            emptyToday={later}
+            selectedWhen={later ? undefined : weekend ? "helgin" : day === isoDay(startOfDay(now)) ? "idag" : undefined}
             hrefFor={(sel) => href({ dagur: sel.when === "idag" ? isoDay(startOfDay(now)) : sel.day, helgi: sel.when === "helgin" ? "1" : undefined })}
             now={now}
             className="mt-6 pb-5"
@@ -149,7 +161,15 @@ export default async function CinemaPage({ params, searchParams }: Props) {
         </Container>
       </section>
       <Container>
-        <ChipRow label={s.cinema} className="mt-5">
+        <ChipRow label={s.cinema} className="mt-5 min-[820px]:hidden">
+          <Chip href={href({ tal: dubbed ? undefined : "1" })} active={dubbed} ink="var(--cat-fjolskyldan)">
+            {s.dubbed}
+          </Chip>
+          <Chip href={href({ aldur: ageMax ? undefined : "born" })} active={Boolean(ageMax)} ink="var(--cat-fjolskyldan)">
+            {s.forKidsOnly}
+          </Chip>
+        </ChipRow>
+        <ChipRow label={s.cinema} className="mt-2 min-[820px]:mt-5">
           <Chip href={href({ bio: undefined })} active={!cinema} ink={film.ink}>
             {s.allCinemas}
           </Chip>
@@ -158,11 +178,11 @@ export default async function CinemaPage({ params, searchParams }: Props) {
               {c.name}
             </Chip>
           ))}
-          <span aria-hidden className="mx-1 w-px shrink-0 self-stretch bg-line" />
-          <Chip href={href({ tal: dubbed ? undefined : "1" })} active={dubbed} ink="var(--cat-fjolskyldan)">
+          <span aria-hidden className="mx-1 hidden w-px shrink-0 self-stretch bg-line min-[820px]:block" />
+          <Chip href={href({ tal: dubbed ? undefined : "1" })} active={dubbed} ink="var(--cat-fjolskyldan)" className="hidden min-[820px]:inline-flex">
             {s.dubbed}
           </Chip>
-          <Chip href={href({ aldur: ageMax ? undefined : "born" })} active={Boolean(ageMax)} ink="var(--cat-fjolskyldan)">
+          <Chip href={href({ aldur: ageMax ? undefined : "born" })} active={Boolean(ageMax)} ink="var(--cat-fjolskyldan)" className="hidden min-[820px]:inline-flex">
             {s.forKidsOnly}
           </Chip>
         </ChipRow>

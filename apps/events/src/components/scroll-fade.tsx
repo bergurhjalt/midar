@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** Fade only the edge that still hides a chip. The fade ignores taps, and wrapping rows have no fade. */
-export function ScrollFade({ className, children, wrapFrom = 820, label }: { className?: string; children: ReactNode; wrapFrom?: number; label?: string }) {
+export function ScrollFade({ className, children, wrapFrom = 820, label, arrows = false, prevLabel = "Fyrri", nextLabel = "Næsta" }: { className?: string; children: ReactNode; wrapFrom?: number; label?: string; arrows?: boolean; prevLabel?: string; nextLabel?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
 
@@ -30,13 +30,34 @@ export function ScrollFade({ className, children, wrapFrom = 820, label }: { cla
     };
   }, [wrapFrom]);
 
+  const move = (dir: number) => {
+    const el = ref.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.8, 160), behavior: reduce ? "auto" : "smooth" });
+  };
+  const arrow = "absolute top-1/2 z-20 hidden size-12 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-paper text-ink shadow-sm min-[820px]:grid";
   return (
     <div className="relative">
-      <div ref={ref} className={className} role={label ? "navigation" : undefined} aria-label={label}>
+      {arrows ? (
+        <button type="button" className={cnArrow(arrow, "left-1")} onClick={() => move(-1)} aria-label={prevLabel}>
+          ‹
+        </button>
+      ) : null}
+      <div ref={ref} className={className} role={label ? "region" : undefined} aria-label={label}>
         {children}
       </div>
+      {arrows ? (
+        <button type="button" className={cnArrow(arrow, "right-1")} onClick={() => move(1)} aria-label={nextLabel}>
+          ›
+        </button>
+      ) : null}
       {edges.left ? <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-paper to-transparent" /> : null}
       {edges.right ? <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-paper to-transparent" /> : null}
     </div>
   );
+}
+
+function cnArrow(base: string, side: string) {
+  return `${base} ${side}`;
 }

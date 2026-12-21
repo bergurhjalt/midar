@@ -10,7 +10,7 @@ import { addDays, parseDay, startOfDay } from "@/lib/time";
  * event of kind film pointing at it, with the showtimes as occurrences. For a day we return the
  * films with a showing that day and, per cinema, the times and booking links.
  */
-export type Showtime = { startsAt: Date; ticketUrl: string | null; soldOut: boolean; eventSlug: string };
+export type Showtime = { startsAt: Date; ticketUrl: string | null; soldOut: boolean; eventSlug: string; eventId: string };
 export type CinemaTimes = { venueId: string; venueName: string; venueSlug: string | null; city: string | null; eventSlug: string; times: Showtime[] };
 export type FilmCard = {
   id: string;
@@ -49,6 +49,7 @@ type Row = {
   venue_slug: string | null;
   city: string | null;
   event_slug: string;
+  event_id: string;
   starts_at: string;
   ticket_url: string | null;
   sold_out: boolean;
@@ -66,7 +67,7 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
     select f.id as film_id, f.key, f.title, f.original_title, f.runtime_minutes, f.age_rating, f.genres, f.dubbed, f.subtitles,
       (select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant, 'sourceUrl', i.source_url, 'origin', i.origin, 'credit', i.credit, 'creditUrl', i.credit_url) from images i where i.id = coalesce(f.poster_image_id, e.image_id) and i.status = 'ok') as poster,
       e.image_url,
-      e.importance, v.id as venue_id, v.name as venue_name, case when v.is_placeholder then null else v.slug end as venue_slug, v.city, e.slug as event_slug,
+      e.importance, v.id as venue_id, v.name as venue_name, case when v.is_placeholder then null else v.slug end as venue_slug, v.city, e.slug as event_slug, e.id as event_id,
       o.starts_at::text as starts_at, o.ticket_url, o.sold_out
     from events e
     join films f on f.id = e.film_id
@@ -105,7 +106,7 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
       cinema = { venueId: r.venue_id, venueName: r.venue_name, venueSlug: r.venue_slug, city: r.city, eventSlug: r.event_slug, times: [] };
       film.cinemas.push(cinema);
     }
-    cinema.times.push({ startsAt: new Date(r.starts_at), ticketUrl: r.ticket_url, soldOut: r.sold_out, eventSlug: r.event_slug });
+    cinema.times.push({ startsAt: new Date(r.starts_at), ticketUrl: r.ticket_url, soldOut: r.sold_out, eventSlug: r.event_slug, eventId: r.event_id });
     film.showings++;
   }
   // Most showings first, then title: the big releases lead the wall.

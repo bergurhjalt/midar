@@ -8,6 +8,7 @@ import { Link } from "./lang";
 import { SaveButton } from "./saved";
 import { GeneratedPoster } from "./cards/generated-poster";
 import { StoredImage } from "./cards/stored-image";
+import { ScrollFade } from "./scroll-fade";
 import { cn } from "./ui";
 
 export function statedPrice(event: Pick<EventSummary, "priceMin" | "priceMax">, lang: Lang): string | null {
@@ -50,31 +51,28 @@ export function BleedCard({
   return (
     <article className={cn("group relative overflow-hidden rounded-[16px] bg-ink", className)}>
       {event.picture ? (
-        <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={priority ? 960 : 480} alt="" />
+        <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} alt="" />
       ) : (
         <GeneratedPoster title={title} line={place} category={event.categorySlug} lang={lang} size="hero" />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/30" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 via-45% to-black/20" />
       {label ? (
         <span className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] break-words rounded-full bg-paper px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink">
           {label}
         </span>
       ) : null}
-      <div className="absolute right-2 top-2 z-10">
+      <div className="absolute right-2 top-2 z-20">
         <SaveButton eventId={event.id} title={title} variant="overlay" />
       </div>
-      <div className="absolute inset-x-0 bottom-0 z-10 p-3 text-white">
+      <Link href={`/vidburdir/${event.slug}`} className="absolute inset-0 z-10" aria-labelledby={`card-${event.id}`} />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-3 text-white">
         {heading === "h2" ? (
-          <h2 className="display break-words text-xl leading-tight text-white sm:text-2xl">
-            <Link href={`/vidburdir/${event.slug}`} className="after:absolute after:inset-0 after:content-['']">
-              {title}
-            </Link>
+          <h2 id={`card-${event.id}`} className="display break-words text-xl leading-tight text-white sm:text-2xl">
+            {title}
           </h2>
         ) : (
-          <h3 className="display break-words text-xl leading-tight text-white sm:text-2xl">
-            <Link href={`/vidburdir/${event.slug}`} className="after:absolute after:inset-0 after:content-['']">
-              {title}
-            </Link>
+          <h3 id={`card-${event.id}`} className="display break-words text-xl leading-tight text-white sm:text-2xl">
+            {title}
           </h3>
         )}
         {place ? <p className="mt-1 break-words text-sm text-white/90">{place}</p> : null}
@@ -101,11 +99,11 @@ export function CompactRow({ event, lang, now }: { event: EventSummary; lang: La
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <h3 className="display break-words text-base leading-snug">
+        <h4 className="display break-words text-base leading-snug">
           <Link href={`/vidburdir/${event.slug}`} className="after:absolute after:inset-0 after:content-['']">
             {title}
           </Link>
-        </h3>
+        </h4>
         {event.venueName ? <p className="break-words text-sm text-ink-2">{event.venueName}</p> : null}
         <p className="mt-1 break-words text-sm">
           <span className="font-semibold tabular-nums">{whenChip(event, lang, now)}</span>
@@ -121,12 +119,14 @@ export function HomeRail({
   href,
   label,
   seeAll,
+  lang,
   children,
 }: {
   title: string;
   href: string;
   label: string;
   seeAll: string;
+  lang: Lang;
   children: React.ReactNode;
 }) {
   return (
@@ -139,7 +139,9 @@ export function HomeRail({
           {seeAll} →
         </Link>
       </div>
-      <ul className="rail -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">{children}</ul>
+      <ScrollFade arrows prevLabel={lang === "en" ? "Previous" : "Fyrri"} nextLabel={lang === "en" ? "Next" : "Næsta"} className="rail -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <ul className="flex gap-2">{children}</ul>
+      </ScrollFade>
     </section>
   );
 }

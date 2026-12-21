@@ -1,15 +1,10 @@
 import { buildEveningPlans, type DateQuery, type EveningPlan, type PlanEvent } from "@/lib/date-plan";
 import { restaurantSnapshot } from "@/lib/restaurants";
-import { addDays, startOfDay } from "@/lib/time";
 import { searchEvents } from "@/server/data/events";
 
 export async function loadEveningPlans(query: DateQuery): Promise<EveningPlan[]> {
   try {
     const now = new Date();
-    const today = startOfDay(now);
-    const tonight = query.when === "ikvold"
-      ? { from: new Date(today.getTime() + 17 * 3_600_000), to: new Date(addDays(today, 1).getTime() + 4 * 3_600_000) }
-      : undefined;
     const result = await searchEvents({
       when: query.when === "dagur" ? undefined : query.when,
       day: query.day ?? undefined,
@@ -17,7 +12,7 @@ export async function loadEveningPlans(query: DateQuery): Promise<EveningPlan[]>
       sort: "dags",
       page: 1,
       limit: 40,
-    }, now, tonight);
+    }, now, undefined, query.when === "ikvold" ? { stillOn: true } : undefined);
     const events: PlanEvent[] = result.items.map((item) => ({
       slug: item.slug,
       title: item.title,
