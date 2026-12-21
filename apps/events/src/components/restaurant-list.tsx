@@ -2,6 +2,7 @@ import { BookingButton } from "@/components/booking-button";
 import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { Link } from "@/components/lang";
 import { bookingAction } from "@/lib/booking";
+import { formatOpeningHours } from "@/lib/opening-hours";
 import { restaurantLine, restaurantSnapshot, restaurantsByCity } from "@/lib/restaurants";
 import { slugForRestaurant } from "@/lib/restaurant-slug";
 import type { Lang } from "@/lib/i18n";
@@ -43,11 +44,8 @@ export function RestaurantList({ lang }: { lang: Lang }) {
                   </div>
                   <p className="font-semibold">{place.name}</p>
                   <p className="mt-1 text-sm text-ink-2">{restaurantLine(place, lang)}</p>
-                  {place.openingHours ? (
-                    <p className="mt-1 text-sm text-ink-2">
-                      {en ? "Hours in OpenStreetMap: " : "Opnunartími í OpenStreetMap: "}
-                      {place.openingHours}
-                    </p>
+                  {formatOpeningHours(place.openingHours, lang) ? (
+                    <p className="mt-1 text-sm text-ink-2">{formatOpeningHours(place.openingHours, lang)}</p>
                   ) : null}
                   <div className="mt-3">
                     <BookingButton action={bookingAction(place)} lang={lang} />

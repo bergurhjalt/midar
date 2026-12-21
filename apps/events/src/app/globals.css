@@ -234,7 +234,18 @@ body::before {
 /* Horizontal rails: scroll-snap, no visible scrollbar on touch. */
 .rail {
   scroll-snap-type: x proximity;
+  scroll-padding-inline: 1rem;
   scrollbar-width: none;
+}
+@media (min-width: 640px) {
+  .rail {
+    scroll-padding-inline: 1.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .rail {
+    scroll-padding-inline: 2rem;
+  }
 }
 .rail::-webkit-scrollbar {
   display: none;

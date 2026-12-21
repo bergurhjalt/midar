@@ -147,3 +147,7 @@ The showtime parser now treats two cards in the same cinema at the same minute a
 ## 2026-12-21: Date lists keep thin cards, lower down
 
 A date-sorted list still shows every matching event. When two events start at the same time, the one with a picture and a stated price comes first. Day lists use the same tie break after importance.
+
+## 2026-12-21: Evening ideas name the outing, not the two listings
+
+A plan title is built from the restaurant's cuisine tag, the event category and the area, for example "Pasta og bíó í miðbænum". The card then lists both stops with a dinner time set before the event start and inside stated opening hours, plus a walking time. The main action is booking the table when a real booking URL was found on the restaurant site or a Dineout page. A phone number is only a secondary fallback. Public copy does not call a listing free. Opening hours are shown in Icelandic or English, and the OpenStreetMap credit stays in a short note.

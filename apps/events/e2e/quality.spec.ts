@@ -9,4 +9,8 @@ test("hero is not covered by the sticky header and categories are not duplicated
   const headerBox = await header.boundingBox();
   expect(heroBox && headerBox && heroBox.y >= headerBox.y + headerBox.height - 1).toBeTruthy();
   await expect(page.getByRole("navigation", { name: /Flokkar|Categories/ })).toHaveCount(1);
+  await expect(page.getByText(/Ókeypis|Frítt|\bFree\b/)).toHaveCount(0);
+  const chip = page.locator(".rail a, .rail button").first();
+  const chipBox = await chip.boundingBox();
+  expect(chipBox && chipBox.x >= 15).toBeTruthy();
 });

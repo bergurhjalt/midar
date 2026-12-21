@@ -27,8 +27,9 @@ export function bookingUrl(website: string): string | null {
  * Primary restaurant action. Never a dead button.
  * ARVO is used only when the caller already has a real ARVO booking URL for that vendor.
  */
-export function bookingAction(place: Pick<Restaurant, "website" | "phone">, arvoBookingUrl?: string | null): BookingAction | null {
-  const book = arvoBookingUrl?.startsWith("https://") ? arvoBookingUrl : bookingUrl(place.website);
+export function bookingAction(place: Pick<Restaurant, "website" | "phone" | "bookingUrl">, arvoBookingUrl?: string | null): BookingAction | null {
+  const stored = place.bookingUrl?.startsWith("https://") ? place.bookingUrl : null;
+  const book = arvoBookingUrl?.startsWith("https://") ? arvoBookingUrl : stored ?? bookingUrl(place.website);
   if (book) return { kind: "book", href: book, labelIs: "Bóka borð", labelEn: "Book a table" };
   const phone = place.phone?.trim();
   if (phone) return { kind: "call", href: `tel:${phone.replace(/\s+/g, "")}`, labelIs: "Hringja", labelEn: "Call" };

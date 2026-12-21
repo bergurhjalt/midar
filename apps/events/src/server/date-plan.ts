@@ -16,6 +16,7 @@ export async function loadEveningPlans(query: DateQuery): Promise<EveningPlan[]>
       slug: item.slug,
       title: item.title,
       categorySlug: item.categorySlug,
+      venueName: item.venueName,
       venueCity: item.venueCity,
       lat: item.lat,
       lng: item.lng,

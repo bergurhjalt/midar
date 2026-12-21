@@ -1,5 +1,6 @@
 import { bookingAction, bookingUrl, type BookingAction } from "./booking";
 import type { Picture } from "./images";
+import { sittingFits } from "./opening-hours";
 import type { Restaurant } from "./restaurants";
 import { slugForRestaurant } from "./restaurant-slug";
 
@@ -12,6 +13,7 @@ export type PlanEvent = {
   slug: string;
   title: string;
   categorySlug: string | null;
+  venueName: string | null;
   venueCity: string | null;
   lat: number | null;
   lng: number | null;
@@ -42,6 +44,7 @@ export type EveningPlan = {
   categorySlug: string | null;
   priceMin: number | null;
   priceMax: number | null;
+  walkKm: number | null;
   steps: PlanStep[];
 };
 
@@ -62,6 +65,33 @@ const VIBE_CATEGORIES: Record<DateVibe, string[] | null> = {
   menning: ["leikhus", "syningar", "tonlist", "kvikmyndir"],
   matur: null,
   notalegt: ["kvikmyndir", "syningar"],
+};
+
+const FOOD_IS: Record<string, string> = {
+  pizza: "Pítsa",
+  italian: "Pasta",
+  italian_pizza: "Pítsa",
+  sushi: "Sushi",
+  japanese: "Sushi",
+  indian: "Karrí",
+  burger: "Borgari",
+  fish: "Fiskur",
+  seafood: "Sjávarfang",
+  thai: "Taílenskur matur",
+  mexican: "Mexíkóskur matur",
+};
+const FOOD_EN: Record<string, string> = {
+  pizza: "Pizza",
+  italian: "Pasta",
+  italian_pizza: "Pizza",
+  sushi: "Sushi",
+  japanese: "Sushi",
+  indian: "Curry",
+  burger: "Burgers",
+  fish: "Fish",
+  seafood: "Seafood",
+  thai: "Thai food",
+  mexican: "Mexican food",
 };
 
 export function parseDateQuery(raw: Record<string, string | string[] | undefined>): DateQuery {
@@ -119,29 +149,110 @@ function eventFits(event: PlanEvent, query: DateQuery): boolean {
   return true;
 }
 
-/** Build up to three plans from real restaurants and real events. No invented time, price or table. */
+export function hasBookingLink(place: Pick<Restaurant, "website" | "bookingUrl">): boolean {
+  return Boolean(place.bookingUrl?.startsWith("https://") || bookingUrl(place.website));
+}
+
+function roundQuarter(date: Date): Date {
+  const copy = new Date(date);
+  const minutes = copy.getUTCMinutes();
+  const rounded = Math.floor(minutes / 15) * 15;
+  copy.setUTCMinutes(rounded, 0, 0);
+  return copy;
+}
+
+/** A dinner start before the event, inside stated hours when those hours can be read. */
+export function dinnerBefore(eventStart: Date, hours: string | null): Date | null {
+  const eventMs = eventStart.getTime();
+  for (const lead of [90, 105, 120, 75, 150]) {
+    const candidate = roundQuarter(new Date(eventMs - lead * 60_000));
+    if (candidate.getTime() >= eventMs - 45 * 60_000) continue;
+    if (candidate.getUTCHours() < 16) continue;
+    const fits = sittingFits(hours, candidate);
+    if (fits === false) continue;
+    return candidate;
+  }
+  return null;
+}
+
+export function walkLabel(distanceKm: number | null, lang: "is" | "en"): string | null {
+  if (distanceKm == null || !Number.isFinite(distanceKm)) return null;
+  const minutes = Math.max(1, Math.round(distanceKm * 12));
+  if (distanceKm < 0.15) return lang === "en" ? "A short walk" : "Stutt ganga";
+  return lang === "en" ? `${minutes} min walk` : `${minutes} mín ganga`;
+}
+
+function foodWord(cuisine: string | null, lang: "is" | "en"): string {
+  const first = cuisine?.split(";")[0]?.trim().toLowerCase() ?? "";
+  const table = lang === "en" ? FOOD_EN : FOOD_IS;
+  return table[first] ?? (lang === "en" ? "Dinner" : "Matur");
+}
+
+function eventWord(category: string | null, lang: "is" | "en"): string {
+  if (category === "kvikmyndir") return lang === "en" ? "cinema" : "bíó";
+  if (category === "tonlist") return lang === "en" ? "a concert" : "tónleikar";
+  if (category === "leikhus") return lang === "en" ? "theatre" : "leikhús";
+  if (category === "syningar") return lang === "en" ? "an exhibition" : "sýning";
+  if (category === "ithrottir") return lang === "en" ? "a match" : "leikur";
+  return lang === "en" ? "a show" : "viðburður";
+}
+
+function areaPhrase(place: Restaurant, lang: "is" | "en"): string {
+  if (place.postcode === "101") return lang === "en" ? "in the city centre" : "í miðbænum";
+  if (place.city) return lang === "en" ? `in ${place.city}` : `í ${place.city}`;
+  return "";
+}
+
+function planTitle(place: Restaurant, event: PlanEvent, lang: "is" | "en"): string {
+  const food = foodWord(place.cuisine, lang);
+  const show = eventWord(event.categorySlug, lang);
+  const area = areaPhrase(place, lang);
+  const joiner = lang === "en" ? "and" : "og";
+  return [food, joiner, show, area].filter(Boolean).join(" ");
+}
+
+/** Build up to three plans from real restaurants and real events. */
 export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[], query: DateQuery): EveningPlan[] {
-  const places = restaurants
-    .filter((place) => sameArea(place.city, query.area) && place.lat != null && place.lon != null)
-    .sort((a, b) => Number(Boolean(bookingUrl(b.website))) - Number(Boolean(bookingUrl(a.website))));
+  const places = restaurants.filter((place) => sameArea(place.city, query.area) && place.lat != null && place.lon != null);
   const shows = events.filter((event) => eventFits(event, query)).sort((a, b) => a.nextStart.localeCompare(b.nextStart));
-  const pairs: { place: Restaurant; event: PlanEvent; distance: number | null }[] = [];
+  const bookableExist = places.some((place) => hasBookingLink(place));
+  const pairs: { place: Restaurant; event: PlanEvent; distance: number | null; dinner: Date | null }[] = [];
+
   for (const event of shows) {
-    let best: { place: Restaurant; distance: number | null } | null = null;
+    const start = new Date(event.nextStart);
+    let best: { place: Restaurant; distance: number | null; dinner: Date | null; bookable: boolean } | null = null;
     for (const place of places) {
+      const dinner = dinnerBefore(start, place.openingHours);
+      if (!dinner) continue;
       const distance = event.lat != null && event.lng != null && place.lat != null && place.lon != null ? km(place.lat, place.lon, event.lat, event.lng) : null;
       if (distance != null && distance > 4) continue;
       if (distance == null && place.city && event.venueCity && place.city !== event.venueCity) continue;
-      const betterBooking = bookingUrl(place.website) && !bookingUrl(best?.place.website ?? "");
-      if (!best || betterBooking || (Boolean(bookingUrl(place.website)) === Boolean(bookingUrl(best.place.website)) && (distance ?? 99) < (best.distance ?? 99))) {
-        best = { place, distance };
+      const bookable = hasBookingLink(place);
+      if (bookableExist && !bookable) continue;
+      if (
+        !best ||
+        (bookable && !best.bookable) ||
+        (bookable === best.bookable && (distance ?? 99) < (best.distance ?? 99))
+      ) {
+        best = { place, distance, dinner, bookable };
       }
     }
-    if (best) pairs.push({ place: best.place, event, distance: best.distance });
+    if (!best && bookableExist) {
+      for (const place of places) {
+        const dinner = dinnerBefore(start, place.openingHours);
+        if (!dinner) continue;
+        const distance = event.lat != null && event.lng != null && place.lat != null && place.lon != null ? km(place.lat, place.lon, event.lat, event.lng) : null;
+        if (distance != null && distance > 4) continue;
+        if (!best || (distance ?? 99) < (best.distance ?? 99)) best = { place, distance, dinner, bookable: hasBookingLink(place) };
+      }
+    }
+    if (best) pairs.push({ place: best.place, event, distance: best.distance, dinner: best.dinner });
   }
+
   const unique: typeof pairs = [];
   const seen = new Set<string>();
-  for (const pair of pairs) {
+  const ordered = [...pairs].sort((a, b) => Number(hasBookingLink(b.place)) - Number(hasBookingLink(a.place)) || a.event.nextStart.localeCompare(b.event.nextStart));
+  for (const pair of ordered) {
     if (seen.has(pair.place.website) || seen.has(pair.event.slug)) continue;
     seen.add(pair.place.website);
     seen.add(pair.event.slug);
@@ -154,8 +265,8 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
     const restaurantStep: PlanStep = {
       kind: "restaurant",
       title: pair.place.name,
-      when: null,
-      place: pair.place.city,
+      when: pair.dinner?.toISOString() ?? null,
+      place: pair.place.name,
       distanceKm: pair.distance,
       href: slug ? `/matur-og-drykkur/${slug}` : pair.place.website,
       external: !slug,
@@ -165,24 +276,23 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
       kind: "event",
       title: pair.event.title,
       when: pair.event.nextStart,
-      place: pair.event.venueCity,
+      place: pair.event.venueName,
       distanceKm: pair.distance,
       href: pair.event.ticketUrl || `/vidburdir/${pair.event.slug}`,
       external: Boolean(pair.event.ticketUrl),
       action: null,
     };
-    const eventHour = new Date(pair.event.nextStart).getUTCHours();
-    const steps = eventHour < 17 ? [eventStep, restaurantStep] : [restaurantStep, eventStep];
     return {
       id: `${pair.place.website}-${pair.event.slug}-${index}`,
-      titleIs: `${pair.place.name} og ${pair.event.title}`,
-      titleEn: `${pair.place.name} and ${pair.event.title}`,
+      titleIs: planTitle(pair.place, pair.event, "is"),
+      titleEn: planTitle(pair.place, pair.event, "en"),
       picture: pair.event.picture,
       eventTitle: pair.event.title,
       categorySlug: pair.event.categorySlug,
       priceMin: pair.event.priceMin,
       priceMax: pair.event.priceMax,
-      steps,
+      walkKm: pair.distance,
+      steps: [restaurantStep, eventStep],
     };
   });
 }

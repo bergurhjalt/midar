@@ -113,7 +113,7 @@ export default async function FestivalPage({ params }: Props) {
           </Chip>
         ))}
       </nav>
-      {offVenueCount ? <p className="mt-3 text-sm text-ink-2">{en ? `${offVenueCount} off-venue showings, usually free.` : `${offVenueCount} off-venue viðburðir, yfirleitt ókeypis.`}</p> : null}
+      {offVenueCount ? <p className="mt-3 text-sm text-ink-2">{en ? `${offVenueCount} off-venue showings, usually with no ticket sale.` : `${offVenueCount} off-venue viðburðir, yfirleitt án miðasölu.`}</p> : null}
 
       {days.length === 0 ? (
         <div className="mt-8">

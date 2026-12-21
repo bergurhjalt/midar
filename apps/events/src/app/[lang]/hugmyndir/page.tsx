@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { AreaLocate } from "@/components/area-locate";
 import { BookingButton } from "@/components/booking-button";
-import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { PatternFallback } from "@/components/cards/pattern-fallback";
 import { StoredImage } from "@/components/cards/stored-image";
 import { Link } from "@/components/lang";
 import { Container, PageTitle } from "@/components/ui";
-import { dateQueryString, parseDateQuery, type DateQuery } from "@/lib/date-plan";
+import { dateQueryString, parseDateQuery, walkLabel, type DateQuery } from "@/lib/date-plan";
 import { formatPrice } from "@/lib/format";
 import { toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
@@ -53,7 +53,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
         {en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
       </PageTitle>
 
-      <div className="rail -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="rail fade-x -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         {chip(hrefFor(query, { when: "ikvold", day: null }), en ? "Tonight" : "Í kvöld", query.when === "ikvold")}
         {chip(hrefFor(query, { when: "helgin", day: null }), en ? "This weekend" : "Um helgina", query.when === "helgin")}
         {(
@@ -66,7 +66,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
             ["notalegt", en ? "Easy" : "Notalegt"],
           ] as const
         ).map(([vibe, label]) => chip(hrefFor(query, { vibe, idea: null }), label, query.vibe === vibe && !query.idea))}
-        {chip(hrefFor(query, { budget: "med-verdi" }), en ? "Price stated" : "Verð skráð", query.budget === "med-verdi")}
+        {chip(hrefFor(query, { budget: "med-verdi" }), en ? "With a price" : "Með verði", query.budget === "med-verdi")}
         {["Reykjavík", "Kópavogur", "Hafnarfjörður", "Akureyri"].map((town) => chip(hrefFor(query, { area: town }), town, query.area === town))}
         {chip("/hugmyndir?hugmynd=rigning&hvenaer=ikvold", en ? "Rainy evening" : "Kvöld í rigningu", query.idea === "rigning")}
         {chip("/hugmyndir?hugmynd=fyrsta&hvenaer=ikvold", en ? "First evening out" : "Fyrsta kvöldið úti", query.idea === "fyrsta")}
@@ -80,28 +80,47 @@ export default async function IdeasPage({ params, searchParams }: Props) {
           {plans.map((plan) => {
             const restaurant = plan.steps.find((step) => step.kind === "restaurant");
             const event = plan.steps.find((step) => step.kind === "event");
-            const walk = restaurant?.distanceKm;
+            const book = restaurant?.action?.kind === "book" ? restaurant.action : null;
+            const dinner = restaurant?.when ? formatTime(new Date(restaurant.when), lang) : null;
+            const show = event?.when ? formatTime(new Date(event.when), lang) : null;
+            const line = [
+              dinner && restaurant ? `${dinner} ${en ? "dinner at" : "matur á"} ${restaurant.title}` : restaurant?.title,
+              show && event ? `${show} ${event.title}${event.place ? (en ? ` at ${event.place}` : ` í ${event.place}`) : ""}` : event?.title,
+            ]
+              .filter(Boolean)
+              .join(", ");
             return (
               <li key={plan.id} className="overflow-hidden border border-line">
                 <div className="relative aspect-[4/3] bg-paper-2">
                   {plan.picture ? (
                     <StoredImage picture={plan.picture} alt="" sizes="(min-width: 1024px) 30vw, 100vw" className="absolute inset-0 h-full w-full object-cover" />
                   ) : (
-                    <GeneratedPoster title={plan.eventTitle} category={plan.categorySlug} lang={lang} />
+                    <PatternFallback category={plan.categorySlug} />
                   )}
                 </div>
                 <div className="p-4">
                   <h2 className="text-xl font-semibold">{en ? plan.titleEn : plan.titleIs}</h2>
-                  <p className="mt-2 text-sm text-ink-2">
-                    {[
-                      event?.when ? `${formatTime(new Date(event.when), lang)} ${en ? "event" : "viðburður"}` : null,
-                      walk != null ? `${walk.toLocaleString(en ? "en-GB" : "is-IS", { maximumFractionDigits: 1 })} km` : null,
-                      price(plan),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
+                  <p className="mt-2 text-sm text-ink-2">{line}</p>
+                  <p className="mt-1 text-sm text-ink-2">
+                    {[walkLabel(plan.walkKm, lang), price(plan)].filter(Boolean).join(" · ")}
                   </p>
-                  <div className="mt-3">{restaurant?.action ? <BookingButton action={restaurant.action} lang={lang} /> : null}</div>
+                  <div className="mt-3 flex flex-col items-start gap-2">
+                    {book ? <BookingButton action={book} lang={lang} /> : restaurant ? (
+                      <Link href={restaurant.href} className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink">
+                        {en ? "See the restaurant" : "Sjá staðinn"}
+                      </Link>
+                    ) : null}
+                    {!book && restaurant?.action?.kind === "call" ? (
+                      <a className="inline-flex h-12 items-center font-semibold underline" href={restaurant.action.href}>
+                        {en ? "Call" : "Hringja"}
+                      </a>
+                    ) : null}
+                    {event ? (
+                      <a className="inline-flex h-12 items-center font-semibold underline" href={event.href} rel={event.external ? "noopener noreferrer" : undefined}>
+                        {en ? "Event tickets" : "Miðar á viðburðinn"}
+                      </a>
+                    ) : null}
+                  </div>
                   <Link className="mt-2 inline-flex h-12 items-center font-semibold underline" href={hrefFor(query, { swap: query.swap + 1 })}>
                     {en ? "Show another evening" : "Sýna annað kvöld"}
                   </Link>

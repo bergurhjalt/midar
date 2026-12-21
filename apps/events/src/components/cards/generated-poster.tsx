@@ -41,10 +41,10 @@ export function GeneratedPoster({
       style={{ background: ink }}
     >
       <div className="flex w-7 shrink-0 items-end justify-center border-r border-white/25 pb-3 sm:w-8">
-        <span className="spine font-sans text-[10px] font-semibold uppercase tracking-[0.2em]">{def ? (lang === "en" ? def.nameEn : def.name) : "miðar"}</span>
+        <span className="spine font-sans text-[10px] font-semibold uppercase tracking-[0.2em]">{def ? (lang === "en" ? def.nameEn : def.name) : ""}</span>
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between p-3 sm:p-4">
-        <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em]">miðar</span>
+        <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em]">{def ? (lang === "en" ? def.nameEn : def.name) : ""}</span>
         <p className="plakat line-clamp-4 hyphens-none text-balance pt-1 [overflow-wrap:normal] [word-break:normal]" style={{ fontSize, lineHeight: 1.08 }} lang={lang}>
           {title}
         </p>

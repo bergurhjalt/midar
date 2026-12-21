@@ -30,7 +30,8 @@
       "phone": "+354 461 5858",
       "openingHours": "17:00+",
       "lat": 65.6808591,
-      "lon": -18.0888082
+      "lon": -18.0888082,
+      "bookingUrl": "https://www.dineout.is/is/bautinn?isolation=true"
     },
     {
       "id": "",
@@ -450,7 +451,8 @@
       "phone": "+354 517 2020",
       "openingHours": "Mo-We 15:00-22:00; Th-Sa 11:30-23:00; Su 11:30-22:00",
       "lat": 64.1130297,
-      "lon": -21.9376702
+      "lon": -21.9376702,
+      "bookingUrl": "https://dineout.is/karsnes?isolation=true"
     },
     {
       "id": "",
@@ -548,7 +550,8 @@
       "phone": "+354 421 4777",
       "openingHours": "Mo-Su 11:00-21:00",
       "lat": 63.998959,
-      "lon": -22.5877902
+      "lon": -22.5877902,
+      "bookingUrl": "https://bookings.dineout.is/langbest?isolation=true&lng=is"
     },
     {
       "id": "",
@@ -576,7 +579,8 @@
       "phone": "+354 551 0011",
       "openingHours": null,
       "lat": 64.1474266,
-      "lon": -21.9385041
+      "lon": -21.9385041,
+      "bookingUrl": "https://www.dineout.is/is/apotek?isolation=true"
     },
     {
       "id": "",
@@ -604,7 +608,8 @@
       "phone": "+354 551 4430",
       "openingHours": "Mo-Su 07:30-17:00,17:30-21:00",
       "lat": 64.146912,
-      "lon": -21.9357708
+      "lon": -21.9357708,
+      "bookingUrl": "https://www.dineout.is/is/bakabaka?isolation=true"
     },
     {
       "id": "",
@@ -618,7 +623,8 @@
       "phone": null,
       "openingHours": "Mo-Th 11:45-01:00; Fr 11:45-04:00; Sa 12:00-04:00; Su 12:00-01:00",
       "lat": 64.1457425,
-      "lon": -21.9307468
+      "lon": -21.9307468,
+      "bookingUrl": "https://www.dineout.is/is/bastard?isolation=true"
     },
     {
       "id": "",
@@ -646,7 +652,8 @@
       "phone": "+354 519 6566",
       "openingHours": "Mo-Su 14:00-22:00",
       "lat": 64.1440746,
-      "lon": -21.9213342
+      "lon": -21.9213342,
+      "bookingUrl": "https://www.dineout.is/brass"
     },
     {
       "id": "",
@@ -702,7 +709,8 @@
       "phone": "+354 533 1313",
       "openingHours": "Mo off; Tu-Fr 11:30-21:00; Sa-Su 17:00-21:00",
       "lat": 64.1221614,
-      "lon": -21.8755795
+      "lon": -21.8755795,
+      "bookingUrl": "https://eldofninn.is/panta"
     },
     {
       "id": "",
@@ -716,7 +724,8 @@
       "phone": "+354 578 8877",
       "openingHours": "Su-Th 18:00-22:30; Fr-Sa 18:00-23:35",
       "lat": 64.1477313,
-      "lon": -21.9422603
+      "lon": -21.9422603,
+      "bookingUrl": "https://www.dineout.is/fiskmarkadurinn?isolation=true"
     },
     {
       "id": "",
@@ -730,7 +739,8 @@
       "phone": "+354 555 0950",
       "openingHours": "Mo-Su 11:30-23:00",
       "lat": 64.1484244,
-      "lon": -21.9408498
+      "lon": -21.9408498,
+      "bookingUrl": "https://www.dineout.is/fjallkonan?isolation=true&lng=is"
     },
     {
       "id": "",
@@ -744,7 +754,8 @@
       "phone": "+354 588 2666",
       "openingHours": "Mo-Su 11:30-22:00",
       "lat": 64.1532834,
-      "lon": -21.9501013
+      "lon": -21.9501013,
+      "bookingUrl": "https://dineout.is/flateypizzagardatorg?isolation=true"
     },
     {
       "id": "",
@@ -758,7 +769,8 @@
       "phone": "+354 588 2666",
       "openingHours": "Mo-Su 11:30-21:00",
       "lat": 64.1298345,
-      "lon": -21.8955346
+      "lon": -21.8955346,
+      "bookingUrl": "https://dineout.is/flateypizzagardatorg?isolation=true"
     },
     {
       "id": "",
@@ -772,7 +784,8 @@
       "phone": "+354 517 1800",
       "openingHours": "Mo-Su 16:00-23:00",
       "lat": 64.1507948,
-      "lon": -21.946257
+      "lon": -21.946257,
+      "bookingUrl": "https://www.dineout.is/is/forrettabarinnfrakkastigur?isolation=true"
     },
     {
       "id": "",
@@ -884,7 +897,8 @@
       "phone": "+354 777 5288",
       "openingHours": "Tu,Su 10:00-17:00; We-Sa 10:00-23:00",
       "lat": 64.1382343,
-      "lon": -21.9467438
+      "lon": -21.9467438,
+      "bookingUrl": "https://www.dineout.is/laut?isolation=true"
     },
     {
       "id": "",
@@ -954,7 +968,8 @@
       "phone": "+354 7666262",
       "openingHours": "Mo-Su 11:30-21:00",
       "lat": 64.1467591,
-      "lon": -21.9356767
+      "lon": -21.9356767,
+      "bookingUrl": "https://www.dineout.is/mamareykjavik?isolation=true"
     },
     {
       "id": "",
@@ -968,7 +983,8 @@
       "phone": null,
       "openingHours": "Mo-Th 11:00-21:00; Fr-Sa 11:30-22:00",
       "lat": 64.1451842,
-      "lon": -21.9248702
+      "lon": -21.9248702,
+      "bookingUrl": "https://book.easytable.com/book/?id=09c89&lang=auto"
     },
     {
       "id": "",
@@ -982,7 +998,8 @@
       "phone": "558 0000",
       "openingHours": "Mo-Th 11:30-14:30,17:00-22:00; Fr 11:30-14:30,17:00-22:30; Sa 17:00-22:30; Su 17:00-22:00",
       "lat": 64.1485309,
-      "lon": -21.9417624
+      "lon": -21.9417624,
+      "bookingUrl": "https://www.dineout.is/is/matarkjallarinn?isolation=true"
     },
     {
       "id": "",
@@ -1094,7 +1111,8 @@
       "phone": null,
       "openingHours": null,
       "lat": 64.1426546,
-      "lon": -21.9141492
+      "lon": -21.9141492,
+      "bookingUrl": "https://www.dineout.is/reykjavikkitchen?isolation=true"
     },
     {
       "id": "",
@@ -1108,7 +1126,8 @@
       "phone": null,
       "openingHours": "Mo - Th 11:30-22:30, Fr 11:30-23:30, Sa 12:00-22:30, Su 17:00-22:30",
       "lat": null,
-      "lon": null
+      "lon": null,
+      "bookingUrl": "https://www.dineout.is/is/caruso?isolation=true"
     },
     {
       "id": "",
@@ -1122,7 +1141,8 @@
       "phone": null,
       "openingHours": "Mo - Th 11:30-22:30, Fr 11:30-23:30, Sa 12:00-22:30, Su 17:00-22:30",
       "lat": null,
-      "lon": null
+      "lon": null,
+      "bookingUrl": "https://www.dineout.is/is/caruso?isolation=true"
     },
     {
       "id": "",
@@ -1192,7 +1212,8 @@
       "phone": "+354 761 7771",
       "openingHours": "11:30-14:30,17:30-21:30; Tu off",
       "lat": 64.146555,
-      "lon": -21.9385892
+      "lon": -21.9385892,
+      "bookingUrl": "https://www.dineout.is/en/shiro?isolation=true&lng=en"
     },
     {
       "id": "",
@@ -1206,7 +1227,8 @@
       "phone": "+354 571 1100",
       "openingHours": "Mo-Fr 11:30-14:30, 17:00-22:00; Sa-Su 17:00-22:00",
       "lat": 64.1452183,
-      "lon": -21.9315901
+      "lon": -21.9315901,
+      "bookingUrl": "https://www.dineout.is/is/sjavargrillid?isolation=true"
     },
     {
       "id": "",
@@ -1234,7 +1256,8 @@
       "phone": "+354 670 8888",
       "openingHours": "Mo-Su 11:30-21:00",
       "lat": 64.1260933,
-      "lon": -21.8213504
+      "lon": -21.8213504,
+      "bookingUrl": "https://www.dineout.is/spaccapopolare?g=2&area=anywhere&type=bookings"
     },
     {
       "id": "",
@@ -1262,7 +1285,8 @@
       "phone": "537 9900",
       "openingHours": "Tu-Th 17:30-22:00; Fr,Sa 17:30-24:00",
       "lat": 64.1453543,
-      "lon": -21.9277427
+      "lon": -21.9277427,
+      "bookingUrl": "https://dineout.is/is/sumac?isolation=true"
     },
     {
       "id": "",
@@ -1290,7 +1314,8 @@
       "phone": "+354 551 2344",
       "openingHours": "Su-Th 17:00-23:30; Fr,Sa 17:00-01:00",
       "lat": 64.1486545,
-      "lon": -21.942186
+      "lon": -21.942186,
+      "bookingUrl": "https://www.dineout.is/tapasbarinn?isolation=true"
     },
     {
       "id": "",
@@ -1318,7 +1343,8 @@
       "phone": "+354 582 0002",
       "openingHours": "Mo-Su 07:00-10:30,12:00-14:30,17:30-22:00",
       "lat": 64.1500596,
-      "lon": -21.9353519
+      "lon": -21.9353519,
+      "bookingUrl": "https://www.dineout.is/editionreykjavik?isolation=true&lng=is"
     },
     {
       "id": "",
@@ -1360,7 +1386,8 @@
       "phone": "+3548343636",
       "openingHours": "Su, Tu-Th 16:00-21:00; Fr-Sa 16:00-21:30",
       "lat": 63.9372393,
-      "lon": -21.0028335
+      "lon": -21.0028335,
+      "bookingUrl": "https://book.easytable.com/book/?id=ddda3&lang=auto"
     },
     {
       "id": "",
@@ -1402,7 +1429,8 @@
       "phone": "+354 486 8870",
       "openingHours": null,
       "lat": 64.125988,
-      "lon": -20.5248601
+      "lon": -20.5248601,
+      "bookingUrl": "https://www.dineout.is/is/hvonn?isolation=true"
     },
     {
       "id": "",
@@ -1486,7 +1514,8 @@
       "phone": "+354 481 1515",
       "openingHours": "12:00-14:30, 17:00-22:00",
       "lat": null,
-      "lon": null
+      "lon": null,
+      "bookingUrl": "https://www.dineout.is/is/naes?g=2&dt=2025-12-15T13:15&area=hvar-sem-er&cats=&type=bookings&isolation=true"
     },
     {
       "id": "",
@@ -1500,7 +1529,8 @@
       "phone": "+354 481 1515",
       "openingHours": "12:00-14:30, 17:00-22:00",
       "lat": null,
-      "lon": null
+      "lon": null,
+      "bookingUrl": "https://www.dineout.is/is/naes?g=2&dt=2025-12-15T13:15&area=hvar-sem-er&cats=&type=bookings&isolation=true"
     },
     {
       "id": "",
@@ -1570,7 +1600,8 @@
       "phone": "+354 565 1130",
       "openingHours": "Mo-Su 17:00-22:00; Fr-Sa 22:00-03:00 \"Karaoke bar on the second floor\"",
       "lat": 64.0699391,
-      "lon": -21.9589682
+      "lon": -21.9589682,
+      "bookingUrl": "https://ahansen.app/booking"
     },
     {
       "id": "",
@@ -1626,7 +1657,8 @@
       "phone": "+354 553 9700",
       "openingHours": "Mo-Tu 17:00-21:00; We-Fr 11:30-21:00; Sa-Su 17:00-21:30",
       "lat": 64.1398896,
-      "lon": -21.8853603
+      "lon": -21.8853603,
+      "bookingUrl": "https://www.dineout.is/askur?isolation=true"
     },
     {
       "id": "",
@@ -1738,7 +1770,8 @@
       "phone": "(+354) 531 9030",
       "openingHours": "Mo-Th 12:00-23:00; Fr-Su 12:00-01:00",
       "lat": 64.1444824,
-      "lon": -21.9099266
+      "lon": -21.9099266,
+      "bookingUrl": "https://www.dineout.is/bjorgardurinn?isolation=true"
     },
     {
       "id": "",
@@ -1766,7 +1799,8 @@
       "phone": "566 8480",
       "openingHours": "Mo-Th 11:30-21:00; Fr 11:30-21:30; Sa 11:30-16:00,17:00-21:30; Su 11:30-16:00",
       "lat": 64.1661717,
-      "lon": -21.7347298
+      "lon": -21.7347298,
+      "bookingUrl": "https://bookings.dineout.is/blik?isolation=true&lng=is"
     },
     {
       "id": "",
@@ -1808,7 +1842,8 @@
       "phone": null,
       "openingHours": null,
       "lat": null,
-      "lon": null
+      "lon": null,
+      "bookingUrl": "https://www.dineout.is/is/bryggjuhusid"
     },
     {
       "id": "",
@@ -1822,7 +1857,8 @@
       "phone": null,
       "openingHours": null,
       "lat": null,
-      "lon": null
+      "lon": null,
+      "bookingUrl": "https://www.dineout.is/is/bryggjuhusid"
     },
     {
       "id": "",
@@ -1836,7 +1872,8 @@
       "phone": "4283330",
       "openingHours": "Mo-Su 09:00-15:30",
       "lat": 63.9376946,
-      "lon": -21.0020873
+      "lon": -21.0020873,
+      "bookingUrl": "https://www.byrjaselfoss.is/panta"
     },
     {
       "id": "",
@@ -1850,7 +1887,8 @@
       "phone": "+354 451 3567",
       "openingHours": "Mo-Su 12:00-23:00",
       "lat": 65.7069475,
-      "lon": -21.6670767
+      "lon": -21.6670767,
+      "bookingUrl": "https://www.dineout.is/caferiis?isolation=true&lng=is"
     },
     {
       "id": "",
@@ -1878,7 +1916,8 @@
       "phone": "+354 666-6078",
       "openingHours": "Mo-Su 11:30+",
       "lat": 65.6818297,
-      "lon": -18.0905214
+      "lon": -18.0905214,
+      "bookingUrl": "https://bookings.dineout.is/centrum?isolation=true&lng=is"
     },
     {
       "id": "",
@@ -1920,7 +1959,8 @@
       "phone": null,
       "openingHours": null,
       "lat": 64.1462525,
-      "lon": -21.9315458
+      "lon": -21.9315458,
+      "bookingUrl": "https://www.dineout.is/dimon11/giftcards"
     },
     {
       "id": "",
@@ -2004,7 +2044,8 @@
       "phone": "+354 550 0030",
       "openingHours": null,
       "lat": 64.1296713,
-      "lon": -21.8952056
+      "lon": -21.8952056,
+      "bookingUrl": "https://www.dineout.is/is/finnsson?g=2&area=anywhere&cats=&type=bookings&isolation=true"
     },
     {
       "id": "",
@@ -2018,7 +2059,8 @@
       "phone": "+354 552 5300",
       "openingHours": null,
       "lat": 64.1489232,
-      "lon": -21.9415366
+      "lon": -21.9415366,
+      "bookingUrl": "https://www.dineout.is/fiskfelagid/"
     },
     {
       "id": "",
@@ -2060,7 +2102,8 @@
       "phone": "+354 430 6767",
       "openingHours": "Mo-Th 11:30-21:00; Fr 11:30-22:00; Sa 12:00-22:00; Su 17:00-21:00",
       "lat": 64.3205691,
-      "lon": -22.0712662
+      "lon": -22.0712662,
+      "bookingUrl": "https://www.dineout.is/galito?isolation=true&lng=is"
     },
     {
       "id": "",
@@ -2102,7 +2145,8 @@
       "phone": "+354 511 1691",
       "openingHours": "Su-Th 16:00-22:00, Fr-Sa 16:00-23:00",
       "lat": 64.1446341,
-      "lon": -21.9330248
+      "lon": -21.9330248,
+      "bookingUrl": "https://www.dineout.is/is/gandhi?g=2&dt=2026-01-30T13:30&area=anywhere&cats=&type=bookings"
     },
     {
       "id": "",
@@ -2144,7 +2188,8 @@
       "phone": "+354 481 3060",
       "openingHours": "Mo-Su 11:30-21:00",
       "lat": 63.4411676,
-      "lon": -20.2690436
+      "lon": -20.2690436,
+      "bookingUrl": "https://www.dineout.is/gottrestaurant?isolation=true&lng=is"
     },
     {
       "id": "",
@@ -2158,7 +2203,8 @@
       "phone": "+354 460 1600",
       "openingHours": "11:30-22:00",
       "lat": 65.6871181,
-      "lon": -18.0949434
+      "lon": -18.0949434,
+      "bookingUrl": "https://www.greifinn.is/panta/"
     },
     {
       "id": "",
@@ -2228,7 +2274,8 @@
       "phone": "(+354) 531 9020",
       "openingHours": "Mo-Su 06:30-21:00",
       "lat": 64.1443717,
-      "lon": -21.9096144
+      "lon": -21.9096144,
+      "bookingUrl": "https://www.dineout.is/haust?isolation=true"
     },
     {
       "id": "",
@@ -2270,7 +2317,8 @@
       "phone": "+354 456 4824",
       "openingHours": null,
       "lat": 65.8435752,
-      "lon": -22.6787247
+      "lon": -22.6787247,
+      "bookingUrl": "https://www.heydalur.is/reservation"
     },
     {
       "id": "",
@@ -2368,7 +2416,8 @@
       "phone": null,
       "openingHours": null,
       "lat": 63.5271525,
-      "lon": -19.5110774
+      "lon": -19.5110774,
+      "bookingUrl": "https://dineout.is/skogafossbistro?isolation=true"
     },
     {
       "id": "",
@@ -2382,7 +2431,8 @@
       "phone": null,
       "openingHours": null,
       "lat": 64.7874432,
-      "lon": -21.5071583
+      "lon": -21.5071583,
+      "bookingUrl": "https://www.hraunsnef.is/book"
     },
     {
       "id": "",
@@ -2424,7 +2474,8 @@
       "phone": "+354 483 4700",
       "openingHours": "11:30-22:00",
       "lat": 63.9976146,
-      "lon": -21.1929992
+      "lon": -21.1929992,
+      "bookingUrl": "https://www.dineout.is/restaurant?id=90&isolation=true&lng=en"
     },
     {
       "id": "",
@@ -2480,7 +2531,8 @@
       "phone": "+354 4781230",
       "openingHours": "Mo-Su 17:00-21:00",
       "lat": null,
-      "lon": null
+      "lon": null,
+      "bookingUrl": "https://ishusidpizzeria.is/panta/"
     },
     {
       "id": "",
@@ -2494,7 +2546,8 @@
       "phone": "+354 4781230",
       "openingHours": "Mo-Su 17:00-21:00",
       "lat": null,
-      "lon": null
+      "lon": null,
+      "bookingUrl": "https://ishusidpizzeria.is/panta/"
     },
     {
       "id": "",
@@ -2564,7 +2617,8 @@
       "phone": "+354 568 0878",
       "openingHours": null,
       "lat": 64.1295435,
-      "lon": -21.895998
+      "lon": -21.895998,
+      "bookingUrl": "https://www.dineout.is/kringlukrain?isolation=true"
     },
     {
       "id": "",
@@ -2606,7 +2660,8 @@
       "phone": null,
       "openingHours": "Su-Th 12:00-21:00; Fr-Sa 12:00-22:00",
       "lat": 64.1460581,
-      "lon": -21.9312555
+      "lon": -21.9312555,
+      "bookingUrl": "https://www.dineout.is/lapoblana"
     },
     {
       "id": "",
@@ -2648,7 +2703,8 @@
       "phone": "+354 483 1105",
       "openingHours": "We-Su 11:00-22:00",
       "lat": 63.998792,
-      "lon": -21.1875901
+      "lon": -21.1875901,
+      "bookingUrl": "https://www.dineout.is/is/matkrain?isolation=true"
     },
     {
       "id": "",
@@ -2676,7 +2732,8 @@
       "phone": null,
       "openingHours": "Mo-Su 11:30-21:00",
       "lat": 64.1259745,
-      "lon": -21.8213583
+      "lon": -21.8213583,
+      "bookingUrl": "https://www.dineout.is/menamwok/giftcards"
     },
     {
       "id": "",
@@ -2704,7 +2761,8 @@
       "phone": "+354 486 1110",
       "openingHours": "Mo-Su 12:00-21:00",
       "lat": null,
-      "lon": null
+      "lon": null,
+      "bookingUrl": "https://bookings.dineout.is/mika?lng=is"
     },
     {
       "id": "",
@@ -2718,7 +2776,8 @@
       "phone": "+354 486 1110",
       "openingHours": "Mo-Su 12:00-21:00",
       "lat": null,
-      "lon": null
+      "lon": null,
+      "bookingUrl": "https://bookings.dineout.is/mika?lng=is"
     },
     {
       "id": "",
@@ -2774,7 +2833,8 @@
       "phone": null,
       "openingHours": null,
       "lat": 64.1459789,
-      "lon": -21.9294555
+      "lon": -21.9294555,
+      "bookingUrl": "https://www.monkeys.is/book"
     },
     {
       "id": "",
@@ -2788,7 +2848,8 @@
       "phone": "+354 564 5560",
       "openingHours": "Su-Th 11:30-22:00; Fr-Sa 11:30-23:00",
       "lat": 64.1110576,
-      "lon": -21.9184396
+      "lon": -21.9184396,
+      "bookingUrl": "https://www.mossley.is/panta"
     },
     {
       "id": "",
@@ -2816,7 +2877,8 @@
       "phone": "+354 533 1119",
       "openingHours": "Mo-Su 18:00-21:00",
       "lat": 65.0769116,
-      "lon": -22.7251846
+      "lon": -22.7251846,
+      "bookingUrl": "https://www.dineout.is/narfeyrarstofa?isolation=true"
     },
     {
       "id": "",
@@ -2844,7 +2906,8 @@
       "phone": "+354 787 4000",
       "openingHours": "Th-Su 18:00-22:00",
       "lat": 65.26028,
-      "lon": -14.0088686
+      "lon": -14.0088686,
+      "bookingUrl": "https://www.dineout.is/nordaustur?isolation=true&lng=is"
     },
     {
       "id": "",
@@ -2858,7 +2921,8 @@
       "phone": "(+354) 454-5070",
       "openingHours": "Mo,Tu,Su 07:00-11:00; We,Th,Fr,Sa 07:00-11:00, 18:00-22:00",
       "lat": 65.6781665,
-      "lon": -18.0898107
+      "lon": -18.0898107,
+      "bookingUrl": "https://dineout.is/en/north?isolation=true"
     },
     {
       "id": "",
@@ -2872,7 +2936,8 @@
       "phone": null,
       "openingHours": "Su, Tu-We 11:30-20:30; Mo, Th-Sa 11:30-21:00",
       "lat": 63.4427036,
-      "lon": -20.2763335
+      "lon": -20.2763335,
+      "bookingUrl": "https://www.dineout.is/is/naes?isolation=true"
     },
     {
       "id": "",
@@ -2900,7 +2965,8 @@
       "phone": null,
       "openingHours": "Su,Mo 17:00-21:00; Tu-Th 11:30-21:00; Fr 11:30-22:00; Sa 17:00-22:00",
       "lat": 64.1394385,
-      "lon": -21.8818983
+      "lon": -21.8818983,
+      "bookingUrl": "https://www.dineout.is/olifalamadrepizza?isolation=true"
     },
     {
       "id": "",
@@ -3068,7 +3134,8 @@
       "phone": "5471714",
       "openingHours": "Mo-Su 11:30-22:00",
       "lat": 64.1423285,
-      "lon": -21.9310521
+      "lon": -21.9310521,
+      "bookingUrl": "https://www.reykjavikpizzeria.is/panta"
     },
     {
       "id": "",
@@ -3096,7 +3163,8 @@
       "phone": "+354 544 4443",
       "openingHours": "Mo-Fr 11:30-23:00; Sa-Su 12:00-23:00",
       "lat": 64.1429491,
-      "lon": -21.9271934
+      "lon": -21.9271934,
+      "bookingUrl": "https://dineout.is/rok?isolation=true"
     },
     {
       "id": "",
@@ -3194,7 +3262,8 @@
       "phone": "+354 438 1800",
       "openingHours": "18:00-22:00",
       "lat": 65.0776394,
-      "lon": -22.7255801
+      "lon": -22.7255801,
+      "bookingUrl": "https://dineout.is/sjavarpakkhusid?isolation=true"
     },
     {
       "id": "",
@@ -3208,7 +3277,8 @@
       "phone": null,
       "openingHours": "Mo-Su 11:30-23:00",
       "lat": 64.143211,
-      "lon": -21.9141507
+      "lon": -21.9141507,
+      "bookingUrl": "https://www.dineout.is/is/skal?isolation=true"
     },
     {
       "id": "",
@@ -3222,7 +3292,8 @@
       "phone": "+354 519 6515",
       "openingHours": "Su 12:00-15:00, 17:00-23:00; Mo-We 17:00-23:00; Th-Sa 12:00-15:00, 17:00-00:00",
       "lat": 64.1446877,
-      "lon": -21.9298163
+      "lon": -21.9298163,
+      "bookingUrl": "https://www.dineout.is/is/skal?isolation=true"
     },
     {
       "id": "",
@@ -3250,7 +3321,8 @@
       "phone": null,
       "openingHours": "Mo-Su 11:30-21:00",
       "lat": 64.12603,
-      "lon": -21.8212258
+      "lon": -21.8212258,
+      "bookingUrl": "https://www.skipperinn.is/panta"
     },
     {
       "id": "",
@@ -3334,7 +3406,8 @@
       "phone": null,
       "openingHours": "Mo-Su 11:30-23:30",
       "lat": 64.1484708,
-      "lon": -21.9412026
+      "lon": -21.9412026,
+      "bookingUrl": "https://www.dineout.is/saetasvinid?isolation=true&lng=is"
     },
     {
       "id": "",
@@ -3348,7 +3421,8 @@
       "phone": null,
       "openingHours": "Mo-Su 11:00-21:00",
       "lat": 64.1260921,
-      "lon": -21.8212378
+      "lon": -21.8212378,
+      "bookingUrl": "https://www.tandooripalace.is/panta"
     },
     {
       "id": "",
@@ -3390,7 +3464,8 @@
       "phone": null,
       "openingHours": "Su-Th 11:45-22:00, Fr,Sa 11:45-23:00",
       "lat": 64.1481521,
-      "lon": -21.93838
+      "lon": -21.93838,
+      "bookingUrl": "https://www.dineout.is/tivoli?isolation=true"
     },
     {
       "id": "",
@@ -3460,7 +3535,8 @@
       "phone": "+354 788 9100",
       "openingHours": "Mo-Su 10:00-21:30",
       "lat": 64.8492953,
-      "lon": -22.7341503
+      "lon": -22.7341503,
+      "bookingUrl": "https://www.hotelsnaefellsnes.com/booking/"
     },
     {
       "id": "",
