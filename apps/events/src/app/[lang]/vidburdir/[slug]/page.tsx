@@ -14,7 +14,7 @@ import { ShareButton } from "@/components/share-button";
 import { TicketLink, ViewBeacon } from "@/components/signals";
 import { Badge, Chip, Container, EmptyState, buttonClass } from "@/components/ui";
 import { categoryDef, inkFor } from "@/lib/categories";
-import { formatPrice } from "@/lib/format";
+import { formatGenreList, formatPrice } from "@/lib/format";
 import { categoryName, eventTitle, localize, t, toLang, type Lang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
 import { alternates } from "@/lib/seo";
@@ -390,7 +390,7 @@ export default async function EventPage({ params }: Props) {
           </dl>
           {ev.film ? (
             <ul className="mt-4 flex flex-wrap gap-1.5">
-              {[ev.film.genres?.join(", "), ev.film.runtime_minutes ? s.film.runtime(ev.film.runtime_minutes) : null, ev.film.age_rating, ev.film.dubbed ? s.film.dubbed : null, ev.film.subtitles ? `${s.film.subtitles}: ${ev.film.subtitles}` : null].filter(Boolean).map((x) => (
+              {[formatGenreList(ev.film.genres ?? [], lang), ev.film.runtime_minutes ? s.film.runtime(ev.film.runtime_minutes) : null, ev.film.age_rating, ev.film.dubbed ? s.film.dubbed : null, ev.film.subtitles ? `${s.film.subtitles}: ${ev.film.subtitles}` : null].filter(Boolean).map((x) => (
                 <li key={String(x)}>
                   <Badge>{x}</Badge>
                 </li>

@@ -9,10 +9,11 @@ import { Link } from "@/components/lang";
 import { TicketLink } from "@/components/signals";
 import { Badge, Container } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
+import { formatGenreList } from "@/lib/format";
 import { t, toLang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
 import { alternates } from "@/lib/seo";
-import { formatTime, formatWeekdayDate, parseDay } from "@/lib/time";
+import { formatShowDay, formatTime, parseDay } from "@/lib/time";
 import { getFilm } from "@/server/data/films";
 
 export const revalidate = 300;
@@ -51,7 +52,7 @@ export default async function FilmPage({ params }: Props) {
   const s = t(lang);
   const f = await load(key);
   if (!f) notFound();
-  const facts = [f.genres.join(", "), f.runtimeMinutes ? s.film.runtime(f.runtimeMinutes) : null, f.ageRating, f.dubbed ? s.film.dubbed : null, f.subtitles ? `${s.film.subtitles}: ${f.subtitles}` : null].filter(Boolean);
+  const facts = [formatGenreList(f.genres, lang), f.runtimeMinutes ? s.film.runtime(f.runtimeMinutes) : null, f.ageRating, f.dubbed ? s.film.dubbed : null, f.subtitles ? `${s.film.subtitles}: ${f.subtitles}` : null].filter(Boolean);
 
   return (
     <Container className="pt-6 sm:pt-10">
@@ -91,52 +92,49 @@ export default async function FilmPage({ params }: Props) {
         <h2 id="synt" className="plakat border-b-2 pb-2 text-2xl sm:text-3xl" style={{ borderColor: film.ink }}>
           {s.film.showtimes}
         </h2>
-        <div className="mt-6 flex flex-col gap-8">
-          {f.days.map((d) => {
-            const date = parseDay(d.day);
-            return (
-              <section key={d.day} aria-labelledby={`d-${d.day}`}>
-                <h3 id={`d-${d.day}`} className="display text-xl">
-                  {formatWeekdayDate(date, lang)}
-                </h3>
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {d.cinemas.map((c) => (
-                    <li key={c.venueId} className="rounded-sm border border-line bg-paper-2 p-4">
-                      <p className="font-semibold">
-                        {c.venueSlug ? (
-                          <Link href={`/stadir/${c.venueSlug}`} className="hover:underline">
-                            {c.venueName}
-                          </Link>
+        <div className="mt-4 flex flex-col">
+          {f.days.map((d) => (
+            <section key={d.day} aria-labelledby={`d-${d.day}`} className="border-b border-line py-4">
+              <h3 id={`d-${d.day}`} className="text-sm font-semibold">
+                {formatShowDay(parseDay(d.day), lang)}
+              </h3>
+              <ul className="mt-2 flex flex-col gap-3">
+                {d.cinemas.map((c) => (
+                  <li key={c.venueId}>
+                    <p className="text-sm font-semibold text-ink-2">
+                      {c.venueSlug ? (
+                        <Link href={`/stadir/${c.venueSlug}`} className="hover:underline">
+                          {c.venueName}
+                        </Link>
+                      ) : (
+                        c.venueName
+                      )}
+                      {c.city ? <span className="font-normal"> · {c.city}</span> : null}
+                    </p>
+                    <ul className="mt-1 flex flex-wrap gap-1">
+                      {c.times.map((tm) =>
+                        tm.ticketUrl && !tm.soldOut ? (
+                          <li key={tm.startsAt.toISOString()}>
+                            <TicketLink eventId={f.id} href={tm.ticketUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1 rounded-xs border border-ink bg-paper px-2 text-sm font-semibold tabular-nums hover:bg-ink hover:text-paper">
+                              <Ticket aria-hidden className="size-3.5" /> {formatTime(tm.startsAt, lang)}
+                              <span className="sr-only">
+                                , {s.tickets}, {s.opensNewTab}
+                              </span>
+                            </TicketLink>
+                          </li>
                         ) : (
-                          c.venueName
-                        )}
-                        {c.city ? <span className="text-ink-2"> · {c.city}</span> : null}
-                      </p>
-                      <ul className="mt-2 flex flex-wrap gap-1.5">
-                        {c.times.map((tm) =>
-                          tm.ticketUrl && !tm.soldOut ? (
-                            <li key={tm.startsAt.toISOString()}>
-                              <TicketLink eventId={f.id} href={tm.ticketUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1 rounded-sm border border-ink bg-paper px-2.5 text-sm font-semibold tabular-nums hover:bg-ink hover:text-paper">
-                                <Ticket aria-hidden className="size-3.5" /> {formatTime(tm.startsAt, lang)}
-                                <span className="sr-only">
-                                  , {s.tickets}, {s.opensNewTab}
-                                </span>
-                              </TicketLink>
-                            </li>
-                          ) : (
-                            <li key={tm.startsAt.toISOString()} className="inline-flex h-9 items-center rounded-sm border border-line-strong px-2.5 text-sm font-semibold tabular-nums">
-                              {formatTime(tm.startsAt, lang)}
-                              {tm.soldOut ? <span className="ml-1 text-xs uppercase text-ink-2">{s.soldOut}</span> : null}
-                            </li>
-                          ),
-                        )}
-                      </ul>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
+                          <li key={tm.startsAt.toISOString()} className="inline-flex h-8 items-center rounded-xs border border-line-strong px-2 text-sm font-semibold tabular-nums">
+                            {formatTime(tm.startsAt, lang)}
+                            {tm.soldOut ? <span className="ml-1 text-xs uppercase text-ink-2">{s.soldOut}</span> : null}
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       </section>
     </Container>

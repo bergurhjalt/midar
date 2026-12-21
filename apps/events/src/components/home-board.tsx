@@ -56,7 +56,7 @@ export function BleedCard({
       )}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/30" />
       {label ? (
-        <span className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] break-words rounded-full bg-white px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink">
+        <span className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] break-words rounded-full bg-paper px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink">
           {label}
         </span>
       ) : null}

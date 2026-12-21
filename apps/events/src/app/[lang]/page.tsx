@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { List, Map as MapIcon } from "lucide-react";
 import { BookingButton } from "@/components/booking-button";
+import { SegmentedTabs } from "@/components/segmented-tabs";
 import { BleedCard, CompactRow, HomeRail, PosterTile, restaurantPicture, statedPrice } from "@/components/home-board";
 import { DoColumns } from "@/components/home-tabs";
 import { JsonLd } from "@/components/json-ld";
@@ -151,17 +152,15 @@ export default async function HomePage({ params, searchParams }: Props) {
             {formatWeekdayDate(now, lang)} · {area}
           </h1>
           <SearchForm lang={lang} action="/" id="home-search" defaultValue={parsed.filters.q} placeholder={s.homeSearch} className="min-w-0 min-[1440px]:flex-1" inputClassName="h-10" />
-          <div role="tablist" aria-label={s.dateStrip.label} className="grid h-10 shrink-0 grid-cols-3 rounded-[16px] border border-line-strong bg-paper-2 p-0.5">
-            {WHEN.map((key) => {
-              const text = key === "ikvold" ? s.tonight : key === "helgin" ? (en ? "Weekend" : s.weekend) : s.today;
-              const active = when === key;
-              return (
-                <Link key={key} href={href({ when: key, day: undefined })} role="tab" aria-selected={active} className={`inline-flex items-center justify-center whitespace-nowrap rounded-[12px] px-3 text-sm font-semibold ${active ? "bg-ink text-paper" : "text-ink"}`}>
-                  {text}
-                </Link>
-              );
-            })}
-          </div>
+          <SegmentedTabs
+            label={s.dateStrip.label}
+            className="w-full min-[1440px]:w-auto"
+            tabs={WHEN.map((key) => ({
+              href: href({ when: key, day: undefined }),
+              text: key === "ikvold" ? s.tonight : key === "helgin" ? (en ? "Weekend" : s.weekend) : s.today,
+              active: when === key,
+            }))}
+          />
           <div className="flex items-center gap-2">
             <FilterBar filters={filters} basePath="/" regions={regions} view={parsed.view} sheetOnly />
             <div role="group" aria-label={s.map} className="flex gap-0.5 rounded-[16px] border border-line-strong bg-paper-2 p-0.5">

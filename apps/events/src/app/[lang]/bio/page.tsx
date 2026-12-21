@@ -6,10 +6,11 @@ import { Link } from "@/components/lang";
 import { ChipRow } from "@/components/chip-row";
 import { Chip, Container, EmptyState, InkRule } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
+import { formatGenreList } from "@/lib/format";
 import { formatCount, t, toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
-import { formatTime, isoDay, startOfDay } from "@/lib/time";
-import { listCinemas, listFilms, type FilmCard } from "@/server/data/films";
+import { formatShowDay, formatTime, isoDay, parseDay, showingDay, startOfDay } from "@/lib/time";
+import { listCinemas, listFilms, type CinemaTimes, type FilmCard, type Showtime } from "@/server/data/films";
 
 export const revalidate = 300;
 
@@ -25,9 +26,33 @@ function first(v: string | string[] | undefined) {
   return Array.isArray(v) ? v[0] : v;
 }
 
-/** One film on the wall: 2:3 poster, rating, title, and the day's times per cinema. */
-function FilmWallCard({ f, lang, day, priority }: { f: FilmCard; lang: "is" | "en"; day?: string; priority: boolean }) {
+function timesByDay(times: Showtime[]): [string, Showtime[]][] {
+  const groups = new Map<string, Showtime[]>();
+  for (const time of [...times].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())) {
+    const key = showingDay(time.startsAt);
+    const list = groups.get(key) ?? [];
+    list.push(time);
+    groups.set(key, list);
+  }
+  return [...groups.entries()];
+}
+
+/** The first upcoming day at this cinema, or the selected day when the page is filtered to one. */
+function cinemaDay(cinema: CinemaTimes, day: string | undefined, later: boolean): { day: string; times: Showtime[]; moreDays: boolean } | null {
+  const groups = timesByDay(cinema.times);
+  if (groups.length === 0) return null;
+  if (!later && day) {
+    const match = groups.find(([key]) => key === day);
+    return match ? { day: match[0], times: match[1], moreDays: groups.length > 1 } : null;
+  }
+  const [first, ...rest] = groups;
+  return first ? { day: first[0], times: first[1], moreDays: rest.length > 0 } : null;
+}
+
+/** One film on the wall: 2:3 poster, rating, title, and one day's times per cinema. */
+function FilmWallCard({ f, lang, day, later, priority }: { f: FilmCard; lang: "is" | "en"; day?: string; later: boolean; priority: boolean }) {
   const s = t(lang).film;
+  const rows = f.cinemas.map((cinema) => ({ cinema, slot: cinemaDay(cinema, day, later) })).filter((row) => row.slot);
   return (
     <article className="lift group relative flex gap-3 min-[820px]:flex-col">
       <div className="poster relative aspect-[2/3] w-28 shrink-0 overflow-hidden rounded-sm border border-line bg-paper-2 min-[820px]:w-full" style={{ background: f.poster?.dominant ?? undefined }}>
@@ -48,25 +73,28 @@ function FilmWallCard({ f, lang, day, priority }: { f: FilmCard; lang: "is" | "e
             {f.title}
           </Link>
         </h2>
-        {f.genres.length || f.runtimeMinutes ? <p className="text-xs break-words text-ink-2">{[f.genres.slice(0, 2).join(", "), f.runtimeMinutes ? s.runtime(f.runtimeMinutes) : null].filter(Boolean).join(" · ")}</p> : null}
-        <ul className="flex flex-col gap-1" aria-label={s.showtimes}>
-          {f.cinemas.slice(0, 3).map((c) => {
-            const times = day ? c.times : c.times.slice(0, 4);
-            return (
-                <li key={c.venueId} className="text-xs">
-                <span className="font-semibold text-ink-2">{c.venueName.replace(/^Sambíóin\s+/, "")}</span>
-                <span className="mt-1 flex flex-wrap gap-1">
-                  {times.slice(0, 4).map((tm) => (
-                    <Link key={tm.startsAt.toISOString()} href={`/bio/${encodeURIComponent(f.key)}`} className="relative z-10 inline-flex h-8 items-center rounded-xs border border-line-strong px-2 font-semibold tabular-nums">
-                      {formatTime(tm.startsAt, lang)}
-                    </Link>
-                  ))}
-                  {times.length > 4 ? <span className="rounded-xs bg-paper-3 px-1 py-0.5 font-semibold">{s.moreTimes(times.length - 4)}</span> : null}
-                </span>
-              </li>
-            );
-          })}
-          {f.cinemas.length > 3 ? <li className="text-xs text-ink-2">{s.inCinemas(f.cinemas.length)}</li> : null}
+        {f.genres.length || f.runtimeMinutes ? <p className="text-xs break-words text-ink-2">{[formatGenreList(f.genres.slice(0, 2), lang), f.runtimeMinutes ? s.runtime(f.runtimeMinutes) : null].filter(Boolean).join(" · ")}</p> : null}
+        <ul className="flex flex-col gap-2" aria-label={s.showtimes}>
+          {rows.slice(0, 3).map(({ cinema, slot }) => (
+            <li key={cinema.venueId} className="text-xs">
+              <span className="font-semibold text-ink-2">{cinema.venueName.replace(/^Sambíóin\s+/, "")}</span>
+              <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-3">{formatShowDay(parseDay(slot!.day), lang)}</p>
+              <span className="mt-1 flex flex-wrap gap-1">
+                {slot!.times.slice(0, 4).map((tm) => (
+                  <Link key={tm.startsAt.toISOString()} href={`/bio/${encodeURIComponent(f.key)}`} className="relative z-10 inline-flex h-8 items-center rounded-xs border border-line-strong px-2 font-semibold tabular-nums">
+                    {formatTime(tm.startsAt, lang)}
+                  </Link>
+                ))}
+                {slot!.times.length > 4 ? <span className="inline-flex h-8 items-center rounded-xs bg-paper-3 px-2 font-semibold">{s.moreTimes(slot!.times.length - 4)}</span> : null}
+                {slot!.moreDays ? (
+                  <Link href={`/bio/${encodeURIComponent(f.key)}`} className="relative z-10 inline-flex h-8 items-center px-1 font-semibold text-ink-2">
+                    {s.moreDays}
+                  </Link>
+                ) : null}
+              </span>
+            </li>
+          ))}
+          {rows.length > 3 ? <li className="text-xs text-ink-2">{s.inCinemas(rows.length)}</li> : null}
         </ul>
       </div>
     </article>
@@ -148,7 +176,7 @@ export default async function CinemaPage({ params, searchParams }: Props) {
             <ul className="flex flex-col gap-4 min-[820px]:grid min-[820px]:grid-cols-3 min-[820px]:gap-x-4 min-[820px]:gap-y-8 lg:grid-cols-4 xl:grid-cols-5">
               {films.map((f, i) => (
                 <li key={f.id}>
-                  <FilmWallCard f={f} lang={lang} day={day} priority={i < 5} />
+                  <FilmWallCard f={f} lang={lang} day={day} later={later} priority={i < 5} />
                 </li>
               ))}
             </ul>

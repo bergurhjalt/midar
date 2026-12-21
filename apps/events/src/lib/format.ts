@@ -4,6 +4,25 @@ export { plural } from "./i18n";
 
 const isk = new Intl.NumberFormat("is-IS", { maximumFractionDigits: 0 });
 
+/** A genre word is title case when every word starts with a capital, as the source wrote it. */
+function isTitleCase(value: string): boolean {
+  const words = value.split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.every((word) => /^\p{Lu}/u.test(word));
+}
+
+/**
+ * Icelandic genre lists are sentence case: "Hasar, vísindaskáldskapur".
+ * English keeps title case only when the source wrote every genre that way.
+ */
+export function formatGenreList(genres: string[], lang: Lang = "is"): string {
+  const clean = genres.map((genre) => genre.trim()).filter(Boolean);
+  if (clean.length === 0) return "";
+  const locale = lang === "en" ? "en-GB" : "is";
+  if (lang === "en" && clean.every(isTitleCase)) return clean.join(", ");
+  const text = clean.map((genre) => genre.toLocaleLowerCase(locale)).join(", ");
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+}
+
 export function formatKr(n: number, lang: Lang = "is"): string {
   return t(lang).kr(isk.format(n));
 }

@@ -207,3 +207,7 @@ Bergur rejected the home headline "Hvað er að gerast í dag". The page now ope
 ## 2026-12-21: A published image URL is shown when it answers
 
 Upcoming events that had no stored file still published an image URL on the feed (Hvirfill, Sambíó, Smárabíó, Laugásbíó). Each of those URLs answered. The card shows that URL through next/image, with the host as the credit, and draws the typographic poster only when neither a stored file nor a live URL exists. The ingest still prefers the feed URL, then og:image or twitter:image, then JSON-LD Event.image, then a large image in the page, then the ticket page, then the venue's own page.
+
+## 2026-12-21: Cinema times stay on one day, and the time tabs match
+
+A fallback cinema list was mixing several days into one row of clocks. Each cinema now shows the first upcoming day, labelled, and a link to the other days. The film page gives every day its own row. Genre lists in Icelandic are sentence case. Í dag, Á morgun and Um helgina use the same segmented control on the cinema page and every category page. A category tag on a photo uses ink on paper in both themes.
