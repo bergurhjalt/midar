@@ -48,7 +48,7 @@ export default async function StaysPage({ params }: Props) {
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
         {places.map((place) => (
           <li key={place.id} className="border border-line p-4">
-            <p className="font-semibold">{place.name}</p>
+            <p className="font-semibold">{place.name.replaceAll("—", ", ").replaceAll("–", ", ")}</p>
             <p className="mt-1 text-sm text-ink-2">{stayLine(place, lang)}</p>
             <a className="mt-2 inline-flex h-12 items-center font-semibold underline" href={place.website} rel="noopener noreferrer">
               {en ? "Own website" : "Eigin vefur"}

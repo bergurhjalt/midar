@@ -27,7 +27,7 @@ export function AreaLocate({ lang, query }: { lang: "is" | "en"; query: string }
   const router = useRouter();
   const [note, setNote] = useState<string | null>(null);
   return (
-    <div className="mt-3">
+    <div className="contents lg:contents">
       <button
         type="button"
         className="inline-flex h-12 items-center rounded-sm border border-line-strong px-3 text-sm font-semibold"

@@ -105,11 +105,11 @@ export default async function HomePage({ params, searchParams }: Props) {
           </h1>
           <p className="mt-3 max-w-xl text-ink-2">{s.heroSub}</p>
           <SearchForm lang={lang} action="/" defaultValue={parsed.filters.q} placeholder={s.homeSearch} className="mt-5 max-w-xl" />
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/hugmyndir" className="inline-flex h-12 items-center rounded-sm bg-ink px-5 font-semibold text-paper">
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:max-w-xl">
+            <Link href="/hugmyndir" className="inline-flex h-12 w-full items-center justify-center rounded-sm bg-ink px-5 font-semibold text-paper">
               {lang === "en" ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
             </Link>
-            <Link href="/hugmyndir?hvenaer=ikvold&vibe=matur" className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink">
+            <Link href="/hugmyndir?hvenaer=ikvold&vibe=matur" className="inline-flex h-12 w-full items-center justify-center rounded-sm bg-red px-5 font-semibold text-red-ink">
               {lang === "en" ? "Book a table tonight" : "Bóka borð í kvöld"}
             </Link>
           </div>
@@ -139,9 +139,9 @@ export default async function HomePage({ params, searchParams }: Props) {
       </section>
 
       <Container>
-        <div className="mt-4 flex items-center gap-3">
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
           <FilterBar filters={filters} basePath="/" regions={regions} view={parsed.view} className="min-w-0 flex-1" />
-          <div role="group" aria-label={s.map} className="hidden shrink-0 gap-0.5 rounded-sm border border-line-strong bg-paper-2 p-0.5 sm:flex">
+          <div role="group" aria-label={s.map} className="flex w-fit shrink-0 gap-0.5 rounded-sm border border-line-strong bg-paper-2 p-0.5">
             <Link href={href({ view: "listi" })} aria-current={parsed.view === "listi" ? "true" : undefined} className={viewClass}>
               <List aria-hidden className="size-4" /> {s.list}
             </Link>
@@ -150,12 +150,6 @@ export default async function HomePage({ params, searchParams }: Props) {
             </Link>
           </div>
         </div>
-        <p className="mt-3 sm:hidden">
-          <Link href={href({ view: parsed.view === "kort" ? "listi" : "kort" })} className="inline-flex h-12 items-center text-sm font-semibold underline underline-offset-4">
-            {parsed.view === "kort" ? s.list : s.map}
-          </Link>
-        </p>
-
         {parsed.view === "kort" && !dinner ? (
           <div className="mt-6 h-[60vh] min-h-80 overflow-hidden rounded-md border border-line">
             <LazyMap points={groupByVenue(result.items, lang)} className="h-full w-full" />

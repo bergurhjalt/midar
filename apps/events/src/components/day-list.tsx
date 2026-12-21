@@ -1,6 +1,6 @@
 import { inkFor } from "@/lib/categories";
 import { t, type Lang } from "@/lib/i18n";
-import { formatDayNumber, formatMonth, formatWeekdayLong, parseDay, startOfDay } from "@/lib/time";
+import { formatDateHeading, formatWeekdayLong, parseDay, startOfDay } from "@/lib/time";
 import type { DayGroup } from "@/server/data/events";
 import { EventGrid } from "./cards/event-card";
 import { Link } from "./lang";
@@ -27,7 +27,7 @@ export function DayList({ groups, lang, ink, now = new Date(), emptyTitle, empty
                   <span className="eyebrow mr-2 normal-case text-ink-2" style={{ fontSize: "0.6em", letterSpacing: 0 }}>
                     {label}
                   </span>
-                  {formatDayNumber(d, lang)} {formatMonth(d, lang).replace(".", "")}
+                  <span className="normal-case">{formatDateHeading(d, lang)}</span>
                 </h2>
                 <span className="ml-auto text-sm text-ink-2">{s.resultsCount(g.total)}</span>
               </div>

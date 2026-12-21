@@ -12,7 +12,7 @@ import { categoryDef } from "@/lib/categories";
 import { t, toLang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
 import { alternates } from "@/lib/seo";
-import { formatDayNumber, formatMonth, formatTime, formatWeekdayLong, parseDay } from "@/lib/time";
+import { formatDateHeading, formatTime, formatWeekdayLong, parseDay } from "@/lib/time";
 import { getFilm } from "@/server/data/films";
 
 export const revalidate = 300;
@@ -88,7 +88,7 @@ export default async function FilmPage({ params }: Props) {
             return (
               <section key={d.day} aria-labelledby={`d-${d.day}`}>
                 <h3 id={`d-${d.day}`} className="display text-xl capitalize">
-                  {formatWeekdayLong(date, lang)} {formatDayNumber(date, lang)} {formatMonth(date, lang)}
+                  {formatWeekdayLong(date, lang)} {formatDateHeading(date, lang)}
                 </h3>
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {d.cinemas.map((c) => (

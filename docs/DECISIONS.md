@@ -2,6 +2,14 @@
 
 Structural calls for this product, newest last. Each entry has a date and the reason.
 
+## 2026-12-21: Review fixes on the quality round
+
+Idea chips fade only on a side that still hides a chip, and not at all when the row wraps. Evenings with a real photo come first. Commons has licensed Kringlan photos, but none is a usable picture of Sambíóin Kringlunni: the files are a mall interior with shoppers, a walkway, a McDonald's counter, or an exterior with a burned-in watermark. The designed fallback stays. Date headings read "21. des." and "21 Dec". Calendar subscription is one button with a menu. An evening plan is shown only when the restaurant has a real booking page.
+
+## 2026-12-21: Quality round keeps every label readable
+
+Card and chip text wraps. A price is never cut with an ellipsis. Idea filters scroll in one row on a phone and wrap on a wide screen. The language switch from `/en/ideas` returns to `/hugmyndir`. Detail pages publish Restaurant, LocalBusiness and BreadcrumbList data. A missing hall list says so and links to the event list. The map library loads only after the visitor presses Show map, so detail pages stay fast on a phone.
+
 ## 2026-12-21: Keep the existing monorepo and Plakat system
 
 The live site already has real event data, stable URLs, ingest, maps and filters. Rebuilding would throw that away. New work extends `apps/events`, `packages/db` and `packages/ingest`. The Plakat identity (warm paper, ink, one red accent) stays, because it is already independent of any booking partner.

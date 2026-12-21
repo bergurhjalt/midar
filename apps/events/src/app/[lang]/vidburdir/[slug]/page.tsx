@@ -240,10 +240,22 @@ export default async function EventPage({ params }: Props) {
 
   return (
     <Container className="pt-4 sm:pt-8">
-      <JsonLd data={jsonLd.length === 1 ? jsonLd[0] : jsonLd} />
+      <JsonLd
+        data={[
+          ...(jsonLd.length ? jsonLd : []),
+          {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: lang === "en" ? "What's on" : "Dagskrá", item: absoluteUrl(localize("/vidburdir", lang)) },
+              { "@type": "ListItem", position: 2, name: title, item: absoluteUrl(localize(`/vidburdir/${event.slug}`, lang)) },
+            ],
+          },
+        ]}
+      />
       <ViewBeacon eventId={event.id} />
       <nav aria-label={lang === "en" ? "Breadcrumb" : "Slóð"} className="text-sm text-ink-2">
-        <Link href="/vidburdir" className="hover:underline">
+        <Link href="/vidburdir" className="inline-flex min-h-12 items-center hover:underline">
           {s.nav.events}
         </Link>
         {def ? (

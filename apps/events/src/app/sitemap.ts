@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/senda-inn", { changeFrequency: "monthly", priority: 0.3 }),
     page("/spjall", { changeFrequency: "weekly", priority: 0.4 }),
     page("/hugmyndir", { changeFrequency: "hourly", priority: 0.8 }),
+    page("/matur-og-drykkur", { changeFrequency: "daily", priority: 0.8 }),
     ...[...restaurantSlugMap().keys()].map((slug) => page(`/matur-og-drykkur/${slug}`, { changeFrequency: "weekly", priority: 0.5 })),
     page("/gisting", { changeFrequency: "weekly", priority: 0.6 }),
     page("/gjafabref", { changeFrequency: "monthly", priority: 0.3 }),

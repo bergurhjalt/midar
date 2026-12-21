@@ -20,5 +20,5 @@ export function stayLine(place: Stay, lang: "is" | "en"): string {
   const kind = place.kind === "hotel" ? (lang === "en" ? "Hotel" : "Hótel") : lang === "en" ? "Guest house" : "Gistiheimili";
   const street = [place.street, place.housenumber].filter(Boolean).join(" ");
   const where = [street || null, place.postcode, place.city].filter(Boolean).join(", ");
-  return [kind, where || null].filter(Boolean).join(" · ");
+  return [kind, where || null].filter(Boolean).join(" · ").replaceAll("—", ", ").replaceAll("–", ", ");
 }

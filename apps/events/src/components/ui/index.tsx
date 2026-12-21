@@ -20,7 +20,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
   secondary: "bg-paper-2 text-ink border border-line-strong hover:bg-paper-3",
   ghost: "text-ink hover:bg-paper-2",
 };
-const buttonSizes = { sm: "h-9 px-3 text-sm", md: "h-11 px-4 text-sm", lg: "h-12 px-5 text-base" };
+const buttonSizes = { sm: "h-12 px-3 text-sm", md: "h-12 px-4 text-sm", lg: "h-12 px-5 text-base" };
 
 export function buttonClass(variant: ButtonVariant = "primary", size: keyof typeof buttonSizes = "md", className?: string) {
   return cn(buttonBase, buttonVariants[variant], buttonSizes[size], className);

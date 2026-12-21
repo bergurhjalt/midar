@@ -226,11 +226,10 @@ function planTitle(place: Restaurant, event: PlanEvent, lang: "is" | "en"): stri
 
 /** Build up to three plans from real restaurants and real events. */
 export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[], query: DateQuery): EveningPlan[] {
-  const places = restaurants.filter((place) => sameArea(place.city, query.area) && pointForPlace(place));
+  const places = restaurants.filter((place) => sameArea(place.city, query.area) && pointForPlace(place) && hasBookingLink(place));
   const nameCount = new Map<string, number>();
   for (const place of places) nameCount.set(place.name, (nameCount.get(place.name) ?? 0) + 1);
   const shows = events.filter((event) => eventFits(event, query)).sort((a, b) => Number(Boolean(b.picture)) - Number(Boolean(a.picture)) || a.nextStart.localeCompare(b.nextStart));
-  const bookableExist = places.some((place) => hasBookingLink(place));
   const pairs: { place: Restaurant; event: PlanEvent; distance: number | null; dinner: Date | null }[] = [];
 
   for (const event of shows) {
@@ -245,26 +244,7 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
       if (!placePoint) continue;
       const distance = km(placePoint.lat, placePoint.lng, eventPoint.lat, eventPoint.lng);
       if (walkMinutes(placePoint.lat, placePoint.lng, eventPoint.lat, eventPoint.lng) > 25) continue;
-      const bookable = hasBookingLink(place);
-      if (bookableExist && !bookable) continue;
-      if (
-        !best ||
-        (bookable && !best.bookable) ||
-        (bookable === best.bookable && (distance ?? 99) < (best.distance ?? 99))
-      ) {
-        best = { place, distance, dinner, bookable };
-      }
-    }
-    if (!best && bookableExist) {
-      for (const place of places) {
-        const dinner = dinnerBefore(start, place.openingHours);
-        if (!dinner) continue;
-        const placePoint = pointForPlace(place);
-        if (!placePoint) continue;
-        const distance = km(placePoint.lat, placePoint.lng, eventPoint.lat, eventPoint.lng);
-        if (walkMinutes(placePoint.lat, placePoint.lng, eventPoint.lat, eventPoint.lng) > 25) continue;
-        if (!best || distance < (best.distance ?? 99)) best = { place, distance, dinner, bookable: hasBookingLink(place) };
-      }
+      if (!best || distance < (best.distance ?? 99)) best = { place, distance, dinner, bookable: true };
     }
     if (best) pairs.push({ place: best.place, event: { ...event, lat: eventPoint.lat, lng: eventPoint.lng }, distance: best.distance, dinner: best.dinner });
   }
@@ -281,7 +261,7 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
     unique.push(pair);
   }
   const start = unique.length ? query.swap % unique.length : 0;
-  const chosen = [...unique.slice(start), ...unique.slice(0, start)].slice(0, 3);
+  const chosen = [...unique.slice(start), ...unique.slice(0, start)].slice(0, 3).sort((a, b) => Number(Boolean(b.event.picture)) - Number(Boolean(a.event.picture)));
   return chosen.map((pair, index) => {
     const slug = slugForRestaurant(pair.place);
     const branch = (nameCount.get(pair.place.name) ?? 0) > 1 && pair.place.street ? `${pair.place.name}, ${pair.place.street}` : pair.place.name;

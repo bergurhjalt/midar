@@ -50,15 +50,25 @@ export default async function VenuePage({ params }: Props) {
   return (
     <Container>
       <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "Place",
-          name: venue.name,
-          url: absoluteUrl(localize(`/stadir/${venue.slug}`, lang)),
-          image: largestUrl(venue.picture),
-          address: { "@type": "PostalAddress", streetAddress: venue.address ?? undefined, postalCode: venue.postalCode ?? undefined, addressLocality: venue.city ?? undefined, addressCountry: "IS" },
-          geo: hasGeo ? { "@type": "GeoCoordinates", latitude: venue.lat, longitude: venue.lng } : undefined,
-        }}
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "LocalBusiness",
+            name: venue.name,
+            url: absoluteUrl(localize(`/stadir/${venue.slug}`, lang)),
+            image: largestUrl(venue.picture),
+            address: { "@type": "PostalAddress", streetAddress: venue.address ?? undefined, postalCode: venue.postalCode ?? undefined, addressLocality: venue.city ?? undefined, addressCountry: "IS" },
+            geo: hasGeo ? { "@type": "GeoCoordinates", latitude: venue.lat, longitude: venue.lng } : undefined,
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: lang === "en" ? "Venues" : "Staðir", item: absoluteUrl(localize("/stadir", lang)) },
+              { "@type": "ListItem", position: 2, name: venue.name, item: absoluteUrl(localize(`/stadir/${venue.slug}`, lang)) },
+            ],
+          },
+        ]}
       />
       <header className="mt-4 grid gap-6 md:grid-cols-[minmax(0,380px)_1fr] md:gap-10">
         <div className="poster relative aspect-[4/3] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: venue.picture?.dominant ?? undefined }}>
@@ -87,12 +97,12 @@ export default async function VenuePage({ params }: Props) {
           ) : null}
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-semibold">
             {venue.url ? (
-              <a href={venue.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 underline underline-offset-4">
+              <a href={venue.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-1.5 underline underline-offset-4">
                 {en ? "Venue website" : "Vefsíða staðarins"} <ExternalLink aria-hidden className="size-3.5" />
               </a>
             ) : null}
             {hasGeo ? (
-              <a href={`https://www.openstreetmap.org/?mlat=${venue.lat}&mlon=${venue.lng}#map=16/${venue.lat}/${venue.lng}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+              <a href={`https://www.openstreetmap.org/?mlat=${venue.lat}&mlon=${venue.lng}#map=16/${venue.lat}/${venue.lng}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center underline underline-offset-4">
                 {s.openMap}
               </a>
             ) : null}
@@ -105,7 +115,7 @@ export default async function VenuePage({ params }: Props) {
             <p className="mt-4 text-xs text-ink-3">
               {en ? "Photo: " : "Mynd: "}
               {venue.creditUrl ? (
-                <a href={venue.creditUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                <a href={venue.creditUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center underline">
                   {venue.credit}
                 </a>
               ) : (
