@@ -52,6 +52,10 @@ The home search uses the example placeholder. After a phrase, the page lists the
 
 Event pages already emit schema.org Event, SportsEvent, ScreeningEvent or ExhibitionEvent. A zero price is left out of the Offer. Restaurant and LodgingBusiness are not emitted, because no restaurant or lodging listing is published. The home page emits WebSite. The sitemap lists each Icelandic URL with `is`, `en` and `x-default` alternates.
 
+## 2026-12-21: The evening planner uses published listings only
+
+`/spjall` reads the visitor's phrase, searches the same event index as the site, and links to the original ticket page when one is stored. It does not invent a time, a price or a restaurant. ARVO staging search runs only when `ARVO_CONCIERGE=1`, outside production, and never calls hold or booking tools. No model key is configured, so the planner is the phrase parser plus the listing search.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
