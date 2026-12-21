@@ -18,7 +18,6 @@ export default async function SiteLayout({ children, params }: { children: React
   return (
     <LangProvider lang={lang}>
       <SavedProvider>
-        {/* The root <html> is Icelandic; English pages mark their content so screen readers switch voice. */}
         <div lang={s.htmlLang}>
           <a
             href="#efni"

@@ -35,10 +35,12 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (lang === "en") return NextResponse.next();
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-midar-lang", lang);
+  if (lang === "en") return NextResponse.next({ request: { headers: requestHeaders } });
   const url = request.nextUrl.clone();
   url.pathname = `/is${rest === "/" ? "" : rest}`;
-  return NextResponse.rewrite(url);
+  return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
 }
 
 function admin(request: NextRequest) {

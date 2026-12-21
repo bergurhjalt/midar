@@ -44,6 +44,10 @@ Bergur owns ARVO and granted permission to build and test. The adapter may call 
 
 The home search uses the example placeholder. After a phrase, the page lists the time, postal code, category and kids filter it applied. English phrases such as "concerts tonight" use the same parser. The map stays on the home, including `/en`.
 
+## 2026-12-21: The html lang follows the URL
+
+`/en` pages were served with `<html lang="is">`. The proxy now sets `x-midar-lang`, and the root layout writes `en` or `is` on `<html>`. Canonical and hreflang alternates were already emitted by page metadata; this change does not replace them.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
