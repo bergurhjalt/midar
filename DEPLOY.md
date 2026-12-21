@@ -16,6 +16,7 @@ Vercel environment variables for the `apps/events` project. Set them for **Produ
 | `BLOB_STORE_ID` | Set by Vercel when the Blob store (`midar-blob`) is connected to the project. Functions and builds authenticate with the project's OIDC token (`VERCEL_OIDC_TOKEN`, injected by Vercel; keep "Secure backend access with OIDC federation" on under Settings → Security). Nothing to type. Without a store id no picture is stored and every card shows a generated poster. | set by Vercel |
 | `BLOB_READ_WRITE_TOKEN` | Only for a store that still issues a classic token; not needed with OIDC. | no |
 | `KKI_API_URL`, `KKI_API_KEY`, `KKI_API_KEY_PARAM` | KKÍ fixtures feed, once granted (INGEST.md, "KKÍ: applying for API access"). Unset: the kki cron runs and stores nothing. | no |
+| `ARVO_API_BASE`, `ARVO_API_KEY` | ARVO public API, once a documented endpoint and key exist. Unset: the partner adapter returns no listings and never calls arvo.is. | no |
 
 Remove from Production if present: `SITE_URL=http://localhost:3000` (copied from the dev `.env`), `ALLOW_SEED`, `MIDAR_PRODUCTION_BUILD`.
 

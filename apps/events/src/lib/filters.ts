@@ -7,6 +7,8 @@ export type EventFilters = {
   category?: string;
   venue?: string;
   city?: string;
+  /** Icelandic postal code, three digits. "101" is central Reykjavík. */
+  postal?: string;
   /** Region slug (packages/ingest/src/regions.ts). */
   region?: string;
   when?: WhenKey;
@@ -35,7 +37,7 @@ export type EventFilters = {
 
 export const SORT_KEYS = ["dags", "vinsaelt", "verd", "nytt", "mikilvaegt"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
-export const WHEN_KEYS = ["ikvold", "amorgun", "helgin", "vikan", "manudur"] as const;
+export const WHEN_KEYS = ["idag", "ikvold", "amorgun", "helgin", "vikan", "manudur"] as const;
 export const PRICE_BANDS = ["okeypis", "undir-3000", "3000-8000", "yfir-8000"] as const;
 export type PriceBand = (typeof PRICE_BANDS)[number];
 export const AGE_KEYS = ["allir", "18"] as const;
@@ -59,6 +61,7 @@ const pageParams = z.object({
   flokkur: optional(slug),
   stadur: optional(slug),
   baer: optional(z.string().trim().max(60)),
+  postnr: optional(z.string().regex(/^\d{3}$/)),
   svaedi: optional(slug),
   hvenaer: optional(z.enum(WHEN_KEYS)),
   dagur: optional(day),
@@ -109,6 +112,7 @@ export function parsePageParams(raw: Record<string, string | string[] | undefine
       category: p.flokkur,
       venue: p.stadur,
       city: p.baer,
+      postal: p.postnr,
       region: p.svaedi,
       when: p.hvenaer,
       day: p.dagur,
@@ -137,6 +141,7 @@ export function toPageParams(f: Partial<EventFilters> & { view?: PageView }): UR
   if (f.category) s.set("flokkur", f.category);
   if (f.venue) s.set("stadur", f.venue);
   if (f.city) s.set("baer", f.city);
+  if (f.postal) s.set("postnr", f.postal);
   if (f.region) s.set("svaedi", f.region);
   if (f.when) s.set("hvenaer", f.when);
   if (f.day) s.set("dagur", f.day);
@@ -168,8 +173,9 @@ export const apiEventQuery = z
     category: slug.optional(),
     venue: slug.optional(),
     city: z.string().trim().max(60).optional(),
+    postal: z.string().regex(/^\d{3}$/).optional(),
     region: slug.optional(),
-    when: z.enum(["tonight", "tomorrow", "weekend", "week", "month"]).optional(),
+    when: z.enum(["today", "tonight", "tomorrow", "weekend", "week", "month"]).optional(),
     day: day.optional(),
     from: day.optional(),
     to: day.optional(),
@@ -188,7 +194,7 @@ export const apiEventQuery = z
   })
   .strict();
 
-const API_WHEN: Record<string, WhenKey> = { tonight: "ikvold", tomorrow: "amorgun", weekend: "helgin", week: "vikan", month: "manudur" };
+const API_WHEN: Record<string, WhenKey> = { today: "idag", tonight: "ikvold", tomorrow: "amorgun", weekend: "helgin", week: "vikan", month: "manudur" };
 const API_SORT: Record<string, SortKey> = { date: "dags", popular: "vinsaelt", price: "verd", new: "nytt", importance: "mikilvaegt" };
 
 export function apiToFilters(q: z.infer<typeof apiEventQuery>): EventFilters {
@@ -197,6 +203,7 @@ export function apiToFilters(q: z.infer<typeof apiEventQuery>): EventFilters {
     category: q.category,
     venue: q.venue,
     city: q.city,
+    postal: q.postal,
     region: q.region,
     when: q.when ? API_WHEN[q.when] : undefined,
     day: q.day,
@@ -245,7 +252,7 @@ export function priceBounds(band: PriceBand): { min: number; max: number | null 
 
 /** True when any filter beyond time and sort is set (for "hreinsa síur"). */
 export function hasActiveFilters(f: EventFilters): boolean {
-  return Boolean(f.q || f.category || f.venue || f.city || f.region || f.free || f.kids || f.newOnSale || f.price || f.age || f.accessible || f.sport || f.competition);
+  return Boolean(f.q || f.category || f.venue || f.city || f.postal || f.region || f.free || f.kids || f.newOnSale || f.price || f.age || f.accessible || f.sport || f.competition);
 }
 
 export const slugParam = slug;

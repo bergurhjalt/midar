@@ -41,6 +41,9 @@ export function DateStrip({
           <span className="text-sm font-semibold">{s.any}</span>
         </Link>
       ) : null}
+      <Link href={hrefFor({ when: "idag" })} aria-current={selectedWhen === "idag" ? "true" : undefined} className={cn(tileBase, selectedWhen === "idag" ? active : idle)}>
+        <span className="eyebrow text-base">{s.today}</span>
+      </Link>
       <Link href={hrefFor({ when: "ikvold" })} aria-current={selectedWhen === "ikvold" ? "true" : undefined} className={cn(tileBase, selectedWhen === "ikvold" ? active : idle)}>
         <span className="eyebrow text-base">{s.tonight}</span>
       </Link>

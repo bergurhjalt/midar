@@ -254,6 +254,7 @@ function whereFor(f: EventFilters): (SQL | undefined)[] {
   if (f.kids) where.push(hasCategory(KIDS_CATEGORY));
   if (f.venue) where.push(eq(v.slug, f.venue));
   if (f.city) where.push(sql`unaccent(lower(${v.city})) = unaccent(lower(${f.city}))`);
+  if (f.postal) where.push(sql`${v.postalCode} like ${`${f.postal}%`}`);
   if (f.region) where.push(eq(v.region, f.region));
   if (f.free) where.push(or(eq(e.isFree, true), sql`${o.priceMax} = 0`));
   if (f.age === "18") where.push(sql`${e.ageMin} >= 18`);

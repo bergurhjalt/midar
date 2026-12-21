@@ -16,7 +16,8 @@
     "db:studio": "pnpm --filter @midar/db db:studio",
     "db:seed": "pnpm --filter @midar/ingest seed",
     "start": "pnpm --filter @midar/events start",
-    "check": "pnpm typecheck && pnpm lint && pnpm build",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+    "test": "pnpm --filter @midar/ingest exec tsx --test ../../apps/events/src/lib/intent.test.ts ../../apps/events/src/server/partners/arvo.test.ts",
     "ingest": "pnpm --filter @midar/ingest ingest"
   },
   "devDependencies": {

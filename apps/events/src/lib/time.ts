@@ -16,7 +16,7 @@ export function addDays(d: Date, days: number): Date {
   return new Date(d.getTime() + days * DAY);
 }
 
-export type WhenKey = "ikvold" | "amorgun" | "helgin" | "vikan" | "manudur";
+export type WhenKey = "idag" | "ikvold" | "amorgun" | "helgin" | "vikan" | "manudur";
 
 export type Range = { from: Date; to?: Date };
 
@@ -24,8 +24,13 @@ export type Range = { from: Date; to?: Date };
 export function rangeFor(when: WhenKey, now = new Date()): Range {
   const today = startOfDay(now);
   switch (when) {
-    case "ikvold":
+    case "idag":
       return { from: now, to: new Date(addDays(today, 1).getTime() + 4 * HOUR) };
+    case "ikvold": {
+      // Evening starts at 17:00. Before that, "Í kvöld" still means the coming evening, not the afternoon.
+      const evening = new Date(today.getTime() + 17 * HOUR);
+      return { from: evening > now ? evening : now, to: new Date(addDays(today, 1).getTime() + 4 * HOUR) };
+    }
     case "amorgun":
       return { from: addDays(today, 1), to: addDays(today, 2) };
     case "helgin": {

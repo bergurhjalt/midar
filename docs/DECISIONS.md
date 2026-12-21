@@ -1,0 +1,41 @@
+# Decisions
+
+Structural calls for this product, newest last. Each entry has a date and the reason.
+
+## 2026-12-21: Keep the existing monorepo and Plakat system
+
+The live site already has real event data, stable URLs, ingest, maps and filters. Rebuilding would throw that away. New work extends `apps/events`, `packages/db` and `packages/ingest`. The Plakat identity (warm paper, ink, one red accent) stays, because it is already independent of any booking partner.
+
+## 2026-12-21: Public name stays miðar
+
+The product is expanding from events toward eating out, stays and rooms, but the live name, preview host and existing URLs are miðar. A rename before a domain decision would split search and shared links. The wordmark stays `miðar.` with the red stop. No partner name, logo or colour enters the interface.
+
+Logo direction: the wordmark only, lowercase, Archivo, the stop in `#d8321f`. No symbol that could be read as another company's mark.
+
+## 2026-12-21: Home is Í dag, with real listings only
+
+The front page leads with what is still on today, plus Í kvöld and Um helgina. Listings come from the existing database of ingested sources. Seed rows stay hidden when `HIDE_SEED_EVENTS=1`. Nothing is invented when a category has no verified source.
+
+## 2026-12-21: Do not scrape ARVO
+
+On 21 December 2026 arvo.is published no OpenAPI document, no MCP server card and no developer page. `robots.txt` disallows `/api/` and `/dashboard/`. The user terms forbid large-scale automated collection without permission. Public HTML pages and the sitemap exist, including a few ticket pages with schema.org Event data, but those are not a booking API. The partner adapter reads `ARVO_API_KEY` and `ARVO_API_BASE` at runtime and returns no listings until a documented public endpoint is granted. `/api/` is not called.
+
+## 2026-12-21: Dineout is link-only until a permitted feed exists
+
+`dineout.is` robots.txt allows `/`. The terms of use do not grant reuse of the restaurant catalogue, and the search page is a client-rendered app with no public availability feed found. Restaurant cards are not published from Dineout in this release. A later adapter may store name, place and a link to the original page only, never images or full descriptions, and only after a second terms check.
+
+## 2026-12-21: Harpa, Borgarleikhúsið and Þjóðleikhúsið stay covered through Tix
+
+Harpa and Borgarleikhúsið disallow `/api/`. Their public programmes are already sold through tix.is, which the existing adapter reads. Þjóðleikhúsið (`leikhusid.is`) allows public pages except WordPress admin. Those houses are not crawled separately while Tix already carries the ticketed showings.
+
+## 2026-12-21: Indoor or outdoor filter waits for source data
+
+No current source states indoor or outdoor reliably. A filter that cannot be answered would hide real events or invent a fact. The control is omitted until a source provides the field.
+
+## 2026-12-21: Natural-language search maps onto existing filters
+
+A phrase such as "í 101 í kvöld" becomes time, postal code and category filters. A dinner request with no restaurant listings shows an honest empty state instead of unrelated concerts.
+
+## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
+
+This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
