@@ -141,6 +141,7 @@ A picture is shown only when the image row records a source and a licence that a
 | Unsplash stand-in | Not shown. A stock photo of another cinema is not a picture of the venue. |
 | Tix, cinema and organizer feed images | Not shown while the source terms are silent on copying or re-hosting. The card uses the pattern fallback. Facts and the ticket link stay. |
 | Re-hosted copies | Not used as a way around a missing display licence. |
+| Restaurant share image | On 21 December 2026 Bergur instructed the site to use the share image a restaurant publishes on its own Dineout or Noona page. The stored file keeps the source URL. The credit is Mynd: [staðurinn] / dineout.is or noona.is. The original is resized for display and is not cropped or edited. A removal request goes in docs/restaurant-image-removals.txt. |
 
 The footer says pictures appear only when the source and licence are recorded.
 

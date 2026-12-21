@@ -1,15 +1,17 @@
 import { expect, test } from "@playwright/test";
+import booking from "../src/data/booking-restaurants.json";
 
 test("book-a-table links resolve to a booking page", async ({ page, request }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const hrefs = new Set<string>();
   for (const route of ["/hugmyndir", "/matur-og-drykkur"]) {
     await page.goto(route);
-    for (const href of await page.getByRole("link", { name: /^(Bóka borð|Book a table)$/ }).evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href))) {
+    for (const href of await page.getByRole("link", { name: /^(Bóka borð( hjá (Dineout|Noona))?|Book a table( with (Dineout|Noona))?)$/ }).evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href))) {
       hrefs.add(href);
     }
   }
   expect(hrefs.size).toBeGreaterThan(0);
+  for (const place of booking.places) hrefs.add(place.bookingUrl);
   const bad: string[] = [];
   for (const href of hrefs) {
     const response = await request.get(href, { maxRedirects: 5 });
@@ -17,7 +19,7 @@ test("book-a-table links resolve to a booking page", async ({ page, request }) =
     if (status >= 400) bad.push(`${status} ${href}`);
     const host = new URL(href).hostname.replace(/^www\./, "");
     const path = new URL(href).pathname;
-    const booking = host === "dineout.is" || host.endsWith(".dineout.is") || /\/(book|booking|reserve|reservation|panta|bord|borð)(\/|$)/i.test(path);
+    const booking = host === "dineout.is" || host.endsWith(".dineout.is") || host === "noona.is" || host.endsWith(".noona.is") || /\/(book|booking|reserve|reservation|panta|bord|borð)(\/|$)/i.test(path);
     if (!booking) bad.push(`not a booking page ${href}`);
   }
   expect(bad).toEqual([]);

@@ -1,4 +1,5 @@
 import snapshot from "../data/restaurants.json";
+import bookingSnapshot from "../data/booking-restaurants.json";
 import type { Lang } from "./i18n";
 import { formatAddress, placeName } from "./place-name";
 
@@ -15,17 +16,80 @@ export type Restaurant = {
   openingHours: string | null;
   /** A table-booking URL found on the restaurant's own site or a Dineout page. */
   bookingUrl?: string | null;
+  bookingProvider?: "dineout" | "noona" | null;
+  image?: string | null;
+  imageSource?: string | null;
   lat: number | null;
   lon: number | null;
 };
 
-export const restaurantSnapshot = snapshot as {
+type BookingPlace = {
+  id: string;
+  name: string;
+  provider: "dineout" | "noona";
+  bookingUrl: string;
+  address: string;
+  lat: number | null;
+  lon: number | null;
+  image?: string | null;
+  imageSource?: string | null;
+};
+
+function foldName(value: string): string {
+  return value.toLocaleLowerCase("is").replace(/[^a-z0-9áéíóúýþæðö]+/gi, "");
+}
+
+function cityFromAddress(address: string): string | null {
+  const parts = address.split(",").map((part) => part.trim()).filter(Boolean);
+  const last = parts.at(-1)?.replace(/\s*(Ísland|Iceland)$/i, "").trim();
+  const town = last && !/^(ísland|iceland)$/i.test(last) ? last : parts.at(-2) ?? null;
+  return placeName(town?.replace(/^\d{3}\s+/, "") ?? null);
+}
+
+/** Attach a booking page only when exactly one OpenStreetMap restaurant has the same name and town. */
+function mergeBookings(places: Restaurant[]): Restaurant[] {
+  const bookings = (bookingSnapshot as { places: BookingPlace[] }).places;
+  const used = new Set<string>();
+  const merged = places.map((place) => {
+    const hits = bookings.filter((booking) => foldName(booking.name) === foldName(place.name) && (!place.city || !cityFromAddress(booking.address) || placeName(place.city) === cityFromAddress(booking.address)));
+    if (hits.length !== 1) return place;
+    used.add(hits[0]!.id);
+    const booking = hits[0]!;
+    return { ...place, bookingUrl: booking.bookingUrl, bookingProvider: booking.provider, image: booking.image ?? null, imageSource: booking.imageSource ?? null, lat: place.lat ?? booking.lat, lon: place.lon ?? booking.lon };
+  });
+  for (const booking of bookings) {
+    if (used.has(booking.id)) continue;
+    merged.push({
+      id: booking.id,
+      name: booking.name,
+      website: booking.bookingUrl,
+      street: booking.address,
+      housenumber: null,
+      postcode: null,
+      city: cityFromAddress(booking.address),
+      cuisine: null,
+      phone: null,
+      openingHours: null,
+      bookingUrl: booking.bookingUrl,
+      bookingProvider: booking.provider,
+      image: booking.image ?? null,
+      imageSource: booking.imageSource ?? null,
+      lat: booking.lat,
+      lon: booking.lon,
+    });
+  }
+  return merged;
+}
+
+const osmSnapshot = snapshot as {
   source: string;
   license: string;
   extracted: string;
   via: string;
   places: Restaurant[];
 };
+
+export const restaurantSnapshot = { ...osmSnapshot, places: mergeBookings(osmSnapshot.places) };
 
 const CUISINE: Record<string, { is: string; en: string }> = {
   pizza: { is: "pítsa", en: "pizza" },
@@ -130,7 +194,8 @@ export function cuisinePhrase(raw: string, lang: Lang): string {
 
 /** One line from facts the OpenStreetMap tags actually contain. */
 export function restaurantLine(place: Restaurant, lang: Lang): string {
-  const where = formatAddress(place.street, place.housenumber, place.postcode, place.city);
+  const published = place.bookingProvider && place.street ? place.street.replace(/,?\s*(Ísland|Iceland)$/i, "") : null;
+  const where = published ?? formatAddress(place.street, place.housenumber, place.postcode, place.city);
   const cuisine = place.cuisine ? cuisineLabel(place.cuisine, lang) : null;
   const kind = lang === "en" ? "Restaurant" : "Veitingastaður";
   return [kind, where || null, cuisine].filter(Boolean).join(" · ");

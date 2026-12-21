@@ -2,6 +2,10 @@
 
 Structural calls for this product, newest last. Each entry has a date and the reason.
 
+## 2026-12-21: Restaurant booking pages and their share images
+
+Bergur asked to list restaurants that take bookings through Dineout or Noona, link Bóka borð to that restaurant's own booking page, and use the share image those pages publish. The credit is Mynd: [staðurinn] / [dineout.is|noona.is]. A removal request is recorded in docs/restaurant-image-removals.txt and that image is then left out.
+
 ## 2026-12-21: Food, cinema and chat pages answer the review on pull request 28
 
 The food page leads with restaurants in Reykjavík. Area chips start with Reykjavík and nearby towns, and dative place names collapse to the nominative. Addresses write the postcode and town without a comma. Film dates keep the month lowercase. A missing photo uses a short banner. Halls are titled as halls. The chat field is 48 px and the empty page shows tonight.

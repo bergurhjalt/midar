@@ -8,6 +8,7 @@ export function BookingButton({ action, lang, className }: { action: BookingActi
     <a
       className={`inline-flex h-12 items-center justify-center rounded-sm bg-red px-5 font-semibold text-red-ink ${className ?? ""}`}
       href={action.href}
+      target={action.kind === "book" ? "_blank" : undefined}
       rel={action.href.startsWith("http") ? "noopener noreferrer" : undefined}
     >
       {label}

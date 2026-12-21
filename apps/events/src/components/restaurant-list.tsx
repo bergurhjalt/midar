@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { BookingButton } from "@/components/booking-button";
 import { PatternFallback } from "@/components/cards/pattern-fallback";
 import { Link } from "@/components/lang";
@@ -9,13 +10,14 @@ import { placeName, rankAreas } from "@/lib/place-name";
 import { slugForRestaurant } from "@/lib/restaurant-slug";
 import type { Lang } from "@/lib/i18n";
 
-export function RestaurantList({ lang, area, cuisine }: { lang: Lang; area?: string; cuisine?: string }) {
+export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lang; area?: string; cuisine?: string; all?: boolean }) {
   const en = lang === "en";
   const places = restaurantSnapshot.places
     .filter((place) => !area || placeName(place.city) === placeName(area))
     .filter((place) => !cuisine || (place.cuisine ?? "").split(";").some((part) => part.trim().toLowerCase() === cuisine))
     .sort((a, b) => Number(hasBookingLink(b)) - Number(hasBookingLink(a)) || a.name.localeCompare(b.name, "is"));
-  const groups = restaurantsByCity(places);
+  const shown = all ? places : places.slice(0, 24);
+  const groups = restaurantsByCity(shown);
   const cities = rankAreas(restaurantSnapshot.places.map((place) => place.city));
   const cuisines = [...new Set(restaurantSnapshot.places.flatMap((place) => (place.cuisine ?? "").split(";").map((part) => part.trim().toLowerCase()).filter(Boolean)))].slice(0, 8);
   const href = (next: { svaedi?: string; eldhus?: string }) => {
@@ -54,6 +56,13 @@ export function RestaurantList({ lang, area, cuisine }: { lang: Lang; area?: str
           <Link href="/matur-og-drykkur" className="font-semibold underline">{en ? "Show every restaurant" : "Sýna alla staði"}</Link>
         </p>
       ) : null}
+      {!all && places.length > shown.length ? (
+        <p className="mt-4">
+          <Link href={`/matur-og-drykkur?svaedi=${encodeURIComponent(area ?? "Reykjavík")}${cuisine ? `&eldhus=${encodeURIComponent(cuisine)}` : ""}&allt=1`} className="inline-flex h-12 items-center font-semibold underline">
+            {en ? `Show all ${places.length} restaurants` : `Sýna alla ${places.length} staði`}
+          </Link>
+        </p>
+      ) : null}
       <div className="mt-6 flex flex-col gap-8">
         {groups.map((group) => (
           <section key={group.city || "unknown"}>
@@ -61,9 +70,10 @@ export function RestaurantList({ lang, area, cuisine }: { lang: Lang; area?: str
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">
               {group.places.map((place) => (
                 <li key={place.website} className="border border-line p-4">
-                  <div className="relative mb-3 h-24 overflow-hidden bg-paper-3 sm:h-28" aria-hidden>
-                    <PatternFallback category="matur-og-drykkur" />
+                  <div className="relative mb-3 h-24 overflow-hidden bg-paper-3 sm:h-28">
+                    {place.image ? <Image src={place.image} alt="" fill className="object-cover" sizes="(min-width: 640px) 50vw, 100vw" /> : <PatternFallback category="matur-og-drykkur" />}
                   </div>
+                  {place.image && place.bookingProvider ? <p className="mb-2 text-xs text-ink-3">Mynd: {place.name} / {place.bookingProvider === "dineout" ? "dineout.is" : "noona.is"}</p> : null}
                   <p className="font-semibold">{place.name}</p>
                   <p className="mt-1 text-sm text-ink-2">{restaurantLine(place, lang)}</p>
                   {formatOpeningHours(place.openingHours, lang) ? (

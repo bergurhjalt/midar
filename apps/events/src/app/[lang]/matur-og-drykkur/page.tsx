@@ -37,7 +37,7 @@ export default async function Page({ params, searchParams }: Props) {
         </h1>
         <p className="mt-2 max-w-2xl text-ink-2">{INTRO[lang]}</p>
       </header>
-      <RestaurantList lang={lang} area={area === "allt" ? undefined : area} cuisine={one("eldhus")} />
+      <RestaurantList lang={lang} area={area === "allt" ? undefined : area} cuisine={one("eldhus")} all={one("allt") === "1"} />
       {events.groups.length ? (
         <section className="mt-12" aria-labelledby="matarvidburdir">
           <h2 id="matarvidburdir" className="text-lg font-semibold">
