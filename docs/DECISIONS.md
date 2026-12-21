@@ -76,6 +76,10 @@ The food page lists OpenStreetMap restaurants that have a name and their own web
 
 The first snapshot came from an unofficial Overpass mirror because the official endpoint failed. The recurring refresh now downloads the Geofabrik Iceland extract and filters it with osmium. Official Overpass is retried only if that extract cannot be processed. The weekly workflow uploads the new snapshot and does not write to `main`.
 
+## 2026-12-21: Cuisine tags are shown in the page language
+
+OpenStreetMap cuisine tags are translated for the Icelandic page and written in English on `/en`. A tag with no translation stays readable and is not guessed.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
