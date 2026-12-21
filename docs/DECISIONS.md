@@ -68,6 +68,10 @@ Category pages look 14 days ahead by default. Food events can all fall after tha
 
 The food page lists OpenStreetMap restaurants that have a name and their own website. The line under the name uses only tagged address and cuisine. Opening hours are shown only when tagged. No price is shown. The page credits OpenStreetMap contributors under the ODbL. The snapshot is committed so a preview does not depend on a live Overpass call.
 
+## 2026-12-21: The concierge stays rule-based until a provider is configured
+
+`CONCIERGE_LLM_PROVIDER=openai` plus `CONCIERGE_LLM_API_KEY` or `OPENAI_API_KEY` lets the planner write a short intro. The listings still come from the event search. An intro that names a listing the search did not return is dropped. If the provider or the key is unset, the page stays on the rule-based reply. The key is not committed.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
