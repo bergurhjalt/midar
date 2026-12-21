@@ -32,7 +32,8 @@ export function GeneratedPoster({
   // Size the title by its length and its longest word so "Höfuðborgarsvæðið" still fits.
   const scale = size === "hero" ? 1.6 : size === "tile" ? 0.7 : 1;
   const base = title.length > 48 ? 1.05 : title.length > 28 ? 1.3 : title.length > 14 ? 1.6 : 2.1;
-  const fontSize = `${Math.min(base, 13 / Math.max(longest, 7)) * scale}rem`;
+  // Keep the longest word inside a narrow card. Words are not split unless the browser hyphenates.
+  const fontSize = `${Math.min(base, 9.5 / Math.max(longest, 6)) * scale}rem`;
   return (
     <div
       aria-hidden
@@ -40,14 +41,14 @@ export function GeneratedPoster({
       style={{ background: ink }}
     >
       <div className="flex w-7 shrink-0 items-end justify-center border-r border-white/25 pb-3 sm:w-8">
-        <span className="spine font-sans text-[10px] font-semibold uppercase tracking-[0.2em] opacity-80">{def ? (lang === "en" ? def.nameEn : def.name) : "miðar"}</span>
+        <span className="spine font-sans text-[10px] font-semibold uppercase tracking-[0.2em]">{def ? (lang === "en" ? def.nameEn : def.name) : "miðar"}</span>
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between p-3 sm:p-4">
-        <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] opacity-70">miðar</span>
-        <p className="plakat line-clamp-4 [overflow-wrap:anywhere]" style={{ fontSize, lineHeight: 0.92 }} lang={lang}>
+        <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em]">miðar</span>
+        <p className="plakat line-clamp-4 hyphens-auto text-balance pt-1 [overflow-wrap:normal] [word-break:normal]" style={{ fontSize, lineHeight: 1.05 }} lang={lang}>
           {title}
         </p>
-        {line ? <p className="eyebrow mt-3 line-clamp-2 text-[0.95rem] opacity-90">{line}</p> : <span />}
+        {line ? <p className="eyebrow mt-3 line-clamp-2 text-[0.95rem]">{line}</p> : <span />}
       </div>
     </div>
   );

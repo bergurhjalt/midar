@@ -19,16 +19,16 @@ const nav = (lang: Lang) => {
 
 export function Logo({ lang, className = "text-2xl" }: { lang: Lang; className?: string }) {
   return (
-    <Link href="/" className={`plakat shrink-0 normal-case tracking-tight ${className}`} aria-label={`${SITE_NAME}, ${t(lang).homeAria}`}>
+    <Link href="/" className={`plakat inline-flex h-12 shrink-0 items-center normal-case tracking-tight ${className}`} aria-label={`${SITE_NAME}, ${t(lang).homeAria}`}>
       miðar<span className="text-red">.</span>
     </Link>
   );
 }
 
-export function SearchForm({ lang, defaultValue, className, autoFocus }: { lang: Lang; defaultValue?: string; className?: string; autoFocus?: boolean }) {
+export function SearchForm({ lang, defaultValue, className, autoFocus, action = "/vidburdir", placeholder }: { lang: Lang; defaultValue?: string; className?: string; autoFocus?: boolean; action?: string; placeholder?: string }) {
   const s = t(lang);
   return (
-    <form action={localize("/vidburdir", lang)} role="search" className={className}>
+    <form action={localize(action, lang)} role="search" className={className}>
       <label htmlFor="site-search" className="sr-only">
         {s.searchLabel}
       </label>
@@ -40,8 +40,8 @@ export function SearchForm({ lang, defaultValue, className, autoFocus }: { lang:
           type="search"
           defaultValue={defaultValue}
           autoFocus={autoFocus}
-          placeholder={s.searchPlaceholder}
-          className="h-10 w-full rounded-sm border border-line-strong bg-paper-2 pl-9 pr-3 text-sm placeholder:text-ink-3 focus:border-ink focus:outline-none"
+          placeholder={placeholder ?? s.searchPlaceholder}
+          className="h-12 w-full rounded-sm border border-line-strong bg-paper-2 pl-9 pr-3 text-sm placeholder:text-ink-3 focus:border-ink focus:outline-none"
         />
       </div>
     </form>
@@ -56,18 +56,18 @@ export function Header({ lang }: { lang: Lang }) {
         <Logo lang={lang} />
         <SearchForm lang={lang} className="hidden flex-1 md:block md:max-w-sm" />
         <nav aria-label={s.mainMenu} className="ml-auto hidden items-center gap-1 md:flex">
-          <NavLink href="/vidburdir" className="rounded-sm px-3 py-1.5 text-sm font-semibold text-ink-2 hover:text-ink aria-[current=page]:bg-paper-3 aria-[current=page]:text-ink">
+          <NavLink href="/vidburdir" className="inline-flex h-12 items-center rounded-sm px-3 text-sm font-semibold text-ink-2 hover:text-ink aria-[current=page]:bg-paper-3 aria-[current=page]:text-ink">
             {s.nav.events}
           </NavLink>
-          <NavLink href="/stadir" className="rounded-sm px-3 py-1.5 text-sm font-semibold text-ink-2 hover:text-ink aria-[current=page]:bg-paper-3 aria-[current=page]:text-ink">
+          <NavLink href="/stadir" className="inline-flex h-12 items-center rounded-sm px-3 text-sm font-semibold text-ink-2 hover:text-ink aria-[current=page]:bg-paper-3 aria-[current=page]:text-ink">
             {s.nav.venues}
           </NavLink>
-          <NavLink href="/vistad" className="rounded-sm px-3 py-1.5 text-sm font-semibold text-ink-2 hover:text-ink aria-[current=page]:bg-paper-3 aria-[current=page]:text-ink">
+          <NavLink href="/vistad" className="inline-flex h-12 items-center rounded-sm px-3 text-sm font-semibold text-ink-2 hover:text-ink aria-[current=page]:bg-paper-3 aria-[current=page]:text-ink">
             {s.nav.saved}
           </NavLink>
         </nav>
         <div className="ml-auto flex items-center gap-1 md:ml-0">
-          <LanguageSwitch label={s.switchLabel} text={s.switchTo} className="rounded-sm px-2.5 py-1.5 text-sm font-semibold text-ink-2 hover:bg-paper-3 hover:text-ink" />
+          <LanguageSwitch label={s.switchLabel} text={s.switchTo} className="inline-flex h-12 items-center rounded-sm px-2.5 text-sm font-semibold text-ink-2 hover:bg-paper-3 hover:text-ink" />
           <ThemeToggle />
         </div>
       </Container>
@@ -88,7 +88,7 @@ export function BottomNav({ lang }: { lang: Lang }) {
             <NavLink
               href={href}
               exact={exact}
-              className="flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-ink-2 aria-[current=page]:text-red"
+              className="flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-ink-2 aria-[current=page]:text-red-text"
             >
               <Icon aria-hidden className="size-5" strokeWidth={1.75} />
               {label}
@@ -109,15 +109,19 @@ export function Footer({ lang }: { lang: Lang }) {
           <Logo lang={lang} className="text-3xl" />
           <p className="eyebrow mt-2 max-w-xs text-ink-2">{s.tagline}.</p>
         </div>
-        <nav aria-label={s.footerNav} className="grid grid-cols-2 gap-x-10 gap-y-2 text-sm">
-          <Link href="/vidburdir" className="hover:underline">{s.allEvents}</Link>
-          <Link href="/bio" className="hover:underline">{s.nav.cinema}</Link>
-          <Link href="/ithrottir" className="hover:underline">{s.nav.sports}</Link>
-          <Link href="/leikhus" className="hover:underline">{s.nav.theatre}</Link>
-          <Link href="/stadir" className="hover:underline">{s.nav.venues}</Link>
-          <Link href="/hatidir" className="hover:underline">{s.nav.festivals}</Link>
-          <Link href="/vistad" className="hover:underline">{s.nav.saved}</Link>
-          <Link href="/senda-inn" className="hover:underline">{s.nav.submit}</Link>
+        <nav aria-label={s.footerNav} className="grid grid-cols-2 gap-x-10 gap-y-1 text-sm">
+          <Link href="/vidburdir" className="inline-flex h-12 items-center hover:underline">{s.allEvents}</Link>
+          <Link href="/bio" className="inline-flex h-12 items-center hover:underline">{s.nav.cinema}</Link>
+          <Link href="/ithrottir" className="inline-flex h-12 items-center hover:underline">{s.nav.sports}</Link>
+          <Link href="/leikhus" className="inline-flex h-12 items-center hover:underline">{s.nav.theatre}</Link>
+          <Link href="/stadir" className="inline-flex h-12 items-center hover:underline">{s.nav.venues}</Link>
+          <Link href="/hatidir" className="inline-flex h-12 items-center hover:underline">{s.nav.festivals}</Link>
+          <Link href="/vistad" className="inline-flex h-12 items-center hover:underline">{s.nav.saved}</Link>
+          <Link href="/senda-inn" className="inline-flex h-12 items-center hover:underline">{s.nav.submit}</Link>
+          <Link href="/spjall" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Plan an evening" : "Skipuleggja kvöld"}</Link>
+          <Link href="/gisting" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Stays" : "Gisting"}</Link>
+          <Link href="/salir" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Halls" : "Salir"}</Link>
+          <Link href="/gjafabref" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Gift cards" : "Gjafabréf"}</Link>
         </nav>
       </Container>
       <Container>

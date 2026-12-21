@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RestaurantList } from "@/components/restaurant-list";
 import { VerticalPage } from "@/components/vertical-page";
 import { categoryDef, categoryLabel } from "@/lib/categories";
 import { toLang } from "@/lib/i18n";
@@ -6,7 +7,7 @@ import { alternates } from "@/lib/seo";
 
 export const revalidate = 300;
 
-const INTRO = { is: "Smakkanir, matarkvöld, markaðir og jólaglögg.", en: "Tastings, dinners, markets and festive drinks." };
+const INTRO = { is: "Veitingastaðir með eigin vef, og matarviðburðir.", en: "Restaurants with their own website, and food events." };
 const category = categoryDef("matur-og-drykkur")!;
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -18,5 +19,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
-  return <VerticalPage category={category} lang={lang} searchParams={await searchParams} intro={INTRO[lang]} />;
+  return (
+    <VerticalPage category={category} lang={lang} searchParams={await searchParams} intro={INTRO[lang]}>
+      <RestaurantList lang={lang} />
+    </VerticalPage>
+  );
 }

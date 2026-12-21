@@ -38,9 +38,9 @@ export function FilterBar({
   const pill = (active: boolean, label: string, to: string, ink?: string) => (
     <Link
       href={to}
-      aria-pressed={active}
+      aria-current={active ? "true" : undefined}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1 rounded-sm border px-2.5 text-[13px] font-semibold transition-colors duration-150",
+        "inline-flex h-12 shrink-0 items-center gap-1 rounded-sm border px-3 text-sm font-semibold transition-colors duration-150",
         active ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper-2 text-ink hover:bg-paper-3",
       )}
       style={active && ink ? { background: ink, borderColor: ink } : undefined}
@@ -56,7 +56,7 @@ export function FilterBar({
         <button
           type="button"
           onClick={() => dialog.current?.showModal()}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm border border-ink bg-paper-2 px-2.5 text-[13px] font-semibold hover:bg-paper-3"
+          className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-sm border border-ink bg-paper-2 px-3 text-sm font-semibold hover:bg-paper-3"
         >
           <SlidersHorizontal aria-hidden className="size-3.5" />
           {s.title}
@@ -69,7 +69,7 @@ export function FilterBar({
         {pill(Boolean(filters.age), filters.age ? s.ages[filters.age]! : s.age, filters.age ? href({ age: undefined }) : href({ age: "allir" }))}
         {pill(Boolean(filters.accessible), s.accessible, href({ accessible: filters.accessible ? undefined : true }))}
         {hasActiveFilters(filters) ? (
-          <Link href={href({ q: undefined, category: filters.category, venue: filters.venue, city: undefined, region: undefined, free: undefined, kids: undefined, newOnSale: undefined, price: undefined, age: undefined, accessible: undefined })} className="inline-flex h-8 shrink-0 items-center gap-1 px-2 text-[13px] font-semibold text-ink-2 hover:text-ink">
+          <Link href={href({ q: undefined, category: filters.category, venue: filters.venue, city: undefined, postal: undefined, region: undefined, free: undefined, kids: undefined, newOnSale: undefined, price: undefined, age: undefined, accessible: undefined })} className="inline-flex h-12 shrink-0 items-center gap-1 px-2 text-sm font-semibold text-ink-2 hover:text-ink">
             <X aria-hidden className="size-3.5" /> {s.clear}
           </Link>
         ) : null}
@@ -87,6 +87,8 @@ export function FilterBar({
           {filters.q ? <input type="hidden" name="q" value={filters.q} /> : null}
           {filters.category ? <input type="hidden" name="flokkur" value={filters.category} /> : null}
           {filters.venue ? <input type="hidden" name="stadur" value={filters.venue} /> : null}
+          {filters.postal ? <input type="hidden" name="postnr" value={filters.postal} /> : null}
+          {filters.city ? <input type="hidden" name="baer" value={filters.city} /> : null}
           {filters.when ? <input type="hidden" name="hvenaer" value={filters.when} /> : null}
           {filters.day ? <input type="hidden" name="dagur" value={filters.day} /> : null}
           {filters.sport ? <input type="hidden" name="grein" value={filters.sport} /> : null}

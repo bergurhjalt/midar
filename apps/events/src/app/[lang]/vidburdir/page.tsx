@@ -21,7 +21,7 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<s
 
 const COPY = {
   is: {
-    when: { ikvold: "Í kvöld", amorgun: "Á morgun", helgin: "Um helgina", vikan: "Næstu 7 dagar", manudur: "Næsti mánuður" } as Record<WhenKey, string>,
+    when: { idag: "Í dag", ikvold: "Í kvöld", amorgun: "Á morgun", helgin: "Um helgina", vikan: "Næstu 7 dagar", manudur: "Næsti mánuður" } as Record<WhenKey, string>,
     search: (q: string) => `Leit: „${q}“`,
     kids: "Fyrir börn",
     free: "Ókeypis viðburðir",
@@ -43,7 +43,7 @@ const COPY = {
     ongoingNote: "Sýningar og vikuleg dagskrá eru hér fyrir neðan, ekki í daglistanum.",
   },
   en: {
-    when: { ikvold: "Tonight", amorgun: "Tomorrow", helgin: "This weekend", vikan: "Next 7 days", manudur: "Next month" } as Record<WhenKey, string>,
+    when: { idag: "Today", ikvold: "Tonight", amorgun: "Tomorrow", helgin: "This weekend", vikan: "Next 7 days", manudur: "Next month" } as Record<WhenKey, string>,
     search: (q: string) => `Search: “${q}”`,
     kids: "For kids",
     free: "Free events",

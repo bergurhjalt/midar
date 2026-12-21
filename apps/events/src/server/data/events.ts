@@ -158,7 +158,9 @@ type Raw = {
 
 function shape(r: Raw): EventSummary {
   const m = r.match as (Omit<MatchSummary, "home" | "away"> & { home: { name: string; slug: string | null; crest: Record<string, unknown> | null }; away: { name: string; slug: string | null; crest: Record<string, unknown> | null } }) | null;
-  const starts = Array.isArray(r.starts) ? (r.starts as string[]).map((s) => new Date(s)).filter((d) => !Number.isNaN(d.getTime())) : [];
+  const starts = Array.isArray(r.starts)
+    ? [...new Map((r.starts as string[]).map((s) => new Date(s)).filter((d) => !Number.isNaN(d.getTime())).map((d) => [d.toISOString(), d])).values()]
+    : [];
   return {
     id: r.id,
     slug: r.slug,
@@ -254,6 +256,7 @@ function whereFor(f: EventFilters): (SQL | undefined)[] {
   if (f.kids) where.push(hasCategory(KIDS_CATEGORY));
   if (f.venue) where.push(eq(v.slug, f.venue));
   if (f.city) where.push(sql`unaccent(lower(${v.city})) = unaccent(lower(${f.city}))`);
+  if (f.postal) where.push(sql`${v.postalCode} like ${`${f.postal}%`}`);
   if (f.region) where.push(eq(v.region, f.region));
   if (f.free) where.push(or(eq(e.isFree, true), sql`${o.priceMax} = 0`));
   if (f.age === "18") where.push(sql`${e.ageMin} >= 18`);
@@ -295,7 +298,8 @@ export async function searchEvents(f: EventFilters, now = new Date()): Promise<S
   const nextStart = sql`min(${o.startsAt})`;
   const minPrice = sql<number | null>`min(coalesce(${o.priceMin}, ${e.priceMin}))`;
   const order = {
-    dags: [asc(nextStart), asc(e.title)],
+    // Date stays first. At the same start, a card with a picture and a stated price comes first.
+    dags: [asc(nextStart), sql`case when ${e.imageId} is null then 1 else 0 end`, sql`case when coalesce(${minPrice}, 0) <= 0 then 1 else 0 end`, asc(e.title)],
     vinsaelt: [desc(scoreSql), desc(e.importance), asc(nextStart)],
     mikilvaegt: [desc(e.importance), asc(nextStart), asc(e.title)],
     verd: [sql`${minPrice} asc nulls last`, asc(nextStart)],
@@ -346,7 +350,7 @@ export async function listByDay(f: Omit<EventFilters, "sort" | "page" | "limit">
     .where(and(...where))
     .groupBy(e.id, v.id, dayOf)
     .having(having)
-    .orderBy(asc(dayOf), desc(e.importance), sql`min(${o.startsAt})`, asc(e.title));
+    .orderBy(asc(dayOf), desc(e.importance), sql`case when ${e.imageId} is null then 1 else 0 end`, sql`case when min(coalesce(${o.priceMin}, ${e.priceMin})) is null or min(coalesce(${o.priceMin}, ${e.priceMin})) <= 0 then 1 else 0 end`, sql`min(${o.startsAt})`, asc(e.title));
   const groups = new Map<string, EventSummary[]>();
   const totals = new Map<string, number>();
   let total = 0;
@@ -368,8 +372,9 @@ export async function listByDay(f: Omit<EventFilters, "sort" | "page" | "limit">
 
 /** "Í gangi núna": exhibitions and programmes open today or soon, most important first. */
 export async function listOngoing(partial: Partial<EventFilters> = {}, limit = 12, now = new Date()): Promise<EventSummary[]> {
-  const r = await searchEvents({ sort: "mikilvaegt", page: 1, limit, when: "vikan", ...partial, kinds: ["exhibition", "programme"] }, now);
-  return r.items;
+  const r = await searchEvents({ sort: "mikilvaegt", page: 1, limit: Math.max(limit * 3, limit), when: "vikan", ...partial, kinds: ["exhibition", "programme"] }, now);
+  const today = now.toISOString().slice(0, 10);
+  return r.items.filter((item) => !item.rangeEnd || item.rangeEnd >= today).slice(0, limit);
 }
 
 /** Days (ISO) in the next `days` days that have at least one event matching the filters; the date strip dims the rest. */

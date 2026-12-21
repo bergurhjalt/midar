@@ -47,7 +47,7 @@ export async function VerticalPage({
   const f: EventFilters = { ...filters, kinds: exhibitions ? ["event", "exhibition", "programme", "film"] : filters.kinds, kids: kids ? undefined : filters.kids };
   const span = f.day || f.when === "ikvold" || f.when === "amorgun" ? 1 : f.when === "helgin" ? 4 : 14;
   const from = f.day ? new Date(`${f.day}T00:00:00Z`) : f.when === "amorgun" ? new Date(startOfDay(now).getTime() + 86_400_000) : startOfDay(now);
-  const [dayResult, total, ongoing, available, regions, venues] = await Promise.all([
+  const [windowResult, total, ongoing, available, regions, venues] = await Promise.all([
     listByDay(f, { from, days: span, perDay: f.day || span === 1 ? 200 : 16, now }),
     searchEvents({ ...f, sort: "dags", page: 1, limit: 1, day: undefined, when: undefined }, now).then((r) => r.total),
     exhibitions ? Promise.resolve([]) : listOngoing({ category: category.slug, region: f.region, free: f.free }, 10, now),
@@ -55,6 +55,9 @@ export async function VerticalPage({
     listRegions(lang, now),
     listVenues(now),
   ]);
+  // The default view only looks 14 days ahead. If that window is empty, show the next dated events instead of an empty day.
+  const later = !f.day && !f.when && windowResult.groups.length === 0 && total > 0;
+  const dayResult = later ? await listByDay(f, { from: startOfDay(now), days: 400, perDay: 16, now }) : windowResult;
   const base = category.path;
   const href = (patch: Partial<EventFilters>) => {
     const p = toPageParams({ ...f, category: undefined, page: undefined, view, ...patch });
@@ -90,7 +93,8 @@ export async function VerticalPage({
           <h2 id="dagskra" className="sr-only">
             {s.vertical.onToday}
           </h2>
-          <DayList groups={dayResult.groups} lang={lang} ink={category.ink} now={now} dayHref={(day) => href({ day, when: undefined })} />
+          {later && dayResult.groups.length ? <p className="mb-6 text-ink-2">{s.vertical.later}</p> : null}
+          <DayList groups={dayResult.groups} lang={lang} ink={category.ink} now={now} emptyTitle={f.day || f.when ? undefined : s.dayList.noneSoon} dayHref={(day) => href({ day, when: undefined })} />
           {!f.day && !f.when ? (
             <div className="mt-10 flex justify-center">
               <ButtonLink variant="secondary" href={`/vidburdir?${toPageParams({ category: category.slug, when: "manudur", kinds: f.kinds }).toString()}`}>

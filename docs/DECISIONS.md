@@ -1,0 +1,121 @@
+# Decisions
+
+Structural calls for this product, newest last. Each entry has a date and the reason.
+
+## 2026-12-21: Keep the existing monorepo and Plakat system
+
+The live site already has real event data, stable URLs, ingest, maps and filters. Rebuilding would throw that away. New work extends `apps/events`, `packages/db` and `packages/ingest`. The Plakat identity (warm paper, ink, one red accent) stays, because it is already independent of any booking partner.
+
+## 2026-12-21: Public name stays miðar
+
+The product is expanding from events toward eating out, stays and rooms, but the live name, preview host and existing URLs are miðar. A rename before a domain decision would split search and shared links. The wordmark stays `miðar.` with the red stop. No partner name, logo or colour enters the interface.
+
+Logo direction: the wordmark only, lowercase, Archivo, the stop in `#d8321f`. No symbol that could be read as another company's mark.
+
+## 2026-12-21: Home is Í dag, with real listings only
+
+The front page leads with what is still on today, plus Í kvöld and Um helgina. Listings come from the existing database of ingested sources. Seed rows stay hidden when `HIDE_SEED_EVENTS=1`. Nothing is invented when a category has no verified source.
+
+## 2026-12-21: Do not scrape ARVO
+
+On 21 December 2026 arvo.is published no OpenAPI document, no MCP server card and no developer page. `robots.txt` disallows `/api/` and `/dashboard/`. The user terms forbid large-scale automated collection without permission. Public HTML pages and the sitemap exist, including a few ticket pages with schema.org Event data, but those are not a booking API. The partner adapter reads `ARVO_API_KEY` and `ARVO_API_BASE` at runtime and returns no listings until a documented public endpoint is granted. `/api/` is not called.
+
+## 2026-12-21: Dineout is link-only until a permitted feed exists
+
+`dineout.is` robots.txt allows `/`. The terms of use do not grant reuse of the restaurant catalogue, and the search page is a client-rendered app with no public availability feed found. Restaurant cards are not published from Dineout in this release. A later adapter may store name, place and a link to the original page only, never images or full descriptions, and only after a second terms check.
+
+## 2026-12-21: Harpa, Borgarleikhúsið and Þjóðleikhúsið stay covered through Tix
+
+Harpa and Borgarleikhúsið disallow `/api/`. Their public programmes are already sold through tix.is, which the existing adapter reads. Þjóðleikhúsið (`leikhusid.is`) allows public pages except WordPress admin. Those houses are not crawled separately while Tix already carries the ticketed showings.
+
+## 2026-12-21: Indoor or outdoor filter waits for source data
+
+No current source states indoor or outdoor reliably. A filter that cannot be answered would hide real events or invent a fact. The control is omitted until a source provides the field.
+
+## 2026-12-21: Natural-language search maps onto existing filters
+
+A phrase such as "í 101 í kvöld" becomes time, postal code and category filters. A dinner request with no restaurant listings shows an honest empty state instead of unrelated concerts.
+
+## 2026-12-21: ARVO testing uses staging only
+
+Bergur owns ARVO and granted permission to build and test. The adapter may call `https://arvo-staging.fly.dev` only. `arvo.is` and `arvo.events` are refused in code. Staging MCP answered without a key. `ARVO_API_KEY` is still read when set. Holds and booking requests stay off unless `ARVO_ALLOW_HOLDS=1`, and this work does not set that flag. Staging vendors are not shown on the public site.
+
+## 2026-12-21: Phrase search says what it understood
+
+The home search uses the example placeholder. After a phrase, the page lists the time, postal code, category and kids filter it applied. English phrases such as "concerts tonight" use the same parser. The map stays on the home, including `/en`.
+
+## 2026-12-21: The html lang follows the URL
+
+`/en` pages were served with `<html lang="is">`. The proxy now sets `x-midar-lang`, and the root layout writes `en` or `is` on `<html>`. Canonical and hreflang alternates were already emitted by page metadata; this change does not replace them.
+
+## 2026-12-21: Structured data follows real listing types
+
+Event pages already emit schema.org Event, SportsEvent, ScreeningEvent or ExhibitionEvent. A zero price is left out of the Offer. Restaurant and LodgingBusiness are not emitted, because no restaurant or lodging listing is published. The home page emits WebSite. The sitemap lists each Icelandic URL with `is`, `en` and `x-default` alternates.
+
+## 2026-12-21: The evening planner uses published listings only
+
+`/spjall` reads the visitor's phrase, searches the same event index as the site, and links to the original ticket page when one is stored. It does not invent a time, a price or a restaurant. ARVO staging search runs only when `ARVO_CONCIERGE=1`, outside production, and never calls hold or booking tools. No model key is configured, so the planner is the phrase parser plus the listing search.
+
+## 2026-12-21: No restaurant catalogue until a permitted source can be read
+
+Dineout stays link-only. Tripadvisor, ja.is and Visit Reykjavik are not ingested, because reuse is unclear or the pages are editorial. OpenStreetMap allows reuse with attribution, but the public Overpass endpoints did not return a usable extract from this environment, and the map site asks not to be scraped. The food page keeps showing food events only.
+
+## 2026-12-21: An empty category window shows the next dated events
+
+Category pages look 14 days ahead by default. Food events can all fall after that window, and the page then said nothing was on that day. When the default view is empty and later events exist, the page lists those next events and says the next 14 days are empty. A chosen day still shows the empty-day message.
+
+## 2026-12-21: Restaurants come from OpenStreetMap facts
+
+The food page lists OpenStreetMap restaurants that have a name and their own website. The line under the name uses only tagged address and cuisine. Opening hours are shown only when tagged. No price is shown. The page credits OpenStreetMap contributors under the ODbL. The snapshot is committed so a preview does not depend on a live Overpass call.
+
+## 2026-12-21: The concierge stays rule-based until a provider is configured
+
+`CONCIERGE_LLM_PROVIDER=openai` plus `CONCIERGE_LLM_API_KEY` or `OPENAI_API_KEY` lets the planner write a short intro. The listings still come from the event search. An intro that names a listing the search did not return is dropped. If the provider or the key is unset, the page stays on the rule-based reply. The key is not committed.
+
+## 2026-12-21: Restaurant refresh uses the Geofabrik extract
+
+The first snapshot came from an unofficial Overpass mirror because the official endpoint failed. The recurring refresh now downloads the Geofabrik Iceland extract and filters it with osmium. Official Overpass is retried only if that extract cannot be processed. The weekly workflow uploads the new snapshot and does not write to `main`.
+
+## 2026-12-21: Cuisine tags are shown in the page language
+
+OpenStreetMap cuisine tags are translated for the Icelandic page and written in English on `/en`. A tag with no translation stays readable and is not guessed.
+
+## 2026-12-21: Category colours and muted text meet AA on paper
+
+Lighthouse at 390 px flagged category ink, poster labels and muted footer text below AA. Light-theme category colours that failed were darkened, muted text was darkened, and poster labels no longer use reduced opacity. The brand dot stays `#d8321f`. Small red text uses a darker red. Filter links use `aria-current`, and date links take their name from the visible date.
+
+## 2026-12-21: Poster titles wrap between words
+
+Generated posters used `overflow-wrap: anywhere`, so Icelandic titles broke inside a word on a narrow card. Titles now wrap at spaces, use hyphenation when the browser has it, and shrink so the longest word fits. The full title stays on the card below.
+
+## 2026-12-21: The weekly restaurant refresh opens a pull request
+
+The OSM workflow used to upload the snapshot as an artifact only. It now opens a pull request on `cursor/osm-restaurants-refresh-5e80` with the refreshed JSON. It does not push to `main` and does not merge.
+
+## 2026-12-21: Stays come from OpenStreetMap, halls stay on staging
+
+`/gisting` lists OpenStreetMap hotels and guest houses that have a name and their own website. `/salir` shows ARVO staging venues only in development. Neither page invents a price or says a room is free.
+
+## 2026-12-21: Gift cards stay unlisted until a permitted source names the page
+
+No gift card URL was present in the OpenStreetMap extract or in the staging vendor search. The gift card page says that, and lists nothing.
+
+## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
+
+This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
+
+## 2026-12-21: Hide a missing or zero price
+
+A stored price of 0 was shown as "Frá 0 kr." when the maximum was higher. Zero is treated as missing. The card shows a price only when the source stated a positive amount. The site does not call a listing free from a zero or a missing price.
+
+## 2026-12-21: Ongoing listings stop at their end date
+
+"Í gangi núna" could keep a show whose end date had passed if a later occurrence was still stored. The rail now drops an item whose `range_end` is before today. An end date in another year includes the year, so "til 12. des." is not read as a date that has already passed.
+
+## 2026-12-21: One Sambíóin chip per minute
+
+The showtime parser now treats two cards in the same cinema at the same minute as one showing. The listing also drops a repeated start time before the chips are drawn.
+
+## 2026-12-21: Date lists keep thin cards, lower down
+
+A date-sorted list still shows every matching event. When two events start at the same time, the one with a picture and a stated price comes first. Day lists use the same tie break after importance.

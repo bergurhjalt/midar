@@ -82,7 +82,10 @@ export default async function CinemaPage({ params, searchParams }: Props) {
   const cinema = first(sp.bio);
   const dubbed = first(sp.tal) === "1";
   const ageMax = first(sp.aldur) === "born" ? 9 : undefined;
-  const [films, cinemas] = await Promise.all([listFilms({ day, cinema, dubbed, ageMax }, now), listCinemas(now)]);
+  const windowFilms = await listFilms({ day, cinema, dubbed, ageMax }, now);
+  // Default cinema view looks 14 days ahead. If that is empty, show the next screenings.
+  const later = !day && windowFilms.length === 0;
+  const [films, cinemas] = await Promise.all([later ? listFilms({ cinema, dubbed, ageMax, days: 120 }, now) : Promise.resolve(windowFilms), listCinemas(now)]);
   const href = (patch: { dagur?: string; bio?: string; tal?: string; aldur?: string }) => {
     const q = new URLSearchParams();
     const merged = { dagur: day, bio: cinema, tal: dubbed ? "1" : undefined, aldur: ageMax ? "born" : undefined, ...patch };
@@ -126,8 +129,9 @@ export default async function CinemaPage({ params, searchParams }: Props) {
           </Chip>
         </nav>
         <section className="mt-8" aria-label={s.title}>
+          {later && films.length ? <p className="mb-6 text-ink-2">{lang === "en" ? "Nothing in the next 14 days. These are the next screenings." : "Ekkert á næstu 14 dögum. Hér eru næstu sýningar."}</p> : null}
           {films.length === 0 ? (
-            <EmptyState title={s.noFilms} />
+            <EmptyState title={day ? s.noFilms : lang === "en" ? "No screenings listed" : "Engar sýningar á skrá"} />
           ) : (
             <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {films.map((f, i) => (

@@ -1,0 +1,38 @@
+name: OSM restaurants
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "20 4 * * 1"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @midar/ingest exec tsx src/osm-restaurants.ts
+      - name: Open a pull request with the refreshed snapshot
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: Refresh restaurant listings from the Geofabrik Iceland extract
+          branch: cursor/osm-restaurants-refresh-5e80
+          delete-branch: true
+          title: Refresh restaurant listings from OpenStreetMap
+          body: |
+            Weekly refresh of `apps/events/src/data/restaurants.json` from the Geofabrik Iceland extract.
+            This pull request does not merge itself and does not push to main.
+          add-paths: apps/events/src/data/restaurants.json
