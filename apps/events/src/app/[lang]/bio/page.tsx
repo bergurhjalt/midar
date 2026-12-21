@@ -12,7 +12,7 @@ import { formatGenreList } from "@/lib/format";
 import { formatCount, t, toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
 import { formatShowDay, formatTime, isoDay, parseDay, showingDay, startOfDay } from "@/lib/time";
-import { listCinemas, listFilms, type CinemaTimes, type FilmCard, type Showtime } from "@/server/data/films";
+import { filmSlug, listCinemas, listFilms, type CinemaTimes, type FilmCard, type Showtime } from "@/server/data/films";
 
 export const revalidate = 300;
 
@@ -71,7 +71,7 @@ function FilmWallCard({ f, lang, day, later, priority }: { f: FilmCard; lang: "i
       </div>
       <div className="mt-0 flex min-w-0 flex-1 flex-col gap-1 min-[820px]:mt-2.5">
         <h2 className="display break-words text-base leading-tight sm:text-lg">
-          <Link href={`/bio/${encodeURIComponent(f.key)}`} className="after:absolute after:inset-0 after:content-['']">
+          <Link href={`/bio/${filmSlug(f.key)}`} className="after:absolute after:inset-0 after:content-['']">
             {f.title}
           </Link>
         </h2>
@@ -91,14 +91,14 @@ function FilmWallCard({ f, lang, day, later, priority }: { f: FilmCard; lang: "i
                       <span className="sr-only">, {t(lang).opensNewTab}</span>
                     </TicketLink>
                   ) : (
-                    <Link key={tm.startsAt.toISOString()} href={`/bio/${encodeURIComponent(f.key)}${anchor}`} className="relative z-10 inline-flex min-h-12 items-center rounded-xs border border-line-strong px-3 font-semibold tabular-nums">
+                    <Link key={tm.startsAt.toISOString()} href={`/bio/${filmSlug(f.key)}${anchor}`} className="relative z-10 inline-flex min-h-12 items-center rounded-xs border border-line-strong px-3 font-semibold tabular-nums">
                       {formatTime(tm.startsAt, lang)}
                     </Link>
                   );
                 })}
                 {slot!.times.length > 4 ? <span className="inline-flex min-h-12 items-center rounded-xs bg-paper-3 px-3 font-semibold">{s.moreTimes(slot!.times.length - 4)}</span> : null}
                 {slot!.moreDays ? (
-                  <Link href={`/bio/${encodeURIComponent(f.key)}`} className="relative z-10 inline-flex min-h-12 items-center px-3 font-semibold text-ink-2">
+                  <Link href={`/bio/${filmSlug(f.key)}`} className="relative z-10 inline-flex min-h-12 items-center px-3 font-semibold text-ink-2">
                     {s.moreDays}
                   </Link>
                 ) : null}

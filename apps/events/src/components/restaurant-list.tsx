@@ -5,6 +5,7 @@ import { Link } from "@/components/lang";
 import { bookingAction } from "@/lib/booking";
 import { hasBookingLink } from "@/lib/date-plan";
 import { formatOpeningHours } from "@/lib/opening-hours";
+import { filePicture } from "@/lib/images";
 import { cuisineLabel, restaurantLine, restaurantSnapshot, restaurantsByCity } from "@/lib/restaurants";
 import { ChipRow } from "@/components/chip-row";
 import { placeName, rankAreas } from "@/lib/place-name";
@@ -16,7 +17,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
   const places = restaurantSnapshot.places
     .filter((place) => !area || placeName(place.city) === placeName(area))
     .filter((place) => !cuisine || (place.cuisine ?? "").split(";").some((part) => part.trim().toLowerCase() === cuisine))
-    .sort((a, b) => Number(hasBookingLink(b)) - Number(hasBookingLink(a)) || a.name.localeCompare(b.name, "is"));
+    .sort((a, b) => Number(Boolean(filePicture(b.image, b.name))) - Number(Boolean(filePicture(a.image, a.name))) || Number(hasBookingLink(b)) - Number(hasBookingLink(a)) || a.name.localeCompare(b.name, "is"));
   const shown = all ? places : places.slice(0, 24);
   const groups = restaurantsByCity(shown);
   const cities = rankAreas(restaurantSnapshot.places.map((place) => place.city));
@@ -76,9 +77,9 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
               {group.places.map((place) => (
                 <li key={place.website} className="border border-line p-4">
                   <div className="relative mb-3 aspect-[16/9] overflow-hidden bg-paper-3">
-                    {place.image ? <Image src={place.image} alt="" fill className="object-cover" sizes="(min-width: 640px) 50vw, 100vw" /> : <PatternFallback category="matur-og-drykkur" />}
+                    {filePicture(place.image, place.name) ? <Image src={place.image!} alt="" fill className="object-cover" sizes="(min-width: 640px) 50vw, 100vw" /> : <PatternFallback category="matur-og-drykkur" />}
                   </div>
-                  {place.image && place.bookingProvider ? <p className="mb-2 text-xs text-ink-3">{en ? "Photo: " : "Mynd: "}{place.name} / {place.bookingProvider === "dineout" ? "dineout.is" : "noona.is"}</p> : null}
+                  {filePicture(place.image, place.name) && place.bookingProvider ? <p className="mb-2 text-xs text-ink-3">{en ? "Photo: " : "Mynd: "}{place.name} / {place.bookingProvider === "dineout" ? "dineout.is" : "noona.is"}</p> : null}
                   <p className="font-semibold">{place.name}</p>
                   <p className="mt-1 text-sm text-ink-2">{restaurantLine(place, lang)}</p>
                   {formatOpeningHours(place.openingHours, lang) ? (

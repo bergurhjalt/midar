@@ -27,6 +27,7 @@ describe("formatGenreList", () => {
   it("keeps English title case only when the source wrote it", () => {
     assert.equal(formatGenreList(["Action", "Science Fiction"], "en"), "Action, Science Fiction");
     assert.equal(formatGenreList(["action", "science fiction"], "en"), "Action, science fiction");
+    assert.equal(formatGenreList(["Hasar", "Vísindaskáldskapur"], "en"), "Thriller, Science Fiction");
   });
 });
 

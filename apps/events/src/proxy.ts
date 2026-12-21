@@ -22,7 +22,7 @@ export async function proxy(request: NextRequest) {
     if (rest === "/deit" || rest === "/date" || rest === "/hugmyndir" || rest.startsWith("/deit?") || rest.startsWith("/date?")) {
       const url = request.nextUrl.clone();
       url.pathname = "/en/ideas";
-      return NextResponse.redirect(url, 301);
+      return NextResponse.redirect(url, 308);
     }
     const old = oldEnglishPath(pathname);
     if (old) {
@@ -50,6 +50,16 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = lang === "en" ? "/en/ideas" : "/hugmyndir";
     return NextResponse.redirect(url, 301);
+  }
+
+  if (rest.startsWith("/bio/")) {
+    const raw = decodeURIComponent(rest.slice("/bio/".length).split("/")[0] ?? "");
+    const slug = raw.toLowerCase().replace(/[^a-z0-9ðþæöáéíóúý]+/gi, "-").replace(/^-|-$/g, "");
+    if (raw && slug && raw !== slug) {
+      const url = request.nextUrl.clone();
+      url.pathname = localize(`/bio/${slug}`, lang);
+      return NextResponse.redirect(url, 308);
+    }
   }
 
   if (rest.startsWith("/vidburdir/")) {

@@ -1,5 +1,5 @@
 import { bookingAction, bookingUrl, type BookingAction } from "./booking";
-import type { Picture } from "./images";
+import { filePicture, type Picture } from "./images";
 import { sittingFits } from "./opening-hours";
 import type { Restaurant } from "./restaurants";
 import { slugForRestaurant } from "./restaurant-slug";
@@ -221,7 +221,8 @@ function planTitle(place: Restaurant, event: PlanEvent, lang: "is" | "en"): stri
   const show = eventWord(event.categorySlug, lang);
   const area = areaPhrase(place, lang);
   const joiner = lang === "en" ? "and" : "og";
-  return [food, joiner, show, area].filter(Boolean).join(" ");
+  const where = event.venueName || place.name;
+  return where ? `${food} ${joiner} ${show}: ${where}` : [food, joiner, show, area].filter(Boolean).join(" ");
 }
 
 /** Build up to three plans from real restaurants and real events. */
@@ -294,9 +295,7 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
       id: `${pair.place.website}-${pair.event.slug}-${index}`,
       titleIs: planTitle(pair.place, pair.event, "is"),
       titleEn: planTitle(pair.place, pair.event, "en"),
-      picture: pair.place.image
-        ? { variants: [{ url: pair.place.image, w: 960, h: 540 }], width: 960, height: 540, dominant: null, sourceUrl: pair.place.imageSource ?? pair.place.bookingUrl ?? null, origin: "restaurant", license: null, credit: `${pair.place.name} / ${pair.place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`, creditUrl: pair.place.imageSource ?? null, fromVenue: false }
-        : pair.event.picture,
+      picture: filePicture(pair.place.image, `${pair.place.name} / ${pair.place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`) ?? pair.event.picture,
       eventTitle: pair.event.title,
       categorySlug: pair.event.categorySlug,
       priceMin: pair.event.priceMin,

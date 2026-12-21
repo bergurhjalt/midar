@@ -14,7 +14,7 @@ import { t, toLang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
 import { alternates } from "@/lib/seo";
 import { formatShowDay, formatTime, parseDay } from "@/lib/time";
-import { getFilm } from "@/server/data/films";
+import { filmSlug, getFilm } from "@/server/data/films";
 
 export const revalidate = 300;
 
@@ -40,8 +40,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const img = largestUrl(f.poster);
   return {
     title: f.title,
-    description: f.description?.slice(0, 200) ?? `${f.title}: ${t(lang).film.showtimes}.`,
-    alternates: alternates(`/bio/${encodeURIComponent(f.key)}`, lang),
+    description: lang === "is" && f.description ? f.description.slice(0, 200) : `${f.title}: ${t(lang).film.showtimes}.`,
+    alternates: alternates(`/bio/${filmSlug(f.key)}`, lang),
     openGraph: img ? { images: [img] } : undefined,
   };
 }
@@ -56,7 +56,7 @@ export default async function FilmPage({ params }: Props) {
 
   return (
     <Container className="pt-6 sm:pt-10">
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "Movie", name: f.title, alternateName: f.originalTitle ?? undefined, image: largestUrl(f.poster), description: f.description ?? undefined, duration: f.runtimeMinutes ? `PT${f.runtimeMinutes}M` : undefined }} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "Movie", name: f.title, alternateName: f.originalTitle ?? undefined, image: largestUrl(f.poster), description: lang === "is" ? f.description ?? undefined : undefined, duration: f.runtimeMinutes ? `PT${f.runtimeMinutes}M` : undefined }} />
       <nav aria-label={lang === "en" ? "Breadcrumb" : "Slóð"} className="text-sm text-ink-2">
         <Link href="/bio" className="inline-flex min-h-12 items-center hover:underline">
           {s.film.title}
@@ -80,7 +80,7 @@ export default async function FilmPage({ params }: Props) {
               ))}
             </ul>
           ) : null}
-          {filmDescription(f.description, facts) ? (
+          {lang === "is" && filmDescription(f.description, facts) ? (
             <p className="mt-6 max-w-prose text-lg leading-relaxed" lang="is">
               {filmDescription(f.description, facts)}
             </p>

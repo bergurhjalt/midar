@@ -25,11 +25,54 @@ export function isStillTonight(start: Date, end: Date | null | undefined, now: D
   return end != null && end.getTime() > now.getTime();
 }
 
-/** Keep tonight's remaining rows. Fewer than `limit` are topped up from tomorrow. */
-export function fillTonight<T extends { id: string }>(tonight: T[], tomorrow: T[], limit = 5): { tonight: T[]; tomorrow: T[]; empty: boolean } {
-  const head = tonight.slice(0, limit);
-  if (head.length >= limit) return { tonight: head, tomorrow: [], empty: false };
-  const seen = new Set(head.map((item) => item.id));
-  const extra = tomorrow.filter((item) => !seen.has(item.id)).slice(0, limit - head.length);
-  return { tonight: head, tomorrow: extra, empty: head.length === 0 };
+export type HomeItem = { id: string };
+
+/**
+ * One slot per item. The wide layout never pads Í kvöld, because Á morgun sits beside it.
+ * The narrow tab view may pad Í kvöld from tomorrow, and those rows then leave the Á morgun tab.
+ */
+export function placeHomeItems<T extends HomeItem>(input: {
+  tonight: T[];
+  tomorrow: T[];
+  weekend: T[];
+  rails: T[][];
+  mosaicLimit?: number;
+  columnLimit?: number;
+}): {
+  wide: { mosaic: T[]; tonight: T[]; tomorrow: T[]; weekend: T[]; rails: T[][] };
+  narrow: { mosaic: T[]; tonight: T[]; tonightExtra: T[]; tomorrow: T[]; weekend: T[]; rails: T[][] };
+} {
+  const mosaicLimit = input.mosaicLimit ?? 5;
+  const columnLimit = input.columnLimit ?? 5;
+  const take = (used: Set<string>, items: T[], n: number) => {
+    const out: T[] = [];
+    for (const item of items) {
+      if (used.has(item.id)) continue;
+      used.add(item.id);
+      out.push(item);
+      if (out.length >= n) break;
+    }
+    return out;
+  };
+  const wideUsed = new Set<string>();
+  const wide = {
+    mosaic: take(wideUsed, input.tonight, mosaicLimit),
+    tonight: take(wideUsed, input.tonight, columnLimit),
+    tomorrow: take(wideUsed, input.tomorrow, columnLimit),
+    weekend: take(wideUsed, input.weekend, columnLimit),
+    rails: input.rails.map((rail) => take(wideUsed, rail, 12)),
+  };
+  const narrowUsed = new Set<string>();
+  const mosaic = take(narrowUsed, input.tonight, mosaicLimit);
+  const tonight = take(narrowUsed, input.tonight, columnLimit);
+  const tonightExtra = take(narrowUsed, input.tomorrow, Math.max(0, columnLimit - tonight.length));
+  const narrow = {
+    mosaic,
+    tonight,
+    tonightExtra,
+    tomorrow: take(narrowUsed, input.tomorrow, columnLimit),
+    weekend: take(narrowUsed, input.weekend, columnLimit),
+    rails: input.rails.map((rail) => take(narrowUsed, rail, 12)),
+  };
+  return { wide, narrow };
 }

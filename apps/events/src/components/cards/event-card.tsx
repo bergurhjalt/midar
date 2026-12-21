@@ -53,6 +53,11 @@ function Band({ category, lang, label }: { category: string | null; lang: Lang; 
   );
 }
 
+function placeLine(name: string | null, city: string | null): string {
+  if (name && city && name.toLocaleLowerCase("is").includes(city.toLocaleLowerCase("is"))) return name;
+  return [name, city].filter(Boolean).join(" · ");
+}
+
 function timesForDay(event: EventSummary, day?: string): Date[] {
   if (!day) return event.starts;
   return event.starts.filter((d) => new Date(d.getTime() - 4 * 3_600_000).toISOString().slice(0, 10) === day);
@@ -67,7 +72,7 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
   const first = times[0] ?? event.nextStart;
   const when = day ? (isAllDay(first) ? formatDayLabel(first, now, lang) : `${formatDayLabel(first, now, lang)} ${s.at} ${times.slice(0, 3).map((d) => formatTime(d, lang)).join(", ")}`) : formatWhen(first, now, lang);
   const showingLine = event.occurrenceCount > 1 ? (lang === "en" ? `${event.occurrenceCount} showings today` : `${event.occurrenceCount} sýningar í dag`) : null;
-  const place = [event.venueName, event.venueCity].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ");
+  const place = placeLine(event.venueName, event.venueCity);
   return (
     <article className={cn("lift group relative flex flex-col", className)}>
       <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
@@ -226,7 +231,7 @@ export function MatchCard({ event, lang, className, day, now }: CardProps) {
           </div>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2 text-xs text-ink-2">
-          <span className="min-w-0 break-words">{[event.venueName, event.venueCity].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ")}</span>
+          <span className="min-w-0 break-words">{placeLine(event.venueName, event.venueCity)}</span>
           {!played && ticket ? (
             <span className="inline-flex items-center gap-1 font-semibold text-ink">
               <Ticket aria-hidden className="size-3.5" /> {s.tickets}
@@ -250,7 +255,7 @@ export function MatchCard({ event, lang, className, day, now }: CardProps) {
 export function ExhibitionCard({ event, lang, priority = false, className, sizes = "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw", now }: CardProps) {
   const title = eventTitle(event, lang);
   const range = formatRange({ rangeStart: event.rangeStart, rangeEnd: event.rangeEnd, recurrence: event.recurrence, kind: event.kind }, now, lang);
-  const place = [event.venueName, event.venueCity].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ");
+  const place = placeLine(event.venueName, event.venueCity);
   const price = formatPrice(event.priceMin, event.priceMax, event.isFree, lang);
   return (
     <article className={cn("lift group relative flex flex-col", className)}>

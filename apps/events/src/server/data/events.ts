@@ -14,7 +14,7 @@ import {
 } from "@midar/db";
 import { and, asc, desc, eq, gte, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { HAPPENING_KINDS, priceBounds, resolveRange, type EventFilters } from "@/lib/filters";
-import { pictureFrom, publishedPicture, type Picture } from "@/lib/images";
+import { pictureFrom, type Picture } from "@/lib/images";
 import { committedPhoto } from "@/lib/venue-photos";
 import { hideSeedEvents } from "@/lib/seed";
 import { tonightBounds } from "@/lib/tonight";
@@ -177,7 +177,7 @@ function shape(r: Raw): EventSummary {
     title: r.title,
     titleEn: r.titleEn,
     kind: r.kind,
-    picture: pictureFrom(r.picture as never) ?? publishedPicture(r.imageUrl) ?? committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never),
+    picture: pictureFrom(r.picture as never) ?? committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never),
     venuePicture: committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never),
     isFree: r.isFree,
     venueName: r.venueName,
@@ -333,8 +333,8 @@ export async function searchEvents(f: EventFilters, now = new Date(), rangeOverr
 }
 
 /** Convenience for rails: first N matching events. */
-export async function listEvents(partial: Partial<EventFilters>, limit = 8, range?: Range): Promise<EventSummary[]> {
-  const r = await searchEvents({ sort: "dags", page: 1, ...partial, limit }, new Date(), range);
+export async function listEvents(partial: Partial<EventFilters>, limit = 8, range?: Range, now = new Date()): Promise<EventSummary[]> {
+  const r = await searchEvents({ sort: "dags", page: 1, ...partial, limit }, now, range);
   return r.items;
 }
 

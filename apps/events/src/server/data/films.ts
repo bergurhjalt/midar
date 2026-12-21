@@ -1,7 +1,7 @@
 import "server-only";
 import { getDb } from "@midar/db";
 import { sql } from "drizzle-orm";
-import { pictureFrom, publishedPicture, type Picture } from "@/lib/images";
+import { pictureFrom, type Picture } from "@/lib/images";
 import { hideSeedEvents } from "@/lib/seed";
 import { addDays, parseDay, startOfDay } from "@/lib/time";
 
@@ -23,6 +23,8 @@ export type FilmCard = {
   dubbed: boolean;
   subtitles: string | null;
   poster: Picture | null;
+  /** Other film keys that are the same title in another language cut. */
+  aliases: string[];
   /** First event slug, for the link. */
   eventSlug: string;
   importance: number;
@@ -92,7 +94,8 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
         genres: r.genres ?? [],
         dubbed: r.dubbed,
         subtitles: r.subtitles,
-        poster: pictureFrom(r.poster as never) ?? publishedPicture(r.image_url),
+        poster: pictureFrom(r.poster as never),
+        aliases: [],
         eventSlug: r.event_slug,
         importance: r.importance,
         cinemas: [],
@@ -100,7 +103,7 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
       };
       films.set(r.film_id, film);
     }
-    if (!film.poster) film.poster = pictureFrom(r.poster as never) ?? publishedPicture(r.image_url);
+    if (!film.poster) film.poster = pictureFrom(r.poster as never);
     let cinema = film.cinemas.find((c) => c.venueId === r.venue_id);
     if (!cinema) {
       cinema = { venueId: r.venue_id, venueName: r.venue_name, venueSlug: r.venue_slug, city: r.city, eventSlug: r.event_slug, times: [] };
@@ -110,15 +113,54 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
     film.showings++;
   }
   // Most showings first, then title: the big releases lead the wall.
-  return [...films.values()].sort((a, b) => b.showings - a.showings || a.title.localeCompare(b.title, "is"));
+  return mergeLanguageCuts([...films.values()]).sort((a, b) => b.showings - a.showings || a.title.localeCompare(b.title, "is"));
+}
+
+function filmBase(title: string): string {
+  return title
+    .replace(/\s*\([^)]*(?:tal|sub|dub|texti)[^)]*\)/gi, "")
+    .replace(/\s*[-–:]\s*(?:íslenskt tal|ísl\.?\s*tal|enskt tal).*/i, "")
+    .trim()
+    .toLocaleLowerCase("is");
+}
+
+function mergeLanguageCuts(films: FilmCard[]): FilmCard[] {
+  const grouped = new Map<string, FilmCard>();
+  for (const film of films) {
+    const base = filmBase(film.title);
+    const prev = grouped.get(base);
+    if (!prev) {
+      grouped.set(base, film);
+      continue;
+    }
+    prev.aliases.push(film.key);
+    for (const cinema of film.cinemas) {
+      const hit = prev.cinemas.find((item) => item.venueId === cinema.venueId);
+      if (!hit) {
+        prev.cinemas.push(cinema);
+        continue;
+      }
+      for (const time of cinema.times) {
+        if (!hit.times.some((item) => item.startsAt.getTime() === time.startsAt.getTime())) hit.times.push(time);
+      }
+    }
+    prev.showings += film.showings;
+    if (!prev.poster) prev.poster = film.poster;
+    prev.dubbed = prev.dubbed || film.dubbed || /tal/i.test(film.title);
+  }
+  return [...grouped.values()];
 }
 
 export type FilmDetail = FilmCard & { description: string | null; days: { day: string; cinemas: CinemaTimes[] }[] };
 
 /** One film with its showtimes per day per cinema for the next 14 days. */
+export function filmSlug(key: string): string {
+  return key.toLowerCase().replace(/[^a-z0-9ðþæöáéíóúý]+/gi, "-").replace(/^-|-$/g, "");
+}
+
 export async function getFilm(key: string, now = new Date()): Promise<FilmDetail | null> {
   const all = await listFilms({}, now);
-  const film = all.find((f) => f.key === key);
+  const film = all.find((f) => f.key === key || filmSlug(f.key) === key || f.aliases.some((alias) => alias === key || filmSlug(alias) === key));
   if (!film) return null;
   const desc = await getDb().execute<{ description: string | null }>(sql`select e.description from events e where e.film_id = ${film.id} and e.description is not null order by length(e.description) desc limit 1`);
   const byDay = new Map<string, Map<string, CinemaTimes>>();

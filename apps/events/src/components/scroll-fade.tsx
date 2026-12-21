@@ -61,3 +61,24 @@ export function ScrollFade({ className, children, wrapFrom = 820, label, arrows 
 function cnArrow(base: string, side: string) {
   return `${base} ${side}`;
 }
+
+/** 48 px rail controls that sit in the section header, not on top of the cards. */
+export function RailArrows({ targetId, prevLabel, nextLabel }: { targetId: string; prevLabel: string; nextLabel: string }) {
+  const move = (dir: number) => {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.8, 160), behavior: reduce ? "auto" : "smooth" });
+  };
+  const button = "inline-flex size-12 items-center justify-center rounded-full border border-line-strong bg-paper text-lg text-ink";
+  return (
+    <span className="hidden gap-2 min-[820px]:inline-flex">
+      <button type="button" className={button} onClick={() => move(-1)} aria-label={prevLabel}>
+        ‹
+      </button>
+      <button type="button" className={button} onClick={() => move(1)} aria-label={nextLabel}>
+        ›
+      </button>
+    </span>
+  );
+}

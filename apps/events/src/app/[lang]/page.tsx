@@ -23,8 +23,8 @@ import { alternates } from "@/lib/seo";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { localize } from "@/lib/i18n";
 import { placeName } from "@/lib/place-name";
-import { restaurantSnapshot } from "@/lib/restaurants";
-import { fillTonight } from "@/lib/tonight";
+import { cuisineLabel, restaurantSnapshot } from "@/lib/restaurants";
+import { placeHomeItems } from "@/lib/tonight";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
 import { loadEveningPlans } from "@/server/date-plan";
 import { listEvents, listTonight, type EventSummary } from "@/server/data/events";
@@ -95,57 +95,57 @@ export default async function HomePage({ params, searchParams }: Props) {
     page: 1,
   };
   const dinner = Boolean(intent?.dinner);
-  const now = new Date();
+  const clockRaw = Array.isArray(raw.nu) ? raw.nu[0] : raw.nu;
+  const parsedClock = clockRaw && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(clockRaw) ? new Date(clockRaw) : null;
+  const now = parsedClock && !Number.isNaN(parsedClock.getTime()) ? parsedClock : new Date();
   const area = filters.city || "Reykjavík";
   const shared = { q: filters.q, region: filters.region, city: filters.city, postal: filters.postal, price: filters.price, kids: filters.kids, age: filters.age, accessible: filters.accessible };
   const [today, regions, tonight, tomorrow, weekend, music, films, kids, theatre, comedy, plansTonight, plansWeekend] = await Promise.all([
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "idag", sort: "mikilvaegt" }, 24),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "idag", sort: "mikilvaegt" }, 24, undefined, now),
     listRegions(lang, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listTonight({ ...shared, sort: "dags" }, now, 24),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "amorgun", sort: "mikilvaegt" }, 8),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "helgin", sort: "mikilvaegt" }, 24),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "tonlist", when: "vikan", sort: "mikilvaegt" }, 12),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kinds: ["film"], when: "vikan", sort: "mikilvaegt" }, 12),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kids: true, when: "vikan", sort: "mikilvaegt" }, 12),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "leikhus", when: "vikan", sort: "mikilvaegt" }, 8),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "uppistand", when: "vikan", sort: "mikilvaegt" }, 8),
-    loadEveningPlans({ when: "ikvold", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }),
-    loadEveningPlans({ when: "helgin", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "amorgun", sort: "mikilvaegt" }, 8, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "helgin", sort: "mikilvaegt" }, 24, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "tonlist", when: "vikan", sort: "mikilvaegt" }, 12, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kinds: ["film"], when: "vikan", sort: "mikilvaegt" }, 12, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kids: true, when: "vikan", sort: "mikilvaegt" }, 12, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "leikhus", when: "vikan", sort: "mikilvaegt" }, 12, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "uppistand", when: "vikan", sort: "mikilvaegt" }, 12, undefined, now),
+    loadEveningPlans({ when: "ikvold", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }, now),
+    loadEveningPlans({ when: "helgin", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }, now),
   ]);
   const plans = plansTonight.length ? plansTonight : plansWeekend;
   const countFor = (key: WhenKey) => (key === "ikvold" ? tonight : key === "helgin" ? weekend : today).length;
   const when: WhenKey = explicitWhen ?? (WHEN.find((key) => countFor(key) > 0) ?? "idag");
   filters.when = when;
   const featured = when === "ikvold" ? tonight : when === "helgin" ? weekend : today;
-  const mosaic = pickMosaic(featured);
-  const [hero, ...rest] = mosaic;
-  const mosaicIds = new Set(mosaic.map((event) => event.id));
-  const aside = (items: EventSummary[]) => groupListings(items).filter((event) => !mosaicIds.has(event.id));
-  const evening = fillTonight(aside(tonight), aside(tomorrow));
-  const columns = [
-    {
-      key: "ikvold",
-      title: en ? "Tonight" : "Í kvöld",
-      href: "/vidburdir?hvenaer=ikvold",
-      items: evening.tonight,
-      extra: evening.tomorrow,
-      empty: evening.empty,
-    },
-    { key: "amorgun", title: en ? "Tomorrow" : "Á morgun", href: "/vidburdir?hvenaer=amorgun", items: aside(tomorrow).slice(0, 5), extra: [] as EventSummary[], empty: false },
-    { key: "helgin", title: en ? "This weekend" : "Um helgina", href: "/vidburdir?hvenaer=helgin", items: aside(weekend).slice(0, 5), extra: [] as EventSummary[], empty: false },
-  ].filter((col) => col.key === "ikvold" || col.items.length > 0 || col.extra.length > 0);
-  const musicRail = enough(music);
-  const filmRail = enough(films);
-  const kidsRail = enough(kids);
-  const stageRail = enough([...theatre, ...comedy].sort((a, b) => a.nextStart.getTime() - b.nextStart.getTime()));
-  const localTables = restaurantSnapshot.places.filter((place) => {
-    const book = bookingAction(place);
-    return (place.bookingProvider === "dineout" || place.bookingProvider === "noona") && place.image && book?.kind === "book" && placeName(place.city) === placeName(area);
+  const stage = [...theatre, ...comedy].filter((event) => event.categorySlug === "leikhus" || event.categorySlug === "uppistand").sort((a, b) => a.nextStart.getTime() - b.nextStart.getTime());
+  const placed = placeHomeItems({
+    tonight: groupListings(tonight),
+    tomorrow: groupListings(tomorrow),
+    weekend: groupListings(weekend),
+    rails: [groupListings(music), groupListings(films), groupListings(kids), groupListings(stage)],
   });
-  const tables = (localTables.length >= 3 ? localTables : restaurantSnapshot.places.filter((place) => {
+  const layout = placed.wide;
+  const narrow = placed.narrow;
+  const mosaic = when === "ikvold" ? layout.mosaic : pickMosaic(featured).filter((event) => !layout.tonight.some((item) => item.id === event.id)).slice(0, 5);
+  const [hero, ...rest] = mosaic;
+  const columns = [
+    { key: "ikvold", title: en ? "Tonight" : "Í kvöld", href: "/vidburdir?hvenaer=ikvold", items: layout.tonight, extra: [] as EventSummary[], narrowItems: narrow.tonight, narrowExtra: narrow.tonightExtra },
+    { key: "amorgun", title: en ? "Tomorrow" : "Á morgun", href: "/vidburdir?hvenaer=amorgun", items: layout.tomorrow, extra: [] as EventSummary[], narrowItems: narrow.tomorrow, narrowExtra: [] as EventSummary[] },
+    { key: "helgin", title: en ? "This weekend" : "Um helgina", href: "/vidburdir?hvenaer=helgin", items: layout.weekend, extra: [] as EventSummary[], narrowItems: narrow.weekend, narrowExtra: [] as EventSummary[] },
+  ];
+  const rails = layout.rails.map((rail) => (rail.length >= 3 ? rail : []));
+  const musicRail = rails[0] ?? [];
+  const filmRail = rails[1] ?? [];
+  const kidsRail = rails[2] ?? [];
+  const stageRail = rails[3] ?? [];
+  const bookable = (place: (typeof restaurantSnapshot.places)[number]) => {
     const book = bookingAction(place);
-    return (place.bookingProvider === "dineout" || place.bookingProvider === "noona") && place.image && book?.kind === "book";
-  })).slice(0, 12);
+    return (place.bookingProvider === "dineout" || place.bookingProvider === "noona") && book?.kind === "book" && restaurantPicture(place.image, place.name);
+  };
+  const localTables = restaurantSnapshot.places.filter((place) => bookable(place) && placeName(place.city) === placeName(area));
+  const tables = (localTables.length >= 3 ? localTables : restaurantSnapshot.places.filter((place) => bookable(place))).slice(0, 12);
 
   const href = (patch: Partial<EventFilters> & { view?: PageView }) => {
     const q = toPageParams({ ...filters, q: parsed.filters.q, page: undefined, view: parsed.view, ...patch }).toString();
@@ -215,7 +215,7 @@ export default async function HomePage({ params, searchParams }: Props) {
             <BleedCard event={hero} lang={lang} now={now} priority heading="h2" sizes="(max-width: 900px) 50vw, 60vw" className="aspect-[4/3] min-[820px]:aspect-[16/9] min-[1440px]:aspect-auto min-[1440px]:h-full min-[1440px]:min-h-[440px]" />
             {rest.length ? (
               <div className="min-[1440px]:h-full">
-                <ScrollFade arrows prevLabel={en ? "Previous" : "Fyrri"} nextLabel={en ? "Next" : "Næsta"} className="flex snap-x snap-mandatory gap-2 overflow-x-auto min-[820px]:hidden">
+                <ScrollFade className="flex snap-x snap-mandatory gap-2 overflow-x-auto min-[820px]:hidden">
                   <ul className="flex gap-2">
                   {rest.map((event) => (
                     <li key={event.id} className="w-[72vw] shrink-0 snap-start">
@@ -258,7 +258,7 @@ export default async function HomePage({ params, searchParams }: Props) {
               {columns.map((col) => (
                 <div key={col.key}>
                   <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-2">{col.title}</h3>
-                  {col.empty ? (
+                  {col.key === "ikvold" && tonight.length === 0 ? (
                     <p className="mb-2 text-sm text-ink-2">
                       {en ? "Nothing left tonight. " : "Ekkert eftir í kvöld. "}
                       <Link href="/bio" className="inline-flex h-12 items-center font-semibold underline">{en ? "Cinema" : "Bíó"}</Link>
@@ -266,25 +266,32 @@ export default async function HomePage({ params, searchParams }: Props) {
                       <Link href="/matur-og-drykkur" className="inline-flex h-12 items-center font-semibold underline">{en ? "Book a table" : "Bóka borð"}</Link>
                     </p>
                   ) : null}
-                  <ol>
+                  <ol className="min-[820px]:hidden">
+                    {col.narrowItems.map((event) => (
+                      <li key={event.id}>
+                        <CompactRow event={event} lang={lang} now={now} />
+                      </li>
+                    ))}
+                  </ol>
+                  {col.narrowExtra.length ? (
+                    <div className="min-[820px]:hidden">
+                      <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-ink-2">{en ? "Tomorrow" : "Á morgun"}</p>
+                      <ol>
+                        {col.narrowExtra.map((event) => (
+                          <li key={event.id}>
+                            <CompactRow event={event} lang={lang} now={now} />
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  ) : null}
+                  <ol className="hidden min-[820px]:block">
                     {col.items.map((event) => (
                       <li key={event.id}>
                         <CompactRow event={event} lang={lang} now={now} />
                       </li>
                     ))}
                   </ol>
-                  {col.extra.length ? (
-                    <>
-                      <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-ink-2">{en ? "Tomorrow" : "Á morgun"}</p>
-                      <ol>
-                        {col.extra.map((event) => (
-                          <li key={event.id}>
-                            <CompactRow event={event} lang={lang} now={now} />
-                          </li>
-                        ))}
-                      </ol>
-                    </>
-                  ) : null}
                   <Link href={col.href} className="mt-2 inline-flex h-12 items-center text-sm font-semibold">
                     {s.seeAll} →
                   </Link>
@@ -325,7 +332,7 @@ export default async function HomePage({ params, searchParams }: Props) {
                     </div>
                     <div className="p-3">
                       <h3 className="break-words text-base font-semibold leading-snug">{place.name}</h3>
-                      <p className="break-words text-sm text-ink-2">{[place.city, place.cuisine?.split(";")[0]].filter(Boolean).join(" · ")}</p>
+                      <p className="break-words text-sm text-ink-2">{[place.city, place.cuisine ? cuisineLabel(place.cuisine.split(";")[0]!, lang).replace(/^./, (letter) => letter.toLocaleUpperCase(en ? "en-GB" : "is")) : null].filter(Boolean).join(" · ")}</p>
                       {picture?.credit ? <p className="mt-1 text-[10px] text-ink-3">{en ? "Photo: " : "Mynd: "}{picture.credit}</p> : null}
                       <div className="relative z-10 mt-2">
                         <BookingButton action={action} lang={lang} className="w-full" />

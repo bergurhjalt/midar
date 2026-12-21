@@ -1,4 +1,5 @@
 import type { ImageVariant } from "@midar/db";
+import { GENERIC_RESTAURANT_IMAGES } from "./generic-restaurant-images";
 
 /**
  * Stored pictures (images table): resized WebP variants with known width, height and dominant
@@ -56,11 +57,32 @@ export function displayLicense(row: PictureRow): string | null {
   return null;
 }
 
+const CREDIT_BY_HOST: Record<string, string> = {
+  "images.markus.live": "Sambíóin",
+  "cdn.taposapp.com": "Smárabíó",
+  "laugarasbio.is": "Laugarásbíó",
+  "hvirfill.reykjavik.is": "Hvirfill",
+  "cdn.tixly.com": "Tix",
+  "tix-prod-cdn.s3.eu-west-1.amazonaws.com": "Tix",
+  "www.graenihatturinn.is": "Græni hatturinn",
+};
+
+/** A CDN host is not the credit. "images.markus.live" becomes "Sambíóin". */
+export function sourceCredit(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const host = value.replace(/^www\./, "").toLowerCase();
+  return CREDIT_BY_HOST[host] ?? (CREDIT_BY_HOST[value] ? CREDIT_BY_HOST[value] : value);
+}
+
 export function pictureFrom(row: PictureRow | null | undefined): Picture | null {
   if (!row) return null;
   const license = displayLicense(row);
   if (!license) return null;
-  const variants = Array.isArray(row.variants) ? (row.variants as ImageVariant[]).filter((v) => v && typeof v.url === "string" && v.w > 0) : [];
+  const width = row.width ?? 0;
+  const height = row.height ?? 0;
+  if (row.origin !== "crest" && width > 0 && width < 600) return null;
+  if (width > 0 && height > 0 && width / height > 2.5) return null;
+  const variants = Array.isArray(row.variants) ? (row.variants as ImageVariant[]).filter((v) => v && typeof v.url === "string" && v.w > 0 && v.url.startsWith("/")) : [];
   if (variants.length === 0) return null;
   return {
     variants: [...variants].sort((a, b) => a.w - b.w),
@@ -70,7 +92,7 @@ export function pictureFrom(row: PictureRow | null | undefined): Picture | null 
     sourceUrl: row.sourceUrl ?? row.source_url ?? null,
     origin: row.origin ?? null,
     license,
-    credit: row.credit ?? null,
+    credit: sourceCredit(row.credit) ?? sourceCredit(license),
     creditUrl: row.creditUrl ?? row.credit_url ?? null,
   };
 }
@@ -106,25 +128,26 @@ export const OPTIMIZED_HOSTS = new Set([
   "www.graenihatturinn.is",
 ]);
 
-/** A picture the source published, served through next/image. Unsplash is never shown. */
-export function publishedPicture(url: string | null | undefined, credit?: string | null): Picture | null {
-  if (!url?.startsWith("https://") || /unsplash\.com/i.test(url)) return null;
-  let host = "source";
-  try {
-    host = new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return null;
-  }
+/** Remote URLs are not shown. A picture has to be stored under /media or /restaurant-photos first. */
+export function publishedPicture(_url: string | null | undefined, _credit?: string | null): Picture | null {
+  return null;
+}
+
+/** A file we ship with the site, such as a restaurant share image. */
+export function filePicture(url: string | null | undefined, credit: string): Picture | null {
+  if (!url?.startsWith("/") || /logo|placeholder|default|sprite|banner/i.test(url)) return null;
+  const file = url.split("/").pop() ?? "";
+  if (GENERIC_RESTAURANT_IMAGES.has(file)) return null;
   return {
     variants: [{ url, w: 960, h: 540 }],
     width: 960,
     height: 540,
     dominant: null,
     sourceUrl: url,
-    origin: "source",
-    license: credit || host,
-    credit: credit || host,
-    creditUrl: url,
+    origin: "restaurant",
+    license: credit,
+    credit,
+    creditUrl: null,
   };
 }
 

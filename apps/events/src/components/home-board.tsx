@@ -1,14 +1,14 @@
 import { categoryDef } from "@/lib/categories";
 import { formatKr, formatPrice } from "@/lib/format";
 import { eventTitle, t, type Lang } from "@/lib/i18n";
-import { publishedPicture, type Picture } from "@/lib/images";
+import { filePicture, type Picture } from "@/lib/images";
 import { formatTime, isAllDay } from "@/lib/time";
 import type { EventSummary } from "@/server/data/events";
 import { Link } from "./lang";
 import { SaveButton } from "./saved";
 import { GeneratedPoster } from "./cards/generated-poster";
 import { StoredImage } from "./cards/stored-image";
-import { ScrollFade } from "./scroll-fade";
+import { RailArrows, ScrollFade } from "./scroll-fade";
 import { cn } from "./ui";
 
 export function statedPrice(event: Pick<EventSummary, "priceMin" | "priceMax">, lang: Lang): string | null {
@@ -55,8 +55,8 @@ export function BleedCard({
       ) : (
         <GeneratedPoster title={title} line={place} category={event.categorySlug} lang={lang} size="hero" />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 via-45% to-black/20" />
-      {label ? (
+      {event.picture ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 via-45% to-black/20" /> : null}
+      {event.picture && label ? (
         <span className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] break-words rounded-full bg-paper px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink">
           {label}
         </span>
@@ -65,13 +65,13 @@ export function BleedCard({
         <SaveButton eventId={event.id} title={title} variant="overlay" />
       </div>
       <Link href={`/vidburdir/${event.slug}`} className="absolute inset-0 z-10" aria-labelledby={`card-${event.id}`} />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 p-3 text-white">
+      <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 z-10 p-3", event.picture ? "text-white" : "sr-only")}>
         {heading === "h2" ? (
-          <h2 id={`card-${event.id}`} className="display break-words text-xl leading-tight text-white sm:text-2xl">
+          <h2 id={`card-${event.id}`} className="display line-clamp-3 break-words text-xl leading-tight text-white sm:text-2xl">
             {title}
           </h2>
         ) : (
-          <h3 id={`card-${event.id}`} className="display break-words text-xl leading-tight text-white sm:text-2xl">
+          <h3 id={`card-${event.id}`} className="display line-clamp-3 break-words text-xl leading-tight text-white sm:text-2xl">
             {title}
           </h3>
         )}
@@ -135,12 +135,15 @@ export function HomeRail({
         <h2 id={label} className="plakat break-words text-2xl sm:text-3xl">
           {title}
         </h2>
-        <Link href={href} className="inline-flex h-12 shrink-0 items-center text-sm font-semibold">
-          {seeAll} →
-        </Link>
+        <span className="flex items-center gap-2">
+          <RailArrows targetId={label} prevLabel={lang === "en" ? "Previous" : "Fyrri"} nextLabel={lang === "en" ? "Next" : "Næsta"} />
+          <Link href={href} className="inline-flex h-12 shrink-0 items-center text-sm font-semibold">
+            {seeAll} →
+          </Link>
+        </span>
       </div>
-      <ScrollFade arrows prevLabel={lang === "en" ? "Previous" : "Fyrri"} nextLabel={lang === "en" ? "Next" : "Næsta"} className="rail -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <ul className="flex gap-2">{children}</ul>
+      <ScrollFade className="rail -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <ul id={label} className="flex gap-2">{children}</ul>
       </ScrollFade>
     </section>
   );
@@ -172,5 +175,5 @@ export function PosterTile({ event, lang, now }: { event: EventSummary; lang: La
 }
 
 export function restaurantPicture(url: string | null | undefined, credit: string): Picture | null {
-  return publishedPicture(url, credit);
+  return filePicture(url, credit);
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { fillTonight, isStillTonight } from "./tonight";
+import { isStillTonight, placeHomeItems } from "./tonight";
 
 const clock = new Date("2026-12-21T22:50:00Z");
 const at = (hhmm: string, day = "2026-12-21") => new Date(`${day}T${hhmm}:00Z`);
@@ -26,19 +26,36 @@ describe("isStillTonight at 22:50", () => {
   });
 });
 
-describe("fillTonight", () => {
+describe("placeHomeItems", () => {
   const row = (id: string) => ({ id });
+  const ids = (items: { id: string }[]) => items.map((item) => item.id);
 
-  it("tops up a short evening with tomorrow", () => {
-    const filled = fillTonight([row("a"), row("b")], [row("c"), row("d"), row("e"), row("f")]);
-    assert.deepEqual(filled.tonight.map((item) => item.id), ["a", "b"]);
-    assert.deepEqual(filled.tomorrow.map((item) => item.id), ["c", "d", "e"]);
-    assert.equal(filled.empty, false);
+  it("does not pad Í kvöld on the wide layout, and never repeats an id", () => {
+    const placed = placeHomeItems({
+      tonight: ["t1", "t2"].map(row),
+      tomorrow: ["m1", "m2", "m3"].map(row),
+      weekend: ["w1"].map(row),
+      rails: [["t1", "k1", "k2", "k3"].map(row)],
+    });
+    assert.deepEqual(ids(placed.wide.mosaic), ["t1", "t2"]);
+    assert.deepEqual(ids(placed.wide.tonight), []);
+    assert.deepEqual(ids(placed.wide.tomorrow), ["m1", "m2", "m3"]);
+    assert.deepEqual(ids(placed.wide.rails[0]!), ["k1", "k2", "k3"]);
+    const wideIds = [...placed.wide.mosaic, ...placed.wide.tonight, ...placed.wide.tomorrow, ...placed.wide.weekend, ...placed.wide.rails.flat()].map((item) => item.id);
+    assert.equal(new Set(wideIds).size, wideIds.length);
   });
 
-  it("is empty at 22:50 when nothing remains, so tomorrow can follow the message", () => {
-    const filled = fillTonight([], [row("m1"), row("m2")]);
-    assert.equal(filled.empty, true);
-    assert.deepEqual(filled.tomorrow.map((item) => item.id), ["m1", "m2"]);
+  it("pads the phone tab from tomorrow and keeps those rows out of the Á morgun tab", () => {
+    const placed = placeHomeItems({
+      tonight: ["t1"].map(row),
+      tomorrow: ["m1", "m2"].map(row),
+      weekend: [],
+      rails: [],
+      mosaicLimit: 0,
+    });
+    assert.deepEqual(ids(placed.narrow.tonightExtra), ["m1", "m2"]);
+    assert.deepEqual(ids(placed.narrow.tomorrow), []);
+    const narrowIds = [...placed.narrow.mosaic, ...placed.narrow.tonight, ...placed.narrow.tonightExtra, ...placed.narrow.tomorrow, ...placed.narrow.weekend].map((item) => item.id);
+    assert.equal(new Set(narrowIds).size, narrowIds.length);
   });
 });
