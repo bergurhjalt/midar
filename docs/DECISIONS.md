@@ -56,6 +56,10 @@ Event pages already emit schema.org Event, SportsEvent, ScreeningEvent or Exhibi
 
 `/spjall` reads the visitor's phrase, searches the same event index as the site, and links to the original ticket page when one is stored. It does not invent a time, a price or a restaurant. ARVO staging search runs only when `ARVO_CONCIERGE=1`, outside production, and never calls hold or booking tools. No model key is configured, so the planner is the phrase parser plus the listing search.
 
+## 2026-12-21: No restaurant catalogue until a permitted source can be read
+
+Dineout stays link-only. Tripadvisor, ja.is and Visit Reykjavik are not ingested, because reuse is unclear or the pages are editorial. OpenStreetMap allows reuse with attribution, but the public Overpass endpoints did not return a usable extract from this environment, and the map site asks not to be scraped. The food page keeps showing food events only.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
