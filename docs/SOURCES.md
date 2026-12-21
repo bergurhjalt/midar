@@ -4,7 +4,47 @@ Survey date: 21 December 2026. Each check was a public GET with a polite User-Ag
 
 Verdicts: **use** (facts may be stored and shown), **link-only** (name, time, place and a link, no copied images or full descriptions), **excluded**.
 
-## ARVO (arvo.is)
+## ARVO staging (arvo-staging.fly.dev)
+
+Bergur owns ARVO and has granted permission to build and test against staging only. Production hosts `arvo.is` and `arvo.events` are not called.
+
+Checked 21 December 2026 on staging:
+
+| Endpoint | Result |
+|---|---|
+| `GET /api/status` | 200 `{ ready, hasDb, hasSession, hasSuperadmin, gitSha }` |
+| `POST /mcp` | Stateless JSON-RPC. No API key was required. |
+| `GET /mcp` | 405. POST only. |
+| `GET /api/tix/vendor-slug/:slug/events` | Public ticket feed for one vendor. `white-lotus` returned `[]`. |
+
+MCP tools on staging:
+
+| Tool | What it does |
+|---|---|
+| `list_categories` | Category, event type and region keys |
+| `search_vendors` | Up to 20 public vendors, with `priceFrom` only when ARVO states one |
+| `get_vendor` | Public profile, packages, rooms, profile URL |
+| `check_availability` | free / taken / unknown for a date |
+| `hold_table` | Holds a restaurant table for 15 minutes. Not a booking. |
+| `request_booking` | Asks ARVO to email the guest a confirmation link. Nothing is booked until the guest confirms. |
+
+The midar adapter reads `ARVO_API_BASE` and optional `ARVO_API_KEY`. It refuses every host except `arvo-staging.fly.dev`. It does not call `hold_table` or `request_booking` unless `ARVO_ALLOW_HOLDS=1`. Staging vendors are not published on the miðar site.
+
+### What ARVO still needs to add
+
+Requirement: a public ticket search across vendors, not only one vendor slug.
+Lokið þegar: `POST /mcp` on staging lists a read-only tool that returns upcoming public events with name, start, place, price when stated, and the ticket URL.
+
+Requirement: lodging search and availability.
+Lokið þegar: staging MCP can search stays for a date range and return a stated price or a null price, never a guessed price.
+
+Requirement: venue inquiry without a visitor account on miðar.
+Lokið þegar: a staging tool accepts a venue inquiry and returns a reference, and the guest confirms by email or SMS code.
+
+Requirement: room availability for meeting rooms.
+Lokið þegar: `get_vendor` or a new tool returns each room's capacity and whether a stated date is free, taken or unknown.
+
+## ARVO production (arvo.is)
 
 ARVO is the intended first booking backend. It is not shown in the interface.
 

@@ -1,17 +1,27 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { arvoStatus, searchArvo } from "./arvo";
+import { arvoStatus, holdArvoTable, requestArvoBooking, searchArvo } from "./arvo";
 
 describe("arvo partner", () => {
-  it("stays unconfigured without env vars", () => {
-    assert.deepEqual(arvoStatus({}), { configured: false, reason: "missing-env" });
+  it("stays off without a base URL", () => {
+    assert.equal(arvoStatus({}).reason, "missing-env");
   });
 
-  it("does not treat a key as a published endpoint", () => {
-    assert.equal(arvoStatus({ ARVO_API_KEY: "placeholder", ARVO_API_BASE: "https://example.invalid" }).reason, "no-public-endpoint");
+  it("refuses production hosts", () => {
+    assert.equal(arvoStatus({ ARVO_API_BASE: "https://arvo.is" }).reason, "blocked-host");
+    assert.equal(arvoStatus({ ARVO_API_BASE: "https://arvo.events" }).reason, "blocked-host");
   });
 
-  it("returns no listings", async () => {
-    assert.deepEqual(await searchArvo(), []);
+  it("accepts staging", () => {
+    assert.equal(arvoStatus({ ARVO_API_BASE: "https://arvo-staging.fly.dev" }).reason, "ready");
+  });
+
+  it("does not search when unconfigured", async () => {
+    assert.deepEqual(await searchArvo({}, {}), []);
+  });
+
+  it("refuses holds and booking requests by default", async () => {
+    await assert.rejects(() => holdArvoTable({}, { ARVO_API_BASE: "https://arvo-staging.fly.dev" }), /disabled/);
+    await assert.rejects(() => requestArvoBooking({}, { ARVO_API_BASE: "https://arvo-staging.fly.dev" }), /disabled/);
   });
 });
