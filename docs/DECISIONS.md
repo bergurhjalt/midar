@@ -88,6 +88,10 @@ Lighthouse at 390 px flagged category ink, poster labels and muted footer text b
 
 Generated posters used `overflow-wrap: anywhere`, so Icelandic titles broke inside a word on a narrow card. Titles now wrap at spaces, use hyphenation when the browser has it, and shrink so the longest word fits. The full title stays on the card below.
 
+## 2026-12-21: The weekly restaurant refresh opens a pull request
+
+The OSM workflow used to upload the snapshot as an artifact only. It now opens a pull request on `cursor/osm-restaurants-refresh-5e80` with the refreshed JSON. It does not push to `main` and does not merge.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
