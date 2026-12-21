@@ -42,6 +42,8 @@ export type EventSummary = {
   kind: EventKind;
   /** The stored picture (never a hotlink); null draws the generated poster. */
   picture: Picture | null;
+  /** Licensed venue photo, used when the event itself has no displayable picture. */
+  venuePicture?: Picture | null;
   isFree: boolean;
   venueName: string | null;
   /** Cinemas or venues merged onto a grouped card. */
@@ -107,6 +109,8 @@ const primaryCategorySql = sql<string | null>`(select c.slug from event_categori
 /** The stored picture as one JSON object (variants, size, dominant colour), or null. */
 const pictureSql = sql<Record<string, unknown> | null>`(select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant, 'sourceUrl', i.source_url, 'origin', i.origin, 'credit', i.credit, 'creditUrl', i.credit_url)
   from images i where i.id = ${e.imageId} and i.status = 'ok')`;
+const venuePictureSql = sql<Record<string, unknown> | null>`(select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant, 'sourceUrl', i.source_url, 'origin', i.origin, 'credit', i.credit, 'creditUrl', i.credit_url)
+  from images i where i.id = ${v.imageId} and i.status = 'ok')`;
 const filmSql = sql<{ ageRating: string | null; dubbed: boolean } | null>`(select jsonb_build_object('ageRating', f.age_rating, 'dubbed', f.dubbed) from films f where f.id = ${e.filmId})`;
 const matchSql = sql<Record<string, unknown> | null>`(select jsonb_build_object(
     'sport', m.sport, 'competition', m.competition, 'competitionKey', m.competition_key,
@@ -131,6 +135,7 @@ type Raw = {
   titleEn: string | null;
   kind: EventKind;
   picture: Record<string, unknown> | null;
+  venuePicture: Record<string, unknown> | null;
   isFree: boolean;
   venueName: string | null;
   venueSlug: string | null;
@@ -169,7 +174,8 @@ function shape(r: Raw): EventSummary {
     title: r.title,
     titleEn: r.titleEn,
     kind: r.kind,
-    picture: pictureFrom(r.picture as never),
+    picture: pictureFrom(r.picture as never) ?? pictureFrom(r.venuePicture as never),
+    venuePicture: pictureFrom(r.venuePicture as never),
     isFree: r.isFree,
     venueName: r.venueName,
     venueSlug: r.venueSlug,
@@ -218,6 +224,7 @@ const summaryColumns = () => ({
   titleEn: e.titleEn,
   kind: e.kind,
   picture: pictureSql,
+  venuePicture: venuePictureSql,
   isFree: e.isFree,
   venueName: venueNameSql,
   venueSlug: venueSlugSql,

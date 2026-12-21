@@ -137,7 +137,7 @@ A picture is shown only when the image row records a source and a licence that a
 
 | Kind | Rule |
 |---|---|
-| Wikimedia Commons venue photo | Shown with the stored credit and a link to the file page. Example: Bíó Paradís, CC BY 4.0, only when that file is the stored venue image. |
+| Wikimedia Commons venue photo | Shown with the stored credit and a link to the file page. A card uses the venue photo when the event itself has no displayable picture. |
 | Unsplash stand-in | Not shown. A stock photo of another cinema is not a picture of the venue. |
 | Tix, cinema and organizer feed images | Not shown while the source terms are silent on copying or re-hosting. The card uses the pattern fallback. Facts and the ticket link stay. |
 | Re-hosted copies | Not used as a way around a missing display licence. |
