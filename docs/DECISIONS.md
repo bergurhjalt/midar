@@ -80,6 +80,10 @@ The first snapshot came from an unofficial Overpass mirror because the official 
 
 OpenStreetMap cuisine tags are translated for the Icelandic page and written in English on `/en`. A tag with no translation stays readable and is not guessed.
 
+## 2026-12-21: Category colours and muted text meet AA on paper
+
+Lighthouse at 390 px flagged category ink, poster labels and muted footer text below AA. Light-theme category colours that failed were darkened, muted text was darkened, and poster labels no longer use reduced opacity. The brand dot stays `#d8321f`. Small red text uses a darker red. Filter links use `aria-current`, and date links take their name from the visible date.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.

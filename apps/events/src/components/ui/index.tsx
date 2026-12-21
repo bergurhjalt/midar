@@ -77,7 +77,7 @@ export function Chip({
       aria-current={active ? "true" : undefined}
       style={s}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-sm border px-3 text-sm font-medium transition-colors duration-150",
+        "inline-flex h-12 shrink-0 items-center gap-1.5 rounded-sm border px-3 text-sm font-medium transition-colors duration-150",
         active ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper-2 text-ink hover:bg-paper-3",
         active && ink && "text-white",
         className,
@@ -114,7 +114,7 @@ export function SectionHeader({
         </h2>
       </div>
       {href ? (
-        <Link href={href} className="shrink-0 pb-0.5 text-sm font-semibold underline-offset-4 hover:underline">
+        <Link href={href} className="inline-flex h-12 shrink-0 items-end pb-0.5 text-sm font-semibold underline-offset-4 hover:underline">
           {linkLabel}
           <span className="sr-only">: {title}</span>
         </Link>

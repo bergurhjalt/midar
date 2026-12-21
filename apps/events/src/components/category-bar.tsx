@@ -27,7 +27,7 @@ export function CategoryBar({ lang }: { lang: Lang }) {
                   href={localize(c.path, lang)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex h-11 items-center gap-1.5 px-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:text-ink",
+                    "relative flex h-12 items-center gap-1.5 px-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:text-ink",
                     active && "text-ink",
                   )}
                   style={active ? { color: c.slug ? c.ink : undefined } : undefined}

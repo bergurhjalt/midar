@@ -60,8 +60,7 @@ export function DateStrip({
             key={day}
             href={hrefFor({ day })}
             aria-current={isActive ? "true" : undefined}
-            aria-label={`${formatWeekday(d, lang)} ${formatDayNumber(d, lang)}. ${formatMonth(d, lang)}`}
-            className={cn(tileBase, isActive ? active : idle, empty && !isActive && "opacity-45")}
+            className={cn(tileBase, isActive ? active : idle, empty && !isActive && "border-dashed")}
           >
             <span className={cn("text-[10px] font-semibold uppercase tracking-wider", isActive ? "text-paper/80" : "text-ink-2")}>{i === 0 ? s.today : i === 1 ? s.tomorrow : formatWeekday(d, lang).replace(".", "")}</span>
             <span className="display mt-1 text-lg tabular-nums">{formatDayNumber(d, lang).replace(".", "")}</span>

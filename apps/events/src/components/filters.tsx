@@ -38,7 +38,7 @@ export function FilterBar({
   const pill = (active: boolean, label: string, to: string, ink?: string) => (
     <Link
       href={to}
-      aria-pressed={active}
+      aria-current={active ? "true" : undefined}
       className={cn(
         "inline-flex h-12 shrink-0 items-center gap-1 rounded-sm border px-3 text-sm font-semibold transition-colors duration-150",
         active ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper-2 text-ink hover:bg-paper-3",
