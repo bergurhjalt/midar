@@ -47,7 +47,7 @@ export default async function FilmPage({ params }: Props) {
     <Container className="pt-6 sm:pt-10">
       <JsonLd data={{ "@context": "https://schema.org", "@type": "Movie", name: f.title, alternateName: f.originalTitle ?? undefined, image: largestUrl(f.poster), description: f.description ?? undefined, duration: f.runtimeMinutes ? `PT${f.runtimeMinutes}M` : undefined }} />
       <nav aria-label="Slóð" className="text-sm text-ink-2">
-        <Link href="/bio" className="hover:underline">
+        <Link href="/bio" className="inline-flex min-h-12 items-center hover:underline">
           {s.film.title}
         </Link>
       </nav>

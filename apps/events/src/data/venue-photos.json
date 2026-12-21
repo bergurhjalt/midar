@@ -107,6 +107,15 @@
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:DILL_IMG_2923_(30924865650).jpg",
       "width": 960,
       "height": 640
+    },
+    {
+      "id": "hallgrimskirkja",
+      "names": ["Hallgrímskirkja"],
+      "author": "Andreas Tille",
+      "license": "CC BY-SA 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hallgr%C3%ADmskirkja.jpeg",
+      "width": 960,
+      "height": 720
     }
   ]
 }

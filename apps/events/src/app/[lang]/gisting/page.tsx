@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
+import { Link } from "@/components/lang";
 import { Container, PageTitle } from "@/components/ui";
 import { toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
+import { slugForStay } from "@/lib/stay-slug";
 import { stayLine, staySnapshot } from "@/lib/stays";
 
 export const revalidate = 3600;
 
-type Props = { params: Promise<{ lang: string }> };
+type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
@@ -18,10 +20,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function StaysPage({ params }: Props) {
+export default async function StaysPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
   const en = lang === "en";
-  const places = staySnapshot.places;
+  const raw = (await searchParams).svaedi;
+  const area = Array.isArray(raw) ? raw[0] : raw;
+  const places = staySnapshot.places.filter((place) => !area || place.city === area);
+  const cities = [...new Set(staySnapshot.places.map((place) => place.city).filter((city): city is string => Boolean(city)))].sort((a, b) => a.localeCompare(b, "is")).slice(0, 10);
   return (
     <Container>
       <JsonLd
@@ -45,17 +50,31 @@ export default async function StaysPage({ params }: Props) {
         </a>
         , ODbL. {staySnapshot.extracted}.
       </p>
+      <nav aria-label={en ? "Area" : "Svæði"} className="mt-4 flex flex-wrap gap-2">
+        <Link href="/gisting" className={`inline-flex h-12 items-center rounded-sm border px-3 text-sm font-semibold ${!area ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All areas" : "Öll svæði"}</Link>
+        {cities.map((city) => (
+          <Link key={city} href={`/gisting?svaedi=${encodeURIComponent(city)}`} className={`inline-flex h-12 items-center rounded-sm border px-3 text-sm font-semibold ${area === city ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{city}</Link>
+        ))}
+      </nav>
+      {places.length === 0 ? (
+        <p className="mt-6">{en ? "No stay is listed for that town." : "Engin gisting er skráð á þeim stað."} <Link href="/gisting" className="font-semibold underline">{en ? "Show every stay" : "Sýna alla gistingu"}</Link></p>
+      ) : (
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-        {places.map((place) => (
+        {places.map((place) => {
+          const slug = slugForStay(place);
+          return (
           <li key={place.id} className="border border-line p-4">
             <p className="font-semibold">{place.name.replaceAll("—", ", ").replaceAll("–", ", ")}</p>
             <p className="mt-1 text-sm text-ink-2">{stayLine(place, lang)}</p>
-            <a className="mt-2 inline-flex h-12 items-center font-semibold underline" href={place.website} rel="noopener noreferrer">
+            {slug ? <Link className="mt-2 inline-flex h-12 items-center font-semibold underline" href={`/gisting/${slug}`}>{en ? "Stay page" : "Síða gististaðar"}</Link> : null}
+            <a className="mt-1 inline-flex h-12 items-center font-semibold underline" href={place.website} rel="noopener noreferrer">
               {en ? "Own website" : "Eigin vefur"}
             </a>
           </li>
-        ))}
+          );
+        })}
       </ul>
+      )}
     </Container>
   );
 }

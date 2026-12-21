@@ -19,9 +19,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
+  const sp = await searchParams;
+  const one = (key: string) => {
+    const value = sp[key];
+    return Array.isArray(value) ? value[0] : value;
+  };
   return (
-    <VerticalPage category={category} lang={lang} searchParams={await searchParams} intro={INTRO[lang]}>
-      <RestaurantList lang={lang} />
+    <VerticalPage category={category} lang={lang} searchParams={sp} intro={INTRO[lang]}>
+      <RestaurantList lang={lang} area={one("svaedi")} cuisine={one("eldhus")} />
     </VerticalPage>
   );
 }

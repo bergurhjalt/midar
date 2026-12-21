@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { ButtonLink, Container, PageTitle } from "@/components/ui";
+import { Link } from "@/components/lang";
 import { toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
+import { listVenues } from "@/server/data/places";
 import { arvoConciergeEnabled, searchArvo } from "@/server/partners/arvo";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ lang: string }> };
+type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-function arvoEnabled() {
-  return arvoConciergeEnabled();
-}
+const HALL = /salur|höll|holl/i;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
@@ -22,35 +22,45 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function HallsPage({ params }: Props) {
+export default async function HallsPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
   const en = lang === "en";
-  const venues = arvoEnabled() ? await searchArvo({ category: "venue", limit: 20 }).catch(() => []) : [];
+  const raw = (await searchParams).svaedi;
+  const area = Array.isArray(raw) ? raw[0] : raw;
+  const partner = arvoConciergeEnabled() ? await searchArvo({ category: "venue", limit: 20 }).catch(() => []) : [];
+  const halls = (await listVenues()).filter((venue) => HALL.test(venue.name) && !/bíó|bio/i.test(venue.name) && (!area || venue.city === area));
+  const cities = [...new Set((await listVenues()).filter((venue) => HALL.test(venue.name) && !/bíó|bio/i.test(venue.name)).map((venue) => venue.city).filter((city): city is string => Boolean(city)))];
   return (
     <Container>
-      <PageTitle sub={en ? "A price appears only when the source states one. Availability is not shown." : "Verð sést aðeins þegar heimildin nefnir það. Framboð er ekki birt."}>
+      <PageTitle sub={en ? "Published halls and venues. A price appears only when the source states one. Availability is not shown." : "Birtir salir og hallir. Verð sést aðeins þegar heimildin nefnir það. Framboð er ekki birt."}>
         {en ? "Halls and meeting rooms" : "Veislusalir og fundarherbergi"}
       </PageTitle>
-      {venues.length === 0 ? (
+      <nav aria-label={en ? "Area" : "Svæði"} className="mt-4 flex flex-wrap gap-2">
+        <Link href="/salir" className={`inline-flex h-12 items-center rounded-sm border px-3 text-sm font-semibold ${!area ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All areas" : "Öll svæði"}</Link>
+        {cities.map((city) => (
+          <Link key={city} href={`/salir?svaedi=${encodeURIComponent(city)}`} className={`inline-flex h-12 items-center rounded-sm border px-3 text-sm font-semibold ${area === city ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{city}</Link>
+        ))}
+      </nav>
+      {halls.length === 0 && partner.length === 0 ? (
         <div className="mt-6">
-          <p>{en ? "Halls are not listed on the public site yet." : "Salir eru ekki á opinberu síðunni enn."}</p>
-          <ButtonLink href="/vidburdir" variant="primary" className="mt-4">
-            {en ? "See events" : "Sjá viðburði"}
-          </ButtonLink>
+          <p>{en ? "No hall is listed for that area." : "Enginn salur er skráður á því svæði."}</p>
+          <ButtonLink href="/stadir" variant="primary" className="mt-4">{en ? "See venues" : "Sjá staði"}</ButtonLink>
         </div>
       ) : (
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-          <li className="text-sm text-ink-2 sm:col-span-2">{en ? "Partner search. No hold and no message sent." : "Leit hjá bókunaraðila. Engin frátekt og engin skilaboð send."}</li>
-          {venues.map((venue) => (
+          {halls.map((venue) => (
+            <li key={venue.slug} className="border border-line p-4">
+              <p className="font-semibold">{venue.name}</p>
+              {venue.city ? <p className="mt-1 text-sm text-ink-2">{venue.city}</p> : null}
+              <Link className="mt-2 inline-flex h-12 items-center font-semibold underline" href={`/stadir/${venue.slug}`}>{en ? "Venue page" : "Síða staðarins"}</Link>
+            </li>
+          ))}
+          {partner.map((venue) => (
             <li key={venue.key} className="border border-line p-4">
               <p className="font-semibold">{venue.name}</p>
               {venue.town ? <p className="mt-1 text-sm text-ink-2">{venue.town}</p> : null}
               {venue.priceFrom ? <p className="mt-1 text-sm">{en ? `From ISK ${venue.priceFrom.toLocaleString("en-IS")}` : `Frá ${venue.priceFrom.toLocaleString("is-IS")} kr.`}</p> : null}
-              {venue.profileUrl ? (
-                <a className="mt-2 inline-flex h-12 items-center font-semibold underline" href={venue.profileUrl} rel="noopener noreferrer">
-                  {en ? "Venue page" : "Síða staðarins"}
-                </a>
-              ) : null}
+              {venue.profileUrl ? <a className="mt-2 inline-flex h-12 items-center font-semibold underline" href={venue.profileUrl} rel="noopener noreferrer">{en ? "Venue page" : "Síða staðarins"}</a> : null}
             </li>
           ))}
         </ul>

@@ -40,7 +40,7 @@ export function parseIntent(raw: string): Intent {
     return true;
   };
 
-  if (take(/\b(i kvold|tonight)\b/)) intent.when = "ikvold";
+  if (take(/\b(i kvold|tonight)\b/) || take(/\b(i gangi|going on)\b/)) intent.when = "ikvold";
   else if (take(/\b(um helgina|this weekend|weekend)\b/)) intent.when = "helgin";
   else if (take(/\b(i dag|today)\b/)) intent.when = "idag";
   else if (take(/\b(a morgun|tomorrow)\b/)) intent.when = "amorgun";
@@ -53,7 +53,7 @@ export function parseIntent(raw: string): Intent {
   if (postal) {
     intent.postal = postal[1];
     text = text.replace(postal[0], " ");
-  } else if (take(/\b(reykjavik|101)\b/)) {
+  } else if (take(/\b(reykjavik|101|midbaenum|midbaer|city centre|downtown)\b/)) {
     intent.city = "Reykjavík";
   }
 
@@ -63,7 +63,7 @@ export function parseIntent(raw: string): Intent {
     [/\b(bio|kvikmynd|cinema|film)\b/, "kvikmyndir"],
     [/\b(ithrottir|leikur|match|sport)\b/, "ithrottir"],
     [/\b(uppistand|comedy)\b/, "uppistand"],
-    [/\b(syning|exhibition)\b/, "syningar"],
+    [/\b(syningar|syning|exhibitions?)\b/, "syningar"],
   ];
   for (const [pattern, slug] of categories) {
     if (take(pattern)) {
@@ -72,15 +72,16 @@ export function parseIntent(raw: string): Intent {
     }
   }
 
-  if (/\b(kvoldverdur|kvoldverd|dinner|borda|restaurant|veitingastadur|meal)\b/.test(text)) {
+  if (/\b(kvoldverdur|kvoldverd|dinner|borda|bord|table|restaurant|veitingastadur|meal)\b/.test(text)) {
     intent.dinner = true;
-    text = text.replace(/\b(rolegur|quiet|fyrir tvo|for two|tvo|two|kvoldverdur|kvoldverd|dinner|borda|ut ad borda|restaurant|veitingastadur|meal)\b/g, " ");
+    text = text.replace(/\b(rolegur|quiet|fyrir tvo|for two|tvo|two|kvoldverdur|kvoldverd|dinner|borda|bord|table|ut ad borda|restaurant|veitingastadur|meal)\b/g, " ");
   }
 
-  const leftover = text.replace(/\s+/g, " ").trim();
-  // Drop filler that does not help a title search.
-  const filler = /^(og|and|i|in|a|the|fyrir|for|med|with)?$/;
-  if (leftover && !intent.dinner && !filler.test(leftover)) intent.q = leftover;
+  const leftover = text
+    .replace(/\b(hvad er|what is|gangi|og|and|i|in|a|the|fyrir|for|med|with)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (leftover && !intent.dinner) intent.q = leftover;
   return intent;
 }
 
