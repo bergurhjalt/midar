@@ -123,7 +123,10 @@ export function formatRange(input: { rangeStart: string | null; rangeEnd: string
   const end = input.rangeEnd ? parseDay(input.rangeEnd) : null;
   if (start && start > today) return `${s.opens} ${formatShortDate(start, lang)}`;
   if (end && end.getTime() === today.getTime()) return s.lastDayToday;
-  if (end) return `${s.openToday} · ${s.until} ${formatShortDate(end, lang)}`;
+  if (end) {
+    const stamp = end.getUTCFullYear() === today.getUTCFullYear() ? formatShortDate(end, lang) : `${formatDate(end, lang)} ${end.getUTCFullYear()}`;
+    return `${s.openToday} · ${s.until} ${stamp}`;
+  }
   return s.openToday;
 }
 

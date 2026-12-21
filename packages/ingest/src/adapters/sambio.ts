@@ -87,8 +87,10 @@ export async function* fetchSambio(ctx: AdapterContext): AsyncGenerator<IngestEv
     const venue = cinemaVenue(c.cinema);
     const key = `${c.eventId}:${fold(venue.name).replace(/^sambioin\s*/, "").split(" ")[0]}`;
     const g = groups.get(key) ?? { first: c, occ: [], seen: new Set<number>() };
-    if (g.seen.has(c.startsAt.getTime())) continue;
-    g.seen.add(c.startsAt.getTime());
+    // The same clock time can appear twice in the markup (two halls, or a repeated card). One chip per minute.
+    const minute = Math.floor(c.startsAt.getTime() / 60_000);
+    if (g.seen.has(minute)) continue;
+    g.seen.add(minute);
     g.occ.push({ startsAt: c.startsAt, ticketUrl: c.ticketUrl });
     groups.set(key, g);
   }
