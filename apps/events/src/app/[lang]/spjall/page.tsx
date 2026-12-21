@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/format";
 import { alternates } from "@/lib/seo";
 import { formatWhen } from "@/lib/time";
 import { getEventBySlug, searchEvents } from "@/server/data/events";
+import { writeConciergeIntro } from "@/server/concierge-llm";
 import { arvoStatus, searchArvo } from "@/server/partners/arvo";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +51,7 @@ export default async function ConciergePage({ params, searchParams }: Props) {
   const q = ((await searchParams).q ?? "").trim();
   const plan = q ? planFromMessage(q) : null;
   const picks = q && plan && !plan.dinner ? await picksFor(q, lang) : [];
+  const intro = q && picks.length ? await writeConciergeIntro(q, picks, lang) : null;
   const arvo = q && plan?.dinner && arvoDevEnabled() ? await searchArvo({ query: "veitingastaður", limit: 5 }).catch(() => []) : [];
 
   return (
@@ -93,6 +95,7 @@ export default async function ConciergePage({ params, searchParams }: Props) {
 
       {q && plan && !plan.dinner ? (
         <section className="mt-8" aria-live="polite">
+          {intro ? <p className="mb-4">{intro}</p> : null}
           {picks.length === 0 ? <p>{copy.empty}</p> : null}
           <ul className="space-y-3">
             {picks.map((pick) => (
