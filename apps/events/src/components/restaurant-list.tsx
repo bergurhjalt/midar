@@ -42,13 +42,17 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
         {cities.map((city) => (
           <Link key={city} href={href({ svaedi: city })} className={`inline-flex h-12 shrink-0 items-center rounded-sm border px-3 text-sm font-semibold ${placeName(area) === city ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{city}</Link>
         ))}
-        <Link href={href({ svaedi: "allt" })} className={`inline-flex h-12 items-center rounded-sm border px-3 text-sm font-semibold ${!area ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All areas" : "Öll svæði"}</Link>
+        <Link href={href({ svaedi: "allt" })} className={`inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-sm border px-3 text-sm font-semibold ${!area ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All areas" : "Öll svæði"}</Link>
       </nav>
       <nav aria-label={en ? "Cuisine" : "Eldhús"} className="rail -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-        <Link href={href({ eldhus: undefined })} className={`inline-flex h-12 items-center rounded-sm border px-3 text-sm font-semibold ${!cuisine ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All cooking" : "Allt eldhús"}</Link>
-        {cuisines.map((key) => (
-          <Link key={key} href={href({ eldhus: key })} className={`inline-flex h-12 items-center rounded-sm border px-3 text-sm font-semibold ${cuisine === key ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{cuisineLabel(key, lang)}</Link>
-        ))}
+        <Link href={href({ eldhus: undefined })} className={`inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-sm border px-3 text-sm font-semibold ${!cuisine ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All food" : "Allur matur"}</Link>
+        {cuisines.map((key) => {
+          const label = cuisineLabel(key, lang);
+          const titled = label.charAt(0).toLocaleUpperCase(lang === "is" ? "is-IS" : "en-GB") + label.slice(1);
+          return (
+            <Link key={key} href={href({ eldhus: key })} className={`inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-sm border px-3 text-sm font-semibold ${cuisine === key ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{titled}</Link>
+          );
+        })}
       </nav>
       {places.length === 0 ? (
         <p className="mt-6">
