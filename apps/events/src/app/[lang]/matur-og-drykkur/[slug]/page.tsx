@@ -97,7 +97,12 @@ export default async function RestaurantPage({ params }: Props) {
           },
         ]}
       />
-      <div className="relative mt-6 aspect-[16/7] overflow-hidden bg-paper-3">
+      <nav aria-label={en ? "Breadcrumb" : "Slóð"} className="mt-4 text-sm text-ink-2">
+        <Link href="/matur-og-drykkur" className="inline-flex min-h-12 items-center hover:underline">{en ? "Food and drink" : "Matur og drykkur"}</Link>
+        {" / "}
+        <span>{place.name}</span>
+      </nav>
+      <div className={`relative mt-2 overflow-hidden bg-paper-3 ${photo ? "aspect-[16/7]" : "h-40 sm:h-[200px]"}`}>
         {photo ? <StoredImage picture={photo} alt={photo.credit ?? place.name} sizes="(min-width: 1024px) 960px, 100vw" priority targetWidth={960} /> : <PatternFallback category="matur-og-drykkur" />}
       </div>
       {photo?.credit ? (

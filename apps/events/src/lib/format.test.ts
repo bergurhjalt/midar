@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { formatPrice } from "./format";
-import { formatDateHeading, formatRange } from "./time";
+import { formatDateHeading, formatRange, formatWeekdayDate } from "./time";
+import { displayName, formatAddress, placeName, rankAreas } from "./place-name";
 
 describe("formatPrice", () => {
   it("hides a zero from-price and keeps the stated positive price", () => {
@@ -31,5 +32,30 @@ describe("formatDateHeading", () => {
     const day = new Date("2026-12-21T12:00:00Z");
     assert.equal(formatDateHeading(day, "is"), "21. des.");
     assert.equal(formatDateHeading(day, "en"), "21 Dec");
+  });
+
+  it("keeps every Icelandic month lowercase and capitalizes only the weekday", () => {
+    for (let month = 0; month < 12; month++) {
+      const day = new Date(Date.UTC(2026, month, 15, 12));
+      const heading = formatDateHeading(day, "is");
+      const monthName = heading.replace(/^15\.\s/, "");
+      assert.equal(monthName, monthName.toLocaleLowerCase("is-IS"));
+      assert.equal(/[A-ZÁÉÍÓÚÝÞÆÖ]/.test(monthName), false);
+      const line = formatWeekdayDate(day, "is");
+      assert.equal(line.endsWith(heading), true);
+      assert.equal(line.slice(0, 1), line.slice(0, 1).toLocaleUpperCase("is-IS"));
+      assert.equal(line.includes("Des."), false);
+    }
+  });
+});
+
+describe("place names", () => {
+  it("writes postcode and town without a comma and collapses dative place names", () => {
+    assert.equal(formatAddress("Austurstræti", "3", "101", "Reykjavík"), "Austurstræti 3, 101 Reykjavík");
+    assert.equal(formatAddress("Móar", null, "301", "Akranes"), "Móar, 301 Akranes");
+    assert.equal(placeName("Egilsstöðum"), "Egilsstaðir");
+    assert.equal(placeName("grindavík"), "Grindavík");
+    assert.deepEqual(rankAreas(["Kópavogur", "Egilsstöðum", "Reykjavík", "Egilsstaðir"]), ["Reykjavík", "Kópavogur", "Egilsstaðir"]);
+    assert.equal(displayName("Höllin Í Vestmannaeyjum"), "Höllin í Vestmannaeyjum");
   });
 });

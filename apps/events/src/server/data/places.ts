@@ -3,6 +3,7 @@ import { categories, eventCategories, eventOccurrences as o, events as e, getDb,
 import { and, asc, desc, eq, gte, ne, sql } from "drizzle-orm";
 import { pictureFrom, type Picture } from "@/lib/images";
 import { committedPhoto } from "@/lib/venue-photos";
+import { displayName, placeName } from "@/lib/place-name";
 import { hideSeedEvents } from "@/lib/seed";
 
 const upcoming = (now: Date) => and(eq(o.eventId, e.id), ne(o.status, "cancelled"), gte(o.startsAt, now));
@@ -45,7 +46,7 @@ export async function listVenues(now = new Date()): Promise<VenueSummary[]> {
     .where(eq(venues.isPlaceholder, false))
     .groupBy(venues.id)
     .orderBy(desc(sql`count(distinct ${o.eventId})`), asc(venues.name));
-  return rows.map((r) => ({ ...r, picture: committedPhoto(r.name) ?? pictureFrom(r.picture as never) }));
+  return rows.map((r) => ({ ...r, name: displayName(r.name), city: placeName(r.city), picture: committedPhoto(r.name) ?? pictureFrom(r.picture as never) }));
 }
 
 export async function getVenueBySlug(slug: string) {
@@ -58,7 +59,7 @@ export async function getVenueBySlug(slug: string) {
     .limit(1);
   if (!row) return null;
   const picture = committedPhoto(row.venue.name) ?? pictureFrom(row.picture);
-  return { ...row.venue, picture, credit: picture?.credit ?? null, creditUrl: picture?.creditUrl ?? null };
+  return { ...row.venue, name: displayName(row.venue.name), city: placeName(row.venue.city), picture, credit: picture?.credit ?? null, creditUrl: picture?.creditUrl ?? null };
 }
 
 export type CategorySummary = {

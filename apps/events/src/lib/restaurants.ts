@@ -1,5 +1,6 @@
 import snapshot from "../data/restaurants.json";
 import type { Lang } from "./i18n";
+import { formatAddress, placeName } from "./place-name";
 
 export type Restaurant = {
   id: string;
@@ -129,8 +130,7 @@ export function cuisinePhrase(raw: string, lang: Lang): string {
 
 /** One line from facts the OpenStreetMap tags actually contain. */
 export function restaurantLine(place: Restaurant, lang: Lang): string {
-  const street = [place.street, place.housenumber].filter(Boolean).join(" ");
-  const where = [street || null, place.postcode, place.city].filter(Boolean).join(", ");
+  const where = formatAddress(place.street, place.housenumber, place.postcode, place.city);
   const cuisine = place.cuisine ? cuisineLabel(place.cuisine, lang) : null;
   const kind = lang === "en" ? "Restaurant" : "Veitingastaður";
   return [kind, where || null, cuisine].filter(Boolean).join(" · ");
@@ -139,7 +139,7 @@ export function restaurantLine(place: Restaurant, lang: Lang): string {
 export function restaurantsByCity(places: Restaurant[] = restaurantSnapshot.places): { city: string; places: Restaurant[] }[] {
   const groups = new Map<string, Restaurant[]>();
   for (const place of places) {
-    const city = place.city?.trim() || "";
+    const city = placeName(place.city) ?? "";
     const list = groups.get(city) ?? [];
     list.push(place);
     groups.set(city, list);

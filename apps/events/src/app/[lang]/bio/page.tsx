@@ -56,9 +56,9 @@ function FilmWallCard({ f, lang, day, priority }: { f: FilmCard; lang: "is" | "e
                 <span className="w-20 shrink-0 break-words font-semibold text-ink-2">{c.venueName.replace(/^Sambíóin\s+/, "")}</span>
                 <span className="flex flex-wrap gap-1">
                   {times.slice(0, 4).map((tm) => (
-                    <span key={tm.startsAt.toISOString()} className="rounded-xs border border-line-strong px-1 py-0.5 font-semibold tabular-nums">
+                    <Link key={tm.startsAt.toISOString()} href={`/bio/${encodeURIComponent(f.key)}`} className="relative z-10 inline-flex min-h-12 items-center rounded-xs border border-line-strong px-2 font-semibold tabular-nums">
                       {formatTime(tm.startsAt, lang)}
-                    </span>
+                    </Link>
                   ))}
                   {times.length > 4 ? <span className="rounded-xs bg-paper-3 px-1 py-0.5 font-semibold">{s.moreTimes(times.length - 4)}</span> : null}
                 </span>
@@ -78,17 +78,18 @@ export default async function CinemaPage({ params, searchParams }: Props) {
   const now = new Date();
   const sp = await searchParams;
   const dayRaw = first(sp.dagur);
-  const day = dayRaw === "today" ? isoDay(startOfDay(now)) : dayRaw && /^\d{4}-\d{2}-\d{2}$/.test(dayRaw) ? dayRaw : undefined;
+  const weekend = first(sp.helgi) === "1";
+  const day = weekend ? undefined : dayRaw === "today" || !dayRaw ? isoDay(startOfDay(now)) : /^\d{4}-\d{2}-\d{2}$/.test(dayRaw) ? dayRaw : isoDay(startOfDay(now));
   const cinema = first(sp.bio);
   const dubbed = first(sp.tal) === "1";
   const ageMax = first(sp.aldur) === "born" ? 9 : undefined;
-  const windowFilms = await listFilms({ day, cinema, dubbed, ageMax }, now);
+  const windowFilms = await listFilms({ day, cinema, dubbed, ageMax, days: weekend ? 4 : undefined }, now);
   // Default cinema view looks 14 days ahead. If that is empty, show the next screenings.
-  const later = !day && windowFilms.length === 0;
+  const later = windowFilms.length === 0;
   const [films, cinemas] = await Promise.all([later ? listFilms({ cinema, dubbed, ageMax, days: 120 }, now) : Promise.resolve(windowFilms), listCinemas(now)]);
-  const href = (patch: { dagur?: string; bio?: string; tal?: string; aldur?: string }) => {
+  const href = (patch: { dagur?: string; bio?: string; tal?: string; aldur?: string; helgi?: string }) => {
     const q = new URLSearchParams();
-    const merged = { dagur: day, bio: cinema, tal: dubbed ? "1" : undefined, aldur: ageMax ? "born" : undefined, ...patch };
+    const merged = { dagur: patch.helgi || patch.dagur === undefined && !("dagur" in patch) ? day : patch.dagur, helgi: "helgi" in patch ? patch.helgi : weekend ? "1" : undefined, bio: "bio" in patch ? patch.bio : cinema, tal: "tal" in patch ? patch.tal : dubbed ? "1" : undefined, aldur: "aldur" in patch ? patch.aldur : ageMax ? "born" : undefined };
     for (const [k, v] of Object.entries(merged)) if (v) q.set(k, v);
     const str = q.toString();
     return str ? `/bio?${str}` : "/bio";
@@ -107,7 +108,15 @@ export default async function CinemaPage({ params, searchParams }: Props) {
           </h1>
           <p className="mt-3 max-w-2xl text-ink-2">{s.sub}</p>
           <InkRule ink={film.ink} className="mt-5" />
-          <DateStrip lang={lang} selectedDay={day} hrefFor={(sel) => href({ dagur: sel.day })} now={now} className="mt-6 pb-5" />
+          <DateStrip
+            lang={lang}
+            cinema
+            selectedDay={weekend || day === isoDay(startOfDay(now)) ? undefined : day}
+            selectedWhen={weekend ? "helgin" : day === isoDay(startOfDay(now)) ? "idag" : undefined}
+            hrefFor={(sel) => href({ dagur: sel.when === "idag" ? isoDay(startOfDay(now)) : sel.day, helgi: sel.when === "helgin" ? "1" : undefined })}
+            now={now}
+            className="mt-6 pb-5"
+          />
         </Container>
       </section>
       <Container>
@@ -128,10 +137,34 @@ export default async function CinemaPage({ params, searchParams }: Props) {
             {s.forKidsOnly}
           </Chip>
         </nav>
+        {films.length ? (
+          <section className="mt-8" aria-labelledby="syningar-dagsins">
+            <h2 id="syningar-dagsins" className="text-lg font-semibold">{lang === "en" ? "Showtimes" : "Sýningartímar"}</h2>
+            <ul className="mt-3 divide-y divide-line border-y border-line">
+              {films.slice(0, 8).map((f) => (
+                <li key={f.id} className="py-3">
+                  <Link href={`/bio/${encodeURIComponent(f.key)}`} className="font-semibold hover:underline">{f.title}</Link>
+                  {f.cinemas.map((c) => (
+                    <p key={c.venueId} className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-semibold text-ink-2">{c.venueName}</span>
+                      {c.times.slice(0, 6).map((tm) => (
+                        <Link key={tm.startsAt.toISOString()} href={`/bio/${encodeURIComponent(f.key)}`} className="inline-flex h-12 items-center rounded-sm border border-line-strong px-3 font-semibold tabular-nums">
+                          {formatTime(tm.startsAt, lang)}
+                        </Link>
+                      ))}
+                    </p>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         <section className="mt-8" aria-label={s.title}>
-          {later && films.length ? <p className="mb-6 text-ink-2">{lang === "en" ? "Nothing in the next 14 days. These are the next screenings." : "Ekkert á næstu 14 dögum. Hér eru næstu sýningar."}</p> : null}
+          {later && films.length ? <p className="mb-6 text-ink-2">{lang === "en" ? "Nothing on this day. These are the next screenings." : "Ekkert þennan dag. Hér eru næstu sýningar."}</p> : null}
           {films.length === 0 ? (
-            <EmptyState title={day ? s.noFilms : lang === "en" ? "No screenings listed" : "Engar sýningar á skrá"} />
+            <EmptyState title={day ? s.noFilms : lang === "en" ? "No screenings listed" : "Engar sýningar á skrá"}>
+              <Link href="/bio" className="font-semibold underline">{lang === "en" ? "See today's films" : "Sjá myndir dagsins"}</Link>
+            </EmptyState>
           ) : (
             <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {films.map((f, i) => (

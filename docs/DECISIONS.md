@@ -2,6 +2,14 @@
 
 Structural calls for this product, newest last. Each entry has a date and the reason.
 
+## 2026-12-21: Food, cinema and chat pages answer the review on pull request 28
+
+The food page leads with restaurants in Reykjavík. Area chips start with Reykjavík and nearby towns, and dative place names collapse to the nominative. Addresses write the postcode and town without a comma. Film dates keep the month lowercase. A missing photo uses a short banner. Halls are titled as halls. The chat field is 48 px and the empty page shows tonight.
+
+## 2026-12-21: Category and detail pages lead with the next useful action
+
+Cinema times are links. Restaurants with a booking link come first, and area and cuisine chips filter the list. Stays and halls list published places with area chips, and a stay has its own page from the stored facts. The concierge answers ten common questions from those same listings. A table-booking link is kept only when it opens a booking page.
+
 ## 2026-12-21: Review fixes on the quality round
 
 Idea chips fade only on a side that still hides a chip, and not at all when the row wraps. Evenings with a real photo come first. Commons has licensed Kringlan photos, but none is a usable picture of Sambíóin Kringlunni: the files are a mall interior with shoppers, a walkway, a McDonald's counter, or an exterior with a burned-in watermark. The designed fallback stays. Date headings read "21. des." and "21 Dec". Calendar subscription is one button with a menu. An evening plan is shown only when the restaurant has a real booking page.

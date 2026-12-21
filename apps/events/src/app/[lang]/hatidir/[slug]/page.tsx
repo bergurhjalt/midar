@@ -14,7 +14,7 @@ import { eventTitle, localize, t, toLang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
 import { alternates } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
-import { formatDate, formatLongDay, formatTime, isAllDay } from "@/lib/time";
+import { formatDate, formatTime, formatWeekdayDate, isAllDay } from "@/lib/time";
 import { getFestival, scheduleByDay } from "@/server/data/festivals";
 
 export const revalidate = 300;
@@ -109,7 +109,7 @@ export default async function FestivalPage({ params }: Props) {
       <nav aria-label={en ? "Days" : "Dagar"} className="rail -mx-4 mt-8 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
         {days.map((d) => (
           <Chip key={d.day} href={`#dagur-${d.day}`} ink={ink}>
-            <span className="capitalize">{formatLongDay(new Date(`${d.day}T12:00:00Z`), lang)}</span>
+            <span>{formatWeekdayDate(new Date(`${d.day}T12:00:00Z`), lang)}</span>
           </Chip>
         ))}
       </nav>
@@ -122,8 +122,8 @@ export default async function FestivalPage({ params }: Props) {
       ) : (
         days.map((d) => (
           <section key={d.day} id={`dagur-${d.day}`} aria-labelledby={`h-${d.day}`} className="mt-12 scroll-mt-32">
-            <h2 id={`h-${d.day}`} className="plakat border-b-2 pb-2 text-2xl capitalize sm:text-3xl" style={{ borderColor: ink }}>
-              {formatLongDay(new Date(`${d.day}T12:00:00Z`), lang)}
+            <h2 id={`h-${d.day}`} className="plakat border-b-2 pb-2 text-2xl sm:text-3xl" style={{ borderColor: ink }}>
+              {formatWeekdayDate(new Date(`${d.day}T12:00:00Z`), lang)}
             </h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {d.venues.map((v) => (
