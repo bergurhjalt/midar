@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** Horizontal fade only on the side that still has hidden chips. Wide screens wrap, so no fade. */
-export function ScrollFade({ className, children }: { className?: string; children: ReactNode }) {
+/** Fade only the edge that still hides a chip. The fade ignores taps, and wrapping rows have no fade. */
+export function ScrollFade({ className, children, wrapFrom = 820, label }: { className?: string; children: ReactNode; wrapFrom?: number; label?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
 
@@ -11,7 +11,8 @@ export function ScrollFade({ className, children }: { className?: string; childr
     const el = ref.current;
     if (!el) return;
     const update = () => {
-      if (window.matchMedia("(min-width: 1024px)").matches) {
+      const wraps = window.matchMedia(`(min-width: ${wrapFrom}px)`).matches && getComputedStyle(el).flexWrap === "wrap";
+      if (wraps) {
         setEdges({ left: false, right: false });
         return;
       }
@@ -27,20 +28,15 @@ export function ScrollFade({ className, children }: { className?: string; childr
       el.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
     };
-  }, []);
-
-  const mask =
-    edges.left && edges.right
-      ? "linear-gradient(to right, transparent, black 16px, black calc(100% - 24px), transparent)"
-      : edges.left
-        ? "linear-gradient(to right, transparent, black 16px)"
-        : edges.right
-          ? "linear-gradient(to right, black calc(100% - 24px), transparent)"
-          : undefined;
+  }, [wrapFrom]);
 
   return (
-    <div ref={ref} className={className} style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}>
-      {children}
+    <div className="relative">
+      <div ref={ref} className={className} role={label ? "navigation" : undefined} aria-label={label}>
+        {children}
+      </div>
+      {edges.left ? <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-paper to-transparent" /> : null}
+      {edges.right ? <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-paper to-transparent" /> : null}
     </div>
   );
 }

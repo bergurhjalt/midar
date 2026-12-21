@@ -52,7 +52,7 @@ export function FilterBar({
 
   return (
     <div className={cn("flex items-center gap-2", className)}>
-      <div className="rail fade-x -mx-4 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="rail -mx-4 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-4 pe-8 min-[820px]:flex-wrap min-[820px]:overflow-visible min-[820px]:pe-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <button
           type="button"
           onClick={() => dialog.current?.showModal()}

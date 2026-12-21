@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { StoredImage } from "@/components/cards/stored-image";
-import { PatternFallback } from "@/components/cards/pattern-fallback";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { DateStrip } from "@/components/date-strip";
 import { Link } from "@/components/lang";
+import { ChipRow } from "@/components/chip-row";
 import { Chip, Container, EmptyState, InkRule } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
 import { formatCount, t, toLang } from "@/lib/i18n";
@@ -30,7 +31,7 @@ function FilmWallCard({ f, lang, day, priority }: { f: FilmCard; lang: "is" | "e
   return (
     <article className="lift group relative flex flex-col">
       <div className="poster relative aspect-[2/3] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: f.poster?.dominant ?? undefined }}>
-        {f.poster ? <StoredImage picture={f.poster} sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" priority={priority} /> : <PatternFallback category="kvikmyndir" />}
+        {f.poster ? <StoredImage picture={f.poster} sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" priority={priority} /> : <GeneratedPoster title={f.title} line={f.cinemas[0]?.venueName} category="kvikmyndir" lang={lang} />}
         {f.ageRating ? (
           <div className="absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-xs bg-paper px-1.5 text-xs font-bold text-ink" title={s.ageRating}>
             {/^\D*(\d+)/.exec(f.ageRating)?.[1] ?? "L"}
@@ -120,7 +121,7 @@ export default async function CinemaPage({ params, searchParams }: Props) {
         </Container>
       </section>
       <Container>
-        <nav aria-label={s.cinema} className="rail -mx-4 mt-5 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+        <ChipRow label={s.cinema} className="mt-5">
           <Chip href={href({ bio: undefined })} active={!cinema} ink={film.ink}>
             {s.allCinemas}
           </Chip>
@@ -136,7 +137,7 @@ export default async function CinemaPage({ params, searchParams }: Props) {
           <Chip href={href({ aldur: ageMax ? undefined : "born" })} active={Boolean(ageMax)} ink="var(--cat-fjolskyldan)">
             {s.forKidsOnly}
           </Chip>
-        </nav>
+        </ChipRow>
         {films.length ? (
           <section className="mt-8" aria-labelledby="syningar-dagsins">
             <h2 id="syningar-dagsins" className="text-lg font-semibold">{lang === "en" ? "Showtimes" : "Sýningartímar"}</h2>

@@ -10,7 +10,7 @@ import type { EventSummary } from "@/server/data/events";
 import { Link } from "../lang";
 import { SaveButton } from "../saved";
 import { Badge, cn } from "../ui";
-import { PatternFallback } from "./pattern-fallback";
+import { GeneratedPoster } from "./generated-poster";
 import { StoredImage } from "./stored-image";
 
 /**
@@ -72,13 +72,14 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
     <article className={cn("lift group relative flex flex-col", className)}>
       <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
         <Band category={event.categorySlug} lang={lang} />
-        <div className="relative aspect-[3/4]" style={{ background: event.picture?.dominant ?? undefined }}>
+        <div className="relative aspect-[3/2]" style={{ background: event.picture?.dominant ?? undefined }}>
           {event.picture ? (
             <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} />
           ) : (
-            <PatternFallback category={event.categorySlug} />
+            <GeneratedPoster title={title} line={[place, when].filter(Boolean).join(" · ")} category={event.categorySlug} lang={lang} />
           )}
-          {event.picture?.credit ? <p className="absolute inset-x-1 bottom-1 z-10 bg-paper/90 px-1 text-[10px] leading-tight text-ink">{event.picture.credit}</p> : null}
+          {event.picture ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/20" /> : null}
+          {event.picture?.credit ? <p className="absolute inset-x-1 bottom-1 z-10 text-[10px] leading-tight text-white">{lang === "en" ? "Photo: " : "Mynd: "}{event.picture.credit}</p> : null}
           {event.allSoldOut ? <div className="ribbon">{s.soldOut}</div> : null}
           {!event.allSoldOut && event.onSaleAt ? (
             <div className="absolute left-2 top-2">
@@ -128,9 +129,10 @@ export function FilmCard({ event, lang, priority = false, className, sizes = "(m
         {event.picture ? (
           <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} />
         ) : (
-          <PatternFallback category="kvikmyndir" />
+          <GeneratedPoster title={title} line={event.venueName} category="kvikmyndir" lang={lang} />
         )}
-        {event.picture?.credit ? <p className="absolute inset-x-1 bottom-1 z-10 bg-paper/90 px-1 text-[10px] leading-tight text-ink">{event.picture.credit}</p> : null}
+        {event.picture ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/15" /> : null}
+        {event.picture?.credit ? <p className="absolute inset-x-1 bottom-1 z-10 text-[10px] leading-tight text-white">{lang === "en" ? "Photo: " : "Mynd: "}{event.picture.credit}</p> : null}
         {event.ageRating ? (
           <div className="absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-xs bg-paper px-1.5 text-xs font-bold text-ink" title={s.film.ageRating}>
             {/^\d/.test(event.ageRating) ? event.ageRating.replace(/\D.*$/, "") : "L"}
@@ -258,9 +260,10 @@ export function ExhibitionCard({ event, lang, priority = false, className, sizes
           {event.picture ? (
             <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={960} />
           ) : (
-            <PatternFallback category={event.categorySlug} />
+            <GeneratedPoster title={title} line={[place, range].filter(Boolean).join(" · ")} category={event.categorySlug} lang={lang} />
           )}
-          {event.picture?.credit ? <p className="absolute inset-x-1 bottom-1 z-10 bg-paper/90 px-1 text-[10px] leading-tight text-ink">{event.picture.credit}</p> : null}
+          {event.picture ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/15" /> : null}
+          {event.picture?.credit ? <p className="absolute inset-x-1 bottom-1 z-10 text-[10px] leading-tight text-white">{lang === "en" ? "Photo: " : "Mynd: "}{event.picture.credit}</p> : null}
         </div>
         <div className="absolute right-2 top-8 z-10">
           <SaveButton eventId={event.id} title={title} variant="overlay" />

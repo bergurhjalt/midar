@@ -5,6 +5,7 @@ import { Container, PageTitle } from "@/components/ui";
 import { toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
 import { slugForStay } from "@/lib/stay-slug";
+import { ChipRow } from "@/components/chip-row";
 import { placeName, rankAreas } from "@/lib/place-name";
 import { stayLine, staySnapshot } from "@/lib/stays";
 
@@ -51,12 +52,12 @@ export default async function StaysPage({ params, searchParams }: Props) {
         </a>
         , ODbL. {staySnapshot.extracted}.
       </p>
-      <nav aria-label={en ? "Area" : "Svæði"} className="mt-4 flex flex-wrap gap-2">
+      <ChipRow label={en ? "Area" : "Svæði"}>
         {cities.map((city) => (
-          <Link key={city} href={`/gisting?svaedi=${encodeURIComponent(city)}`} className={`inline-flex h-12 items-center rounded-sm border px-3 text-sm font-semibold ${placeName(area) === city ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{city}</Link>
+          <Link key={city} href={`/gisting?svaedi=${encodeURIComponent(city)}`} className={`inline-flex h-12 shrink-0 items-center rounded-sm border px-3 text-sm font-semibold ${placeName(area) === city ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{city}</Link>
         ))}
-        <Link href="/gisting?svaedi=allt" className={`inline-flex h-12 items-center rounded-sm border px-3 text-sm font-semibold ${area === "allt" ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All areas" : "Öll svæði"}</Link>
-      </nav>
+        <Link href="/gisting?svaedi=allt" className={`inline-flex h-12 shrink-0 items-center rounded-sm border px-3 text-sm font-semibold ${area === "allt" ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All areas" : "Öll svæði"}</Link>
+      </ChipRow>
       {places.length === 0 ? (
         <p className="mt-6">{en ? "No stay is listed for that town." : "Engin gisting er skráð á þeim stað."} <Link href="/gisting" className="font-semibold underline">{en ? "Show every stay" : "Sýna alla gistingu"}</Link></p>
       ) : (

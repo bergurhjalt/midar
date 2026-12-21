@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { Link } from "../lang";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode } from "react";
 
@@ -114,8 +115,9 @@ export function SectionHeader({
         </h2>
       </div>
       {href ? (
-        <Link href={href} className="inline-flex h-12 shrink-0 items-end pb-0.5 text-sm font-semibold underline-offset-4 hover:underline">
+        <Link href={href} className="inline-flex h-12 shrink-0 items-center gap-1 pb-0.5 text-sm font-semibold underline-offset-4 hover:underline">
           {linkLabel}
+          <ArrowRight aria-hidden className="size-4" />
           <span className="sr-only">: {title}</span>
         </Link>
       ) : null}

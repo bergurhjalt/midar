@@ -191,3 +191,11 @@ A plan title is built from the restaurant's cuisine tag, the event category and 
 ## 2026-12-21: Booking addresses keep the published postcode
 
 A Dineout page publishes zipCode, and that postcode is stored. Noona publishes the street and town without a postcode, so the postcode is taken from an OpenStreetMap address point with the same street and house number in the Geofabrik extract, and only when that match is unique. A town name is never turned into a postcode. If the postcode stays unknown, the address leaves it out. The food page says the places take bookings online, card photos use a 16:9 frame, and the area and cuisine chips wrap so none is cut off. A bakery, cafe or bar keeps that label when Dineout, a Noona listing, or the matching OpenStreetMap tag states it.
+
+## 2026-12-21: Phone filters scroll, and English pages use English slugs
+
+On a phone each filter group is one horizontal row. The fade sits on the edge and does not take taps, and the last chip can scroll fully into view. From 820 px the chips wrap. The category bar scrolls with the same fade, and at 1440 px a Meira or More button holds any item that does not fit. Evening plans prefer a Dineout or Noona restaurant and show that restaurant's photo with its credit. English pages use English slugs such as /en/food-and-drink. The old /en paths answer 308 to the new slug.
+
+## 2026-12-21: Every card uses a source image or a designed poster
+
+Bergur decided that every card shows a real image, using the picture the source itself publishes. That extends the Dineout and Noona share-image rule to cinemas, ticket pages and venue sites. The stored row keeps the source URL and the page in the credit link. The credit reads Mynd or Photo and the publisher. A request to remove an image goes in docs/image-removals.txt. The weekly image cron drops a picture whose source no longer answers. When no picture is stored, the card draws a typographic poster in the category colour, with the title, venue and date, and no skeleton bars.

@@ -6,6 +6,7 @@ import { bookingAction } from "@/lib/booking";
 import { hasBookingLink } from "@/lib/date-plan";
 import { formatOpeningHours } from "@/lib/opening-hours";
 import { cuisineLabel, restaurantLine, restaurantSnapshot, restaurantsByCity } from "@/lib/restaurants";
+import { ChipRow } from "@/components/chip-row";
 import { placeName, rankAreas } from "@/lib/place-name";
 import { slugForRestaurant } from "@/lib/restaurant-slug";
 import type { Lang } from "@/lib/i18n";
@@ -38,13 +39,13 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
         </Link>
       </p>
       <p className="mt-3 text-sm text-ink-2">{en ? "Places that take bookings online are listed first. Available tables are on the place's booking page." : "Staðir sem taka við bókunum á netinu eru fyrstir. Laus borð sérðu á bókunarsíðu staðarins."}</p>
-      <nav aria-label={en ? "Area" : "Svæði"} className="mt-4 flex flex-wrap gap-2">
+      <ChipRow label={en ? "Area" : "Svæði"} className="mt-4">
         {cities.map((city) => (
           <Link key={city} href={href({ svaedi: city })} className={`inline-flex h-12 shrink-0 items-center rounded-sm border px-3 text-sm font-semibold ${placeName(area) === city ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{city}</Link>
         ))}
         <Link href={href({ svaedi: "allt" })} className={`inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-sm border px-3 text-sm font-semibold ${!area ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All areas" : "Öll svæði"}</Link>
-      </nav>
-      <nav aria-label={en ? "Cuisine" : "Eldhús"} className="mt-2 flex flex-wrap gap-2">
+      </ChipRow>
+      <ChipRow label={en ? "Cuisine" : "Eldhús"} className="mt-2">
         <Link href={href({ eldhus: undefined })} className={`inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-sm border px-3 text-sm font-semibold ${!cuisine ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All food" : "Allur matur"}</Link>
         {cuisines.map((key) => {
           const label = cuisineLabel(key, lang);
@@ -53,7 +54,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
             <Link key={key} href={href({ eldhus: key })} className={`inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-sm border px-3 text-sm font-semibold ${cuisine === key ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{titled}</Link>
           );
         })}
-      </nav>
+      </ChipRow>
       {places.length === 0 ? (
         <p className="mt-6">
           {en ? "No restaurant matches that area and cooking. " : "Enginn staður passar við það svæði og eldhús. "}

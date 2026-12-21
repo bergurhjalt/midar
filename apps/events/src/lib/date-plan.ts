@@ -244,7 +244,9 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
       if (!placePoint) continue;
       const distance = km(placePoint.lat, placePoint.lng, eventPoint.lat, eventPoint.lng);
       if (walkMinutes(placePoint.lat, placePoint.lng, eventPoint.lat, eventPoint.lng) > 25) continue;
-      if (!best || distance < (best.distance ?? 99)) best = { place, distance, dinner, bookable: true };
+      const provider = place.bookingProvider === "dineout" || place.bookingProvider === "noona";
+      const bestProvider = best?.place.bookingProvider === "dineout" || best?.place.bookingProvider === "noona";
+      if (!best || (provider && !bestProvider) || (provider === bestProvider && distance < (best.distance ?? 99))) best = { place, distance, dinner, bookable: true };
     }
     if (best) pairs.push({ place: best.place, event: { ...event, lat: eventPoint.lat, lng: eventPoint.lng }, distance: best.distance, dinner: best.dinner });
   }
@@ -292,7 +294,9 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
       id: `${pair.place.website}-${pair.event.slug}-${index}`,
       titleIs: planTitle(pair.place, pair.event, "is"),
       titleEn: planTitle(pair.place, pair.event, "en"),
-      picture: pair.event.picture,
+      picture: pair.place.image
+        ? { variants: [{ url: pair.place.image, w: 960, h: 540 }], width: 960, height: 540, dominant: null, sourceUrl: pair.place.imageSource ?? pair.place.bookingUrl ?? null, origin: "restaurant", license: null, credit: `${pair.place.name} / ${pair.place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`, creditUrl: pair.place.imageSource ?? null, fromVenue: false }
+        : pair.event.picture,
       eventTitle: pair.event.title,
       categorySlug: pair.event.categorySlug,
       priceMin: pair.event.priceMin,

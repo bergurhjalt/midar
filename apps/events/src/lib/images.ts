@@ -33,14 +33,25 @@ type PictureRow = {
   credit_url?: string | null;
 };
 
-/** A picture may be shown only when the stored row records a licence that allows display. */
+const SHOWABLE = new Set(["wikimedia", "source", "og", "venue", "venue-og", "crest", "restaurant", "cinema"]);
+
+/** A picture may be shown when the source published it, or Commons recorded a licence. Unsplash stays out. */
 export function displayLicense(row: PictureRow): string | null {
   const source = row.sourceUrl ?? row.source_url ?? "";
   if (/unsplash\.com/i.test(source)) return null;
-  if (row.origin === "wikimedia" && (row.credit || row.creditUrl || row.credit_url)) {
-    const credit = row.credit ?? "";
+  const credit = row.credit ?? "";
+  const creditUrl = row.creditUrl ?? row.credit_url ?? "";
+  if (row.origin === "wikimedia" && (credit || creditUrl)) {
     if (/wikimedia commons/i.test(credit)) return credit;
     return credit ? `Wikimedia Commons, ${credit}` : "Wikimedia Commons";
+  }
+  if (row.origin && SHOWABLE.has(row.origin)) {
+    if (credit) return credit;
+    try {
+      return new URL(source).hostname.replace(/^www\./, "");
+    } catch {
+      return null;
+    }
   }
   return null;
 }
