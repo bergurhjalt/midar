@@ -28,7 +28,7 @@ MCP tools on staging:
 | `hold_table` | Holds a restaurant table for 15 minutes. Not a booking. |
 | `request_booking` | Asks ARVO to email the guest a confirmation link. Nothing is booked until the guest confirms. |
 
-The midar adapter reads `ARVO_API_BASE` and `ARVO_API_KEY`. When the base URL is unset outside production, it uses the staging default. It never calls `hold_table` or `request_booking`.
+The midar adapter reads `ARVO_API_BASE` and `ARVO_API_KEY`. When the base URL is unset outside production, it uses the staging default. Production never falls back to staging, and rejects a base URL that contains `staging` or `fly.dev`. A failed call returns no ARVO data. It never calls `hold_table` or `request_booking`.
 
 ### What ARVO still needs to add
 

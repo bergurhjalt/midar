@@ -108,7 +108,9 @@ gefagjof.is is the gift card site. `/gjafabref` and `/en/gjafabref` show six hig
 
 ## 2026-12-21: ARVO base URL and key come from env
 
-The adapter reads `ARVO_API_BASE` and `ARVO_API_KEY`. It does not refuse a host. When the base URL is unset, development and preview use the staging default. Production stays off until both the base URL and the key are set, and then hides ARVO sections instead of failing the page. `ARVO_CONCIERGE=1` can show those sections in production too. `hold_table` and `request_booking` are never called. Tests do not call the production host.
+The adapter reads `ARVO_API_BASE` and `ARVO_API_KEY`. When the base URL is unset, preview and development use the staging default. Production never falls back to staging. Until the next ARVO production release, production runs with both variables unset and ARVO stays off. The public pages keep their static listings. A missing variable, a timeout, a failed call or a bad response hides ARVO sections and does not fail the page. Calls time out after 4 seconds.
+
+In production the adapter rejects a base URL that contains `staging` or `fly.dev`. It also drops a vendor, event or item whose fields contain an explicit marker: `GROK TEST`, `grok-test`, `[TEST]` or `staging`. A bare `test` is not a marker, so a real name such as Contest House stays. No staging response is written into committed JSON or generated into the production build. `ARVO_CONCIERGE=1` can show ARVO sections in production only after the production variables are set. `hold_table` and `request_booking` are never called. Tests do not call the production host.
 
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
