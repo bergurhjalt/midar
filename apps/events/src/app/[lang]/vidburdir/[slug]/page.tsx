@@ -143,7 +143,7 @@ function jsonLdFor(ev: EventDetail, now: number, lang: Lang) {
     organizer: organizer ? { "@type": "Organization", name: organizer.name, url: organizer.url ?? undefined } : undefined,
     ...(ev.match ? { homeTeam: { "@type": "SportsTeam", name: ev.match.home.name }, awayTeam: { "@type": "SportsTeam", name: ev.match.away.name } } : {}),
     offers:
-      o.priceMin != null
+      o.priceMin != null && o.priceMin > 0
         ? {
             "@type": "Offer",
             price: o.priceMin,
@@ -423,7 +423,7 @@ export default async function EventPage({ params }: Props) {
             <h2 id="um" className="plakat border-b-2 pb-2 text-2xl" style={{ borderColor: ink }}>
               {s.about}
             </h2>
-            <p className="mt-4 max-w-prose whitespace-pre-line text-lg leading-relaxed" lang={event.description ? "is" : undefined}>
+            <p className="mt-4 max-w-prose whitespace-pre-line break-words text-lg leading-relaxed" lang={event.description ? "is" : undefined}>
               {event.description ?? summaryOf(ev, lang)}
             </p>
             {attribution.length ? (

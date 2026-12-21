@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { List, Map as MapIcon } from "lucide-react";
 import { EventGrid } from "@/components/cards/event-card";
 import { EventRail } from "@/components/event-rail";
+import { JsonLd } from "@/components/json-ld";
 import { FilterBar } from "@/components/filters";
 import { Link } from "@/components/lang";
 import { LazyMap, type MapPoint } from "@/components/map";
@@ -12,6 +13,8 @@ import { parsePageParams, toPageParams, type EventFilters, type PageView } from 
 import { applyIntent, parseIntent } from "@/lib/intent";
 import { eventTitle, formatCount, t, toLang, type Lang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
+import { absoluteUrl, SITE_NAME } from "@/lib/site";
+import { localize } from "@/lib/i18n";
 import { formatWhen, type WhenKey } from "@/lib/time";
 import { listEvents, searchEvents, type EventSummary } from "@/server/data/events";
 import { listRegions } from "@/server/data/places";
@@ -89,6 +92,7 @@ export default async function HomePage({ params, searchParams }: Props) {
 
   return (
     <>
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: absoluteUrl(localize("/", lang)), inLanguage: lang }} />
       <section className="border-b border-line" aria-labelledby="hero-title">
         <Container className="pt-8 pb-6 sm:pt-12">
           <p className="eyebrow text-ink-2">{dinner ? s.dinnerSoon : s.homeCount(formatCount(result.total, lang), label.toLowerCase())}</p>

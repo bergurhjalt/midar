@@ -48,6 +48,10 @@ The home search uses the example placeholder. After a phrase, the page lists the
 
 `/en` pages were served with `<html lang="is">`. The proxy now sets `x-midar-lang`, and the root layout writes `en` or `is` on `<html>`. Canonical and hreflang alternates were already emitted by page metadata; this change does not replace them.
 
+## 2026-12-21: Structured data follows real listing types
+
+Event pages already emit schema.org Event, SportsEvent, ScreeningEvent or ExhibitionEvent. A zero price is left out of the Offer. Restaurant and LodgingBusiness are not emitted, because no restaurant or lodging listing is published. The home page emits WebSite. The sitemap lists each Icelandic URL with `is`, `en` and `x-default` alternates.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
