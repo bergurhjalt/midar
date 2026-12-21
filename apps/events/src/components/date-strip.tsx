@@ -45,19 +45,19 @@ export function DateStrip({
         </Link>
       ) : null}
       <Link href={hrefFor(cinema ? { when: "idag" } : { when: "idag" })} aria-current={selectedWhen === "idag" || (!cinema && selectedDay === today) ? "true" : undefined} className={cn(tileBase, selectedWhen === "idag" || (!cinema && selectedDay === today) ? active : idle)}>
-        <span className="eyebrow text-base">{s.today}</span>
+        <span className="font-serif text-sm italic leading-none">{s.today}</span>
       </Link>
       {cinema ? (
         <Link href={hrefFor({ day: days[1] })} aria-current={selectedDay === days[1] ? "true" : undefined} className={cn(tileBase, selectedDay === days[1] ? active : idle)}>
-          <span className="eyebrow text-base">{s.tomorrow}</span>
+          <span className="font-serif text-sm italic leading-none">{s.tomorrow}</span>
         </Link>
       ) : (
         <Link href={hrefFor({ when: "ikvold" })} aria-current={selectedWhen === "ikvold" ? "true" : undefined} className={cn(tileBase, selectedWhen === "ikvold" ? active : idle)}>
-          <span className="eyebrow text-base">{s.tonight}</span>
+          <span className="font-serif text-sm italic leading-none">{s.tonight}</span>
         </Link>
       )}
       <Link href={hrefFor({ when: "helgin" })} aria-current={selectedWhen === "helgin" ? "true" : undefined} className={cn(tileBase, selectedWhen === "helgin" ? active : idle)}>
-        <span className="eyebrow text-base">{s.weekend}</span>
+        <span className="font-serif text-sm italic leading-none">{s.weekend}</span>
       </Link>
       <span aria-hidden className="mx-0.5 w-px shrink-0 self-stretch bg-line" />
       {days.slice(cinema ? 2 : 1).map((day, i) => {

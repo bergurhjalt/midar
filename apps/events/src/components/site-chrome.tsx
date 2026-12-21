@@ -25,27 +25,31 @@ export function Logo({ lang, className = "text-2xl" }: { lang: Lang; className?:
   );
 }
 
-export function SearchForm({ lang, defaultValue, className, autoFocus, action = "/vidburdir", placeholder }: { lang: Lang; defaultValue?: string; className?: string; autoFocus?: boolean; action?: string; placeholder?: string }) {
+export function SearchForm({ lang, defaultValue, className, autoFocus, action = "/vidburdir", placeholder, id = "site-search", inputClassName }: { lang: Lang; defaultValue?: string; className?: string; autoFocus?: boolean; action?: string; placeholder?: string; id?: string; inputClassName?: string }) {
   const s = t(lang);
   return (
     <form action={localize(action, lang)} role="search" className={className}>
-      <label htmlFor="site-search" className="sr-only">
+      <label htmlFor={id} className="sr-only">
         {s.searchLabel}
       </label>
       <div className="relative">
         <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
         <input
-          id="site-search"
+          id={id}
           name="q"
           type="search"
           defaultValue={defaultValue}
           autoFocus={autoFocus}
           placeholder={placeholder ?? s.searchPlaceholder}
-          className="h-12 w-full rounded-sm border border-line-strong bg-paper-2 pl-9 pr-3 text-sm placeholder:text-ink-3 focus:border-ink focus:outline-none"
+          className={cnSearch(inputClassName)}
         />
       </div>
     </form>
   );
+}
+
+function cnSearch(extra?: string) {
+  return ["h-12 w-full rounded-[16px] border border-line-strong bg-paper-2 pl-9 pr-3 text-sm placeholder:text-ink-3 focus:border-ink focus:outline-none", extra].filter(Boolean).join(" ");
 }
 
 export function Header({ lang }: { lang: Lang }) {

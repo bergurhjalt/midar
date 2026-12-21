@@ -106,6 +106,28 @@ export const OPTIMIZED_HOSTS = new Set([
   "www.graenihatturinn.is",
 ]);
 
+/** A picture the source published, served through next/image. Unsplash is never shown. */
+export function publishedPicture(url: string | null | undefined, credit?: string | null): Picture | null {
+  if (!url?.startsWith("https://") || /unsplash\.com/i.test(url)) return null;
+  let host = "source";
+  try {
+    host = new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+  return {
+    variants: [{ url, w: 960, h: 540 }],
+    width: 960,
+    height: 540,
+    dominant: null,
+    sourceUrl: url,
+    origin: "source",
+    license: credit || host,
+    credit: credit || host,
+    creditUrl: url,
+  };
+}
+
 export function imageProps(url: string): { src: string; unoptimized?: boolean } {
   try {
     return OPTIMIZED_HOSTS.has(new URL(url).hostname) ? { src: url } : { src: url, unoptimized: true };

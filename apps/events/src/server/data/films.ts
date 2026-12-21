@@ -1,7 +1,7 @@
 import "server-only";
 import { getDb } from "@midar/db";
 import { sql } from "drizzle-orm";
-import { pictureFrom, type Picture } from "@/lib/images";
+import { pictureFrom, publishedPicture, type Picture } from "@/lib/images";
 import { hideSeedEvents } from "@/lib/seed";
 import { addDays, parseDay, startOfDay } from "@/lib/time";
 
@@ -42,6 +42,7 @@ type Row = {
   dubbed: boolean;
   subtitles: string | null;
   poster: Record<string, unknown> | null;
+  image_url: string | null;
   importance: number;
   venue_id: string;
   venue_name: string;
@@ -64,6 +65,7 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
   const rows = await db.execute<Row>(sql`
     select f.id as film_id, f.key, f.title, f.original_title, f.runtime_minutes, f.age_rating, f.genres, f.dubbed, f.subtitles,
       (select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant, 'sourceUrl', i.source_url, 'origin', i.origin, 'credit', i.credit, 'creditUrl', i.credit_url) from images i where i.id = coalesce(f.poster_image_id, e.image_id) and i.status = 'ok') as poster,
+      e.image_url,
       e.importance, v.id as venue_id, v.name as venue_name, case when v.is_placeholder then null else v.slug end as venue_slug, v.city, e.slug as event_slug,
       o.starts_at::text as starts_at, o.ticket_url, o.sold_out
     from events e
@@ -89,7 +91,7 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
         genres: r.genres ?? [],
         dubbed: r.dubbed,
         subtitles: r.subtitles,
-        poster: pictureFrom(r.poster as never),
+        poster: pictureFrom(r.poster as never) ?? publishedPicture(r.image_url),
         eventSlug: r.event_slug,
         importance: r.importance,
         cinemas: [],
@@ -97,7 +99,7 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
       };
       films.set(r.film_id, film);
     }
-    if (!film.poster && r.poster) film.poster = pictureFrom(r.poster as never);
+    if (!film.poster) film.poster = pictureFrom(r.poster as never) ?? publishedPicture(r.image_url);
     let cinema = film.cinemas.find((c) => c.venueId === r.venue_id);
     if (!cinema) {
       cinema = { venueId: r.venue_id, venueName: r.venue_name, venueSlug: r.venue_slug, city: r.city, eventSlug: r.event_slug, times: [] };

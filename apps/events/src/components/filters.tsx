@@ -20,6 +20,7 @@ export function FilterBar({
   regions,
   view,
   hideKids = false,
+  sheetOnly = false,
   className,
 }: {
   filters: EventFilters;
@@ -27,6 +28,8 @@ export function FilterBar({
   regions: RegionOption[];
   view?: PageView;
   hideKids?: boolean;
+  /** Home keeps the sheet behind one button. Listing pages still show the chip row. */
+  sheetOnly?: boolean;
   className?: string;
 }) {
   const lang = useLang();
@@ -50,18 +53,27 @@ export function FilterBar({
     </Link>
   );
 
+  const trigger = (
+    <button
+      type="button"
+      onClick={() => dialog.current?.showModal()}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 rounded-[16px] border border-ink bg-paper-2 font-semibold hover:bg-paper-3",
+        sheetOnly ? "h-10 px-3 text-sm" : "h-12 px-3 text-sm",
+      )}
+    >
+      <SlidersHorizontal aria-hidden className="size-3.5" />
+      {s.title}
+      {activeCount ? <span className="grid size-4 place-items-center rounded-xs bg-ink text-[10px] text-paper">{activeCount}</span> : null}
+    </button>
+  );
+
   return (
     <div className={cn("flex items-center gap-2", className)}>
+      {sheetOnly ? trigger : null}
+      {sheetOnly ? null : (
       <div className="rail -mx-4 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-4 pe-8 min-[820px]:flex-wrap min-[820px]:overflow-visible min-[820px]:pe-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <button
-          type="button"
-          onClick={() => dialog.current?.showModal()}
-          className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-sm border border-ink bg-paper-2 px-3 text-sm font-semibold hover:bg-paper-3"
-        >
-          <SlidersHorizontal aria-hidden className="size-3.5" />
-          {s.title}
-          {activeCount ? <span className="grid size-4 place-items-center rounded-xs bg-ink text-[10px] text-paper">{activeCount}</span> : null}
-        </button>
+        {trigger}
         {pill(Boolean(filters.price), filters.price ? s.prices[filters.price]! : s.price, filters.price ? href({ price: undefined, free: undefined }) : href({ price: "undir-3000" }))}
         {pill(Boolean(filters.region), filters.region ? regions.find((r) => r.slug === filters.region)?.name ?? s.region : s.region, filters.region ? href({ region: undefined }) : href({ region: "hofudborgarsvaedid" }))}
         {hideKids ? null : pill(Boolean(filters.kids), s.kids, href({ kids: filters.kids ? undefined : true }), "var(--cat-fjolskyldan)")}
@@ -73,6 +85,7 @@ export function FilterBar({
           </Link>
         ) : null}
       </div>
+      )}
 
       <dialog
         ref={dialog}

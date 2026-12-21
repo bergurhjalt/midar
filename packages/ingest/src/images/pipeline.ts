@@ -75,16 +75,64 @@ export async function ogImageOf(pageUrl: string): Promise<string | undefined> {
     const m = re.exec(html);
     return m?.[1] || m?.[2];
   };
-  const raw =
-    pick(/<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i) ??
-    pick(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::secure_url)?["']/i) ??
-    pick(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
-  if (!raw) return undefined;
-  const url = raw.replace(/&amp;/g, "&").trim();
-  const abs = new URL(url, res.url).toString();
-  // Generic site logos, share images and placeholders are not pictures of the event or the place.
-  if (GENERIC_IMAGE.test(abs)) return undefined;
-  return abs;
+  const candidates: string[] = [];
+  const push = (value: string | undefined) => {
+    if (!value) return;
+    try {
+      const abs = new URL(value.replace(/&amp;/g, "&").trim(), res.url).toString();
+      if (!GENERIC_IMAGE.test(abs)) candidates.push(abs);
+    } catch {
+      /* ignore a relative path that does not resolve */
+    }
+  };
+  push(pick(/<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i));
+  push(pick(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::secure_url)?["']/i));
+  push(pick(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i));
+  for (const block of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    push(jsonLdImage(block[1] ?? ""));
+  }
+  const main = /<main\b[\s\S]*?<\/main>/i.exec(html)?.[0] ?? html;
+  for (const tag of main.matchAll(/<img\b[^>]*>/gi)) {
+    const src = /(?:src|data-src)=["']([^"']+)["']/i.exec(tag[0])?.[1];
+    const width = Number(/width=["'](\d+)/i.exec(tag[0])?.[1] ?? 0);
+    if (src && (width === 0 || width >= 400)) push(src);
+  }
+  return candidates[0];
+}
+
+/** Event.image from a JSON-LD block, when the page publishes one. */
+function jsonLdImage(raw: string): string | undefined {
+  try {
+    const data = JSON.parse(raw) as unknown;
+    const nodes = Array.isArray(data) ? data : [data];
+    for (const node of nodes) {
+      const found = imageField(node);
+      if (found) return found;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+function imageField(node: unknown): string | undefined {
+  if (!node || typeof node !== "object") return undefined;
+  const record = node as { image?: unknown; "@graph"?: unknown };
+  const image = record.image;
+  if (typeof image === "string") return image;
+  if (Array.isArray(image)) {
+    const first = image.find((item) => typeof item === "string" || (item && typeof item === "object" && "url" in item));
+    if (typeof first === "string") return first;
+    if (first && typeof first === "object" && "url" in first && typeof first.url === "string") return first.url;
+  }
+  if (image && typeof image === "object" && "url" in image && typeof image.url === "string") return image.url;
+  if (Array.isArray(record["@graph"])) {
+    for (const child of record["@graph"]) {
+      const found = imageField(child);
+      if (found) return found;
+    }
+  }
+  return undefined;
 }
 
 const hex = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
@@ -337,7 +385,7 @@ export async function enrichImages(db: Database = getDb(), opts: { limit?: numbe
       imgId = await storeImage(db, ev.imageUrl, "source");
       if (imgId) how = "fromFeed";
     }
-    if (!imgId && ev.fullSource) {
+    if (!imgId) {
       // The event's own page (organizer) or its ticket page. Never an aggregator.
       for (const page of [ev.url, ev.ticketUrl]) {
         if (!page || !mayReadOg(page) || outOfTime()) continue;
@@ -358,6 +406,17 @@ export async function enrichImages(db: Database = getDb(), opts: { limit?: numbe
     if (!imgId && ev.venueImageId) {
       imgId = ev.venueImageId;
       how = "fromVenue";
+    }
+    if (!imgId && ev.venueUrl && mayReadOg(ev.venueUrl) && !outOfTime()) {
+      try {
+        const og = await ogImageOf(ev.venueUrl);
+        if (og) {
+          imgId = await storeImage(db, og, "venue-og");
+          if (imgId) how = "fromVenue";
+        }
+      } catch (err) {
+        log(`venue og failed ${ev.venueUrl}: ${err instanceof Error ? err.message : String(err)}`);
+      }
     }
     if (imgId) {
       await db.update(events).set({ imageId: imgId }).where(eq(events.id, ev.id));

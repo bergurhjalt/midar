@@ -14,7 +14,7 @@ import {
 } from "@midar/db";
 import { and, asc, desc, eq, gte, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { HAPPENING_KINDS, priceBounds, resolveRange, type EventFilters } from "@/lib/filters";
-import { pictureFrom, type Picture } from "@/lib/images";
+import { pictureFrom, publishedPicture, type Picture } from "@/lib/images";
 import { committedPhoto } from "@/lib/venue-photos";
 import { hideSeedEvents } from "@/lib/seed";
 import { addDays, isoDay, startOfDay } from "@/lib/time";
@@ -162,6 +162,7 @@ type Raw = {
   filmId: string | null;
   film: { ageRating: string | null; dubbed: boolean } | null;
   match: Record<string, unknown> | null;
+  imageUrl: string | null;
 };
 
 function shape(r: Raw): EventSummary {
@@ -175,7 +176,7 @@ function shape(r: Raw): EventSummary {
     title: r.title,
     titleEn: r.titleEn,
     kind: r.kind,
-    picture: pictureFrom(r.picture as never) ?? committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never),
+    picture: pictureFrom(r.picture as never) ?? publishedPicture(r.imageUrl) ?? committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never),
     venuePicture: committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never),
     isFree: r.isFree,
     venueName: r.venueName,
@@ -225,6 +226,7 @@ const summaryColumns = () => ({
   titleEn: e.titleEn,
   kind: e.kind,
   picture: pictureSql,
+  imageUrl: e.imageUrl,
   venuePicture: venuePictureSql,
   isFree: e.isFree,
   venueName: venueNameSql,

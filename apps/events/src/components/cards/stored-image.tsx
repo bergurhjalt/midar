@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
-import { imgAttrs, type Picture } from "@/lib/images";
+import { imageProps, imgAttrs, type Picture } from "@/lib/images";
 import { cn } from "../ui";
 
 /**
@@ -28,12 +28,15 @@ export function StoredImage({
 }) {
   const [loaded, setLoaded] = useState(false);
   const src0 = picture.variants[0]?.url ?? "";
-  const committed = src0.startsWith("/venue-photos/") || src0.startsWith("/restaurant-photos/");
+  const remote = src0.startsWith("https://");
+  const committed = src0.startsWith("/venue-photos/") || src0.startsWith("/restaurant-photos/") || remote;
   if (committed) {
     const src = picture.variants.at(-1)!.url;
+    const remoteProps = remote ? imageProps(src) : { src };
     return (
       <Image
-        src={src}
+        src={remoteProps.src}
+        unoptimized={"unoptimized" in remoteProps ? remoteProps.unoptimized : undefined}
         alt={alt}
         fill
         sizes={sizes}

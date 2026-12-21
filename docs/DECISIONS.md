@@ -199,3 +199,11 @@ On a phone each filter group is one horizontal row. The fade sits on the edge an
 ## 2026-12-21: Every card uses a source image or a designed poster
 
 Bergur decided that every card shows a real image, using the picture the source itself publishes. That extends the Dineout and Noona share-image rule to cinemas, ticket pages and venue sites. The stored row keeps the source URL and the page in the credit link. The credit reads Mynd or Photo and the publisher. A request to remove an image goes in docs/image-removals.txt. The weekly image cron drops a picture whose source no longer answers. When no picture is stored, the card draws a typographic poster in the category colour, with the title, venue and date, and no skeleton bars.
+
+## 2026-12-21: The home leads with columns, not a headline
+
+Bergur rejected the home headline "Hvað er að gerast í dag". The page now opens with a one-line dateline (the weekday and date, then Reykjavík, or the town in the URL when the visitor has chosen one). It does not ask for the device location. Under that sit the search field and Í dag / Í kvöld / Um helgina. A mosaic of real pictures follows, then three columns (tonight, tomorrow, the weekend) that become tabs on a phone, then image rails for concerts, cinema, table booking, kids, and theatre. A rail with fewer than three real items is left out. Filters sit behind Síur. The list and map stay as icons. Evening ideas are wide cards, and a walking time is shown only when both coordinates are known.
+
+## 2026-12-21: A published image URL is shown when it answers
+
+Upcoming events that had no stored file still published an image URL on the feed (Hvirfill, Sambíó, Smárabíó, Laugásbíó). Each of those URLs answered. The card shows that URL through next/image, with the host as the credit, and draws the typographic poster only when neither a stored file nor a live URL exists. The ingest still prefers the feed URL, then og:image or twitter:image, then JSON-LD Event.image, then a large image in the page, then the ticket page, then the venue's own page.

@@ -29,8 +29,8 @@ function first(v: string | string[] | undefined) {
 function FilmWallCard({ f, lang, day, priority }: { f: FilmCard; lang: "is" | "en"; day?: string; priority: boolean }) {
   const s = t(lang).film;
   return (
-    <article className="lift group relative flex flex-col">
-      <div className="poster relative aspect-[2/3] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: f.poster?.dominant ?? undefined }}>
+    <article className="lift group relative flex gap-3 min-[820px]:flex-col">
+      <div className="poster relative aspect-[2/3] w-28 shrink-0 overflow-hidden rounded-sm border border-line bg-paper-2 min-[820px]:w-full" style={{ background: f.poster?.dominant ?? undefined }}>
         {f.poster ? <StoredImage picture={f.poster} sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" priority={priority} /> : <GeneratedPoster title={f.title} line={f.cinemas[0]?.venueName} category="kvikmyndir" lang={lang} />}
         {f.ageRating ? (
           <div className="absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-xs bg-paper px-1.5 text-xs font-bold text-ink" title={s.ageRating}>
@@ -42,22 +42,22 @@ function FilmWallCard({ f, lang, day, priority }: { f: FilmCard; lang: "is" | "e
           {f.subtitles ? <span className="rounded-xs bg-paper px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink">{f.subtitles.split(",")[0]}</span> : null}
         </div>
       </div>
-      <div className="mt-2.5 flex flex-col gap-1 px-0.5">
-        <h3 className="display line-clamp-2 text-base leading-tight sm:text-lg">
+      <div className="mt-0 flex min-w-0 flex-1 flex-col gap-1 min-[820px]:mt-2.5">
+        <h2 className="display break-words text-base leading-tight sm:text-lg">
           <Link href={`/bio/${encodeURIComponent(f.key)}`} className="after:absolute after:inset-0 after:content-['']">
             {f.title}
           </Link>
-        </h3>
+        </h2>
         {f.genres.length || f.runtimeMinutes ? <p className="text-xs break-words text-ink-2">{[f.genres.slice(0, 2).join(", "), f.runtimeMinutes ? s.runtime(f.runtimeMinutes) : null].filter(Boolean).join(" · ")}</p> : null}
         <ul className="flex flex-col gap-1" aria-label={s.showtimes}>
           {f.cinemas.slice(0, 3).map((c) => {
             const times = day ? c.times : c.times.slice(0, 4);
             return (
-              <li key={c.venueId} className="flex items-baseline gap-1.5 text-xs">
-                <span className="w-20 shrink-0 break-words font-semibold text-ink-2">{c.venueName.replace(/^Sambíóin\s+/, "")}</span>
-                <span className="flex flex-wrap gap-1">
+                <li key={c.venueId} className="text-xs">
+                <span className="font-semibold text-ink-2">{c.venueName.replace(/^Sambíóin\s+/, "")}</span>
+                <span className="mt-1 flex flex-wrap gap-1">
                   {times.slice(0, 4).map((tm) => (
-                    <Link key={tm.startsAt.toISOString()} href={`/bio/${encodeURIComponent(f.key)}`} className="relative z-10 inline-flex min-h-12 items-center rounded-xs border border-line-strong px-2 font-semibold tabular-nums">
+                    <Link key={tm.startsAt.toISOString()} href={`/bio/${encodeURIComponent(f.key)}`} className="relative z-10 inline-flex h-8 items-center rounded-xs border border-line-strong px-2 font-semibold tabular-nums">
                       {formatTime(tm.startsAt, lang)}
                     </Link>
                   ))}
@@ -138,36 +138,14 @@ export default async function CinemaPage({ params, searchParams }: Props) {
             {s.forKidsOnly}
           </Chip>
         </ChipRow>
-        {films.length ? (
-          <section className="mt-8" aria-labelledby="syningar-dagsins">
-            <h2 id="syningar-dagsins" className="text-lg font-semibold">{lang === "en" ? "Showtimes" : "Sýningartímar"}</h2>
-            <ul className="mt-3 divide-y divide-line border-y border-line">
-              {films.slice(0, 8).map((f) => (
-                <li key={f.id} className="py-3">
-                  <Link href={`/bio/${encodeURIComponent(f.key)}`} className="font-semibold hover:underline">{f.title}</Link>
-                  {f.cinemas.map((c) => (
-                    <p key={c.venueId} className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                      <span className="font-semibold text-ink-2">{c.venueName}</span>
-                      {c.times.slice(0, 6).map((tm) => (
-                        <Link key={tm.startsAt.toISOString()} href={`/bio/${encodeURIComponent(f.key)}`} className="inline-flex h-12 items-center rounded-sm border border-line-strong px-3 font-semibold tabular-nums">
-                          {formatTime(tm.startsAt, lang)}
-                        </Link>
-                      ))}
-                    </p>
-                  ))}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-        <section className="mt-8" aria-label={s.title}>
+        <section className="mt-5" aria-label={s.title}>
           {later && films.length ? <p className="mb-6 text-ink-2">{lang === "en" ? "Nothing on this day. These are the next screenings." : "Ekkert þennan dag. Hér eru næstu sýningar."}</p> : null}
           {films.length === 0 ? (
             <EmptyState title={day ? s.noFilms : lang === "en" ? "No screenings listed" : "Engar sýningar á skrá"}>
               <Link href="/bio" className="font-semibold underline">{lang === "en" ? "See today's films" : "Sjá myndir dagsins"}</Link>
             </EmptyState>
           ) : (
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            <ul className="flex flex-col gap-4 min-[820px]:grid min-[820px]:grid-cols-3 min-[820px]:gap-x-4 min-[820px]:gap-y-8 lg:grid-cols-4 xl:grid-cols-5">
               {films.map((f, i) => (
                 <li key={f.id}>
                   <FilmWallCard f={f} lang={lang} day={day} priority={i < 5} />
