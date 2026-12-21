@@ -15,6 +15,10 @@ export const toLang = (v: unknown): Lang => (isLang(v) ? v : DEFAULT_LANG);
 export function localize(href: string, lang: Lang): string {
   if (lang === DEFAULT_LANG || !href.startsWith("/") || href.startsWith("//")) return href;
   if (/^\/(api|admin|dagatal|_next|media)(\/|$)/.test(href) || href.startsWith("/en/") || href === "/en") return href;
+  const qIndex = href.indexOf("?");
+  const path = qIndex === -1 ? href : href.slice(0, qIndex);
+  const query = qIndex === -1 ? "" : href.slice(qIndex);
+  if (path === "/deit" || path.startsWith("/deit/")) return `/en/date${path.slice("/deit".length)}${query}`;
   return href === "/" ? "/en" : `/en${href}`;
 }
 

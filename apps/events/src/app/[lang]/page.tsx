@@ -104,6 +104,14 @@ export default async function HomePage({ params, searchParams }: Props) {
           </h1>
           <p className="mt-3 max-w-xl text-ink-2">{s.heroSub}</p>
           <SearchForm lang={lang} action="/" defaultValue={parsed.filters.q} placeholder={s.homeSearch} className="mt-5 max-w-xl" />
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/deit" className="inline-flex h-12 items-center rounded-sm bg-ink px-5 font-semibold text-paper">
+              {lang === "en" ? "Date ideas" : "Deit og hugmyndir"}
+            </Link>
+            <Link href="/deit?hvenaer=ikvold&vibe=matur" className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink">
+              {lang === "en" ? "Book a table tonight" : "Bóka borð í kvöld"}
+            </Link>
+          </div>
           {intent && parsed.filters.q ? (
             <p className="mt-2 text-sm text-ink-2">
               {lang === "en" ? "Understood as" : "Skilið sem"}: {[intent.when === "ikvold" ? s.tonight : intent.when === "helgin" ? s.weekend : intent.when === "idag" ? s.today : null, intent.postal, intent.category ? categoryLabel(CATEGORIES.find((c) => c.slug === intent.category) ?? CATEGORIES[0]!, lang) : null, intent.kids ? s.forKids : null].filter(Boolean).join(" · ") || parsed.filters.q}

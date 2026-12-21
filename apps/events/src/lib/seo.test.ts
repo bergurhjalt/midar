@@ -8,4 +8,9 @@ describe("alternates", () => {
     assert.equal(en?.canonical, "/en/vidburdir");
     assert.deepEqual(en?.languages, { is: "/vidburdir", en: "/en/vidburdir", "x-default": "/vidburdir" });
   });
+
+  it("serves the date page at /en/date", () => {
+    const en = alternates("/deit", "en");
+    assert.equal(en?.canonical, "/en/date");
+  });
 });
