@@ -49,9 +49,9 @@ export function BleedCard({
   const price = statedPrice(event, lang);
   const place = event.venueName;
   return (
-    <article className={cn("group relative overflow-hidden rounded-[16px] bg-ink", className)}>
+    <article data-card="event" className={cn("group relative overflow-hidden rounded-[16px] bg-ink", className)}>
       {event.picture ? (
-        <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} alt="" />
+        <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} alt="" mark={event.picture.fromVenue ? "venue" : "event"} />
       ) : (
         <GeneratedPoster title={title} line={place} category={event.categorySlug} lang={lang} size="hero" />
       )}
@@ -90,10 +90,10 @@ export function CompactRow({ event, lang, now }: { event: EventSummary; lang: La
   const title = eventTitle(event, lang);
   const price = statedPrice(event, lang);
   return (
-    <article className="relative flex items-start gap-2 border-b border-line py-2 last:border-0">
+    <article data-card="event" className="relative flex items-start gap-2 border-b border-line py-2 last:border-0">
       <div className="relative size-[72px] shrink-0 overflow-hidden rounded-[16px] bg-paper-3">
         {event.picture ? (
-          <StoredImage picture={event.picture} sizes="72px" targetWidth={160} alt="" />
+          <StoredImage picture={event.picture} sizes="72px" targetWidth={160} alt="" mark={event.picture.fromVenue ? "venue" : "event"} />
         ) : (
           <GeneratedPoster title={title} category={event.categorySlug} lang={lang} size="tile" />
         )}
@@ -153,10 +153,10 @@ export function PosterTile({ event, lang, now }: { event: EventSummary; lang: La
   const title = eventTitle(event, lang);
   return (
     <li className="w-[148px] shrink-0 snap-start">
-      <article className="relative">
+      <article data-card="event" className="relative">
         <div className="relative aspect-[2/3] overflow-hidden rounded-[16px] bg-paper-3">
           {event.picture ? (
-            <StoredImage picture={event.picture} sizes="148px" targetWidth={320} alt="" />
+            <StoredImage picture={event.picture} sizes="148px" targetWidth={320} alt="" mark={event.picture.fromVenue ? "venue" : "event"} />
           ) : (
             <GeneratedPoster title={title} line={event.venueName} category="kvikmyndir" lang={lang} />
           )}

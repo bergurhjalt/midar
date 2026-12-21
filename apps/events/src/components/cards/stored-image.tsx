@@ -17,6 +17,7 @@ export function StoredImage({
   targetWidth = 480,
   className,
   style,
+  mark,
 }: {
   picture: Picture;
   alt?: string;
@@ -25,6 +26,8 @@ export function StoredImage({
   targetWidth?: number;
   className?: string;
   style?: CSSProperties;
+  /** Whose picture this is. Venue fallbacks are not the card's own image. */
+  mark?: "event" | "film" | "venue" | "restaurant";
 }) {
   const [loaded, setLoaded] = useState(false);
   const src0 = picture.variants[0]?.url ?? "";
@@ -43,6 +46,7 @@ export function StoredImage({
         priority={priority}
         className={cn("object-cover", className)}
         style={{ background: picture.dominant ?? "var(--paper-3)", ...style }}
+        data-own={mark}
       />
     );
   }
@@ -58,14 +62,15 @@ export function StoredImage({
       alt={alt}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : undefined}
-      decoding="async"
+      decoding={priority ? "sync" : "async"}
+      data-own={mark}
       onLoad={() => setLoaded(true)}
       ref={(el) => {
         if (el?.complete && !loaded) setLoaded(true);
       }}
       data-fade={priority ? undefined : ""}
-      className={cn("h-full w-full object-cover", !priority && "img-fade", !priority && loaded && "is-loaded", className)}
-      style={{ background: picture.dominant ?? "var(--paper-3)", ...style }}
+      className={cn(priority ? "block w-full object-cover" : "h-full w-full object-cover", !priority && "img-fade", !priority && loaded && "is-loaded", className)}
+      style={{ background: picture.dominant ?? "var(--paper-3)", aspectRatio: priority ? `${a.width} / ${a.height}` : undefined, ...style }}
     />
   );
 }

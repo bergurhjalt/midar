@@ -56,9 +56,9 @@ function FilmWallCard({ f, lang, day, later, priority }: { f: FilmCard; lang: "i
   const s = t(lang).film;
   const rows = f.cinemas.map((cinema) => ({ cinema, slot: cinemaDay(cinema, day, later) })).filter((row) => row.slot);
   return (
-    <article className="lift group relative flex gap-3 min-[820px]:flex-col">
+    <article data-card="film" className="lift group relative flex gap-3 min-[820px]:flex-col">
       <div className="poster relative aspect-[2/3] w-28 shrink-0 overflow-hidden rounded-sm border border-line bg-paper-2 min-[820px]:w-full" style={{ background: f.poster?.dominant ?? undefined }}>
-        {f.poster ? <StoredImage picture={f.poster} sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" priority={priority} /> : <GeneratedPoster title={f.title} line={f.cinemas[0]?.venueName} category="kvikmyndir" lang={lang} />}
+        {f.poster ? <StoredImage picture={f.poster} sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" priority={priority} mark="film" /> : <GeneratedPoster title={f.title} line={f.cinemas[0]?.venueName} category="kvikmyndir" lang={lang} />}
         {f.ageRating ? (
           <div className="absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-xs bg-paper px-1.5 text-xs font-bold text-ink" title={s.ageRating}>
             {/^\D*(\d+)/.exec(f.ageRating)?.[1] ?? "L"}

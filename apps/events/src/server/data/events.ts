@@ -14,6 +14,7 @@ import {
 } from "@midar/db";
 import { and, asc, desc, eq, gte, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { HAPPENING_KINDS, priceBounds, resolveRange, type EventFilters } from "@/lib/filters";
+import { committedImage } from "@/lib/image-manifest";
 import { pictureFrom, type Picture } from "@/lib/images";
 import { committedPhoto } from "@/lib/venue-photos";
 import { hideSeedEvents } from "@/lib/seed";
@@ -164,7 +165,29 @@ type Raw = {
   film: { ageRating: string | null; dubbed: boolean } | null;
   match: Record<string, unknown> | null;
   imageUrl: string | null;
+  pageUrl: string | null;
+  sourceUrl: string | null;
+  filmKey: string | null;
 };
+
+function ownPicture(r: Raw): Picture | null {
+  return (
+    pictureFrom(r.picture as never) ??
+    committedImage({
+      slug: r.slug,
+      title: r.title,
+      sourceUrl: r.sourceUrl,
+      pageUrl: r.pageUrl,
+      imageUrl: r.imageUrl,
+      filmKey: r.filmKey,
+    })
+  );
+}
+
+function venueFallback(r: Raw): Picture | null {
+  const photo = committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never);
+  return photo ? { ...photo, fromVenue: true } : null;
+}
 
 function shape(r: Raw): EventSummary {
   const m = r.match as (Omit<MatchSummary, "home" | "away"> & { home: { name: string; slug: string | null; crest: Record<string, unknown> | null }; away: { name: string; slug: string | null; crest: Record<string, unknown> | null } }) | null;
@@ -177,8 +200,8 @@ function shape(r: Raw): EventSummary {
     title: r.title,
     titleEn: r.titleEn,
     kind: r.kind,
-    picture: pictureFrom(r.picture as never) ?? committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never),
-    venuePicture: committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never),
+    picture: ownPicture(r) ?? venueFallback(r),
+    venuePicture: venueFallback(r),
     isFree: r.isFree,
     venueName: r.venueName,
     venueSlug: r.venueSlug,
@@ -228,6 +251,9 @@ const summaryColumns = () => ({
   kind: e.kind,
   picture: pictureSql,
   imageUrl: e.imageUrl,
+  pageUrl: e.url,
+  sourceUrl: sql<string | null>`(select s.url from sources s where s.event_id = ${e.id} and s.url is not null order by s.last_seen_at desc nulls last limit 1)`,
+  filmKey: sql<string | null>`(select f.key from films f where f.id = ${e.filmId})`,
   venuePicture: venuePictureSql,
   isFree: e.isFree,
   venueName: venueNameSql,

@@ -1,6 +1,7 @@
 import "server-only";
 import { getDb } from "@midar/db";
 import { sql } from "drizzle-orm";
+import { committedImage } from "@/lib/image-manifest";
 import { pictureFrom, type Picture } from "@/lib/images";
 import { hideSeedEvents } from "@/lib/seed";
 import { addDays, parseDay, startOfDay } from "@/lib/time";
@@ -94,7 +95,7 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
         genres: r.genres ?? [],
         dubbed: r.dubbed,
         subtitles: r.subtitles,
-        poster: pictureFrom(r.poster as never),
+        poster: pictureFrom(r.poster as never) ?? committedImage({ filmKey: r.key, title: r.title }),
         aliases: [],
         eventSlug: r.event_slug,
         importance: r.importance,
@@ -103,7 +104,7 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
       };
       films.set(r.film_id, film);
     }
-    if (!film.poster) film.poster = pictureFrom(r.poster as never);
+    if (!film.poster) film.poster = pictureFrom(r.poster as never) ?? committedImage({ filmKey: r.key, title: r.title });
     let cinema = film.cinemas.find((c) => c.venueId === r.venue_id);
     if (!cinema) {
       cinema = { venueId: r.venue_id, venueName: r.venue_name, venueSlug: r.venue_slug, city: r.city, eventSlug: r.event_slug, times: [] };

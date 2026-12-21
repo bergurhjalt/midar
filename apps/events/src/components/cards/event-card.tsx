@@ -74,12 +74,12 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
   const showingLine = event.occurrenceCount > 1 ? (lang === "en" ? `${event.occurrenceCount} showings today` : `${event.occurrenceCount} sýningar í dag`) : null;
   const place = placeLine(event.venueName, event.venueCity);
   return (
-    <article className={cn("lift group relative flex flex-col", className)}>
+    <article data-card="event" className={cn("lift group relative flex flex-col", className)}>
       <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
         <Band category={event.categorySlug} lang={lang} />
         <div className="relative aspect-[3/2]" style={{ background: event.picture?.dominant ?? undefined }}>
           {event.picture ? (
-            <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} />
+            <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} mark={event.picture.fromVenue ? "venue" : "event"} />
           ) : (
             <GeneratedPoster title={title} line={[place, when].filter(Boolean).join(" · ")} category={event.categorySlug} lang={lang} />
           )}
@@ -129,10 +129,10 @@ export function FilmCard({ event, lang, priority = false, className, sizes = "(m
   const rest = times.length - shown.length;
   const first = times[0] ?? event.nextStart;
   return (
-    <article className={cn("lift group relative flex flex-col", className)}>
+    <article data-card="event" className={cn("lift group relative flex flex-col", className)}>
       <div className="poster relative aspect-[2/3] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: event.picture?.dominant ?? undefined }}>
         {event.picture ? (
-          <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} />
+          <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} mark={event.picture.fromVenue ? "venue" : "event"} />
         ) : (
           <GeneratedPoster title={title} line={event.venueName} category="kvikmyndir" lang={lang} />
         )}
@@ -204,7 +204,7 @@ export function MatchCard({ event, lang, className, day, now }: CardProps) {
   const sportLabel = m ? s.sports.sports[m.sport] ?? m.sport : "";
   const ticket = event.priceMin != null || !event.isFree;
   return (
-    <article className={cn("lift group relative flex flex-col", className)}>
+    <article data-card="event" className={cn("lift group relative flex flex-col", className)}>
       <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
         <Band category="ithrottir" lang={lang} label={[sportLabel, m?.competition].filter(Boolean).join(" · ")} />
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-4">
@@ -258,12 +258,12 @@ export function ExhibitionCard({ event, lang, priority = false, className, sizes
   const place = placeLine(event.venueName, event.venueCity);
   const price = formatPrice(event.priceMin, event.priceMax, event.isFree, lang);
   return (
-    <article className={cn("lift group relative flex flex-col", className)}>
+    <article data-card="event" className={cn("lift group relative flex flex-col", className)}>
       <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
         <Band category={event.categorySlug} lang={lang} label={event.kind === "programme" ? t(lang).kinds.programme : undefined} />
         <div className="relative aspect-[4/3]" style={{ background: event.picture?.dominant ?? undefined }}>
           {event.picture ? (
-            <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={960} />
+            <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={960} mark={event.picture.fromVenue ? "venue" : "event"} />
           ) : (
             <GeneratedPoster title={title} line={[place, range].filter(Boolean).join(" · ")} category={event.categorySlug} lang={lang} />
           )}

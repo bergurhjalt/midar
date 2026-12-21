@@ -23,6 +23,7 @@ import { alternates } from "@/lib/seo";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { localize } from "@/lib/i18n";
 import { placeName } from "@/lib/place-name";
+import { committedRestaurant } from "@/lib/image-manifest";
 import { cuisineLabel, restaurantSnapshot } from "@/lib/restaurants";
 import { placeHomeItems } from "@/lib/tonight";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
@@ -142,7 +143,7 @@ export default async function HomePage({ params, searchParams }: Props) {
   const stageRail = rails[3] ?? [];
   const bookable = (place: (typeof restaurantSnapshot.places)[number]) => {
     const book = bookingAction(place);
-    return (place.bookingProvider === "dineout" || place.bookingProvider === "noona") && book?.kind === "book" && restaurantPicture(place.image, place.name);
+    return (place.bookingProvider === "dineout" || place.bookingProvider === "noona") && book?.kind === "book" && restaurantPicture(place.image ?? committedRestaurant(place.id), place.name);
   };
   const localTables = restaurantSnapshot.places.filter((place) => bookable(place) && placeName(place.city) === placeName(area));
   const tables = (localTables.length >= 3 ? localTables : restaurantSnapshot.places.filter((place) => bookable(place))).slice(0, 12);
@@ -323,12 +324,12 @@ export default async function HomePage({ params, searchParams }: Props) {
           <HomeRail title={en ? "Book a table tonight" : "Bóka borð í kvöld"} href="/matur-og-drykkur" label="rail-bord" seeAll={s.seeAll} lang={lang}>
             {tables.map((place) => {
               const action = bookingAction(place);
-              const picture = restaurantPicture(place.image, `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`);
+              const picture = restaurantPicture(place.image ?? committedRestaurant(place.id), `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`);
               return (
                 <li key={place.id} className="w-[240px] shrink-0 snap-start">
-                  <article className="relative overflow-hidden rounded-[16px] border border-line bg-paper">
+                  <article data-card="restaurant" className="relative overflow-hidden rounded-[16px] border border-line bg-paper">
                     <div className="relative aspect-[4/3] bg-paper-3">
-                      {picture ? <StoredImage picture={picture} sizes="240px" alt="" /> : null}
+                      {picture ? <StoredImage picture={picture} sizes="240px" alt="" mark="restaurant" /> : null}
                     </div>
                     <div className="p-3">
                       <h3 className="break-words text-base font-semibold leading-snug">{place.name}</h3>

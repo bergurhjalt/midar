@@ -66,7 +66,7 @@ export default async function FilmPage({ params }: Props) {
       </nav>
       <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,300px)_1fr]">
         <div className="poster relative mx-auto aspect-[2/3] w-full max-w-[220px] overflow-hidden rounded-sm border border-line bg-paper-2 sm:max-w-[300px]" style={{ background: f.poster?.dominant ?? undefined }}>
-          {f.poster ? <StoredImage picture={f.poster} sizes="300px" priority targetWidth={960} /> : <GeneratedPoster title={f.title} line={f.runtimeMinutes ? s.film.runtime(f.runtimeMinutes) : null} category="kvikmyndir" lang={lang} size="hero" />}
+          {f.poster ? <StoredImage picture={f.poster} sizes="300px" priority targetWidth={960} mark="film" /> : <GeneratedPoster title={f.title} line={f.runtimeMinutes ? s.film.runtime(f.runtimeMinutes) : null} category="kvikmyndir" lang={lang} size="hero" />}
         </div>
         <div>
           <h1 className="plakat text-4xl sm:text-5xl">{f.title}</h1>
