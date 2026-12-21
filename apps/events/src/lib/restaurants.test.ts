@@ -21,7 +21,7 @@ describe("restaurants", () => {
       },
       "is",
     );
-    assert.equal(line, "Veitingastaður · Laugavegur 1, 101, Reykjavík · fiskur og franskar");
+    assert.equal(line, "Veitingastaður · Laugavegur 1, 101 Reykjavík · fiskur og franskar");
     assert.equal(restaurantLine({ ...{
       id: "node/1",
       name: "Neó",
@@ -35,7 +35,7 @@ describe("restaurants", () => {
       openingHours: null,
       lat: null,
       lon: null,
-    } }, "en"), "Restaurant · Laugavegur 1, 101, Reykjavík · fish and chips");
+    } }, "en"), "Restaurant · Laugavegur 1, 101 Reykjavík · fish and chips");
     assert.equal(line.includes("kr."), false);
     assert.equal(
       restaurantLine(

@@ -7,7 +7,7 @@ import { categoryDef } from "@/lib/categories";
 import { t, toLang, type Lang } from "@/lib/i18n";
 import type { Picture } from "@/lib/images";
 import { alternates } from "@/lib/seo";
-import { formatDateHeading, formatTime, formatWeekdayLong, parseDay } from "@/lib/time";
+import { formatTime, formatWeekdayDate, parseDay } from "@/lib/time";
 import { listCompetitions, listFixtures, listResults, listSports, type MatchRow } from "@/server/data/matches";
 
 export const revalidate = 300;
@@ -160,8 +160,8 @@ export default async function SportsPage({ params, searchParams }: Props) {
                   const date = parseDay(d.day);
                   return (
                     <section key={d.day} aria-labelledby={`f-${d.day}`}>
-                      <h3 id={`f-${d.day}`} className="display mb-3 text-lg capitalize">
-                        <span className="eyebrow mr-1 text-ink-2">{formatWeekdayLong(date, lang)}</span> {formatDateHeading(date, lang)}
+                      <h3 id={`f-${d.day}`} className="display mb-3 text-lg">
+                        {formatWeekdayDate(date, lang)}
                       </h3>
                       <ul className="flex flex-col gap-2">
                         {d.items.map((m) => (
@@ -188,8 +188,8 @@ export default async function SportsPage({ params, searchParams }: Props) {
                   const date = parseDay(d.day);
                   return (
                     <section key={d.day} aria-labelledby={`r-${d.day}`}>
-                      <h3 id={`r-${d.day}`} className="display mb-2 text-base capitalize text-ink-2">
-                        {formatWeekdayLong(date, lang)} {formatDateHeading(date, lang)}
+                      <h3 id={`r-${d.day}`} className="display mb-2 text-base text-ink-2">
+                        {formatWeekdayDate(date, lang)}
                       </h3>
                       <ul className="flex flex-col gap-2">
                         {d.items.map((m) => (

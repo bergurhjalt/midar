@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Link } from "@/components/lang";
-import { ButtonLink, Container, PageTitle } from "@/components/ui";
+import { Container, PageTitle } from "@/components/ui";
 import { conciergeCopy, planFromMessage, type ConciergePick } from "@/lib/concierge";
 import { eventTitle, localize, toLang, type Lang } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
@@ -59,6 +59,7 @@ export default async function ConciergePage({ params, searchParams }: Props) {
   const q = ((await searchParams).q ?? "").trim();
   const plan = q ? planFromMessage(q) : null;
   const picks = q && plan && !plan.dinner ? await picksFor(q, lang) : [];
+  const tonight = !q ? (await picksFor(lang === "en" ? "tonight" : "í kvöld", lang)).slice(0, 3) : [];
   const intro = q && picks.length ? await writeConciergeIntro(q, picks, lang) : null;
   const arvo = q && plan?.dinner && arvoEnabled() ? await searchArvo({ query: "veitingastaður", limit: 5 }).catch(() => []) : [];
   const dinnerPlaces = plan?.dinner
@@ -91,7 +92,7 @@ export default async function ConciergePage({ params, searchParams }: Props) {
           {copy.label}
         </label>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-          <input id="q" name="q" defaultValue={q} placeholder={copy.placeholder} className="h-12 min-w-0 flex-1 rounded-sm border border-line bg-paper px-3" />
+          <input id="q" name="q" defaultValue={q} placeholder={copy.placeholder} className="min-h-12 h-12 min-w-0 flex-1 rounded-sm border border-line-strong bg-paper px-3 text-base placeholder:text-ink-3" />
           <button type="submit" className="h-12 rounded-sm bg-ink px-5 font-semibold text-paper">
             {copy.submit}
           </button>
@@ -190,9 +191,25 @@ export default async function ConciergePage({ params, searchParams }: Props) {
           </ul>
         </section>
       ) : null}
-      <p className="mt-8">
-        <ButtonLink href="/vidburdir">{lang === "en" ? "See the programme" : "Sjá dagskrána"}</ButtonLink>
-      </p>
+      {tonight.length ? (
+        <section className="mt-8" aria-labelledby="i-kvold">
+          <h2 id="i-kvold" className="text-lg font-semibold">{lang === "en" ? "Tonight" : "Í kvöld"}</h2>
+          <ul className="mt-3 space-y-3">
+            {tonight.map((pick) => (
+              <li key={pick.href + pick.title} className="border border-line p-4">
+                <p className="font-semibold">{pick.title}</p>
+                <p className="text-sm text-ink-2">
+                  {pick.when}
+                  {pick.place ? ` · ${pick.place}` : ""}
+                </p>
+                <Link className="mt-2 inline-flex h-12 items-center font-semibold underline" href={pick.external ? pick.href : pick.href}>
+                  {pick.external ? copy.buy : copy.open}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </Container>
   );
 }

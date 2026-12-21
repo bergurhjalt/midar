@@ -8,6 +8,7 @@ import { localize, toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 import { slugForStay, stayBySlug, staySlugMap } from "@/lib/stay-slug";
+import { placeName } from "@/lib/place-name";
 import { stayLine, staySnapshot } from "@/lib/stays";
 
 export const revalidate = 3600;
@@ -55,12 +56,12 @@ export default async function StayPage({ params }: Props) {
         {" / "}
         <span>{place.name}</span>
       </nav>
-      <div className="relative mt-4 aspect-[16/7] overflow-hidden bg-paper-3">
+      <div className="relative mt-4 h-40 overflow-hidden bg-paper-3 sm:h-[200px]">
         <PatternFallback category="gisting" />
       </div>
       <PageTitle sub={stayLine(place, lang)}>{place.name.replaceAll("—", ", ").replaceAll("–", ", ")}</PageTitle>
       <dl className="mt-4 grid gap-2 text-sm">
-        {place.city ? <div><dt className="font-semibold">{en ? "Town" : "Staður"}</dt><dd>{place.city}</dd></div> : null}
+        {placeName(place.city) ? <div><dt className="font-semibold">{en ? "Town" : "Staður"}</dt><dd>{placeName(place.city)}</dd></div> : null}
         {place.phone ? <div><dt className="font-semibold">{en ? "Phone" : "Sími"}</dt><dd>{place.phone}</dd></div> : null}
       </dl>
       <p className="mt-6">

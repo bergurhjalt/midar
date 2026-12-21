@@ -12,7 +12,7 @@ import { categoryDef } from "@/lib/categories";
 import { t, toLang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
 import { alternates } from "@/lib/seo";
-import { formatDateHeading, formatTime, formatWeekdayLong, parseDay } from "@/lib/time";
+import { formatTime, formatWeekdayDate, parseDay } from "@/lib/time";
 import { getFilm } from "@/server/data/films";
 
 export const revalidate = 300;
@@ -20,6 +20,16 @@ export const revalidate = 300;
 type Props = { params: Promise<{ lang: string; key: string }> };
 const load = cache((key: string) => getFilm(decodeURIComponent(key)));
 const film = categoryDef("kvikmyndir")!;
+
+/** Drop a trailing line that only repeats the genre and age tags. */
+function filmDescription(description: string | null, facts: Array<string | null>): string | null {
+  if (!description) return null;
+  const lines = description.trim().split(/\n+/);
+  const last = lines.at(-1)?.trim() ?? "";
+  const repeats = facts.filter(Boolean).some((fact) => last.includes(String(fact)));
+  if (lines.length > 1 && repeats && last.length < 80) lines.pop();
+  return lines.join("\n\n").trim() || null;
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { key, lang: l } = await params;
@@ -46,20 +56,19 @@ export default async function FilmPage({ params }: Props) {
   return (
     <Container className="pt-6 sm:pt-10">
       <JsonLd data={{ "@context": "https://schema.org", "@type": "Movie", name: f.title, alternateName: f.originalTitle ?? undefined, image: largestUrl(f.poster), description: f.description ?? undefined, duration: f.runtimeMinutes ? `PT${f.runtimeMinutes}M` : undefined }} />
-      <nav aria-label="Slóð" className="text-sm text-ink-2">
+      <nav aria-label={lang === "en" ? "Breadcrumb" : "Slóð"} className="text-sm text-ink-2">
         <Link href="/bio" className="inline-flex min-h-12 items-center hover:underline">
           {s.film.title}
         </Link>
+        {" / "}
+        <span>{f.title}</span>
       </nav>
       <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,300px)_1fr]">
         <div className="poster relative mx-auto aspect-[2/3] w-full max-w-[300px] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: f.poster?.dominant ?? undefined }}>
           {f.poster ? <StoredImage picture={f.poster} sizes="300px" priority targetWidth={960} /> : <PatternFallback category="kvikmyndir" />}
         </div>
         <div>
-          <p className="eyebrow" style={{ color: film.ink }}>
-            {s.film.title}
-          </p>
-          <h1 className="plakat mt-1 text-4xl sm:text-5xl">{f.title}</h1>
+          <h1 className="plakat text-4xl sm:text-5xl">{f.title}</h1>
           {f.originalTitle && f.originalTitle !== f.title ? <p className="mt-1 text-ink-2">{f.originalTitle}</p> : null}
           {facts.length ? (
             <ul className="mt-4 flex flex-wrap gap-1.5">
@@ -70,9 +79,9 @@ export default async function FilmPage({ params }: Props) {
               ))}
             </ul>
           ) : null}
-          {f.description ? (
+          {filmDescription(f.description, facts) ? (
             <p className="mt-6 max-w-prose text-lg leading-relaxed" lang="is">
-              {f.description}
+              {filmDescription(f.description, facts)}
             </p>
           ) : null}
         </div>
@@ -87,8 +96,8 @@ export default async function FilmPage({ params }: Props) {
             const date = parseDay(d.day);
             return (
               <section key={d.day} aria-labelledby={`d-${d.day}`}>
-                <h3 id={`d-${d.day}`} className="display text-xl capitalize">
-                  {formatWeekdayLong(date, lang)} {formatDateHeading(date, lang)}
+                <h3 id={`d-${d.day}`} className="display text-xl">
+                  {formatWeekdayDate(date, lang)}
                 </h3>
                 <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {d.cinemas.map((c) => (

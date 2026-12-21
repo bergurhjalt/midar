@@ -16,6 +16,7 @@ export function DateStrip({
   available,
   now = new Date(),
   showAny = true,
+  cinema = false,
   className,
 }: {
   lang: Lang;
@@ -25,6 +26,8 @@ export function DateStrip({
   available?: Set<string>;
   now?: Date;
   showAny?: boolean;
+  /** Cinema row: today, tomorrow, weekdays, and the weekend. No duplicate today tile. */
+  cinema?: boolean;
   className?: string;
 }) {
   const s = t(lang).dateStrip;
@@ -36,22 +39,28 @@ export function DateStrip({
   const noneSelected = !selectedDay && !selectedWhen;
   return (
     <nav aria-label={s.label} className={cn("rail -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8", className)}>
-      {showAny ? (
+      {showAny && !cinema ? (
         <Link href={hrefFor({})} aria-current={noneSelected ? "true" : undefined} className={cn(tileBase, noneSelected ? active : idle)}>
           <span className="text-sm font-semibold">{s.any}</span>
         </Link>
       ) : null}
-      <Link href={hrefFor({ when: "idag" })} aria-current={selectedWhen === "idag" ? "true" : undefined} className={cn(tileBase, selectedWhen === "idag" ? active : idle)}>
+      <Link href={hrefFor(cinema ? { when: "idag" } : { when: "idag" })} aria-current={selectedWhen === "idag" || (!cinema && selectedDay === today) ? "true" : undefined} className={cn(tileBase, selectedWhen === "idag" || (!cinema && selectedDay === today) ? active : idle)}>
         <span className="eyebrow text-base">{s.today}</span>
       </Link>
-      <Link href={hrefFor({ when: "ikvold" })} aria-current={selectedWhen === "ikvold" ? "true" : undefined} className={cn(tileBase, selectedWhen === "ikvold" ? active : idle)}>
-        <span className="eyebrow text-base">{s.tonight}</span>
-      </Link>
+      {cinema ? (
+        <Link href={hrefFor({ day: days[1] })} aria-current={selectedDay === days[1] ? "true" : undefined} className={cn(tileBase, selectedDay === days[1] ? active : idle)}>
+          <span className="eyebrow text-base">{s.tomorrow}</span>
+        </Link>
+      ) : (
+        <Link href={hrefFor({ when: "ikvold" })} aria-current={selectedWhen === "ikvold" ? "true" : undefined} className={cn(tileBase, selectedWhen === "ikvold" ? active : idle)}>
+          <span className="eyebrow text-base">{s.tonight}</span>
+        </Link>
+      )}
       <Link href={hrefFor({ when: "helgin" })} aria-current={selectedWhen === "helgin" ? "true" : undefined} className={cn(tileBase, selectedWhen === "helgin" ? active : idle)}>
         <span className="eyebrow text-base">{s.weekend}</span>
       </Link>
       <span aria-hidden className="mx-0.5 w-px shrink-0 self-stretch bg-line" />
-      {days.map((day, i) => {
+      {days.slice(cinema ? 2 : 1).map((day, i) => {
         const d = parseDay(day);
         const isActive = selectedDay === day;
         const empty = available ? !available.has(day) : false;
@@ -62,7 +71,7 @@ export function DateStrip({
             aria-current={isActive ? "true" : undefined}
             className={cn(tileBase, isActive ? active : idle, empty && !isActive && "border-dashed")}
           >
-            <span className={cn("text-[10px] font-semibold uppercase tracking-wider", isActive ? "text-paper/80" : "text-ink-2")}>{i === 0 ? s.today : i === 1 ? s.tomorrow : formatWeekday(d, lang).replace(".", "")}</span>
+            <span className={cn("text-[10px] font-semibold uppercase tracking-wider", isActive ? "text-paper/80" : "text-ink-2")}>{formatWeekday(d, lang).replace(".", "")}</span>
             <span className="display mt-1 text-lg tabular-nums">{formatDayNumber(d, lang).replace(".", "")}</span>
             {d.getUTCDate() === 1 || i === 0 || day === today ? <span className={cn("text-[10px]", isActive ? "text-paper/80" : "text-ink-3")}>{formatMonth(d, lang).replace(".", "")}</span> : <span className="text-[10px] text-transparent">.</span>}
           </Link>

@@ -20,7 +20,7 @@ import { largestUrl } from "@/lib/images";
 import { alternates } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 import { factSummary, sourceInfo } from "@/lib/summary";
-import { formatDate, formatLongDay, formatRange, formatTime, formatWhen, isAllDay } from "@/lib/time";
+import { formatDate, formatLongDay, formatRange, formatTime, formatWeekdayDate, formatWhen, isAllDay } from "@/lib/time";
 import { getEventBySlug, getEventFestivals, getSimilarEvents, type EventDetail, type Occurrence } from "@/server/data/events";
 import { resolveRedirect } from "@/server/redirects";
 
@@ -86,8 +86,8 @@ function OccurrenceRow({ o, eventId, mainVenue, now, lang }: { o: Occurrence; ev
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
       <div className="min-w-0 flex-1">
         <p className="font-semibold">
-          <time dateTime={o.startsAt.toISOString()} className="capitalize">
-            {formatLongDay(o.startsAt, lang)}
+          <time dateTime={o.startsAt.toISOString()}>
+            {formatWeekdayDate(o.startsAt, lang)}
           </time>
           {isAllDay(o.startsAt) ? null : (
             <span className="eyebrow ml-2 text-ink-2">

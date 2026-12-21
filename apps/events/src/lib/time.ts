@@ -86,6 +86,13 @@ export const formatWeekdayLong = (d: Date, lang: Lang = "is") => FMT[lang].weekd
 export const formatDayNumber = (d: Date, lang: Lang = "is") => FMT[lang].dayNum.format(d);
 export const formatMonth = (d: Date, lang: Lang = "is") => FMT[lang].month.format(d);
 
+/** Weekday and date: "Þriðjudagur 22. des." The month stays lowercase in Icelandic. */
+export function formatWeekdayDate(d: Date, lang: Lang = "is"): string {
+  const weekday = formatWeekdayLong(d, lang);
+  const titled = weekday.charAt(0).toLocaleUpperCase(lang === "is" ? "is-IS" : "en-GB") + weekday.slice(1);
+  return `${titled} ${formatDateHeading(d, lang)}`;
+}
+
 /** Date heading: "21. des." in Icelandic and "21 Dec" in English. */
 export function formatDateHeading(d: Date, lang: Lang = "is"): string {
   const day = formatDayNumber(d, lang).replace(/\.$/, "");

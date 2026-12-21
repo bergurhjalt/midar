@@ -2,6 +2,10 @@
 
 Structural calls for this product, newest last. Each entry has a date and the reason.
 
+## 2026-12-21: Food, cinema and chat pages answer the review on pull request 28
+
+The food page leads with restaurants in Reykjavík. Area chips start with Reykjavík and nearby towns, and dative place names collapse to the nominative. Addresses write the postcode and town without a comma. Film dates keep the month lowercase. A missing photo uses a short banner. Halls are titled as halls. The chat field is 48 px and the empty page shows tonight.
+
 ## 2026-12-21: Category and detail pages lead with the next useful action
 
 Cinema times are links. Restaurants with a booking link come first, and area and cuisine chips filter the list. Stays and halls list published places with area chips, and a stay has its own page from the stored facts. The concierge answers ten common questions from those same listings. A table-booking link is kept only when it opens a booking page.

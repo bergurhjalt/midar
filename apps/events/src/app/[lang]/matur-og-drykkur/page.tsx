@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import { DayList } from "@/components/day-list";
 import { RestaurantList } from "@/components/restaurant-list";
-import { VerticalPage } from "@/components/vertical-page";
+import { Container } from "@/components/ui";
 import { categoryDef, categoryLabel } from "@/lib/categories";
 import { toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
+import { startOfDay } from "@/lib/time";
+import { listByDay } from "@/server/data/events";
 
 export const revalidate = 300;
 
-const INTRO = { is: "Veitingastaðir með eigin vef, og matarviðburðir.", en: "Restaurants with their own website, and food events." };
+const INTRO = { is: "Veitingastaðir með eigin vef. Matarviðburðir eru neðar á síðunni.", en: "Restaurants with their own website. Food events are further down the page." };
 const category = categoryDef("matur-og-drykkur")!;
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -24,9 +27,27 @@ export default async function Page({ params, searchParams }: Props) {
     const value = sp[key];
     return Array.isArray(value) ? value[0] : value;
   };
+  const area = one("svaedi") ?? "Reykjavík";
+  const events = await listByDay({ category: category.slug }, { from: startOfDay(new Date()), days: 14, perDay: 8 });
   return (
-    <VerticalPage category={category} lang={lang} searchParams={sp} intro={INTRO[lang]}>
-      <RestaurantList lang={lang} area={one("svaedi")} cuisine={one("eldhus")} />
-    </VerticalPage>
+    <Container>
+      <header className="pt-6">
+        <h1 className="plakat text-4xl sm:text-5xl" style={{ color: category.ink }}>
+          {categoryLabel(category, lang)}
+        </h1>
+        <p className="mt-2 max-w-2xl text-ink-2">{INTRO[lang]}</p>
+      </header>
+      <RestaurantList lang={lang} area={area === "allt" ? undefined : area} cuisine={one("eldhus")} />
+      {events.groups.length ? (
+        <section className="mt-12" aria-labelledby="matarvidburdir">
+          <h2 id="matarvidburdir" className="text-lg font-semibold">
+            {lang === "en" ? "Food events" : "Matarviðburðir"}
+          </h2>
+          <div className="mt-4">
+            <DayList groups={events.groups} lang={lang} ink={category.ink} now={new Date()} />
+          </div>
+        </section>
+      ) : null}
+    </Container>
   );
 }
