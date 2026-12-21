@@ -58,7 +58,7 @@ export function parseIntent(raw: string): Intent {
   }
 
   const categories: [RegExp, string][] = [
-    [/\b(tonleikar|tonlist|concert|music)\b/, "tonlist"],
+    [/\b(tonleikar|tonlist|concerts?|music)\b/, "tonlist"],
     [/\b(leikhus|leiksyning|theatre|theater)\b/, "leikhus"],
     [/\b(bio|kvikmynd|cinema|film)\b/, "kvikmyndir"],
     [/\b(ithrottir|leikur|match|sport)\b/, "ithrottir"],

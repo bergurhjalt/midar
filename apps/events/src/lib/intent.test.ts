@@ -19,6 +19,12 @@ describe("parseIntent", () => {
     assert.equal(intent.category, "tonlist");
   });
 
+  it("reads an English concert phrase", () => {
+    const intent = parseIntent("concerts tonight");
+    assert.equal(intent.when, "ikvold");
+    assert.equal(intent.category, "tonlist");
+  });
+
   it("keeps an unknown title as search text", () => {
     const intent = parseIntent("Bríet");
     assert.equal(intent.q, "briet");

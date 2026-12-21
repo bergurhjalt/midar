@@ -40,6 +40,10 @@ A phrase such as "í 101 í kvöld" becomes time, postal code and category filte
 
 Bergur owns ARVO and granted permission to build and test. The adapter may call `https://arvo-staging.fly.dev` only. `arvo.is` and `arvo.events` are refused in code. Staging MCP answered without a key. `ARVO_API_KEY` is still read when set. Holds and booking requests stay off unless `ARVO_ALLOW_HOLDS=1`, and this work does not set that flag. Staging vendors are not shown on the public site.
 
+## 2026-12-21: Phrase search says what it understood
+
+The home search uses the example placeholder. After a phrase, the page lists the time, postal code, category and kids filter it applied. English phrases such as "concerts tonight" use the same parser. The map stays on the home, including `/en`.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.

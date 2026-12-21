@@ -25,7 +25,7 @@ export function Logo({ lang, className = "text-2xl" }: { lang: Lang; className?:
   );
 }
 
-export function SearchForm({ lang, defaultValue, className, autoFocus, action = "/vidburdir" }: { lang: Lang; defaultValue?: string; className?: string; autoFocus?: boolean; action?: string }) {
+export function SearchForm({ lang, defaultValue, className, autoFocus, action = "/vidburdir", placeholder }: { lang: Lang; defaultValue?: string; className?: string; autoFocus?: boolean; action?: string; placeholder?: string }) {
   const s = t(lang);
   return (
     <form action={localize(action, lang)} role="search" className={className}>
@@ -40,7 +40,7 @@ export function SearchForm({ lang, defaultValue, className, autoFocus, action = 
           type="search"
           defaultValue={defaultValue}
           autoFocus={autoFocus}
-          placeholder={s.searchPlaceholder}
+          placeholder={placeholder ?? s.searchPlaceholder}
           className="h-12 w-full rounded-sm border border-line-strong bg-paper-2 pl-9 pr-3 text-sm placeholder:text-ink-3 focus:border-ink focus:outline-none"
         />
       </div>
