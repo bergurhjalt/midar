@@ -104,6 +104,18 @@ These already feed the live site. Rechecked 21 December 2026 where noted.
 | leikhusid.is (Þjóðleikhúsið) | WordPress site, sitemap | `/wp-admin/` disallowed | not relied on | **link-only**. Ticketed shows covered by Tix. |
 | Bíó Paradís, Sambíóin, Smárabíó, Laugarásbíó | Public showtimes | see table above | cinema's own listings | **use**, already ingested |
 
+## Restaurant sources, checked 21 December 2026
+
+No restaurant catalogue was added. A listing needs a name, a place and a link the source actually published. Hours, prices and table availability stay unpublished unless the source states them.
+
+| Source | What was checked | Verdict |
+|---|---|---|
+| dineout.is | `robots.txt` allows `/`. `/terms` is a client page, and the earlier survey found no grant to republish the catalogue. | **link-only, not ingested**. Do not copy images or descriptions. |
+| tripadvisor.com | `robots.txt` disallows `/api`. The terms page returned 403 to this survey, so reuse permission is unclear. | **excluded**. Unclear terms are left out. |
+| ja.is | `robots.txt` allows crawling with `Crawl-delay: 2`, and disallows search paths. `um.ja.is` describes the directory and does not grant republication. | **excluded** until a reuse grant is published. |
+| visitreykjavik.is | Sitemap has editorial guides, such as `/foodies-guide-some-best-restaurants-reykjavik`, and no structured restaurant feed. | **excluded** as a catalogue. Guides are their text, not facts to copy. |
+| OpenStreetMap | `robots.txt` asks clients not to scrape the site and points to bulk data. The data is under the Open Database License, which allows reuse with attribution. A small Overpass query from this environment timed out on `overpass-api.de` and returned a non-JSON body from `overpass.kumi.systems`. | **not added yet**. Permitted in principle, with attribution and no copied images, once a reliable extract can be read. Do not scrape the map pages. |
+
 ## Rules used for every source
 
 - GET only, one request at a time per host, at least one second apart, or the host crawl-delay.
