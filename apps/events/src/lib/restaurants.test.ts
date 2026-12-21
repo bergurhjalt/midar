@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { restaurantLine, restaurantSnapshot } from "./restaurants";
+import { placeName } from "./place-name";
 
 describe("restaurants", () => {
   it("writes a line only from stored facts", () => {
@@ -65,5 +66,26 @@ describe("restaurants", () => {
       assert.ok(place.name);
       assert.match(place.website, /^https?:\/\//);
     }
+  });
+
+  it("writes every known postcode as Street N, PPP Town", () => {
+    let known = 0;
+    for (const place of restaurantSnapshot.places) {
+      if (!place.postcode || !/^\d{3}$/.test(place.postcode) || !place.street || !place.city) continue;
+      assert.equal(Number(place.postcode) >= 101 && Number(place.postcode) <= 902, true);
+      known += 1;
+      const line = restaurantLine(place, "is");
+      const where = line.split(" · ")[1] ?? "";
+      const town = placeName(place.city);
+      assert.match(where, new RegExp(`, ${place.postcode} ${town}$`));
+    }
+    assert.ok(known > 100);
+    const ambrosial = restaurantSnapshot.places.find((place) => place.bookingUrl === "https://www.dineout.is/ambrosialkatrinartun");
+    const brikk = restaurantSnapshot.places.find((place) => place.bookingUrl === "https://noona.is/brikk");
+    assert.ok(ambrosial);
+    assert.ok(brikk);
+    assert.match(restaurantLine(ambrosial!, "is"), /Katrínartún 4, 105 Reykjavík/);
+    assert.match(restaurantLine(brikk!, "is"), /Norðurbakki 1, 220 Hafnarfjörður/);
+    assert.equal(restaurantLine(brikk!, "is").startsWith("Bakarí"), true);
   });
 });

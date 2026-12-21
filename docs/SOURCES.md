@@ -141,6 +141,8 @@ A picture is shown only when the image row records a source and a licence that a
 | Unsplash stand-in | Not shown. A stock photo of another cinema is not a picture of the venue. |
 | Tix, cinema and organizer feed images | Not shown while the source terms are silent on copying or re-hosting. The card uses the pattern fallback. Facts and the ticket link stay. |
 | Re-hosted copies | Not used as a way around a missing display licence. |
+| Restaurant share image | On 21 December 2026 Bergur instructed the site to use the share image a restaurant publishes on its own Dineout or Noona page. The stored file keeps the source URL. The credit is Mynd: [staðurinn] / dineout.is or noona.is. The original is resized for display and is not cropped or edited. A removal request goes in docs/restaurant-image-removals.txt. |
+| Booking postcode and venue kind | Dineout publishes zipCode and category labels on the restaurant page. Noona publishes the street and town. A missing postcode is filled only from an OpenStreetMap address point with the same street and house number in the Geofabrik Iceland extract, and only when that match is unique. A bakery, cafe or bar label is used when Dineout, a Noona cafe or wine-bar listing, or the matching OpenStreetMap tag states it. |
 
 The footer says pictures appear only when the source and licence are recorded.
 

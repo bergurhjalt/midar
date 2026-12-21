@@ -27,7 +27,8 @@ export function StoredImage({
   style?: CSSProperties;
 }) {
   const [loaded, setLoaded] = useState(false);
-  const committed = picture.variants[0]?.url.startsWith("/venue-photos/") ?? false;
+  const src0 = picture.variants[0]?.url ?? "";
+  const committed = src0.startsWith("/venue-photos/") || src0.startsWith("/restaurant-photos/");
   if (committed) {
     const src = picture.variants.at(-1)!.url;
     return (

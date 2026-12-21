@@ -10,7 +10,7 @@ import { listByDay } from "@/server/data/events";
 
 export const revalidate = 300;
 
-const INTRO = { is: "Veitingastaðir með eigin vef. Matarviðburðir eru neðar á síðunni.", en: "Restaurants with their own website. Food events are further down the page." };
+const INTRO = { is: "Veitingastaðir sem taka við bókunum á netinu. Matarviðburðir eru neðar á síðunni.", en: "Restaurants that take bookings online. Food events are further down the page." };
 const category = categoryDef("matur-og-drykkur")!;
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -37,7 +37,7 @@ export default async function Page({ params, searchParams }: Props) {
         </h1>
         <p className="mt-2 max-w-2xl text-ink-2">{INTRO[lang]}</p>
       </header>
-      <RestaurantList lang={lang} area={area === "allt" ? undefined : area} cuisine={one("eldhus")} />
+      <RestaurantList lang={lang} area={area === "allt" ? undefined : area} cuisine={one("eldhus")} all={one("allt") === "1"} />
       {events.groups.length ? (
         <section className="mt-12" aria-labelledby="matarvidburdir">
           <h2 id="matarvidburdir" className="text-lg font-semibold">
