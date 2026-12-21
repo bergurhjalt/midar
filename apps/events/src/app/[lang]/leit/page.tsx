@@ -12,7 +12,7 @@ type Props = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: t(lang).nav.search, alternates: alternates("/leit", lang), robots: { index: false, follow: true } };
+  return { title: t(lang).nav.search, description: lang === "en" ? "Search events, venues and artists in Iceland." : "Leitaðu að viðburðum, stöðum og listamönnum á Íslandi.", alternates: alternates("/leit", lang), robots: { index: false, follow: true } };
 }
 
 /** The search page behind the mobile tab: a big field, shortcuts and the categories. */

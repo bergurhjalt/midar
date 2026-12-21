@@ -12,7 +12,7 @@ type Entry = MetadataRoute.Sitemap[number];
 
 /** One entry per Icelandic page with its English twin as an hreflang alternate. */
 function page(path: string, rest: Omit<Entry, "url" | "alternates"> = {}): Entry {
-  return { url: absoluteUrl(path), alternates: { languages: { is: absoluteUrl(path), en: absoluteUrl(localize(path, "en")) } }, ...rest };
+  return { url: absoluteUrl(path), alternates: { languages: { is: absoluteUrl(path), en: absoluteUrl(localize(path, "en")), "x-default": absoluteUrl(path) } }, ...rest };
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
