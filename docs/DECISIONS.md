@@ -100,6 +100,18 @@ The OSM workflow used to upload the snapshot as an artifact only. It now opens a
 
 No gift card URL was present in the OpenStreetMap extract or in the staging vendor search. The gift card page says that, and lists nothing.
 
+## 2026-12-21: miðar points at gefagjof.is and does not keep a gift catalogue
+
+gefagjof.is is the gift card site. `/gjafabref` and `/en/gjafabref` show six highlights and a clear link to the full selection. There are no per-gift pages on miðar, so no gift URLs needed a redirect. The highlights are facts already read from the public gefagjof.is pages: name, seller, place and stated price. Images are not copied.
+
+`GEFAGJOF_FEED_URL` is optional. When it is set, the page reads that JSON feed and keeps at most six highlights. If the variable is unset or the feed fails, the static highlights stay. The page revalidates every hour. On 21 December 2026 gefagjof.is published no JSON feed.
+
+## 2026-12-21: ARVO base URL and key come from env
+
+The adapter reads `ARVO_API_BASE` and `ARVO_API_KEY`. When the base URL is unset, preview and development use the staging default. Production never falls back to staging. Until the next ARVO production release, production runs with both variables unset and ARVO stays off. The public pages keep their static listings. A missing variable, a timeout, a failed call or a bad response hides ARVO sections and does not fail the page. Calls time out after 4 seconds.
+
+In production the adapter rejects a base URL that contains `staging` or `fly.dev`. It also drops a vendor, event or item whose fields contain an explicit marker: `GROK TEST`, `grok-test`, `[TEST]` or `staging`. A bare `test` is not a marker, so a real name such as Contest House stays. No staging response is written into committed JSON or generated into the production build. `ARVO_CONCIERGE=1` can show ARVO sections in production only after the production variables are set. `hold_table` and `request_booking` are never called. Tests do not call the production host.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.

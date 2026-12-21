@@ -39,7 +39,7 @@ export function conciergeCopy(lang: Lang) {
       dinner: "Restaurants with their own website are on the Food and drink page. Tables are not booked here.",
       buy: "Buy on the original site",
       open: "Open the listing",
-      staging: "Staging search, no hold and no message sent.",
+      staging: "Partner search, no hold and no message sent.",
     };
   }
   return {
@@ -52,6 +52,6 @@ export function conciergeCopy(lang: Lang) {
     dinner: "Veitingastaðir með eigin vef eru á síðunni Matur og drykkur. Borð eru ekki bókuð hér.",
     buy: "Kaupa á upprunalegu síðunni",
     open: "Opna viðburðinn",
-    staging: "Leit á staging, engin frátekt og engin skilaboð send.",
+    staging: "Leit hjá bókunaraðila, engin frátekt og engin skilaboð send.",
   };
 }

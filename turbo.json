@@ -29,7 +29,14 @@
     "EMAIL_PROVIDER",
     "EMAIL_FROM",
     "APP_SECRET",
-    "ALLOW_SEED"
+    "ALLOW_SEED",
+    "ARVO_API_BASE",
+    "ARVO_API_KEY",
+    "ARVO_CONCIERGE",
+    "GEFAGJOF_FEED_URL",
+    "CONCIERGE_LLM_PROVIDER",
+    "CONCIERGE_LLM_API_KEY",
+    "OPENAI_API_KEY"
   ],
   "tasks": {
     "build": {

@@ -1,27 +1,96 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { arvoStatus, holdArvoTable, requestArvoBooking, searchArvo } from "./arvo";
+import { arvoConciergeEnabled, arvoStatus, hasTestMarker, holdArvoTable, requestArvoBooking, searchArvo } from "./arvo";
+
+const production = { VERCEL_ENV: "production", ARVO_API_BASE: "https://partner.example", ARVO_API_KEY: "partner-key" };
 
 describe("arvo partner", () => {
-  it("stays off without a base URL", () => {
-    assert.equal(arvoStatus({}).reason, "missing-env");
+  it("defaults to staging when the base URL is unset outside production", () => {
+    const status = arvoStatus({});
+    assert.equal(status.reason, "ready");
+    assert.equal(status.base, "https://arvo-staging.fly.dev");
   });
 
-  it("refuses production hosts", () => {
-    assert.equal(arvoStatus({ ARVO_API_BASE: "https://arvo.is" }).reason, "blocked-host");
-    assert.equal(arvoStatus({ ARVO_API_BASE: "https://arvo.events" }).reason, "blocked-host");
+  it("stays off in production when the ARVO vars are missing", () => {
+    assert.equal(arvoStatus({ VERCEL_ENV: "production" }).configured, false);
+    assert.equal(arvoStatus({ VERCEL_ENV: "production" }).base, null);
+    assert.equal(arvoStatus({ VERCEL_ENV: "production", ARVO_API_BASE: "https://partner.example" }).reason, "missing-env");
   });
 
-  it("accepts staging", () => {
-    assert.equal(arvoStatus({ ARVO_API_BASE: "https://arvo-staging.fly.dev" }).reason, "ready");
+  it("rejects a staging URL in production", () => {
+    assert.equal(arvoStatus({ ...production, ARVO_API_BASE: "https://arvo-staging.fly.dev" }).reason, "blocked-staging");
+    assert.equal(arvoStatus({ ...production, ARVO_API_BASE: "https://example.fly.dev" }).reason, "blocked-staging");
   });
 
-  it("does not search when unconfigured", async () => {
-    assert.deepEqual(await searchArvo({}, {}), []);
+  it("accepts a production base URL that is not staging", () => {
+    const status = arvoStatus(production);
+    assert.equal(status.reason, "ready");
+    assert.equal(status.base, "https://partner.example");
   });
 
-  it("refuses holds and booking requests by default", async () => {
-    await assert.rejects(() => holdArvoTable({}, { ARVO_API_BASE: "https://arvo-staging.fly.dev" }), /disabled/);
-    await assert.rejects(() => requestArvoBooking({}, { ARVO_API_BASE: "https://arvo-staging.fly.dev" }), /disabled/);
+  it("does not search when production is unconfigured", async () => {
+    assert.deepEqual(await searchArvo({}, { VERCEL_ENV: "production" }), []);
+  });
+
+  it("returns no vendors when ARVO fails", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      throw new Error("timeout");
+    }) as typeof fetch;
+    try {
+      assert.deepEqual(await searchArvo({}, production), []);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("filters GROK TEST items in production and keeps a real name", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          result: {
+            structuredContent: {
+              results: [
+                { key: "real-hall", name: "Salurinn", town: "Kópavogur" },
+                { key: "grok-test-hall", name: "GROK TEST Hall" },
+                { key: "marked", name: "Venue [TEST]" },
+                { key: "contest-house", name: "Contest House" },
+              ],
+            },
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )) as typeof fetch;
+    try {
+      const hits = await searchArvo({}, production);
+      assert.deepEqual(
+        hits.map((hit) => hit.key),
+        ["real-hall", "contest-house"],
+      );
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("treats only explicit markers as test data", () => {
+    assert.equal(hasTestMarker("GROK TEST Hall"), true);
+    assert.equal(hasTestMarker("grok-test-hall"), true);
+    assert.equal(hasTestMarker("Venue [TEST]"), true);
+    assert.equal(hasTestMarker("staging hall"), true);
+    assert.equal(hasTestMarker("Contest House"), false);
+    assert.equal(hasTestMarker("Salurinn"), false);
+  });
+
+  it("shows ARVO sections only when the concierge flag is on", () => {
+    assert.equal(arvoConciergeEnabled({}), false);
+    assert.equal(arvoConciergeEnabled({ ARVO_CONCIERGE: "1" }), true);
+    assert.equal(arvoConciergeEnabled({ ARVO_CONCIERGE: "1", VERCEL_ENV: "production" }), false);
+    assert.equal(arvoConciergeEnabled({ ...production, ARVO_CONCIERGE: "1" }), true);
+  });
+
+  it("never places a hold or a booking request", async () => {
+    await assert.rejects(() => holdArvoTable({}, { ARVO_ALLOW_HOLDS: "1" }), /disabled/);
+    await assert.rejects(() => requestArvoBooking({}, { ARVO_ALLOW_HOLDS: "1" }), /disabled/);
   });
 });
