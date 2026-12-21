@@ -60,6 +60,10 @@ Event pages already emit schema.org Event, SportsEvent, ScreeningEvent or Exhibi
 
 Dineout stays link-only. Tripadvisor, ja.is and Visit Reykjavik are not ingested, because reuse is unclear or the pages are editorial. OpenStreetMap allows reuse with attribution, but the public Overpass endpoints did not return a usable extract from this environment, and the map site asks not to be scraped. The food page keeps showing food events only.
 
+## 2026-12-21: An empty category window shows the next dated events
+
+Category pages look 14 days ahead by default. Food events can all fall after that window, and the page then said nothing was on that day. When the default view is empty and later events exist, the page lists those next events and says the next 14 days are empty. A chosen day still shows the empty-day message.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.

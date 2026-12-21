@@ -199,7 +199,7 @@ const is = {
     active: (n: number) => `${n} ${plural(n, "sía virk", "síur virkar")}`,
   },
   dateStrip: { label: "Dagsetning", any: "Allt", today: "Í dag", tomorrow: "Á morgun", tonight: "Í kvöld", weekend: "Um helgina" },
-  dayList: { none: "Ekkert á dagskrá þennan dag", noneSub: "Prófaðu annan dag eða hreinsaðu síurnar.", more: (n: number) => `og ${n} til` },
+  dayList: { none: "Ekkert á dagskrá þennan dag", noneSoon: "Ekkert á dagskrá", noneSub: "Prófaðu annan dag eða hreinsaðu síurnar.", more: (n: number) => `og ${n} til` },
   kinds: { event: "Viðburður", film: "Bíó", match: "Leikur", exhibition: "Sýning", programme: "Vikulega" } as Record<string, string>,
   film: {
     title: "Bíó",
@@ -253,6 +253,7 @@ const is = {
     ongoing: "Í gangi",
     venues: "Staðir",
     count: (n: number) => `${n} ${plural(n, "viðburður framundan", "viðburðir framundan")}`,
+    later: "Ekkert á næstu 14 dögum. Hér eru næstu viðburðir.",
   },
   generated: { poster: "Plakat" },
   notFound: { title: "Síðan fannst ekki", sub: "Hlekkurinn er úreltur eða rangt skrifaður.", home: "Á forsíðu" },
@@ -411,7 +412,7 @@ const en: Dict = {
     active: (n: number) => `${n} ${n === 1 ? "filter" : "filters"} on`,
   },
   dateStrip: { label: "Date", any: "Any", today: "Today", tomorrow: "Tomorrow", tonight: "Tonight", weekend: "Weekend" },
-  dayList: { none: "Nothing on this day", noneSub: "Try another day or clear the filters.", more: (n: number) => `and ${n} more` },
+  dayList: { none: "Nothing on this day", noneSoon: "Nothing on the programme", noneSub: "Try another day or clear the filters.", more: (n: number) => `and ${n} more` },
   kinds: { event: "Event", film: "Film", match: "Match", exhibition: "Exhibition", programme: "Weekly" },
   film: {
     title: "Film",
@@ -465,6 +466,7 @@ const en: Dict = {
     ongoing: "On now",
     venues: "Venues",
     count: (n: number) => `${n} upcoming ${n === 1 ? "event" : "events"}`,
+    later: "Nothing in the next 14 days. These are the next events.",
   },
   generated: { poster: "Poster" },
   notFound: { title: "Page not found", sub: "The link is out of date or mistyped.", home: "Home" },
