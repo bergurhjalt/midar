@@ -2,6 +2,7 @@ import "server-only";
 import { categories, eventCategories, eventOccurrences as o, events as e, getDb, images, venues } from "@midar/db";
 import { and, asc, desc, eq, gte, ne, sql } from "drizzle-orm";
 import { pictureFrom, type Picture } from "@/lib/images";
+import { committedPhoto } from "@/lib/venue-photos";
 import { hideSeedEvents } from "@/lib/seed";
 
 const upcoming = (now: Date) => and(eq(o.eventId, e.id), ne(o.status, "cancelled"), gte(o.startsAt, now));
@@ -44,7 +45,7 @@ export async function listVenues(now = new Date()): Promise<VenueSummary[]> {
     .where(eq(venues.isPlaceholder, false))
     .groupBy(venues.id)
     .orderBy(desc(sql`count(distinct ${o.eventId})`), asc(venues.name));
-  return rows.map((r) => ({ ...r, picture: pictureFrom(r.picture as never) }));
+  return rows.map((r) => ({ ...r, picture: committedPhoto(r.name) ?? pictureFrom(r.picture as never) }));
 }
 
 export async function getVenueBySlug(slug: string) {
@@ -56,7 +57,8 @@ export async function getVenueBySlug(slug: string) {
     .where(and(eq(venues.slug, slug), eq(venues.isPlaceholder, false)))
     .limit(1);
   if (!row) return null;
-  return { ...row.venue, picture: pictureFrom(row.picture), credit: row.picture?.credit ?? null, creditUrl: row.picture?.creditUrl ?? null };
+  const picture = committedPhoto(row.venue.name) ?? pictureFrom(row.picture);
+  return { ...row.venue, picture, credit: picture?.credit ?? null, creditUrl: picture?.creditUrl ?? null };
 }
 
 export type CategorySummary = {

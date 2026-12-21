@@ -78,7 +78,7 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
           ) : (
             <PatternFallback category={event.categorySlug} />
           )}
-          {event.picture?.credit ? <p className="absolute inset-x-1 bottom-1 z-10 truncate bg-paper/90 px-1 text-[10px] text-ink">{event.picture.credit}</p> : null}
+          {event.picture?.credit ? <p className="absolute inset-x-1 bottom-1 z-10 bg-paper/90 px-1 text-[10px] leading-tight text-ink">{event.picture.credit}</p> : null}
           {event.allSoldOut ? <div className="ribbon">{s.soldOut}</div> : null}
           {!event.allSoldOut && event.onSaleAt ? (
             <div className="absolute left-2 top-2">
@@ -134,7 +134,7 @@ export function FilmCard({ event, lang, priority = false, className, sizes = "(m
         ) : (
           <PatternFallback category="kvikmyndir" />
         )}
-        {event.picture?.credit ? <p className="absolute inset-x-1 bottom-1 z-10 truncate bg-paper/90 px-1 text-[10px] text-ink">{event.picture.credit}</p> : null}
+        {event.picture?.credit ? <p className="absolute inset-x-1 bottom-1 z-10 bg-paper/90 px-1 text-[10px] leading-tight text-ink">{event.picture.credit}</p> : null}
         {event.ageRating ? (
           <div className="absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-xs bg-paper px-1.5 text-xs font-bold text-ink" title={s.film.ageRating}>
             {/^\d/.test(event.ageRating) ? event.ageRating.replace(/\D.*$/, "") : "L"}
@@ -264,6 +264,7 @@ export function ExhibitionCard({ event, lang, priority = false, className, sizes
           ) : (
             <PatternFallback category={event.categorySlug} />
           )}
+          {event.picture?.credit ? <p className="absolute inset-x-1 bottom-1 z-10 bg-paper/90 px-1 text-[10px] leading-tight text-ink">{event.picture.credit}</p> : null}
         </div>
         <div className="absolute right-2 top-8 z-10">
           <SaveButton eventId={event.id} title={title} variant="overlay" />

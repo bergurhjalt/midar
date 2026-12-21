@@ -15,6 +15,7 @@ import {
 import { and, asc, desc, eq, gte, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { HAPPENING_KINDS, priceBounds, resolveRange, type EventFilters } from "@/lib/filters";
 import { pictureFrom, type Picture } from "@/lib/images";
+import { committedPhoto } from "@/lib/venue-photos";
 import { hideSeedEvents } from "@/lib/seed";
 import { addDays, isoDay, startOfDay } from "@/lib/time";
 
@@ -174,8 +175,8 @@ function shape(r: Raw): EventSummary {
     title: r.title,
     titleEn: r.titleEn,
     kind: r.kind,
-    picture: pictureFrom(r.picture as never) ?? pictureFrom(r.venuePicture as never),
-    venuePicture: pictureFrom(r.venuePicture as never),
+    picture: pictureFrom(r.picture as never) ?? committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never),
+    venuePicture: committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never),
     isFree: r.isFree,
     venueName: r.venueName,
     venueSlug: r.venueSlug,
@@ -474,7 +475,7 @@ export async function getEventBySlug(slug: string, now = new Date()) {
   return {
     ...row,
     picture: pictureFrom(row.picture),
-    venuePicture: pictureFrom(venuePicture),
+    venuePicture: committedPhoto(row.venue?.name) ?? pictureFrom(venuePicture),
     occurrences: occurrences as Occurrence[],
     categories: cats,
     saveCount: saves[0]?.n ?? 0,

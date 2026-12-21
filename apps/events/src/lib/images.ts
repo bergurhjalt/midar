@@ -16,6 +16,8 @@ export type Picture = {
   license: string | null;
   credit: string | null;
   creditUrl: string | null;
+  /** True when the picture is the venue, not the event itself. */
+  fromVenue?: boolean;
 };
 
 type PictureRow = {

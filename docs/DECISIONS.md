@@ -148,9 +148,9 @@ The showtime parser now treats two cards in the same cinema at the same minute a
 
 A date-sorted list still shows every matching event. When two events start at the same time, the one with a picture and a stated price comes first. Day lists use the same tie break after importance.
 
-## 2026-12-21: Cards may use a licensed venue photo
+## 2026-12-21: Venue photos ship with the site
 
-When an event has no picture with a display licence, the card uses the venue photo if that photo is from Wikimedia Commons and the credit is stored. Film posters from distributors are not used while no distributor licence or TMDB key is recorded. ARVO vendor images stay behind the partner API and are not shown while that API is unset.
+Production cannot depend on a local image folder or a manual ingest. Licensed venue photos are committed as WebP files, and the manifest records author, licence and source URL. The card serves those files through next/image. A database image is used only when the committed manifest has no photo for that venue. Film posters from distributors are not used while no distributor licence or TMDB key is recorded. ARVO vendor images stay behind the partner API and are not shown while that API is unset.
 
 ## 2026-12-21: Walking time uses venue coordinates
 

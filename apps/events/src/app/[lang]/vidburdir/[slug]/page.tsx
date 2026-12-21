@@ -236,7 +236,7 @@ export default async function EventPage({ params }: Props) {
   const whenLine = ongoing ? formatRange({ rangeStart: event.rangeStart, rangeEnd: event.rangeEnd, recurrence: event.recurrence, kind: event.kind }, ev.now, lang) : next ? formatWhen(next.startsAt, ev.now, lang) : null;
   const picture = ev.picture ?? (event.kind !== "match" ? ev.venuePicture : null);
   const usingVenuePhoto = !ev.picture && Boolean(ev.venuePicture);
-  const credit = ev.picture ? null : (await creditFor(ev));
+  const credit = ev.picture ? null : ev.venuePicture?.credit ? { text: ev.venuePicture.license ?? ev.venuePicture.credit, url: ev.venuePicture.creditUrl } : await creditFor(ev);
 
   return (
     <Container className="pt-4 sm:pt-8">
