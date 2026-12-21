@@ -84,6 +84,10 @@ OpenStreetMap cuisine tags are translated for the Icelandic page and written in 
 
 Lighthouse at 390 px flagged category ink, poster labels and muted footer text below AA. Light-theme category colours that failed were darkened, muted text was darkened, and poster labels no longer use reduced opacity. The brand dot stays `#d8321f`. Small red text uses a darker red. Filter links use `aria-current`, and date links take their name from the visible date.
 
+## 2026-12-21: Poster titles wrap between words
+
+Generated posters used `overflow-wrap: anywhere`, so Icelandic titles broke inside a word on a narrow card. Titles now wrap at spaces, use hyphenation when the browser has it, and shrink so the longest word fits. The full title stays on the card below.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
