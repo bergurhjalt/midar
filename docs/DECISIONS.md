@@ -100,6 +100,12 @@ The OSM workflow used to upload the snapshot as an artifact only. It now opens a
 
 No gift card URL was present in the OpenStreetMap extract or in the staging vendor search. The gift card page says that, and lists nothing.
 
+## 2026-12-21: List gift certificates from gefagjof.is
+
+Bergur owns gefagjof.is and asked for its public gift pages to be listed. The public catalogue at `https://gefagjof.is/gjafir` names 40 gifts, each with a seller, a place and a price in the page's structured data. `/gjafabref` lists those facts and links to the gift page. The line is our own short text. Product images are Unsplash photos, not Bergur's own assets, so they are not copied. Descriptions are not copied.
+
+`robots.txt` on gefagjof.is currently says `Disallow: /`. This snapshot was read because the owner asked for it. No recurring crawl is added while that rule stands. The terms page says it is a draft and does not forbid listing the public catalogue. There is no English version of the gift pages, so the published Icelandic names stay on `/en`.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
