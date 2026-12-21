@@ -6,7 +6,7 @@ Verdicts: **use** (facts may be stored and shown), **link-only** (name, time, pl
 
 ## ARVO staging (arvo-staging.fly.dev)
 
-Bergur owns ARVO and has granted permission to build and test against staging only. Production hosts `arvo.is` and `arvo.events` are not called.
+Bergur owns ARVO. Development and preview use staging. Production uses the base URL and key set in Vercel. Tests and CI do not call the production host.
 
 Checked 21 December 2026 on staging:
 
@@ -28,7 +28,7 @@ MCP tools on staging:
 | `hold_table` | Holds a restaurant table for 15 minutes. Not a booking. |
 | `request_booking` | Asks ARVO to email the guest a confirmation link. Nothing is booked until the guest confirms. |
 
-The midar adapter reads `ARVO_API_BASE` and optional `ARVO_API_KEY`. It refuses every host except `arvo-staging.fly.dev`. It does not call `hold_table` or `request_booking` unless `ARVO_ALLOW_HOLDS=1`. Staging vendors are not published on the miðar site.
+The midar adapter reads `ARVO_API_BASE` and `ARVO_API_KEY`. When the base URL is unset outside production, it uses the staging default. It never calls `hold_table` or `request_booking`.
 
 ### What ARVO still needs to add
 
@@ -121,11 +121,11 @@ No restaurant catalogue was added. A listing needs a name, a place and a link th
 | Source | What was checked | Verdict |
 |---|---|---|
 | OpenStreetMap `tourism=hotel` and `tourism=guest_house` | Geofabrik Iceland extract, filtered with osmium. 289 places remain after dropping a repeated name and website. Booking and social links are left out. | **use**, facts only. `/gisting` links to the place's own website. No price and no availability. Attribution: © OpenStreetMap contributors, ODbL. |
-| ARVO staging venues | `search_vendors` with category `venue` returned 62 staging venues. Meeting-room category returned 1. | **dev-only**. `/salir` shows them only when `ARVO_CONCIERGE=1`, outside production. A price is shown only when staging states one. No hold and no availability claim. Staging hosts are not linked as public booking pages beyond the staging profile URL returned by the search. |
+| ARVO venues | The adapter reads `ARVO_API_BASE` and `ARVO_API_KEY`. `/salir` shows venues only when `ARVO_CONCIERGE=1` and the adapter is configured. A price is shown only when the source states one. No hold and no availability claim. | **use when configured**. Missing env hides the section. |
 
 ## Gift cards, checked 21 December 2026
 
-OpenStreetMap restaurant, hotel and guest house tags in the Geofabrik extract contain no gift card page. ARVO staging MCP lists `list_categories`, `search_vendors`, `get_vendor`, `check_availability`, `hold_table` and `request_booking`. A staging venue profile did not include a gift card page. Vendor websites were not crawled one by one. `/gjafabref` therefore lists no gift cards.
+gefagjof.is is the gift card site. miðar shows six highlights on `/gjafabref` and links to `https://gefagjof.is/gjafir` for the full selection. The highlights use the published name, seller, place and price. Images are not copied. `GEFAGJOF_FEED_URL` can replace those highlights when a JSON feed exists. On 21 December 2026 no JSON feed was published, so the page uses the static highlights. The page revalidates every hour. There is no per-gift page on miðar.
 
 ## Rules used for every source
 

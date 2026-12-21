@@ -8,7 +8,7 @@ import { alternates } from "@/lib/seo";
 import { formatWhen } from "@/lib/time";
 import { getEventBySlug, searchEvents } from "@/server/data/events";
 import { writeConciergeIntro } from "@/server/concierge-llm";
-import { arvoStatus, searchArvo } from "@/server/partners/arvo";
+import { arvoConciergeEnabled, searchArvo } from "@/server/partners/arvo";
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +20,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: copy.title, description: copy.intro, alternates: alternates("/spjall", lang) };
 }
 
-function arvoDevEnabled() {
-  return process.env.ARVO_CONCIERGE === "1" && process.env.VERCEL_ENV !== "production" && arvoStatus().configured;
+function arvoEnabled() {
+  return arvoConciergeEnabled();
 }
 
 async function picksFor(message: string, lang: Lang): Promise<ConciergePick[]> {
@@ -52,7 +52,7 @@ export default async function ConciergePage({ params, searchParams }: Props) {
   const plan = q ? planFromMessage(q) : null;
   const picks = q && plan && !plan.dinner ? await picksFor(q, lang) : [];
   const intro = q && picks.length ? await writeConciergeIntro(q, picks, lang) : null;
-  const arvo = q && plan?.dinner && arvoDevEnabled() ? await searchArvo({ query: "veitingastaður", limit: 5 }).catch(() => []) : [];
+  const arvo = q && plan?.dinner && arvoEnabled() ? await searchArvo({ query: "veitingastaður", limit: 5 }).catch(() => []) : [];
 
   return (
     <Container className="max-w-2xl">

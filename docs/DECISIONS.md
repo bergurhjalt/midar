@@ -100,6 +100,16 @@ The OSM workflow used to upload the snapshot as an artifact only. It now opens a
 
 No gift card URL was present in the OpenStreetMap extract or in the staging vendor search. The gift card page says that, and lists nothing.
 
+## 2026-12-21: miðar points at gefagjof.is and does not keep a gift catalogue
+
+gefagjof.is is the gift card site. `/gjafabref` and `/en/gjafabref` show six highlights and a clear link to the full selection. There are no per-gift pages on miðar, so no gift URLs needed a redirect. The highlights are facts already read from the public gefagjof.is pages: name, seller, place and stated price. Images are not copied.
+
+`GEFAGJOF_FEED_URL` is optional. When it is set, the page reads that JSON feed and keeps at most six highlights. If the variable is unset or the feed fails, the static highlights stay. The page revalidates every hour. On 21 December 2026 gefagjof.is published no JSON feed.
+
+## 2026-12-21: ARVO base URL and key come from env
+
+The adapter reads `ARVO_API_BASE` and `ARVO_API_KEY`. It does not refuse a host. When the base URL is unset, development and preview use the staging default. Production stays off until both the base URL and the key are set, and then hides ARVO sections instead of failing the page. `ARVO_CONCIERGE=1` can show those sections in production too. `hold_table` and `request_booking` are never called. Tests do not call the production host.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.

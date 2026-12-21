@@ -1,0 +1,60 @@
+{
+  "extracted": "2026-12-21",
+  "source": "https://gefagjof.is/gjafir",
+  "items": [
+    {
+      "id": "dekurdagur-fyrir-tvo",
+      "name": "Dekurdagur fyrir tvo",
+      "seller": "Lind baðhús",
+      "place": "Reykjavík",
+      "priceFrom": 34900,
+      "priceTo": 34900,
+      "url": "https://gefagjof.is/gjafir/dekurdagur-fyrir-tvo"
+    },
+    {
+      "id": "smakkasedill-salt-og-reykur",
+      "name": "Sjö rétta smakkseðill á Salt & Reyk",
+      "seller": "Salt & Reykur",
+      "place": "Reykjavík",
+      "priceFrom": 39800,
+      "priceTo": 39800,
+      "url": "https://gefagjof.is/gjafir/smakkasedill-salt-og-reykur"
+    },
+    {
+      "id": "nordurljosaferd",
+      "name": "Norðurljósaferð með heitu kakói",
+      "seller": "Myrkurferðir",
+      "place": "Reykjavík",
+      "priceFrom": 12900,
+      "priceTo": 12900,
+      "url": "https://gefagjof.is/gjafir/nordurljosaferd"
+    },
+    {
+      "id": "gjafakort-salt-og-reykur",
+      "name": "Gjafakort á Salt & Reyk",
+      "seller": "Salt & Reykur",
+      "place": "Reykjavík",
+      "priceFrom": 5000,
+      "priceTo": 60000,
+      "url": "https://gefagjof.is/gjafir/gjafakort-salt-og-reykur"
+    },
+    {
+      "id": "joklaganga",
+      "name": "Jöklaganga á Sólheimajökli",
+      "seller": "Jökulferðir",
+      "place": "Vík",
+      "priceFrom": 18900,
+      "priceTo": 18900,
+      "url": "https://gefagjof.is/gjafir/joklaganga"
+    },
+    {
+      "id": "heilnudd-60-minutur",
+      "name": "Heilnudd í 60 mínútur",
+      "seller": "Lind baðhús",
+      "place": "Reykjavík",
+      "priceFrom": 16900,
+      "priceTo": 16900,
+      "url": "https://gefagjof.is/gjafir/heilnudd-60-minutur"
+    }
+  ]
+}

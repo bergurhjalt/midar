@@ -1,19 +1,16 @@
 /**
- * ARVO partner adapter. Testing talks only to staging: https://arvo-staging.fly.dev
- * Production hosts arvo.is and arvo.events are refused. Holds and booking requests stay
- * disabled unless ARVO_ALLOW_HOLDS=1, and this site never turns that on by itself.
- *
- * Public MCP on staging, confirmed 21 December 2026: POST /mcp, no key required.
- * GET /api/status is the health check. GET /api/tix/vendor-slug/:slug/events is the
- * public ticket feed for one vendor.
+ * ARVO partner adapter. The base URL and key come from env only.
+ * When ARVO_API_BASE is unset, development and preview use the staging default.
+ * Production stays off until ARVO_API_BASE and ARVO_API_KEY are set.
+ * Holds and booking requests are never called.
  */
 
-const STAGING_HOST = "arvo-staging.fly.dev";
-const BLOCKED_HOSTS = new Set(["arvo.is", "www.arvo.is", "arvo.events", "www.arvo.events"]);
+/** Staging default used only when ARVO_API_BASE is unset outside production. */
+const STAGING_DEFAULT = "https://arvo-staging.fly.dev";
 
 export type ArvoStatus = {
   configured: boolean;
-  reason: "missing-env" | "blocked-host" | "ready";
+  reason: "missing-env" | "invalid-base" | "ready";
   base: string | null;
 };
 
@@ -27,22 +24,31 @@ export type ArvoVendorHit = {
   profileUrl: string | null;
 };
 
-function baseUrl(env: Record<string, string | undefined> = process.env): string | null {
+function baseUrl(env: Record<string, string | undefined>): string | null {
   const raw = env.ARVO_API_BASE?.trim().replace(/\/+$/, "");
-  return raw || null;
+  if (raw) return raw;
+  if (env.VERCEL_ENV === "production") return null;
+  return STAGING_DEFAULT;
 }
 
 export function arvoStatus(env: Record<string, string | undefined> = process.env): ArvoStatus {
   const base = baseUrl(env);
   if (!base) return { configured: false, reason: "missing-env", base: null };
-  let host: string;
   try {
-    host = new URL(base).hostname;
+    const url = new URL(base);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return { configured: false, reason: "invalid-base", base };
   } catch {
-    return { configured: false, reason: "blocked-host", base };
+    return { configured: false, reason: "invalid-base", base };
   }
-  if (BLOCKED_HOSTS.has(host) || host !== STAGING_HOST) return { configured: false, reason: "blocked-host", base };
+  if (env.VERCEL_ENV === "production" && !env.ARVO_API_KEY?.trim()) {
+    return { configured: false, reason: "missing-env", base };
+  }
   return { configured: true, reason: "ready", base };
+}
+
+/** ARVO-backed sections show only when the concierge flag is on and the adapter is configured. */
+export function arvoConciergeEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return env.ARVO_CONCIERGE === "1" && arvoStatus(env).configured;
 }
 
 function positivePrice(value: unknown): number | null {
@@ -108,18 +114,12 @@ export async function listArvoTickets(slug: string, env: Record<string, string |
   return Array.isArray(data) ? data : [];
 }
 
-function holdsAllowed(env: Record<string, string | undefined>): boolean {
-  return env.ARVO_ALLOW_HOLDS === "1";
+/** Holds are never called from this site. */
+export async function holdArvoTable(_input: Record<string, unknown>, _env: Record<string, string | undefined> = process.env): Promise<unknown> {
+  throw new Error("ARVO holds are disabled");
 }
 
-/** Holds a table for 15 minutes. Not a booking. Disabled unless ARVO_ALLOW_HOLDS=1. */
-export async function holdArvoTable(input: Record<string, unknown>, env: Record<string, string | undefined> = process.env): Promise<unknown> {
-  if (!holdsAllowed(env)) throw new Error("ARVO holds are disabled");
-  return mcpCall("hold_table", input, env);
-}
-
-/** Asks ARVO to email the guest a confirmation link. Disabled unless ARVO_ALLOW_HOLDS=1. */
-export async function requestArvoBooking(input: Record<string, unknown>, env: Record<string, string | undefined> = process.env): Promise<unknown> {
-  if (!holdsAllowed(env)) throw new Error("ARVO booking requests are disabled");
-  return mcpCall("request_booking", input, env);
+/** Booking requests are never called from this site. */
+export async function requestArvoBooking(_input: Record<string, unknown>, _env: Record<string, string | undefined> = process.env): Promise<unknown> {
+  throw new Error("ARVO booking requests are disabled");
 }
