@@ -102,6 +102,13 @@ test("internal links on the main routes do not 404", async ({ page, request }) =
   expect(bad).toEqual([]);
 });
 
+test("English food cards credit photos in English", async ({ page }) => {
+  await page.goto("/en/matur-og-drykkur");
+  const text = await page.locator("main").innerText();
+  expect(text).toContain("Photo:");
+  expect(text).not.toContain("Mynd:");
+});
+
 test("home cards do not repeat the same title on the same day", async ({ page }) => {
   await page.goto("http://localhost:3000/");
   const titles = await page.locator("main h3").allTextContents();

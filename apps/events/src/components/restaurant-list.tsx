@@ -77,7 +77,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
                   <div className="relative mb-3 aspect-[16/9] overflow-hidden bg-paper-3">
                     {place.image ? <Image src={place.image} alt="" fill className="object-cover" sizes="(min-width: 640px) 50vw, 100vw" /> : <PatternFallback category="matur-og-drykkur" />}
                   </div>
-                  {place.image && place.bookingProvider ? <p className="mb-2 text-xs text-ink-3">Mynd: {place.name} / {place.bookingProvider === "dineout" ? "dineout.is" : "noona.is"}</p> : null}
+                  {place.image && place.bookingProvider ? <p className="mb-2 text-xs text-ink-3">{en ? "Photo: " : "Mynd: "}{place.name} / {place.bookingProvider === "dineout" ? "dineout.is" : "noona.is"}</p> : null}
                   <p className="font-semibold">{place.name}</p>
                   <p className="mt-1 text-sm text-ink-2">{restaurantLine(place, lang)}</p>
                   {formatOpeningHours(place.openingHours, lang) ? (
