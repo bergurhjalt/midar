@@ -46,9 +46,9 @@ function Band({ category, lang, label }: { category: string | null; lang: Lang; 
   const def = categoryDef(category);
   const dark = def?.onInk === "dark";
   return (
-    <div className={cn("flex h-6 items-center gap-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider", dark ? "text-ink" : "text-white")} style={{ background: inkFor(category) }}>
-      {def ? <def.icon aria-hidden className="size-3.5" strokeWidth={2.25} /> : null}
-      <span className="truncate">{label ?? (def ? (lang === "en" ? def.nameEn : def.name) : "")}</span>
+    <div className={cn("flex min-h-6 items-center gap-1.5 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider", dark ? "text-ink" : "text-white")} style={{ background: inkFor(category) }}>
+      {def ? <def.icon aria-hidden className="size-3.5 shrink-0" strokeWidth={2.25} /> : null}
+      <span className="min-w-0 break-words">{label ?? (def ? (lang === "en" ? def.nameEn : def.name) : "")}</span>
     </div>
   );
 }
@@ -100,19 +100,15 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
         </div>
       </div>
       <div className="mt-2.5 flex flex-col gap-0.5 px-0.5">
-        <p className="eyebrow text-ink-2">
-          {when}
-          {showingLine ? <span className="font-sans text-xs not-italic text-ink-3"> · {showingLine}</span> : null}
-        </p>
-        <h3 className="display line-clamp-3 text-lg leading-tight sm:text-xl">
+        <p className="eyebrow text-ink-2">{when}</p>
+        {showingLine ? <p className="text-xs text-ink-3">{showingLine}</p> : null}
+        <h3 className="display text-lg leading-tight break-words sm:text-xl">
           <Link href={`/vidburdir/${event.slug}`} className="after:absolute after:inset-0 after:content-['']">
             {title}
           </Link>
         </h3>
-        <p className="truncate text-sm text-ink-2">
-          {place}
-          {price ? <span className="text-ink"> · {price}</span> : null}
-        </p>
+        {place ? <p className="text-sm break-words text-ink-2">{place}</p> : null}
+        {price ? <p className="text-sm text-ink">{price}</p> : null}
       </div>
     </article>
   );
@@ -150,12 +146,12 @@ export function FilmCard({ event, lang, priority = false, className, sizes = "(m
         </div>
       </div>
       <div className="mt-2.5 flex flex-col gap-1 px-0.5">
-        <h3 className="display line-clamp-2 text-base leading-tight sm:text-lg">
+        <h3 className="display text-base leading-tight break-words sm:text-lg">
           <Link href={`/vidburdir/${event.slug}`} className="after:absolute after:inset-0 after:content-['']">
             {title}
           </Link>
         </h3>
-        <p className="truncate text-xs text-ink-2">
+        <p className="text-xs break-words text-ink-2">
           {event.venueName}
           {!day ? ` · ${formatDayLabel(first, now, lang)}` : ""}
         </p>
@@ -207,7 +203,7 @@ export function MatchCard({ event, lang, className, day, now }: CardProps) {
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-4">
           <div className="flex min-w-0 flex-col items-center gap-2 text-center">
             <Crest picture={m?.home.crest ?? null} name={m?.home.name ?? ""} />
-            <span className="line-clamp-2 text-sm font-semibold leading-tight">{m?.home.name}</span>
+            <span className="text-sm font-semibold leading-tight break-words">{m?.home.name}</span>
           </div>
           <div className="flex flex-col items-center px-1">
             {played ? (
@@ -224,11 +220,11 @@ export function MatchCard({ event, lang, className, day, now }: CardProps) {
           </div>
           <div className="flex min-w-0 flex-col items-center gap-2 text-center">
             <Crest picture={m?.away.crest ?? null} name={m?.away.name ?? ""} />
-            <span className="line-clamp-2 text-sm font-semibold leading-tight">{m?.away.name}</span>
+            <span className="text-sm font-semibold leading-tight break-words">{m?.away.name}</span>
           </div>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2 text-xs text-ink-2">
-          <span className="truncate">{[event.venueName, event.venueCity].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ")}</span>
+          <span className="min-w-0 break-words">{[event.venueName, event.venueCity].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ")}</span>
           {!played && ticket ? (
             <span className="inline-flex items-center gap-1 font-semibold text-ink">
               <Ticket aria-hidden className="size-3.5" /> {s.tickets}
@@ -272,15 +268,13 @@ export function ExhibitionCard({ event, lang, priority = false, className, sizes
       </div>
       <div className="mt-2.5 flex flex-col gap-0.5 px-0.5">
         <p className="eyebrow text-ok">{range}</p>
-        <h3 className="display line-clamp-2 text-lg leading-tight sm:text-xl">
+        <h3 className="display text-lg leading-tight break-words sm:text-xl">
           <Link href={`/vidburdir/${event.slug}`} className="after:absolute after:inset-0 after:content-['']">
             {title}
           </Link>
         </h3>
-        <p className="truncate text-sm text-ink-2">
-          {place}
-          {price ? <span className="text-ink"> · {price}</span> : null}
-        </p>
+        {place ? <p className="text-sm break-words text-ink-2">{place}</p> : null}
+        {price ? <p className="text-sm text-ink">{price}</p> : null}
       </div>
     </article>
   );
