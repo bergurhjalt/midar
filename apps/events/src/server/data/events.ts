@@ -17,7 +17,7 @@ import { HAPPENING_KINDS, priceBounds, resolveRange, type EventFilters } from "@
 import { pictureFrom, publishedPicture, type Picture } from "@/lib/images";
 import { committedPhoto } from "@/lib/venue-photos";
 import { hideSeedEvents } from "@/lib/seed";
-import { addDays, isoDay, startOfDay } from "@/lib/time";
+import { addDays, isoDay, startOfDay, type Range } from "@/lib/time";
 
 export const KIDS_CATEGORY = "fjolskyldan";
 const NEW_ON_SALE_DAYS = 7;
@@ -294,9 +294,9 @@ function havingFor(f: EventFilters): SQL | undefined {
   return parts.length ? sql.join(parts, sql` and `) : undefined;
 }
 
-export async function searchEvents(f: EventFilters, now = new Date()): Promise<SearchResult> {
+export async function searchEvents(f: EventFilters, now = new Date(), rangeOverride?: Range): Promise<SearchResult> {
   const db = getDb();
-  const range = resolveRange(f, now);
+  const range = rangeOverride ?? resolveRange(f, now);
 
   const occJoin = and(
     eq(o.eventId, e.id),
@@ -330,8 +330,8 @@ export async function searchEvents(f: EventFilters, now = new Date()): Promise<S
 }
 
 /** Convenience for rails: first N matching events. */
-export async function listEvents(partial: Partial<EventFilters>, limit = 8): Promise<EventSummary[]> {
-  const r = await searchEvents({ sort: "dags", page: 1, ...partial, limit });
+export async function listEvents(partial: Partial<EventFilters>, limit = 8, range?: Range): Promise<EventSummary[]> {
+  const r = await searchEvents({ sort: "dags", page: 1, ...partial, limit }, new Date(), range);
   return r.items;
 }
 

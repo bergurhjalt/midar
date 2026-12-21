@@ -23,7 +23,7 @@ import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { localize } from "@/lib/i18n";
 import { placeName } from "@/lib/place-name";
 import { restaurantSnapshot } from "@/lib/restaurants";
-import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
+import { addDays, formatTime, formatWeekdayDate, startOfDay, type WhenKey } from "@/lib/time";
 import { loadEveningPlans } from "@/server/date-plan";
 import { listEvents, type EventSummary } from "@/server/data/events";
 import { listRegions } from "@/server/data/places";
@@ -96,10 +96,12 @@ export default async function HomePage({ params, searchParams }: Props) {
   const now = new Date();
   const area = filters.city || "Reykjavík";
   const shared = { q: filters.q, region: filters.region, city: filters.city, postal: filters.postal, price: filters.price, kids: filters.kids, age: filters.age, accessible: filters.accessible };
+  const todayStart = startOfDay(now);
+  const tonightWindow = { from: new Date(todayStart.getTime() + 17 * 3_600_000), to: new Date(addDays(todayStart, 1).getTime() + 4 * 3_600_000) };
   const [today, regions, tonight, tomorrow, weekend, music, films, kids, theatre, comedy, plansTonight, plansWeekend] = await Promise.all([
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "idag", sort: "mikilvaegt" }, 24),
     listRegions(lang, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "ikvold", sort: "mikilvaegt" }, 24),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, sort: "dags" }, 24, tonightWindow),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "amorgun", sort: "mikilvaegt" }, 8),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "helgin", sort: "mikilvaegt" }, 24),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "tonlist", when: "vikan", sort: "mikilvaegt" }, 12),

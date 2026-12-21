@@ -210,4 +210,4 @@ Upcoming events that had no stored file still published an image URL on the feed
 
 ## 2026-12-21: Cinema times stay on one day, and the time tabs match
 
-A fallback cinema list was mixing several days into one row of clocks. Each cinema now shows the first upcoming day, labelled, and a link to the other days. The film page gives every day its own row. Genre lists in Icelandic are sentence case. Í dag, Á morgun and Um helgina use the same segmented control on the cinema page and every category page. A category tag on a photo uses ink on paper in both themes.
+A fallback cinema list was mixing several days into one row of clocks. Each cinema now shows the first upcoming day, labelled, and a link to the other days. The film page gives every day its own row. Genre lists in Icelandic are sentence case. Í dag, Á morgun and Um helgina use the same segmented control on the cinema page and every category page. A category tag on a photo uses ink on paper in both themes. The home column Í kvöld lists shows from 17:00, including ones that have already started, so the evening column is still there late at night.
