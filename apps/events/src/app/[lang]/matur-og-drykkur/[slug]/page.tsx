@@ -56,7 +56,7 @@ export default async function RestaurantPage({ params }: Props) {
     .filter((row) => row.distance <= 1.5 && (row.other.city ?? "") === (place.city ?? ""))
     .sort((a, b) => Number(Boolean(bookingAction(b.other)?.kind === "book")) - Number(Boolean(bookingAction(a.other)?.kind === "book")) || a.distance - b.distance)
     .slice(0, 4);
-  let tonight: { slug: string; title: string; nextStart: Date; venueName: string | null }[] = [];
+  let tonight: { slug: string; title: string; nextStart: Date; venueName: string | null }[];
   try {
     const result = await searchEvents({ when: "ikvold", city: place.city ?? undefined, sort: "dags", page: 1, limit: 12 });
     tonight = result.items

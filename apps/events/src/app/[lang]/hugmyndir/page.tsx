@@ -48,12 +48,12 @@ export default async function IdeasPage({ params, searchParams }: Props) {
   const plans = await loadEveningPlans(query);
   const price = (plan: (typeof plans)[number]) => formatPrice(plan.priceMin, plan.priceMax, false, lang);
   return (
-    <Container>
+    <Container className="pb-24 sm:pb-8">
       <PageTitle sub={en ? "Three evenings from published listings. No table is held here." : "Þrjú kvöld úr birtum færslum. Borð er ekki tekið frá hér."}>
         {en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
       </PageTitle>
 
-      <div className="rail fade-x -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="rail fade-x -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         {chip(hrefFor(query, { when: "ikvold", day: null }), en ? "Tonight" : "Í kvöld", query.when === "ikvold")}
         {chip(hrefFor(query, { when: "helgin", day: null }), en ? "This weekend" : "Um helgina", query.when === "helgin")}
         {(

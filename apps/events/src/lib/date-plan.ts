@@ -167,6 +167,7 @@ export function dinnerBefore(eventStart: Date, hours: string | null): Date | nul
   for (const lead of [90, 105, 120, 75, 150]) {
     const candidate = roundQuarter(new Date(eventMs - lead * 60_000));
     if (candidate.getTime() >= eventMs - 45 * 60_000) continue;
+    if (eventStart.getUTCHours() >= 17 && candidate.getUTCHours() < 17) continue;
     if (candidate.getUTCHours() < 16) continue;
     const fits = sittingFits(hours, candidate);
     if (fits === false) continue;
@@ -214,7 +215,7 @@ function planTitle(place: Restaurant, event: PlanEvent, lang: "is" | "en"): stri
 /** Build up to three plans from real restaurants and real events. */
 export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[], query: DateQuery): EveningPlan[] {
   const places = restaurants.filter((place) => sameArea(place.city, query.area) && place.lat != null && place.lon != null);
-  const shows = events.filter((event) => eventFits(event, query)).sort((a, b) => a.nextStart.localeCompare(b.nextStart));
+  const shows = events.filter((event) => eventFits(event, query)).sort((a, b) => Number(Boolean(b.picture)) - Number(Boolean(a.picture)) || a.nextStart.localeCompare(b.nextStart));
   const bookableExist = places.some((place) => hasBookingLink(place));
   const pairs: { place: Restaurant; event: PlanEvent; distance: number | null; dinner: Date | null }[] = [];
 
@@ -225,7 +226,7 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
       const dinner = dinnerBefore(start, place.openingHours);
       if (!dinner) continue;
       const distance = event.lat != null && event.lng != null && place.lat != null && place.lon != null ? km(place.lat, place.lon, event.lat, event.lng) : null;
-      if (distance != null && distance > 4) continue;
+      if (distance != null && distance > 1.6) continue;
       if (distance == null && place.city && event.venueCity && place.city !== event.venueCity) continue;
       const bookable = hasBookingLink(place);
       if (bookableExist && !bookable) continue;
@@ -242,7 +243,7 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
         const dinner = dinnerBefore(start, place.openingHours);
         if (!dinner) continue;
         const distance = event.lat != null && event.lng != null && place.lat != null && place.lon != null ? km(place.lat, place.lon, event.lat, event.lng) : null;
-        if (distance != null && distance > 4) continue;
+        if (distance != null && distance > 1.6) continue;
         if (!best || (distance ?? 99) < (best.distance ?? 99)) best = { place, distance, dinner, bookable: hasBookingLink(place) };
       }
     }
