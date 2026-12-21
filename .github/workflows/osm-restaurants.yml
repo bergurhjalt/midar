@@ -1,0 +1,26 @@
+name: OSM restaurants
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "20 4 * * 1"
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.16.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @midar/ingest exec tsx src/osm-restaurants.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: restaurants
+          path: apps/events/src/data/restaurants.json
