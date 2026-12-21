@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Archivo, Instrument_Sans, Instrument_Serif } from "next/font/google";
 import type { ReactNode } from "react";
 import { themeScript } from "@/components/theme-toggle";
@@ -34,9 +35,10 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const lang = (await headers()).get("x-midar-lang") === "en" ? "en" : "is";
   return (
-    <html lang="is" className={`${display.variable} ${text.variable} ${serif.variable}`} suppressHydrationWarning>
+    <html lang={lang} className={`${display.variable} ${text.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
