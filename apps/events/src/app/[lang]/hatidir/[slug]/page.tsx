@@ -2,7 +2,7 @@ import { ExternalLink, Ticket } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { PatternFallback } from "@/components/cards/pattern-fallback";
 import { StoredImage } from "@/components/cards/stored-image";
 import { CalendarSubscribe } from "@/components/calendar-subscribe";
 import { JsonLd } from "@/components/json-ld";
@@ -70,7 +70,7 @@ export default async function FestivalPage({ params }: Props) {
       />
       <header className="poster relative mt-4 overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: f.picture?.dominant ?? undefined }}>
         <div className="relative aspect-[16/9] sm:aspect-[21/9]">
-          {f.picture ? <StoredImage picture={f.picture} sizes="(min-width: 1200px) 1200px, 100vw" priority targetWidth={1600} /> : <GeneratedPoster title={f.name} line={dateLine} category="hatidir" lang={lang} size="hero" />}
+          {f.picture ? <StoredImage picture={f.picture} sizes="(min-width: 1200px) 1200px, 100vw" priority targetWidth={1600} /> : <PatternFallback category="hatidir" />}
           {f.picture ? <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/5" /> : null}
           <div className={`absolute inset-x-0 bottom-0 p-6 sm:p-10 ${f.picture ? "text-white" : "sr-only"}`}>
             <p className="eyebrow text-white/85">{dateLine}</p>

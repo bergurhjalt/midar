@@ -10,6 +10,7 @@ import { formatPrice } from "@/lib/format";
 import { toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
 import { formatTime } from "@/lib/time";
+import { venueInPhrase } from "@/lib/venue-case";
 import { loadEveningPlans } from "@/server/date-plan";
 
 export const revalidate = 300;
@@ -85,7 +86,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
             const show = event?.when ? formatTime(new Date(event.when), lang) : null;
             const line = [
               dinner && restaurant ? `${dinner} ${en ? "dinner at" : "matur á"} ${restaurant.title}` : restaurant?.title,
-              show && event ? `${show} ${event.title}${event.place ? (en ? ` at ${event.place}` : ` í ${event.place}`) : ""}` : event?.title,
+              show && event ? `${show} ${event.title}${event.place ? ` ${venueInPhrase(event.place, lang)}` : ""}` : event?.title,
             ]
               .filter(Boolean)
               .join(", ");
@@ -93,7 +94,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
               <li key={plan.id} className="overflow-hidden border border-line">
                 <div className="relative aspect-[4/3] bg-paper-2">
                   {plan.picture ? (
-                    <StoredImage picture={plan.picture} alt="" sizes="(min-width: 1024px) 30vw, 100vw" className="absolute inset-0 h-full w-full object-cover" />
+                    <StoredImage picture={plan.picture} alt={plan.picture.credit ?? ""} sizes="(min-width: 1024px) 30vw, 100vw" className="absolute inset-0 h-full w-full object-cover" />
                   ) : (
                     <PatternFallback category={plan.categorySlug} />
                   )}
@@ -104,6 +105,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
                   <p className="mt-1 text-sm text-ink-2">
                     {[walkLabel(plan.walkKm, lang), price(plan)].filter(Boolean).join(" · ")}
                   </p>
+                  {plan.picture?.credit ? <p className="mt-1 text-xs text-ink-2">{plan.picture.credit}</p> : null}
                   <div className="mt-3 flex flex-col items-start gap-2">
                     {book ? <BookingButton action={book} lang={lang} /> : restaurant ? (
                       <Link href={restaurant.href} className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink">

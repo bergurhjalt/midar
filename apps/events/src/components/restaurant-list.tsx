@@ -1,5 +1,5 @@
 import { BookingButton } from "@/components/booking-button";
-import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { PatternFallback } from "@/components/cards/pattern-fallback";
 import { Link } from "@/components/lang";
 import { bookingAction } from "@/lib/booking";
 import { formatOpeningHours } from "@/lib/opening-hours";
@@ -40,7 +40,7 @@ export function RestaurantList({ lang }: { lang: Lang }) {
               {group.places.map((place) => (
                 <li key={place.website} className="border border-line p-4">
                   <div className="relative mb-3 aspect-[16/7] overflow-hidden bg-paper-3" aria-hidden>
-                    <GeneratedPoster title={place.name} category="matur-og-drykkur" lang={lang} />
+                    <PatternFallback category="matur-og-drykkur" />
                   </div>
                   <p className="font-semibold">{place.name}</p>
                   <p className="mt-1 text-sm text-ink-2">{restaurantLine(place, lang)}</p>

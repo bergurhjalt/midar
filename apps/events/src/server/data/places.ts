@@ -21,7 +21,7 @@ export type VenueSummary = {
 /** Dev seed events drop out of every public list when HIDE_SEED_EVENTS is set. */
 const seedFilter = () => (hideSeedEvents() ? eq(e.isSeed, false) : undefined);
 
-const pictureSql = sql<Record<string, unknown> | null>`(select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant) from images i where i.id = ${venues.imageId} and i.status = 'ok')`;
+const pictureSql = sql<Record<string, unknown> | null>`(select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant, 'sourceUrl', i.source_url, 'origin', i.origin, 'credit', i.credit, 'creditUrl', i.credit_url) from images i where i.id = ${venues.imageId} and i.status = 'ok')`;
 
 /** All venues, busiest first. Venues with nothing on still show (count 0). */
 export async function listVenues(now = new Date()): Promise<VenueSummary[]> {

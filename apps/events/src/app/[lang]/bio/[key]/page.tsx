@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { StoredImage } from "@/components/cards/stored-image";
-import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { PatternFallback } from "@/components/cards/pattern-fallback";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/lang";
 import { TicketLink } from "@/components/signals";
@@ -53,7 +53,7 @@ export default async function FilmPage({ params }: Props) {
       </nav>
       <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,300px)_1fr]">
         <div className="poster relative mx-auto aspect-[2/3] w-full max-w-[300px] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: f.poster?.dominant ?? undefined }}>
-          {f.poster ? <StoredImage picture={f.poster} sizes="300px" priority targetWidth={960} /> : <GeneratedPoster title={f.title} category="kvikmyndir" lang={lang} size="hero" />}
+          {f.poster ? <StoredImage picture={f.poster} sizes="300px" priority targetWidth={960} /> : <PatternFallback category="kvikmyndir" />}
         </div>
         <div>
           <p className="eyebrow" style={{ color: film.ink }}>

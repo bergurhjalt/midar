@@ -15,3 +15,11 @@ test("hero is not covered by the sticky header and categories are not duplicated
   const headingBox = await page.locator("h1").boundingBox();
   expect(chipBox && headingBox && Math.abs(chipBox.x - headingBox.x) <= 1).toBeTruthy();
 });
+
+test("home cards do not repeat the same title on the same day", async ({ page }) => {
+  await page.goto("http://localhost:3000/");
+  const titles = await page.locator("main h3").allTextContents();
+  const keys = titles.map((title) => title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("is").replace(/[^a-z0-9]+/gi, " ").trim()).filter(Boolean);
+  expect(keys.length).toBeGreaterThan(0);
+  expect(new Set(keys).size).toBe(keys.length);
+});

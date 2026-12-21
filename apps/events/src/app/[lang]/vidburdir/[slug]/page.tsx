@@ -2,7 +2,7 @@ import { CalendarDays, CalendarPlus, ExternalLink, MapPin, PartyPopper, Ticket, 
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
-import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { PatternFallback } from "@/components/cards/pattern-fallback";
 import { StoredImage } from "@/components/cards/stored-image";
 import { DigestSignup, FollowForm } from "@/components/digest-signup";
 import { EventRail } from "@/components/event-rail";
@@ -273,7 +273,7 @@ export default async function EventPage({ params }: Props) {
                 {picture ? (
                   <StoredImage picture={picture} sizes="(min-width: 1024px) 420px, 100vw" priority targetWidth={960} />
                 ) : (
-                  <GeneratedPoster title={title} line={[shownPlace?.name, whenLine].filter(Boolean).join(" · ")} category={primary} lang={lang} size="hero" />
+                  <PatternFallback category={primary} />
                 )}
                 {allSoldOut ? <div className="ribbon">{s.soldOut}</div> : null}
                 {futureSale ? (

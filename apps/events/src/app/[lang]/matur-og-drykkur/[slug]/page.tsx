@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookingButton } from "@/components/booking-button";
 import { PatternFallback } from "@/components/cards/pattern-fallback";
-import MapView from "@/components/map/map-view";
+import { LazyMap } from "@/components/map";
 import { Link } from "@/components/lang";
 import { Container, PageTitle } from "@/components/ui";
 import { bookingAction } from "@/lib/booking";
@@ -82,7 +82,7 @@ export default async function RestaurantPage({ params }: Props) {
         <section className="mt-8">
           <h2 className="text-lg font-semibold">{en ? "Where it is" : "Hvar staðurinn er"}</h2>
           <div className="mt-3 h-64 overflow-hidden border border-line">
-            <MapView
+            <LazyMap
               points={[{ id: slug, lat: place.lat, lng: place.lon, title: place.name, lines: [[place.street, place.housenumber].filter(Boolean).join(" ")].filter(Boolean) }]}
               className="h-full w-full"
             />
@@ -145,9 +145,9 @@ export default async function RestaurantPage({ params }: Props) {
 
       {action ? (
         <>
-          <style>{`@media (max-width: 639px) { footer { padding-bottom: 10rem; } }`}</style>
-          <div className="h-24 sm:hidden" aria-hidden />
-          <div className="fixed inset-x-0 bottom-16 z-30 border-t border-line bg-paper p-3 sm:hidden">
+          <style>{`@media (max-width: 639px) { footer { padding-bottom: calc(10rem + env(safe-area-inset-bottom)); } }`}</style>
+          <div className="h-28 sm:hidden" aria-hidden />
+          <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-paper p-3 sm:hidden">
             <BookingButton action={action} lang={lang} className="w-full" />
           </div>
         </>

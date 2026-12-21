@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { t, type Lang } from "@/lib/i18n";
+import { groupListings } from "@/lib/group-listings";
 import type { EventSummary } from "@/server/data/events";
 import { EventCard } from "./cards/event-card";
 import { Rail, SectionHeader, cn } from "./ui";
@@ -29,16 +30,17 @@ export function EventRail({
   now?: Date;
   className?: string;
 }) {
-  if (events.length === 0 && !empty) return null;
+  const grouped = groupListings(events);
+  if (grouped.length === 0 && !empty) return null;
   const id = `rail-${title.toLowerCase().replace(/[^a-z0-9áðéíóúýþæö]+/g, "-")}`;
   return (
     <section aria-labelledby={id} className={cn("mt-14", className)}>
-      <SectionHeader id={id} title={title} href={events.length ? href : undefined} linkLabel={t(lang).seeAll} ink={ink} eyebrow={eyebrow} />
-      {events.length === 0 ? (
+      <SectionHeader id={id} title={title} href={grouped.length ? href : undefined} linkLabel={t(lang).seeAll} ink={ink} eyebrow={eyebrow} />
+      {grouped.length === 0 ? (
         empty
       ) : (
         <Rail label={title}>
-          {events.map((e, i) => {
+          {grouped.map((e, i) => {
             const wide = e.kind === "match" || e.kind === "exhibition" || e.kind === "programme";
             return (
               <li key={e.id} className={cn("shrink-0", wide ? "w-[86%] sm:w-[360px]" : e.kind === "film" ? "w-[44%] sm:w-[190px]" : "w-[62%] sm:w-[240px]")}>

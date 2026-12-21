@@ -118,7 +118,6 @@ export function Footer({ lang }: { lang: Lang }) {
           <Link href="/hatidir" className="inline-flex h-12 items-center hover:underline">{s.nav.festivals}</Link>
           <Link href="/vistad" className="inline-flex h-12 items-center hover:underline">{s.nav.saved}</Link>
           <Link href="/senda-inn" className="inline-flex h-12 items-center hover:underline">{s.nav.submit}</Link>
-          <Link href="/spjall" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Plan an evening" : "Skipuleggja kvöld"}</Link>
           <Link href="/hugmyndir" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}</Link>
           <Link href="/gisting" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Stays" : "Gisting"}</Link>
           <Link href="/salir" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Halls" : "Salir"}</Link>

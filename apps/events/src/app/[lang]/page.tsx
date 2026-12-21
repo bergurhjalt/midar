@@ -15,6 +15,7 @@ import { eventTitle, formatCount, t, toLang, type Lang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { localize } from "@/lib/i18n";
+import { listingKey } from "@/lib/group-listings";
 import { formatWhen, type WhenKey } from "@/lib/time";
 import { listEvents, searchEvents, type EventSummary } from "@/server/data/events";
 import { listRegions } from "@/server/data/places";
@@ -180,7 +181,7 @@ export default async function HomePage({ params, searchParams }: Props) {
           )}
         </section>
 
-        <EventRail title={s.rails.cinema} href="/bio" events={films} lang={lang} ink={inkFor("kvikmyndir")} now={now} />
+        <EventRail title={s.rails.cinema} href="/bio" events={films.filter((film) => !result.items.some((item) => listingKey(item) === listingKey(film)))} lang={lang} ink={inkFor("kvikmyndir")} now={now} />
         <EventRail title={s.rails.ongoing} href="/vidburdir?igangi=1&tegund=exhibition,programme" events={ongoing} lang={lang} ink={inkFor("syningar")} now={now} />
       </Container>
     </>

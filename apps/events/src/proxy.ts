@@ -34,6 +34,11 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/hugmyndir";
     return NextResponse.redirect(url, 301);
   }
+  if ((lang === "is" && (rest === "/skipuleggja" || rest.startsWith("/skipuleggja?"))) || (lang === "en" && (rest === "/plan" || rest.startsWith("/plan?")))) {
+    const url = request.nextUrl.clone();
+    url.pathname = lang === "en" ? "/en/ideas" : "/hugmyndir";
+    return NextResponse.redirect(url, 301);
+  }
 
   if (rest.startsWith("/vidburdir/")) {
     const slug = rest.slice("/vidburdir/".length).split("/")[0];

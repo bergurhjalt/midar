@@ -11,13 +11,51 @@ export type Picture = {
   width: number | null;
   height: number | null;
   dominant: string | null;
+  sourceUrl: string | null;
+  origin: string | null;
+  license: string | null;
+  credit: string | null;
+  creditUrl: string | null;
 };
 
-export function pictureFrom(row: { variants?: unknown; width?: number | null; height?: number | null; dominant?: string | null } | null | undefined): Picture | null {
+type PictureRow = {
+  variants?: unknown;
+  width?: number | null;
+  height?: number | null;
+  dominant?: string | null;
+  sourceUrl?: string | null;
+  source_url?: string | null;
+  origin?: string | null;
+  credit?: string | null;
+  creditUrl?: string | null;
+  credit_url?: string | null;
+};
+
+/** A picture may be shown only when the stored row records a licence that allows display. */
+export function displayLicense(row: PictureRow): string | null {
+  const source = row.sourceUrl ?? row.source_url ?? "";
+  if (/unsplash\.com/i.test(source)) return null;
+  if (row.origin === "wikimedia" && (row.credit || row.creditUrl || row.credit_url)) return row.credit ? `Wikimedia Commons, ${row.credit}` : "Wikimedia Commons";
+  return null;
+}
+
+export function pictureFrom(row: PictureRow | null | undefined): Picture | null {
   if (!row) return null;
+  const license = displayLicense(row);
+  if (!license) return null;
   const variants = Array.isArray(row.variants) ? (row.variants as ImageVariant[]).filter((v) => v && typeof v.url === "string" && v.w > 0) : [];
   if (variants.length === 0) return null;
-  return { variants: [...variants].sort((a, b) => a.w - b.w), width: row.width ?? null, height: row.height ?? null, dominant: row.dominant ?? null };
+  return {
+    variants: [...variants].sort((a, b) => a.w - b.w),
+    width: row.width ?? null,
+    height: row.height ?? null,
+    dominant: row.dominant ?? null,
+    sourceUrl: row.sourceUrl ?? row.source_url ?? null,
+    origin: row.origin ?? null,
+    license,
+    credit: row.credit ?? null,
+    creditUrl: row.creditUrl ?? row.credit_url ?? null,
+  };
 }
 
 /** src, srcSet and intrinsic size for an <img>. `targetWidth` picks the default src. */

@@ -63,7 +63,7 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
   const start = from < now ? now : from;
   const rows = await db.execute<Row>(sql`
     select f.id as film_id, f.key, f.title, f.original_title, f.runtime_minutes, f.age_rating, f.genres, f.dubbed, f.subtitles,
-      (select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant) from images i where i.id = coalesce(f.poster_image_id, e.image_id) and i.status = 'ok') as poster,
+      (select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant, 'sourceUrl', i.source_url, 'origin', i.origin, 'credit', i.credit, 'creditUrl', i.credit_url) from images i where i.id = coalesce(f.poster_image_id, e.image_id) and i.status = 'ok') as poster,
       e.importance, v.id as venue_id, v.name as venue_name, case when v.is_placeholder then null else v.slug end as venue_slug, v.city, e.slug as event_slug,
       o.starts_at::text as starts_at, o.ticket_url, o.sold_out
     from events e

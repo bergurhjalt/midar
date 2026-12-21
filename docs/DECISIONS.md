@@ -148,6 +148,14 @@ The showtime parser now treats two cards in the same cinema at the same minute a
 
 A date-sorted list still shows every matching event. When two events start at the same time, the one with a picture and a stated price comes first. Day lists use the same tie break after importance.
 
+## 2026-12-21: One card per work and day
+
+Home, category lists and the cinema rail were repeating the same film once per cinema. Listings are grouped by normalized title and date. The card shows the showtimes and the cinemas, plus how many showings are that day.
+
+## 2026-12-21: Pictures need a recorded display licence
+
+Unsplash stand-ins and re-hosted ticket images are not shown, because the ticket terms do not grant republication. A Wikimedia photo is shown only with its credit. Otherwise the card uses the pattern fallback.
+
 ## 2026-12-21: Evening ideas name the outing, not the two listings
 
 A plan title is built from the restaurant's cuisine tag, the event category and the area, for example "Pasta og bíó í miðbænum". The card then lists both stops with a dinner time set before the event start and inside stated opening hours, plus a walking time. The main action is booking the table when a real booking URL was found on the restaurant site or a Dineout page. A phone number is only a secondary fallback. Public copy does not call a listing free. Opening hours are shown in Icelandic or English, and the OpenStreetMap credit stays in a short note.

@@ -179,7 +179,10 @@ export function dinnerBefore(eventStart: Date, hours: string | null): Date | nul
 export function walkLabel(distanceKm: number | null, lang: "is" | "en"): string | null {
   if (distanceKm == null || !Number.isFinite(distanceKm)) return null;
   const minutes = Math.max(1, Math.round(distanceKm * 12));
-  if (distanceKm < 0.15) return lang === "en" ? "A short walk" : "Stutt ganga";
+  if (minutes > 25) {
+    const drive = Math.max(1, Math.round(distanceKm * 2));
+    return lang === "en" ? `${drive} min drive` : `${drive} mín akstur`;
+  }
   return lang === "en" ? `${minutes} min walk` : `${minutes} mín ganga`;
 }
 
@@ -254,9 +257,11 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
   const seen = new Set<string>();
   const ordered = [...pairs].sort((a, b) => Number(hasBookingLink(b.place)) - Number(hasBookingLink(a.place)) || a.event.nextStart.localeCompare(b.event.nextStart));
   for (const pair of ordered) {
-    if (seen.has(pair.place.website) || seen.has(pair.event.slug)) continue;
+    const titleKey = pair.event.title.toLocaleLowerCase("is");
+    if (seen.has(pair.place.website) || seen.has(pair.event.slug) || seen.has(titleKey)) continue;
     seen.add(pair.place.website);
     seen.add(pair.event.slug);
+    seen.add(titleKey);
     unique.push(pair);
   }
   const start = unique.length ? query.swap % unique.length : 0;

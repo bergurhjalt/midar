@@ -51,7 +51,7 @@ export async function listProductions(opts: { venue?: string; category?: string;
   const category = opts.category ?? "leikhus";
   const r = await getDb().execute<Row>(sql`
     select e.id, e.slug, e.title, e.title_en,
-      (select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant) from images i where i.id = e.image_id and i.status = 'ok') as picture,
+      (select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant, 'sourceUrl', i.source_url, 'origin', i.origin, 'credit', i.credit, 'creditUrl', i.credit_url) from images i where i.id = e.image_id and i.status = 'ok') as picture,
       v.id as venue_id, case when v.is_placeholder then v.address else v.name end as venue_name, case when v.is_placeholder then null else v.slug end as venue_slug, v.city,
       array_agg(o.starts_at::text order by o.starts_at) as dates,
       count(*) filter (where o.sold_out)::int as sold_out,
