@@ -18,7 +18,8 @@ export function localize(href: string, lang: Lang): string {
   const qIndex = href.indexOf("?");
   const path = qIndex === -1 ? href : href.slice(0, qIndex);
   const query = qIndex === -1 ? "" : href.slice(qIndex);
-  if (path === "/deit" || path.startsWith("/deit/")) return `/en/date${path.slice("/deit".length)}${query}`;
+  if (path === "/hugmyndir" || path.startsWith("/hugmyndir/")) return `/en/ideas${path.slice("/hugmyndir".length)}${query}`;
+  if (path === "/deit" || path.startsWith("/deit/")) return `/en/ideas${query}`;
   return href === "/" ? "/en" : `/en${href}`;
 }
 

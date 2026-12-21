@@ -1,9 +1,10 @@
-import { bookingAction, type BookingAction } from "./booking";
+import { bookingAction, bookingUrl, type BookingAction } from "./booking";
+import type { Picture } from "./images";
 import type { Restaurant } from "./restaurants";
 import { slugForRestaurant } from "./restaurant-slug";
 
 export type DateWhen = "ikvold" | "helgin" | "dagur";
-export type DateVibe = "romantiskt" | "virkt" | "menning" | "matur" | "notalegt";
+export type DateVibe = "allt" | "romantiskt" | "virkt" | "menning" | "matur" | "notalegt";
 export type DateBudget = "skiptir-ekki" | "med-verdi" | "an-verd";
 export type DateIdea = "rigning" | "fyrsta" | null;
 
@@ -17,6 +18,8 @@ export type PlanEvent = {
   nextStart: string;
   ticketUrl: string | null;
   priceMin: number | null;
+  priceMax: number | null;
+  picture: Picture | null;
 };
 
 export type PlanStep = {
@@ -32,6 +35,13 @@ export type PlanStep = {
 
 export type EveningPlan = {
   id: string;
+  titleIs: string;
+  titleEn: string;
+  picture: Picture | null;
+  eventTitle: string;
+  categorySlug: string | null;
+  priceMin: number | null;
+  priceMax: number | null;
   steps: PlanStep[];
 };
 
@@ -46,6 +56,7 @@ export type DateQuery = {
 };
 
 const VIBE_CATEGORIES: Record<DateVibe, string[] | null> = {
+  allt: null,
   romantiskt: ["tonlist", "leikhus", "syningar"],
   virkt: ["ithrottir"],
   menning: ["leikhus", "syningar", "tonlist", "kvikmyndir"],
@@ -62,13 +73,13 @@ export function parseDateQuery(raw: Record<string, string | string[] | undefined
   const when: DateWhen = whenRaw === "helgin" || whenRaw === "dagur" ? whenRaw : "ikvold";
   const day = when === "dagur" && /^\d{4}-\d{2}-\d{2}$/.test(one("dagur") ?? "") ? one("dagur")! : null;
   const vibeRaw = one("vibe");
-  const vibe: DateVibe = vibeRaw === "virkt" || vibeRaw === "menning" || vibeRaw === "matur" || vibeRaw === "notalegt" ? vibeRaw : "romantiskt";
+  const vibe: DateVibe = vibeRaw === "romantiskt" || vibeRaw === "virkt" || vibeRaw === "menning" || vibeRaw === "matur" || vibeRaw === "notalegt" ? vibeRaw : "allt";
   const budgetRaw = one("budget");
   const budget: DateBudget = budgetRaw === "med-verdi" || budgetRaw === "an-verd" ? budgetRaw : "skiptir-ekki";
   const ideaRaw = one("hugmynd");
   const idea: DateIdea = ideaRaw === "rigning" || ideaRaw === "fyrsta" ? ideaRaw : null;
   const swap = Math.max(0, Number(one("skipta") ?? 0) || 0);
-  const area = one("svaedi")?.trim() || null;
+  const area = one("svaedi")?.trim() || "Reykjavík";
   return { when, day: when === "dagur" ? day : null, vibe, area, budget, idea, swap };
 }
 
@@ -110,7 +121,9 @@ function eventFits(event: PlanEvent, query: DateQuery): boolean {
 
 /** Build up to three plans from real restaurants and real events. No invented time, price or table. */
 export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[], query: DateQuery): EveningPlan[] {
-  const places = restaurants.filter((place) => sameArea(place.city, query.area) && place.lat != null && place.lon != null);
+  const places = restaurants
+    .filter((place) => sameArea(place.city, query.area) && place.lat != null && place.lon != null)
+    .sort((a, b) => Number(Boolean(bookingUrl(b.website))) - Number(Boolean(bookingUrl(a.website))));
   const shows = events.filter((event) => eventFits(event, query)).sort((a, b) => a.nextStart.localeCompare(b.nextStart));
   const pairs: { place: Restaurant; event: PlanEvent; distance: number | null }[] = [];
   for (const event of shows) {
@@ -119,7 +132,10 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
       const distance = event.lat != null && event.lng != null && place.lat != null && place.lon != null ? km(place.lat, place.lon, event.lat, event.lng) : null;
       if (distance != null && distance > 4) continue;
       if (distance == null && place.city && event.venueCity && place.city !== event.venueCity) continue;
-      if (!best || (distance ?? 99) < (best.distance ?? 99)) best = { place, distance };
+      const betterBooking = bookingUrl(place.website) && !bookingUrl(best?.place.website ?? "");
+      if (!best || betterBooking || (Boolean(bookingUrl(place.website)) === Boolean(bookingUrl(best.place.website)) && (distance ?? 99) < (best.distance ?? 99))) {
+        best = { place, distance };
+      }
     }
     if (best) pairs.push({ place: best.place, event, distance: best.distance });
   }
@@ -157,6 +173,16 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
     };
     const eventHour = new Date(pair.event.nextStart).getUTCHours();
     const steps = eventHour < 17 ? [eventStep, restaurantStep] : [restaurantStep, eventStep];
-    return { id: `${pair.place.website}-${pair.event.slug}-${index}`, steps };
+    return {
+      id: `${pair.place.website}-${pair.event.slug}-${index}`,
+      titleIs: `${pair.place.name} og ${pair.event.title}`,
+      titleEn: `${pair.place.name} and ${pair.event.title}`,
+      picture: pair.event.picture,
+      eventTitle: pair.event.title,
+      categorySlug: pair.event.categorySlug,
+      priceMin: pair.event.priceMin,
+      priceMax: pair.event.priceMax,
+      steps,
+    };
   });
 }

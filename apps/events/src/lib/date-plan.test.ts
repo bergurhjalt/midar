@@ -28,6 +28,8 @@ const event = {
   nextStart: "2026-12-21T20:00:00.000Z",
   ticketUrl: "https://tix.example/tonleikar",
   priceMin: null,
+  priceMax: null,
+  picture: null,
 };
 
 describe("date plans", () => {
@@ -44,6 +46,13 @@ describe("date plans", () => {
     const far = { ...event, lat: 65.7, lng: -18.1, venueCity: "Akureyri" };
     const plans = buildEveningPlans([restaurant], [far], parseDateQuery({ vibe: "romantiskt" }));
     assert.equal(plans.length, 0);
+  });
+
+  it("defaults the area to Reykjavík and prefers a booking link", () => {
+    assert.equal(parseDateQuery({}).area, "Reykjavík");
+    const bookable = { ...restaurant, name: "Bokun", website: "https://stadur.is/book", phone: null, lon: -21.9005 };
+    const plans = buildEveningPlans([restaurant, bookable], [event], parseDateQuery({ svaedi: "Reykjavík" }));
+    assert.equal(plans[0]?.steps.find((step) => step.kind === "restaurant")?.action?.kind, "book");
   });
 
   it("keeps the share state in the query", () => {

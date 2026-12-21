@@ -22,6 +22,8 @@ export async function loadEveningPlans(query: DateQuery): Promise<EveningPlan[]>
       nextStart: item.nextStart.toISOString(),
       ticketUrl: null,
       priceMin: item.priceMin,
+      priceMax: item.priceMax,
+      picture: item.picture,
     }));
     return buildEveningPlans(restaurantSnapshot.places, events, query);
   } catch {

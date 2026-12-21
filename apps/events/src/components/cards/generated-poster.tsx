@@ -45,7 +45,7 @@ export function GeneratedPoster({
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between p-3 sm:p-4">
         <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em]">miðar</span>
-        <p className="plakat line-clamp-4 hyphens-auto text-balance pt-1 [overflow-wrap:normal] [word-break:normal]" style={{ fontSize, lineHeight: 1.05 }} lang={lang}>
+        <p className="plakat line-clamp-4 hyphens-none text-balance pt-1 [overflow-wrap:normal] [word-break:normal]" style={{ fontSize, lineHeight: 1.08 }} lang={lang}>
           {title}
         </p>
         {line ? <p className="eyebrow mt-3 line-clamp-2 text-[0.95rem]">{line}</p> : <span />}

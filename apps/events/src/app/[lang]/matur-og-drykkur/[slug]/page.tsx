@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookingButton } from "@/components/booking-button";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { Container, PageTitle } from "@/components/ui";
 import { bookingAction } from "@/lib/booking";
 import { toLang } from "@/lib/i18n";
@@ -37,6 +38,9 @@ export default async function RestaurantPage({ params }: Props) {
   const en = lang === "en";
   return (
     <Container className="pb-8">
+      <div className="relative mt-6 aspect-[16/7] overflow-hidden bg-paper-3">
+        <GeneratedPoster title={place.name} category="matur-og-drykkur" lang={lang} />
+      </div>
       <PageTitle sub={restaurantLine(place, lang)}>{place.name}</PageTitle>
       {place.openingHours ? (
         <p className="mt-3 text-ink-2">

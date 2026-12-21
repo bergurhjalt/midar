@@ -1,4 +1,5 @@
 import { BookingButton } from "@/components/booking-button";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { Link } from "@/components/lang";
 import { bookingAction } from "@/lib/booking";
 import { restaurantLine, restaurantSnapshot, restaurantsByCity } from "@/lib/restaurants";
@@ -14,7 +15,7 @@ export function RestaurantList({ lang }: { lang: Lang }) {
         {en ? "Eating out" : "Út að borða"}
       </h2>
       <p className="mt-4">
-        <Link href="/deit?hvenaer=ikvold&vibe=matur" className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink">
+        <Link href="/hugmyndir?hvenaer=ikvold&vibe=matur" className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink">
           {en ? "Book a table tonight" : "Bóka borð í kvöld"}
         </Link>
       </p>
@@ -36,7 +37,10 @@ export function RestaurantList({ lang }: { lang: Lang }) {
             <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-2">{group.city || (en ? "Town not stated" : "Staður ekki skráður")}</h3>
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">
               {group.places.map((place) => (
-                <li key={place.id} className="border border-line p-4">
+                <li key={place.website} className="border border-line p-4">
+                  <div className="relative mb-3 aspect-[16/7] overflow-hidden bg-paper-3" aria-hidden>
+                    <GeneratedPoster title={place.name} category="matur-og-drykkur" lang={lang} />
+                  </div>
                   <p className="font-semibold">{place.name}</p>
                   <p className="mt-1 text-sm text-ink-2">{restaurantLine(place, lang)}</p>
                   {place.openingHours ? (
