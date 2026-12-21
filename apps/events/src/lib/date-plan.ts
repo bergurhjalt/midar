@@ -3,6 +3,8 @@ import type { Picture } from "./images";
 import { sittingFits } from "./opening-hours";
 import type { Restaurant } from "./restaurants";
 import { slugForRestaurant } from "./restaurant-slug";
+import { venuePoint } from "./venue-coords";
+import { usablePoint, walkLabel as formatWalk, walkMinutes } from "./walk";
 
 export type DateWhen = "ikvold" | "helgin" | "dagur";
 export type DateVibe = "allt" | "romantiskt" | "virkt" | "menning" | "matur" | "notalegt";
@@ -45,6 +47,7 @@ export type EveningPlan = {
   priceMin: number | null;
   priceMax: number | null;
   walkKm: number | null;
+  walkMin: number | null;
   steps: PlanStep[];
 };
 
@@ -176,14 +179,20 @@ export function dinnerBefore(eventStart: Date, hours: string | null): Date | nul
   return null;
 }
 
-export function walkLabel(distanceKm: number | null, lang: "is" | "en"): string | null {
-  if (distanceKm == null || !Number.isFinite(distanceKm)) return null;
-  const minutes = Math.max(1, Math.round(distanceKm * 12));
-  if (minutes > 25) {
-    const drive = Math.max(1, Math.round(distanceKm * 2));
-    return lang === "en" ? `${drive} min drive` : `${drive} mín akstur`;
-  }
-  return lang === "en" ? `${minutes} min walk` : `${minutes} mín ganga`;
+export function walkLabel(minutes: number | null, lang: "is" | "en"): string | null {
+  return formatWalk(minutes, lang);
+}
+
+function pointForEvent(event: PlanEvent): { lat: number; lng: number } | null {
+  const verified = venuePoint(event.venueName);
+  if (verified) return verified;
+  if (usablePoint(event.lat, event.lng) && event.lng != null) return { lat: event.lat, lng: event.lng };
+  return null;
+}
+
+function pointForPlace(place: Restaurant): { lat: number; lng: number } | null {
+  if (usablePoint(place.lat, place.lon) && place.lon != null) return { lat: place.lat, lng: place.lon };
+  return null;
 }
 
 function foodWord(cuisine: string | null, lang: "is" | "en"): string {
@@ -217,20 +226,25 @@ function planTitle(place: Restaurant, event: PlanEvent, lang: "is" | "en"): stri
 
 /** Build up to three plans from real restaurants and real events. */
 export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[], query: DateQuery): EveningPlan[] {
-  const places = restaurants.filter((place) => sameArea(place.city, query.area) && place.lat != null && place.lon != null);
+  const places = restaurants.filter((place) => sameArea(place.city, query.area) && pointForPlace(place));
+  const nameCount = new Map<string, number>();
+  for (const place of places) nameCount.set(place.name, (nameCount.get(place.name) ?? 0) + 1);
   const shows = events.filter((event) => eventFits(event, query)).sort((a, b) => Number(Boolean(b.picture)) - Number(Boolean(a.picture)) || a.nextStart.localeCompare(b.nextStart));
   const bookableExist = places.some((place) => hasBookingLink(place));
   const pairs: { place: Restaurant; event: PlanEvent; distance: number | null; dinner: Date | null }[] = [];
 
   for (const event of shows) {
     const start = new Date(event.nextStart);
+    const eventPoint = pointForEvent(event);
+    if (!eventPoint) continue;
     let best: { place: Restaurant; distance: number | null; dinner: Date | null; bookable: boolean } | null = null;
     for (const place of places) {
       const dinner = dinnerBefore(start, place.openingHours);
       if (!dinner) continue;
-      const distance = event.lat != null && event.lng != null && place.lat != null && place.lon != null ? km(place.lat, place.lon, event.lat, event.lng) : null;
-      if (distance != null && distance > 1.6) continue;
-      if (distance == null && place.city && event.venueCity && place.city !== event.venueCity) continue;
+      const placePoint = pointForPlace(place);
+      if (!placePoint) continue;
+      const distance = km(placePoint.lat, placePoint.lng, eventPoint.lat, eventPoint.lng);
+      if (walkMinutes(placePoint.lat, placePoint.lng, eventPoint.lat, eventPoint.lng) > 25) continue;
       const bookable = hasBookingLink(place);
       if (bookableExist && !bookable) continue;
       if (
@@ -245,12 +259,14 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
       for (const place of places) {
         const dinner = dinnerBefore(start, place.openingHours);
         if (!dinner) continue;
-        const distance = event.lat != null && event.lng != null && place.lat != null && place.lon != null ? km(place.lat, place.lon, event.lat, event.lng) : null;
-        if (distance != null && distance > 1.6) continue;
-        if (!best || (distance ?? 99) < (best.distance ?? 99)) best = { place, distance, dinner, bookable: hasBookingLink(place) };
+        const placePoint = pointForPlace(place);
+        if (!placePoint) continue;
+        const distance = km(placePoint.lat, placePoint.lng, eventPoint.lat, eventPoint.lng);
+        if (walkMinutes(placePoint.lat, placePoint.lng, eventPoint.lat, eventPoint.lng) > 25) continue;
+        if (!best || distance < (best.distance ?? 99)) best = { place, distance, dinner, bookable: hasBookingLink(place) };
       }
     }
-    if (best) pairs.push({ place: best.place, event, distance: best.distance, dinner: best.dinner });
+    if (best) pairs.push({ place: best.place, event: { ...event, lat: eventPoint.lat, lng: eventPoint.lng }, distance: best.distance, dinner: best.dinner });
   }
 
   const unique: typeof pairs = [];
@@ -268,9 +284,13 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
   const chosen = [...unique.slice(start), ...unique.slice(0, start)].slice(0, 3);
   return chosen.map((pair, index) => {
     const slug = slugForRestaurant(pair.place);
+    const branch = (nameCount.get(pair.place.name) ?? 0) > 1 && pair.place.street ? `${pair.place.name}, ${pair.place.street}` : pair.place.name;
+    const placePoint = pointForPlace(pair.place);
+    const eventPoint = pointForEvent(pair.event);
+    const walkMin = placePoint && eventPoint ? walkMinutes(placePoint.lat, placePoint.lng, eventPoint.lat, eventPoint.lng) : null;
     const restaurantStep: PlanStep = {
       kind: "restaurant",
-      title: pair.place.name,
+      title: branch,
       when: pair.dinner?.toISOString() ?? null,
       place: pair.place.name,
       distanceKm: pair.distance,
@@ -298,6 +318,7 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
       priceMin: pair.event.priceMin,
       priceMax: pair.event.priceMax,
       walkKm: pair.distance,
+      walkMin,
       steps: [restaurantStep, eventStep],
     };
   });

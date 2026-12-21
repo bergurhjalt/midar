@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildEveningPlans, dinnerBefore, parseDateQuery, walkLabel } from "./date-plan";
+import { walkMinutes } from "./walk";
 import type { Restaurant } from "./restaurants";
 
 const restaurant: Restaurant = {
@@ -40,7 +41,7 @@ describe("date plans", () => {
     assert.equal(plans[0]?.titleIs, "Pasta og bíó í miðbænum");
     assert.equal(plans[0]?.steps[0]?.when, "2026-12-21T19:00:00.000Z");
     assert.equal(plans[0]?.steps[1]?.when, event.nextStart);
-    assert.match(walkLabel(plans[0]?.walkKm ?? null, "is") ?? "", /ganga/);
+    assert.match(walkLabel(plans[0]?.walkMin ?? null, "is") ?? "", /ganga/);
     assert.equal(plans[0]?.steps[0]?.action?.kind, "call");
   });
 
@@ -61,6 +62,14 @@ describe("date plans", () => {
     const dinner = dinnerBefore(new Date("2026-12-21T20:30:00.000Z"), "Mo-Su 17:00-19:30");
     assert.ok(dinner);
     assert.ok(dinner!.getUTCHours() < 19);
+  });
+
+  it("uses street distance with a detour for known pairs", () => {
+    const harbour = walkMinutes(64.1484683, -21.9357603, 64.1456998, -21.9260572);
+    const harpa = walkMinutes(64.1500596, -21.9353519, 64.1504326, -21.9328535);
+    assert.ok(harbour >= 8 && harbour <= 12, `Geirsgata to Bíó Paradís was ${harbour}`);
+    assert.ok(harpa >= 2 && harpa <= 4, `TIDES to Harpa was ${harpa}`);
+    assert.equal(walkLabel(harbour, "is"), `${harbour} mín ganga`);
   });
 
   it("keeps the share state in the query", () => {

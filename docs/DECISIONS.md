@@ -148,6 +148,10 @@ The showtime parser now treats two cards in the same cinema at the same minute a
 
 A date-sorted list still shows every matching event. When two events start at the same time, the one with a picture and a stated price comes first. Day lists use the same tie break after importance.
 
+## 2026-12-21: Walking time uses venue coordinates
+
+A walk is haversine distance times 1.3, at 80 metres a minute, rounded up, with a minimum of 2 minutes. Cinemas, Harpa and the theatres use a small coordinate table checked against OpenStreetMap. A missing point or a city centroid hides the walking time, and that pair is not treated as close. MAR Seafood in Reykjavík is at Frakkastígur 8b, which is the address the restaurant publishes. Flatey in Kringlan is the branch next to Sambíóin Kringlunni.
+
 ## 2026-12-21: One card per work and day
 
 Home, category lists and the cinema rail were repeating the same film once per cinema. Listings are grouped by normalized title and date. The card shows the showtimes and the cinemas, plus how many showings are that day.

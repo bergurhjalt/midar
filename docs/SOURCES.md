@@ -127,6 +127,10 @@ No restaurant catalogue was added. A listing needs a name, a place and a link th
 
 gefagjof.is is the gift card site. miðar shows six highlights on `/gjafabref` and links to `https://gefagjof.is/gjafir` for the full selection. The highlights use the published name, seller, place and price. Images are not copied. `GEFAGJOF_FEED_URL` can replace those highlights when a JSON feed exists. On 21 December 2026 no JSON feed was published, so the page uses the static highlights. The page revalidates every hour. There is no per-gift page on miðar.
 
+## Venue coordinates for evening walks, checked 21 December 2026
+
+Walking time uses a verified point for each cinema, Harpa, Borgarleikhúsið and Þjóðleikhúsið. The points are OpenStreetMap nodes or ways, listed in `apps/events/src/lib/venue-coords.ts`. A city centroid is not used. Restaurant points come from the OpenStreetMap extract, one point per branch.
+
 ## Pictures, checked 21 December 2026
 
 A picture is shown only when the image row records a source and a licence that allows display. The row keeps `source_url`, `origin`, `credit` and `credit_url`.
