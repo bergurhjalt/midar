@@ -123,6 +123,10 @@ No restaurant catalogue was added. A listing needs a name, a place and a link th
 | OpenStreetMap `tourism=hotel` and `tourism=guest_house` | Geofabrik Iceland extract, filtered with osmium. 289 places remain after dropping a repeated name and website. Booking and social links are left out. | **use**, facts only. `/gisting` links to the place's own website. No price and no availability. Attribution: © OpenStreetMap contributors, ODbL. |
 | ARVO staging venues | `search_vendors` with category `venue` returned 62 staging venues. Meeting-room category returned 1. | **dev-only**. `/salir` shows them only when `ARVO_CONCIERGE=1`, outside production. A price is shown only when staging states one. No hold and no availability claim. Staging hosts are not linked as public booking pages beyond the staging profile URL returned by the search. |
 
+## Gift cards, checked 21 December 2026
+
+OpenStreetMap restaurant, hotel and guest house tags in the Geofabrik extract contain no gift card page. ARVO staging MCP lists `list_categories`, `search_vendors`, `get_vendor`, `check_availability`, `hold_table` and `request_booking`. A staging venue profile did not include a gift card page. Vendor websites were not crawled one by one. `/gjafabref` therefore lists no gift cards.
+
 ## Rules used for every source
 
 - GET only, one request at a time per host, at least one second apart, or the host crawl-delay.

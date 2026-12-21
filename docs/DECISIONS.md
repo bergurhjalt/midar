@@ -96,6 +96,10 @@ The OSM workflow used to upload the snapshot as an artifact only. It now opens a
 
 `/gisting` lists OpenStreetMap hotels and guest houses that have a name and their own website. `/salir` shows ARVO staging venues only in development. Neither page invents a price or says a room is free.
 
+## 2026-12-21: Gift cards stay unlisted until a permitted source names the page
+
+No gift card URL was present in the OpenStreetMap extract or in the staging vendor search. The gift card page says that, and lists nothing.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.
