@@ -60,8 +60,8 @@ export function StoredImage({
       ref={(el) => {
         if (el?.complete && !loaded) setLoaded(true);
       }}
-      data-fade=""
-      className={cn("img-fade h-full w-full object-cover", loaded && "is-loaded", className)}
+      data-fade={priority ? undefined : ""}
+      className={cn("h-full w-full object-cover", !priority && "img-fade", !priority && loaded && "is-loaded", className)}
       style={{ background: picture.dominant ?? "var(--paper-3)", ...style }}
     />
   );
