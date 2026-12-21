@@ -118,6 +118,7 @@ export function Footer({ lang }: { lang: Lang }) {
           <Link href="/hatidir" className="hover:underline">{s.nav.festivals}</Link>
           <Link href="/vistad" className="hover:underline">{s.nav.saved}</Link>
           <Link href="/senda-inn" className="hover:underline">{s.nav.submit}</Link>
+          <Link href="/spjall" className="hover:underline">{lang === "en" ? "Plan an evening" : "Skipuleggja kvöld"}</Link>
         </nav>
       </Container>
       <Container>

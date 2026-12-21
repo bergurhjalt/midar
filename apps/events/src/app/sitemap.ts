@@ -28,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/stadir", { changeFrequency: "weekly", priority: 0.6 }),
     page("/hatidir", { changeFrequency: "weekly", priority: 0.6 }),
     page("/senda-inn", { changeFrequency: "monthly", priority: 0.3 }),
+    page("/spjall", { changeFrequency: "weekly", priority: 0.4 }),
     ...festivals.map((f) => page(`/hatidir/${f.slug}`, { lastModified: f.updatedAt, changeFrequency: "daily", priority: 0.8 })),
     ...categories.filter((c) => categoryDef(c.slug) && !["kvikmyndir", "ithrottir", "leikhus", "hatidir"].includes(c.slug)).map((c) => page(categoryDef(c.slug)!.path, { lastModified: now, changeFrequency: "daily", priority: 0.8 })),
     ...venues.map((v) => page(`/stadir/${v.slug}`, { changeFrequency: "daily", priority: 0.6 })),
