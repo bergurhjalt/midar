@@ -51,6 +51,10 @@ async function dineoutPlaces() {
     const address = decode(/Staðsetning<\/span><span[^>]*>\s*([^<]+)<\/span>/.exec(html)?.[1]?.trim() ?? null);
     const point = /query=([0-9.]+),(-?[0-9.]+)/.exec(html);
     const image = decode(meta(html, "og:image"));
+    const zip = /\\"zipCode\\":(\d{3})\b/.exec(html)?.[1] ?? null;
+    const categoryBlock = /\\"categories\\":\[((?:\\"[^\\"]*\\"(?:,)?)+)\]/.exec(html)?.[1] ?? "";
+    const categories = [...categoryBlock.matchAll(/\\"([^\\"]+)\\"/g)].map((m) => m[1].toLocaleLowerCase("is"));
+    const kind = categories.includes("bakarí") ? "bakari" : categories.includes("kaffihús") ? "kaffihus" : categories.includes("bar") ? "bar" : null;
     if (!name || !address) continue;
     places.push({
       id: `dineout:${url.split("/").pop()}`,
@@ -58,6 +62,8 @@ async function dineoutPlaces() {
       provider: "dineout",
       bookingUrl: url,
       address: cleanAddress(address),
+      postcode: zip,
+      kind,
       lat: point ? Number(point[1]) : null,
       lon: point ? Number(point[2]) : null,
       imageUrl: image,

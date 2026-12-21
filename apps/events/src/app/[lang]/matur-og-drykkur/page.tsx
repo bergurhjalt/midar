@@ -10,7 +10,7 @@ import { listByDay } from "@/server/data/events";
 
 export const revalidate = 300;
 
-const INTRO = { is: "Veitingastaðir með eigin vef. Matarviðburðir eru neðar á síðunni.", en: "Restaurants with their own website. Food events are further down the page." };
+const INTRO = { is: "Veitingastaðir sem taka við bókunum á netinu. Matarviðburðir eru neðar á síðunni.", en: "Restaurants that take bookings online. Food events are further down the page." };
 const category = categoryDef("matur-og-drykkur")!;
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };

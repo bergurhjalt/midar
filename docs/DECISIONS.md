@@ -187,3 +187,7 @@ Unsplash stand-ins and re-hosted ticket images are not shown, because the ticket
 ## 2026-12-21: Evening ideas name the outing, not the two listings
 
 A plan title is built from the restaurant's cuisine tag, the event category and the area, for example "Pasta og bíó í miðbænum". The card then lists both stops with a dinner time set before the event start and inside stated opening hours, plus a walking time. The main action is booking the table when a real booking URL was found on the restaurant site or a Dineout page. A phone number is only a secondary fallback. Public copy does not call a listing free. Opening hours are shown in Icelandic or English, and the OpenStreetMap credit stays in a short note.
+
+## 2026-12-21: Booking addresses keep the published postcode
+
+A Dineout page publishes zipCode, and that postcode is stored. Noona publishes the street and town without a postcode, so the postcode is taken from an OpenStreetMap address point with the same street and house number in the Geofabrik extract, and only when that match is unique. A town name is never turned into a postcode. If the postcode stays unknown, the address leaves it out. The food page says the places take bookings online, card photos use a 16:9 frame, and the area and cuisine chips wrap so none is cut off. A bakery, cafe or bar keeps that label when Dineout, a Noona listing, or the matching OpenStreetMap tag states it.

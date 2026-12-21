@@ -17,6 +17,8 @@ export type Restaurant = {
   /** A table-booking URL found on the restaurant's own site or a Dineout page. */
   bookingUrl?: string | null;
   bookingProvider?: "dineout" | "noona" | null;
+  /** Bakery, cafe or bar when the booking page or OpenStreetMap states that kind. */
+  kind?: "bakari" | "kaffihus" | "bar" | null;
   image?: string | null;
   imageSource?: string | null;
   lat: number | null;
@@ -29,6 +31,11 @@ type BookingPlace = {
   provider: "dineout" | "noona";
   bookingUrl: string;
   address: string;
+  street?: string | null;
+  housenumber?: string | null;
+  postcode?: string | null;
+  city?: string | null;
+  kind?: "bakari" | "kaffihus" | "bar" | null;
   lat: number | null;
   lon: number | null;
   image?: string | null;
@@ -55,7 +62,7 @@ function mergeBookings(places: Restaurant[]): Restaurant[] {
     if (hits.length !== 1) return place;
     used.add(hits[0]!.id);
     const booking = hits[0]!;
-    return { ...place, bookingUrl: booking.bookingUrl, bookingProvider: booking.provider, image: booking.image ?? null, imageSource: booking.imageSource ?? null, lat: place.lat ?? booking.lat, lon: place.lon ?? booking.lon };
+    return { ...place, bookingUrl: booking.bookingUrl, bookingProvider: booking.provider, kind: booking.kind ?? place.kind ?? null, postcode: place.postcode ?? booking.postcode ?? null, image: booking.image ?? null, imageSource: booking.imageSource ?? null, lat: place.lat ?? booking.lat, lon: place.lon ?? booking.lon };
   });
   for (const booking of bookings) {
     if (used.has(booking.id)) continue;
@@ -63,15 +70,16 @@ function mergeBookings(places: Restaurant[]): Restaurant[] {
       id: booking.id,
       name: booking.name,
       website: booking.bookingUrl,
-      street: booking.address,
-      housenumber: null,
-      postcode: null,
-      city: cityFromAddress(booking.address),
+      street: booking.street ?? booking.address,
+      housenumber: booking.housenumber ?? null,
+      postcode: booking.postcode ?? null,
+      city: placeName(booking.city) ?? cityFromAddress(booking.address),
       cuisine: null,
       phone: null,
       openingHours: null,
       bookingUrl: booking.bookingUrl,
       bookingProvider: booking.provider,
+      kind: booking.kind ?? null,
       image: booking.image ?? null,
       imageSource: booking.imageSource ?? null,
       lat: booking.lat,
@@ -192,13 +200,19 @@ export function cuisinePhrase(raw: string, lang: Lang): string {
   return joined;
 }
 
-/** One line from facts the OpenStreetMap tags actually contain. */
+function kindLabel(place: Restaurant, lang: Lang): string {
+  if (place.kind === "bakari") return lang === "en" ? "Bakery" : "Bakarí";
+  if (place.kind === "kaffihus") return lang === "en" ? "Café" : "Kaffihús";
+  if (place.kind === "bar") return "Bar";
+  return lang === "en" ? "Restaurant" : "Veitingastaður";
+}
+
+/** One line from facts the listing actually contains. A known postcode sits between the street and the town. */
 export function restaurantLine(place: Restaurant, lang: Lang): string {
-  const published = place.bookingProvider && place.street ? place.street.replace(/,?\s*(Ísland|Iceland)$/i, "") : null;
-  const where = published ?? formatAddress(place.street, place.housenumber, place.postcode, place.city);
+  const housenumber = place.postcode && place.housenumber ? place.housenumber.replace(new RegExp(`,\\s*${place.postcode}$`), "") : place.housenumber;
+  const where = place.city ? formatAddress(place.street, housenumber, place.postcode, place.city) : [place.street, housenumber].filter(Boolean).join(" ");
   const cuisine = place.cuisine ? cuisineLabel(place.cuisine, lang) : null;
-  const kind = lang === "en" ? "Restaurant" : "Veitingastaður";
-  return [kind, where || null, cuisine].filter(Boolean).join(" · ");
+  return [kindLabel(place, lang), where || null, cuisine].filter(Boolean).join(" · ");
 }
 
 export function restaurantsByCity(places: Restaurant[] = restaurantSnapshot.places): { city: string; places: Restaurant[] }[] {

@@ -37,14 +37,14 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
           {en ? "Book a table tonight" : "Bóka borð í kvöld"}
         </Link>
       </p>
-      <p className="mt-3 text-sm text-ink-2">{en ? "Restaurants with a booking link are listed first. Availability is not shown." : "Staðir með bókunartengli eru fyrst. Framboð er ekki birt."}</p>
-      <nav aria-label={en ? "Area" : "Svæði"} className="rail -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+      <p className="mt-3 text-sm text-ink-2">{en ? "Places that take bookings online are listed first. Available tables are on the place's booking page." : "Staðir sem taka við bókunum á netinu eru fyrstir. Laus borð sérðu á bókunarsíðu staðarins."}</p>
+      <nav aria-label={en ? "Area" : "Svæði"} className="mt-4 flex flex-wrap gap-2">
         {cities.map((city) => (
           <Link key={city} href={href({ svaedi: city })} className={`inline-flex h-12 shrink-0 items-center rounded-sm border px-3 text-sm font-semibold ${placeName(area) === city ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{city}</Link>
         ))}
         <Link href={href({ svaedi: "allt" })} className={`inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-sm border px-3 text-sm font-semibold ${!area ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All areas" : "Öll svæði"}</Link>
       </nav>
-      <nav aria-label={en ? "Cuisine" : "Eldhús"} className="rail -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+      <nav aria-label={en ? "Cuisine" : "Eldhús"} className="mt-2 flex flex-wrap gap-2">
         <Link href={href({ eldhus: undefined })} className={`inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-sm border px-3 text-sm font-semibold ${!cuisine ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All food" : "Allur matur"}</Link>
         {cuisines.map((key) => {
           const label = cuisineLabel(key, lang);
@@ -74,7 +74,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">
               {group.places.map((place) => (
                 <li key={place.website} className="border border-line p-4">
-                  <div className="relative mb-3 h-24 overflow-hidden bg-paper-3 sm:h-28">
+                  <div className="relative mb-3 aspect-[16/9] overflow-hidden bg-paper-3">
                     {place.image ? <Image src={place.image} alt="" fill className="object-cover" sizes="(min-width: 640px) 50vw, 100vw" /> : <PatternFallback category="matur-og-drykkur" />}
                   </div>
                   {place.image && place.bookingProvider ? <p className="mb-2 text-xs text-ink-3">Mynd: {place.name} / {place.bookingProvider === "dineout" ? "dineout.is" : "noona.is"}</p> : null}
