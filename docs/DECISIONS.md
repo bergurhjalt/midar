@@ -112,6 +112,14 @@ The adapter reads `ARVO_API_BASE` and `ARVO_API_KEY`. When the base URL is unset
 
 In production the adapter rejects a base URL that contains `staging` or `fly.dev`. It also drops a vendor, event or item whose fields contain an explicit marker: `GROK TEST`, `grok-test`, `[TEST]` or `staging`. A bare `test` is not a marker, so a real name such as Contest House stays. No staging response is written into committed JSON or generated into the production build. `ARVO_CONCIERGE=1` can show ARVO sections in production only after the production variables are set. `hold_table` and `request_booking` are never called. Tests do not call the production host.
 
+## 2026-12-21: Date plans use published listings only
+
+`/deit` and `/en/date` build two or three evening plans from restaurants in the OpenStreetMap snapshot and events already in the database. A plan pairs a restaurant with a nearby event. The restaurant step has no invented time. Distance is calculated from stored coordinates and shown only when both points exist. Budget filters only split events by whether a price was stated. The page does not print a price and does not call anything free. "Deit í rigningu" means indoor events. "Ódýrt en gott" is left out, because cheap cannot be backed without stating prices. The plan state lives in the query string. `/spjall` uses the same planner.
+
+## 2026-12-21: Restaurant actions are Book, Call or Website
+
+Every restaurant card and restaurant page shows one primary action. The label is "Bóka borð" only when the stored website is a booking path or a Dineout URL, or when an ARVO booking URL is already known. Otherwise the action is "Hringja" when a phone is stored, or "Vefsíða". There is no dead button. Dineout is link-only and was not crawled for booking URLs. ARVO booking stays hidden while the production ARVO variables are unset. Holds and booking requests are not called.
+
 ## 2026-12-21: Local verification uses Postgres, production data stays on Vercel
 
 This environment had no `DATABASE_URL`. A local Postgres holds a fresh ingest of allowed sources so the home can be built and screenshotted. The Vercel preview uses the project's existing environment. Production settings, domains and DNS are not changed.

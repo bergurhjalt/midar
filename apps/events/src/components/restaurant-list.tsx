@@ -1,4 +1,8 @@
+import { BookingButton } from "@/components/booking-button";
+import { Link } from "@/components/lang";
+import { bookingAction } from "@/lib/booking";
 import { restaurantLine, restaurantSnapshot, restaurantsByCity } from "@/lib/restaurants";
+import { slugForRestaurant } from "@/lib/restaurant-slug";
 import type { Lang } from "@/lib/i18n";
 
 export function RestaurantList({ lang }: { lang: Lang }) {
@@ -9,6 +13,11 @@ export function RestaurantList({ lang }: { lang: Lang }) {
       <h2 id="ut-ad-borda" className="plakat text-2xl sm:text-3xl">
         {en ? "Eating out" : "Út að borða"}
       </h2>
+      <p className="mt-4">
+        <Link href="/deit?hvenaer=ikvold&vibe=matur" className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink">
+          {en ? "Book a table tonight" : "Bóka borð í kvöld"}
+        </Link>
+      </p>
       <p className="mt-2 max-w-2xl text-ink-2">
         {en
           ? "Places from OpenStreetMap that publish their own website. Hours appear only when the map data states them. No prices are listed."
@@ -36,9 +45,14 @@ export function RestaurantList({ lang }: { lang: Lang }) {
                       {place.openingHours}
                     </p>
                   ) : null}
-                  <a className="mt-2 inline-flex h-12 items-center font-semibold underline" href={place.website} rel="noopener noreferrer">
-                    {en ? "Restaurant website" : "Vefur staðarins"}
-                  </a>
+                  <div className="mt-3">
+                    <BookingButton action={bookingAction(place)} lang={lang} />
+                  </div>
+                  {slugForRestaurant(place) ? (
+                    <Link className="mt-1 inline-flex h-12 items-center font-semibold underline" href={`/matur-og-drykkur/${slugForRestaurant(place)}`}>
+                      {en ? "Restaurant page" : "Síða staðarins"}
+                    </Link>
+                  ) : null}
                 </li>
               ))}
             </ul>

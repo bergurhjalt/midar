@@ -9,6 +9,9 @@ import { formatWhen } from "@/lib/time";
 import { getEventBySlug, searchEvents } from "@/server/data/events";
 import { writeConciergeIntro } from "@/server/concierge-llm";
 import { arvoConciergeEnabled, searchArvo } from "@/server/partners/arvo";
+import { BookingButton } from "@/components/booking-button";
+import { parseDateQuery } from "@/lib/date-plan";
+import { loadEveningPlans } from "@/server/date-plan";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +56,8 @@ export default async function ConciergePage({ params, searchParams }: Props) {
   const picks = q && plan && !plan.dinner ? await picksFor(q, lang) : [];
   const intro = q && picks.length ? await writeConciergeIntro(q, picks, lang) : null;
   const arvo = q && plan?.dinner && arvoEnabled() ? await searchArvo({ query: "veitingastaður", limit: 5 }).catch(() => []) : [];
+  const wantsPlan = Boolean(q && (plan?.dinner || /deit|date|hugmynd|kvöld/i.test(q)));
+  const eveningPlans = wantsPlan ? await loadEveningPlans(parseDateQuery({ hvenaer: plan?.filters.when === "helgin" ? "helgin" : "ikvold", vibe: plan?.dinner ? "matur" : "romantiskt" })) : [];
 
   return (
     <Container className="max-w-2xl">
@@ -69,6 +74,32 @@ export default async function ConciergePage({ params, searchParams }: Props) {
           </button>
         </div>
       </form>
+
+      {eveningPlans.length ? (
+        <section className="mt-8">
+          <p>{lang === "en" ? "Evening plans from published listings." : "Kvöldáætlanir úr birtum færslum."}</p>
+          <ol className="mt-4 grid gap-3">
+            {eveningPlans.map((item) => (
+              <li key={item.id} className="border border-line p-4">
+                {item.steps.map((step) => (
+                  <p key={step.kind + step.title} className="mt-1">
+                    {step.title}
+                    {step.action ? (
+                      <>
+                        {" "}
+                        <BookingButton action={step.action} lang={lang} />
+                      </>
+                    ) : null}
+                  </p>
+                ))}
+              </li>
+            ))}
+          </ol>
+          <Link className="mt-3 inline-flex h-12 items-center font-semibold underline" href="/deit">
+            {lang === "en" ? "Change the plan" : "Breyta áætluninni"}
+          </Link>
+        </section>
+      ) : null}
 
       {plan?.dinner ? (
         <section className="mt-8">

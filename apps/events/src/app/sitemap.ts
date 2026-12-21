@@ -5,6 +5,7 @@ import { absoluteUrl } from "@/lib/site";
 import { listEventSlugs } from "@/server/data/events";
 import { listFestivalSlugs } from "@/server/data/festivals";
 import { listCategories, listVenues } from "@/server/data/places";
+import { restaurantSlugMap } from "@/lib/restaurant-slug";
 
 export const revalidate = 3600;
 
@@ -29,6 +30,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/hatidir", { changeFrequency: "weekly", priority: 0.6 }),
     page("/senda-inn", { changeFrequency: "monthly", priority: 0.3 }),
     page("/spjall", { changeFrequency: "weekly", priority: 0.4 }),
+    page("/deit", { changeFrequency: "hourly", priority: 0.8 }),
+    ...[...restaurantSlugMap().keys()].map((slug) => page(`/matur-og-drykkur/${slug}`, { changeFrequency: "weekly", priority: 0.5 })),
     page("/gisting", { changeFrequency: "weekly", priority: 0.6 }),
     page("/gjafabref", { changeFrequency: "monthly", priority: 0.3 }),
     ...festivals.map((f) => page(`/hatidir/${f.slug}`, { lastModified: f.updatedAt, changeFrequency: "daily", priority: 0.8 })),

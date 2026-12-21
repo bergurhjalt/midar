@@ -18,6 +18,12 @@ export async function proxy(request: NextRequest) {
   if (pathname === "/en" || pathname.startsWith("/en/")) {
     lang = "en";
     rest = pathname.slice(3) || "/";
+    if (rest === "/deit" || rest.startsWith("/deit?")) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/en/date";
+      return NextResponse.redirect(url, 301);
+    }
+    if (rest === "/date" || rest.startsWith("/date/")) rest = `/deit${rest.slice("/date".length)}`;
   } else if (pathname === "/is" || pathname.startsWith("/is/")) {
     // Already internal form (generated metadata image URLs use it); serve as is.
     return NextResponse.next();
@@ -37,7 +43,14 @@ export async function proxy(request: NextRequest) {
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-midar-lang", lang);
-  if (lang === "en") return NextResponse.next({ request: { headers: requestHeaders } });
+  if (lang === "en") {
+    if (rest === "/deit" || rest.startsWith("/deit/")) {
+      const url = request.nextUrl.clone();
+      url.pathname = `/en${rest}`;
+      return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+    }
+    return NextResponse.next({ request: { headers: requestHeaders } });
+  }
   const url = request.nextUrl.clone();
   url.pathname = `/is${rest === "/" ? "" : rest}`;
   return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
