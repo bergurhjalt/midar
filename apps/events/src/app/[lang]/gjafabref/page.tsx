@@ -61,7 +61,7 @@ export default async function GiftCardsPage({ params }: Props) {
             <p className="font-semibold">{gift.name}</p>
             <p className="mt-1 text-sm text-ink-2">{giftLine(gift, lang)}</p>
             <a className="mt-2 inline-flex h-12 items-center font-semibold underline" href={gift.url} rel="noopener noreferrer">
-              {en ? "See on gefagjof.is" : "Sjá á gefagjof.is"}
+              {en ? "View on gefagjof.is" : "Sjá á gefagjof.is"}
             </a>
           </li>
         ))}
