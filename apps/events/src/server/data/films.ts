@@ -53,13 +53,13 @@ type Row = {
   sold_out: boolean;
 };
 
-export type FilmFilters = { day?: string; cinema?: string; dubbed?: boolean; ageMax?: number; subtitles?: string };
+export type FilmFilters = { day?: string; cinema?: string; dubbed?: boolean; ageMax?: number; subtitles?: string; days?: number };
 
 /** Films with a showing on `day` (default: the next 14 days), grouped per film and cinema. */
 export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<FilmCard[]> {
   const db = getDb();
   const from = f.day ? parseDay(f.day) : startOfDay(now);
-  const to = f.day ? new Date(addDays(parseDay(f.day), 1).getTime() + 4 * 3_600_000) : addDays(startOfDay(now), 14);
+  const to = f.day ? new Date(addDays(parseDay(f.day), 1).getTime() + 4 * 3_600_000) : addDays(startOfDay(now), f.days ?? 14);
   const start = from < now ? now : from;
   const rows = await db.execute<Row>(sql`
     select f.id as film_id, f.key, f.title, f.original_title, f.runtime_minutes, f.age_rating, f.genres, f.dubbed, f.subtitles,
