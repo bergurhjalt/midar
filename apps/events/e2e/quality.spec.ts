@@ -33,6 +33,75 @@ test("home card text is not clipped at 390", async ({ page }) => {
   expect(clipped).toEqual([]);
 });
 
+const ROUTES = [
+  "/",
+  "/hugmyndir",
+  "/matur-og-drykkur",
+  "/tonlist",
+  "/bio",
+  "/gisting",
+  "/salir",
+  "/gjafabref",
+  "/spjall",
+  "/leit",
+  "/stadir/harpa",
+  "/matur-og-drykkur/101-bistro-reykjavik",
+  "/en",
+  "/en/ideas",
+  "/en/matur-og-drykkur",
+  "/en/tonlist",
+  "/en/bio",
+  "/en/gisting",
+  "/en/salir",
+  "/en/gjafabref",
+  "/en/spjall",
+  "/en/leit",
+  "/en/stadir/harpa",
+  "/en/matur-og-drykkur/101-bistro-reykjavik",
+];
+
+test("public routes do not clip text at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ROUTES) {
+    await page.goto(route);
+    const clipped = await page.evaluate(() => {
+      const bad: string[] = [];
+      for (const el of document.querySelectorAll("main p, main h1, main h2, main h3, main span, main a, main li, main button")) {
+        if (!(el instanceof HTMLElement)) continue;
+        if (el.closest(".sr-only") || el.classList.contains("sr-only")) continue;
+        if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) bad.push((el.textContent ?? "").trim().slice(0, 60));
+      }
+      return bad;
+    });
+    expect(clipped, route).toEqual([]);
+  }
+});
+
+test("public routes avoid forbidden words and long dashes", async ({ page }) => {
+  for (const route of ROUTES) {
+    await page.goto(route);
+    const text = await page.locator("body").innerText();
+    expect(text, route).not.toMatch(/ókeypis|frítt|\bfree\b|—/i);
+  }
+});
+
+test("internal links on the main routes do not 404", async ({ page, request }) => {
+  test.setTimeout(180_000);
+  const hrefs = new Set<string>();
+  for (const route of ROUTES) {
+    await page.goto(route);
+    for (const href of await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""))) {
+      if (href.startsWith("/") && !href.startsWith("//")) hrefs.add(href.split("#")[0]!);
+    }
+  }
+  const bad: string[] = [];
+  for (const href of hrefs) {
+    const response = await request.get(href, { maxRedirects: 5 });
+    if (response.status() >= 400) bad.push(`${response.status()} ${href}`);
+  }
+  expect(bad).toEqual([]);
+});
+
 test("home cards do not repeat the same title on the same day", async ({ page }) => {
   await page.goto("http://localhost:3000/");
   const titles = await page.locator("main h3").allTextContents();

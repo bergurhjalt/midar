@@ -25,7 +25,8 @@ export function localize(href: string, lang: Lang): string {
 
 /** The same page in the other language. `pathname` is what the browser shows. */
 export function switchLanguage(pathname: string, to: Lang): string {
-  const bare = pathname === "/en" ? "/" : pathname.startsWith("/en/") ? pathname.slice(3) : pathname;
+  let bare = pathname === "/en" ? "/" : pathname.startsWith("/en/") ? pathname.slice(3) : pathname;
+  if (bare === "/ideas" || bare.startsWith("/ideas/")) bare = `/hugmyndir${bare.slice("/ideas".length)}`;
   return localize(bare, to);
 }
 

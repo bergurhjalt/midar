@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Container, PageTitle } from "@/components/ui";
+import { ButtonLink, Container, PageTitle } from "@/components/ui";
 import { toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
 import { arvoConciergeEnabled, searchArvo } from "@/server/partners/arvo";
@@ -32,7 +32,12 @@ export default async function HallsPage({ params }: Props) {
         {en ? "Halls and meeting rooms" : "Veislusalir og fundarherbergi"}
       </PageTitle>
       {venues.length === 0 ? (
-        <p className="mt-6">{en ? "Halls are not listed on the public site yet." : "Salir eru ekki á opinberu síðunni enn."}</p>
+        <div className="mt-6">
+          <p>{en ? "Halls are not listed on the public site yet." : "Salir eru ekki á opinberu síðunni enn."}</p>
+          <ButtonLink href="/vidburdir" variant="primary" className="mt-4">
+            {en ? "See events" : "Sjá viðburði"}
+          </ButtonLink>
+        </div>
       ) : (
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           <li className="text-sm text-ink-2 sm:col-span-2">{en ? "Partner search. No hold and no message sent." : "Leit hjá bókunaraðila. Engin frátekt og engin skilaboð send."}</li>

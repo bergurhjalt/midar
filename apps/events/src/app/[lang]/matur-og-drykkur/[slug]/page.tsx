@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/json-ld";
 import { BookingButton } from "@/components/booking-button";
 import { PatternFallback } from "@/components/cards/pattern-fallback";
 import { StoredImage } from "@/components/cards/stored-image";
@@ -8,7 +9,8 @@ import { Link } from "@/components/lang";
 import { Container, PageTitle } from "@/components/ui";
 import { bookingAction } from "@/lib/booking";
 import { formatOpeningHours } from "@/lib/opening-hours";
-import { toLang } from "@/lib/i18n";
+import { localize, toLang } from "@/lib/i18n";
+import { absoluteUrl } from "@/lib/site";
 import { restaurantLine, restaurantSnapshot } from "@/lib/restaurants";
 import { committedPhoto } from "@/lib/venue-photos";
 import { restaurantBySlug, restaurantSlugMap, slugForRestaurant } from "@/lib/restaurant-slug";
@@ -33,6 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: place.name,
     description: restaurantLine(place, lang),
     alternates: alternates(`/matur-og-drykkur/${slug}`, lang),
+    openGraph: { title: place.name, description: restaurantLine(place, lang), images: committedPhoto(place.name)?.variants.at(-1)?.url ? [committedPhoto(place.name)!.variants.at(-1)!.url] : undefined },
   };
 }
 
@@ -72,6 +75,28 @@ export default async function RestaurantPage({ params }: Props) {
 
   return (
     <Container className="pb-8">
+      <JsonLd
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "Restaurant",
+            name: place.name,
+            url: absoluteUrl(localize(`/matur-og-drykkur/${slug}`, lang)),
+            image: photo?.variants.at(-1)?.url,
+            address: { "@type": "PostalAddress", streetAddress: [place.street, place.housenumber].filter(Boolean).join(" ") || undefined, postalCode: place.postcode ?? undefined, addressLocality: place.city ?? undefined, addressCountry: "IS" },
+            geo: place.lat != null && place.lon != null ? { "@type": "GeoCoordinates", latitude: place.lat, longitude: place.lon } : undefined,
+            servesCuisine: place.cuisine ?? undefined,
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: lang === "en" ? "Food and drink" : "Matur og drykkur", item: absoluteUrl(localize("/matur-og-drykkur", lang)) },
+              { "@type": "ListItem", position: 2, name: place.name, item: absoluteUrl(localize(`/matur-og-drykkur/${slug}`, lang)) },
+            ],
+          },
+        ]}
+      />
       <div className="relative mt-6 aspect-[16/7] overflow-hidden bg-paper-3">
         {photo ? <StoredImage picture={photo} alt={photo.credit ?? place.name} sizes="(min-width: 1024px) 960px, 100vw" priority targetWidth={960} /> : <PatternFallback category="matur-og-drykkur" />}
       </div>
@@ -134,7 +159,7 @@ export default async function RestaurantPage({ params }: Props) {
               return (
                 <li key={other.website} className="border border-line p-4">
                   {otherSlug ? (
-                    <Link href={`/matur-og-drykkur/${otherSlug}`} className="font-semibold underline">
+                    <Link href={`/matur-og-drykkur/${otherSlug}`} className="inline-flex min-h-12 items-center font-semibold underline">
                       {other.name}
                     </Link>
                   ) : (

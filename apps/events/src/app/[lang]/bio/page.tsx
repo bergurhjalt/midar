@@ -47,13 +47,13 @@ function FilmWallCard({ f, lang, day, priority }: { f: FilmCard; lang: "is" | "e
             {f.title}
           </Link>
         </h3>
-        {f.genres.length || f.runtimeMinutes ? <p className="truncate text-xs text-ink-2">{[f.genres.slice(0, 2).join(", "), f.runtimeMinutes ? s.runtime(f.runtimeMinutes) : null].filter(Boolean).join(" · ")}</p> : null}
+        {f.genres.length || f.runtimeMinutes ? <p className="text-xs break-words text-ink-2">{[f.genres.slice(0, 2).join(", "), f.runtimeMinutes ? s.runtime(f.runtimeMinutes) : null].filter(Boolean).join(" · ")}</p> : null}
         <ul className="flex flex-col gap-1" aria-label={s.showtimes}>
           {f.cinemas.slice(0, 3).map((c) => {
             const times = day ? c.times : c.times.slice(0, 4);
             return (
               <li key={c.venueId} className="flex items-baseline gap-1.5 text-xs">
-                <span className="w-16 shrink-0 truncate font-semibold text-ink-2">{c.venueName.replace(/^Sambíóin\s+/, "")}</span>
+                <span className="w-20 shrink-0 break-words font-semibold text-ink-2">{c.venueName.replace(/^Sambíóin\s+/, "")}</span>
                 <span className="flex flex-wrap gap-1">
                   {times.slice(0, 4).map((tm) => (
                     <span key={tm.startsAt.toISOString()} className="rounded-xs border border-line-strong px-1 py-0.5 font-semibold tabular-nums">

@@ -29,6 +29,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  if (lang === "is" && (rest === "/ideas" || rest.startsWith("/ideas?"))) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/hugmyndir";
+    return NextResponse.redirect(url, 301);
+  }
   if (lang === "is" && (rest === "/deit" || rest.startsWith("/deit?"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/hugmyndir";

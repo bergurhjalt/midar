@@ -2,6 +2,10 @@
 
 Structural calls for this product, newest last. Each entry has a date and the reason.
 
+## 2026-12-21: Quality round keeps every label readable
+
+Card and chip text wraps. A price is never cut with an ellipsis. Idea filters scroll in one row on a phone and wrap on a wide screen. The language switch from `/en/ideas` returns to `/hugmyndir`. Detail pages publish Restaurant, LocalBusiness and BreadcrumbList data. A missing hall list says so and links to the event list. The map library loads only after the visitor presses Show map, so detail pages stay fast on a phone.
+
 ## 2026-12-21: Keep the existing monorepo and Plakat system
 
 The live site already has real event data, stable URLs, ingest, maps and filters. Rebuilding would throw that away. New work extends `apps/events`, `packages/db` and `packages/ingest`. The Plakat identity (warm paper, ink, one red accent) stays, because it is already independent of any booking partner.

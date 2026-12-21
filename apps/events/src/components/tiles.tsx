@@ -16,7 +16,7 @@ function Tile({ href, title, sub, picture, sizes, category, kind }: { href: stri
         ) : kind === "category" ? (
           <div aria-hidden className="print absolute inset-0 flex flex-col justify-between p-4 text-white" style={{ background: inkFor(category) }}>
             {def ? <def.icon className="size-10 opacity-90" strokeWidth={1.5} /> : null}
-            <p className="plakat text-3xl leading-none">{title}</p>
+            <p className="plakat text-2xl leading-tight break-words">{title}</p>
           </div>
         ) : (
           <PatternFallback category={category} />
@@ -24,7 +24,7 @@ function Tile({ href, title, sub, picture, sizes, category, kind }: { href: stri
         {picture ? <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" /> : null}
         {picture ? (
           <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-            <p className="display text-xl leading-tight">{title}</p>
+            <p className="display text-lg leading-tight break-words">{title}</p>
             <p className="mt-0.5 text-sm text-white/85">{sub}</p>
           </div>
         ) : null}
