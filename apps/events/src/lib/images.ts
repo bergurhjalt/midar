@@ -16,6 +16,8 @@ export type Picture = {
   license: string | null;
   credit: string | null;
   creditUrl: string | null;
+  /** True when the picture is the venue, not the event itself. */
+  fromVenue?: boolean;
 };
 
 type PictureRow = {
@@ -35,7 +37,11 @@ type PictureRow = {
 export function displayLicense(row: PictureRow): string | null {
   const source = row.sourceUrl ?? row.source_url ?? "";
   if (/unsplash\.com/i.test(source)) return null;
-  if (row.origin === "wikimedia" && (row.credit || row.creditUrl || row.credit_url)) return row.credit ? `Wikimedia Commons, ${row.credit}` : "Wikimedia Commons";
+  if (row.origin === "wikimedia" && (row.credit || row.creditUrl || row.credit_url)) {
+    const credit = row.credit ?? "";
+    if (/wikimedia commons/i.test(credit)) return credit;
+    return credit ? `Wikimedia Commons, ${credit}` : "Wikimedia Commons";
+  }
   return null;
 }
 

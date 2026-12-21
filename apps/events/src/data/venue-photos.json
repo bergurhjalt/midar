@@ -1,0 +1,112 @@
+{
+  "photos": [
+    {
+      "id": "harpa",
+      "names": ["Harpa"],
+      "author": "Ivan Sabljak",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://is.wikipedia.org/wiki/Mynd:Harpa_Concert_Hall,_Reykjavik.jpg",
+      "width": 960,
+      "height": 640
+    },
+    {
+      "id": "bio-paradis",
+      "names": ["Bíó Paradís"],
+      "author": "Peturrunar",
+      "license": "CC BY 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:B%C3%AD%C3%B3_Parad%C3%ADs.jpg",
+      "width": 960,
+      "height": 640
+    },
+    {
+      "id": "thjodleikhusid",
+      "names": ["Þjóðleikhúsið"],
+      "author": "MartinPutz",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Reykjavik_National_Theatre.jpg",
+      "width": 960,
+      "height": 672
+    },
+    {
+      "id": "borgarleikhusid",
+      "names": ["Borgarleikhúsið"],
+      "author": "Eysteinn Guðni Guðnason",
+      "license": "CC BY-SA 4.0",
+      "sourceUrl": "https://is.wikipedia.org/wiki/Mynd:Borgarleikh%C3%BAsi%C3%B02023.jpg",
+      "width": 960,
+      "height": 723
+    },
+    {
+      "id": "laugarasbio",
+      "names": ["Laugarásbíó"],
+      "author": "Eysteinn Guðni Guðnason",
+      "license": "CC BY-SA 4.0",
+      "sourceUrl": "https://is.wikipedia.org/wiki/Mynd:Laugar%C3%A1sb%C3%AD%C3%B3.jpg",
+      "width": 960,
+      "height": 720
+    },
+    {
+      "id": "haskolabio",
+      "names": ["Háskólabíó"],
+      "author": "Eysteinn Guðni Guðnason",
+      "license": "CC BY-SA 4.0",
+      "sourceUrl": "https://is.wikipedia.org/wiki/Mynd:H%C3%A1sk%C3%B3lab%C3%AD%C3%B3.jpg",
+      "width": 960,
+      "height": 622
+    },
+    {
+      "id": "norraena-husid",
+      "names": ["Norræna húsið", "Norræna Húsið"],
+      "author": "NordicHouseReykjavik",
+      "license": "CC BY-SA 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:20220517_Norr%C3%A6na_h%C3%BAsi%C3%B0_edit_EA_003.jpg",
+      "width": 960,
+      "height": 640
+    },
+    {
+      "id": "hof",
+      "names": ["Hof"],
+      "author": "Mario Falcetti",
+      "license": "CC BY 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Islanda-_Akureyri-_Hof_Cultural_and_Conference_Center.jpg",
+      "width": 960,
+      "height": 720
+    },
+    {
+      "id": "idno",
+      "names": ["Iðnó"],
+      "author": "Vera de Kok",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Reykjav%C3%ADk_-_Vonarstr%C3%A6ti_3.jpg",
+      "width": 960,
+      "height": 720
+    },
+    {
+      "id": "gamla-bio",
+      "names": ["Gamla bíó"],
+      "author": "TommyBee",
+      "license": "Public domain",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:OperaRvk.JPG",
+      "width": 960,
+      "height": 1280
+    },
+    {
+      "id": "tjarnarbio",
+      "names": ["Tjarnarbíó"],
+      "author": "Steinninn",
+      "license": "CC BY 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tjarnarb%C3%AD%C3%B3_2025.jpg",
+      "width": 960,
+      "height": 1089
+    },
+    {
+      "id": "dill",
+      "names": ["Dill"],
+      "author": "City Foodsters",
+      "license": "CC BY 2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:DILL_IMG_2923_(30924865650).jpg",
+      "width": 960,
+      "height": 640
+    }
+  ]
+}

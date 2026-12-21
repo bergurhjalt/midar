@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookingButton } from "@/components/booking-button";
 import { PatternFallback } from "@/components/cards/pattern-fallback";
+import { StoredImage } from "@/components/cards/stored-image";
 import { LazyMap } from "@/components/map";
 import { Link } from "@/components/lang";
 import { Container, PageTitle } from "@/components/ui";
@@ -9,6 +10,7 @@ import { bookingAction } from "@/lib/booking";
 import { formatOpeningHours } from "@/lib/opening-hours";
 import { toLang } from "@/lib/i18n";
 import { restaurantLine, restaurantSnapshot } from "@/lib/restaurants";
+import { committedPhoto } from "@/lib/venue-photos";
 import { restaurantBySlug, restaurantSlugMap, slugForRestaurant } from "@/lib/restaurant-slug";
 import { alternates } from "@/lib/seo";
 import { formatTime } from "@/lib/time";
@@ -50,6 +52,7 @@ export default async function RestaurantPage({ params }: Props) {
   const action = bookingAction(place);
   const en = lang === "en";
   const hours = formatOpeningHours(place.openingHours, lang);
+  const photo = committedPhoto(place.name);
   const nearbyPlaces = restaurantSnapshot.places
     .filter((other) => other.website !== place.website && other.lat != null && other.lon != null && place.lat != null && place.lon != null)
     .map((other) => ({ other, distance: km(place.lat!, place.lon!, other.lat!, other.lon!) }))
@@ -70,8 +73,20 @@ export default async function RestaurantPage({ params }: Props) {
   return (
     <Container className="pb-8">
       <div className="relative mt-6 aspect-[16/7] overflow-hidden bg-paper-3">
-        <PatternFallback category="matur-og-drykkur" />
+        {photo ? <StoredImage picture={photo} alt={photo.credit ?? place.name} sizes="(min-width: 1024px) 960px, 100vw" priority targetWidth={960} /> : <PatternFallback category="matur-og-drykkur" />}
       </div>
+      {photo?.credit ? (
+        <p className="mt-2 text-xs text-ink-3">
+          {en ? "Photo: " : "Mynd: "}
+          {photo.creditUrl ? (
+            <a href={photo.creditUrl} target="_blank" rel="noopener noreferrer" className="underline">
+              {photo.credit}
+            </a>
+          ) : (
+            photo.credit
+          )}
+        </p>
+      ) : null}
       <PageTitle sub={restaurantLine(place, lang)}>{place.name}</PageTitle>
       {hours ? <p className="mt-3 text-ink-2">{hours}</p> : null}
       <div className="mt-6 hidden sm:block">

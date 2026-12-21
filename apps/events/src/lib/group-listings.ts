@@ -52,5 +52,9 @@ export function groupListings(events: EventSummary[], day?: string): EventSummar
       priceMax: [current.priceMax, event.priceMax].filter((n): n is number => typeof n === "number" && n > 0).sort((a, b) => b - a)[0] ?? current.priceMax,
     });
   }
-  return [...groups.values()];
+  return [...groups.values()].map((event) => {
+    const venues = event.venueNames ?? [];
+    if (venues.length > 1 && event.picture?.fromVenue) return { ...event, picture: null };
+    return event;
+  });
 }

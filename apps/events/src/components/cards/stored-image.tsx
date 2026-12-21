@@ -1,12 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import { useState, type CSSProperties } from "react";
 import { imgAttrs, type Picture } from "@/lib/images";
 import { cn } from "../ui";
 
 /**
- * A stored picture: <img srcset> from the resized variants, the dominant colour painted behind it
- * and a fade-in once loaded (DESIGN.md §2 and §7). The box keeps its aspect ratio from the parent.
+ * A stored picture. Committed venue photos are local files, so next/image serves them.
+ * Other stored variants are already resized, and stay on <img srcset>.
  */
 export function StoredImage({
   picture,
@@ -26,6 +27,21 @@ export function StoredImage({
   style?: CSSProperties;
 }) {
   const [loaded, setLoaded] = useState(false);
+  const committed = picture.variants[0]?.url.startsWith("/venue-photos/") ?? false;
+  if (committed) {
+    const src = picture.variants.at(-1)!.url;
+    return (
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        sizes={sizes}
+        priority={priority}
+        className={cn("object-cover", className)}
+        style={{ background: picture.dominant ?? "var(--paper-3)", ...style }}
+      />
+    );
+  }
   const a = imgAttrs(picture, targetWidth);
   return (
     // eslint-disable-next-line @next/next/no-img-element -- variants are already resized and stored; next/image would add a hop

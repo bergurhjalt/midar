@@ -148,6 +148,10 @@ The showtime parser now treats two cards in the same cinema at the same minute a
 
 A date-sorted list still shows every matching event. When two events start at the same time, the one with a picture and a stated price comes first. Day lists use the same tie break after importance.
 
+## 2026-12-21: Venue photos ship with the site
+
+Production cannot depend on a local image folder or a manual ingest. Licensed venue photos are committed as WebP files, and the manifest records author, licence and source URL. The card serves those files through next/image. A database image is used only when the committed manifest has no photo for that venue. Film posters from distributors are not used while no distributor licence or TMDB key is recorded. ARVO vendor images stay behind the partner API and are not shown while that API is unset.
+
 ## 2026-12-21: Walking time uses venue coordinates
 
 A walk is haversine distance times 1.3, at 80 metres a minute, rounded up, with a minimum of 2 minutes. Cinemas, Harpa and the theatres use a small coordinate table checked against OpenStreetMap. A missing point or a city centroid hides the walking time, and that pair is not treated as close. MAR Seafood in Reykjavík is at Frakkastígur 8b, which is the address the restaurant publishes. Flatey in Kringlan is the branch next to Sambíóin Kringlunni.

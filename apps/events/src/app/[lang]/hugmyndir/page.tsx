@@ -105,7 +105,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
                   <p className="mt-1 text-sm text-ink-2">
                     {[walkLabel(plan.walkMin, lang), price(plan)].filter(Boolean).join(" · ")}
                   </p>
-                  {plan.picture?.credit ? <p className="mt-1 text-xs text-ink-2">{plan.picture.credit}</p> : null}
+                  {plan.picture?.credit ? <p className="mt-1 text-xs text-ink-2">{plan.picture.license ?? plan.picture.credit}</p> : null}
                   <div className="mt-3 flex flex-col items-start gap-2">
                     {book ? <BookingButton action={book} lang={lang} /> : restaurant ? (
                       <Link href={restaurant.href} className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink">
