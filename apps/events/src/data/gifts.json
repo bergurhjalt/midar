@@ -1,0 +1,366 @@
+{
+  "extracted": "2026-12-21",
+  "source": "https://gefagjof.is/gjafir",
+  "items": [
+    {
+      "id": "buggy-ferd",
+      "name": "Buggy-ferð um hraun og sanda",
+      "seller": "Jaðar ævintýri",
+      "place": "Reykjanesbær",
+      "priceFrom": 27900,
+      "priceTo": 27900,
+      "url": "https://gefagjof.is/gjafir/buggy-ferd"
+    },
+    {
+      "id": "dagsferd-a-hestbaki",
+      "name": "Dagsferð á hestbaki um Mosfellsheiði",
+      "seller": "Hestabúgarðurinn Hlíð",
+      "place": "Mosfellsbær",
+      "priceFrom": 34900,
+      "priceTo": 34900,
+      "url": "https://gefagjof.is/gjafir/dagsferd-a-hestbaki"
+    },
+    {
+      "id": "dekurdagur-fyrir-tvo",
+      "name": "Dekurdagur fyrir tvo",
+      "seller": "Lind baðhús",
+      "place": "Reykjavík",
+      "priceFrom": 34900,
+      "priceTo": 34900,
+      "url": "https://gefagjof.is/gjafir/dekurdagur-fyrir-tvo"
+    },
+    {
+      "id": "fjolskylduferd-ad-jokulrond",
+      "name": "Fjölskylduferð að jökulrönd",
+      "seller": "Jökulferðir",
+      "place": "Vík",
+      "priceFrom": 9900,
+      "priceTo": 9900,
+      "url": "https://gefagjof.is/gjafir/fjolskylduferd-ad-jokulrond"
+    },
+    {
+      "id": "fjolskyldureid-og-kaffi",
+      "name": "Fjölskyldureið og kaffi í hlöðunni",
+      "seller": "Hestabúgarðurinn Hlíð",
+      "place": "Mosfellsbær",
+      "priceFrom": 29900,
+      "priceTo": 29900,
+      "url": "https://gefagjof.is/gjafir/fjolskyldureid-og-kaffi"
+    },
+    {
+      "id": "gisting-vid-hraunlaug",
+      "name": "Gisting og morgunverður við Hraunlaug",
+      "seller": "Hraunlaug",
+      "place": "Grindavík",
+      "priceFrom": 89000,
+      "priceTo": 89000,
+      "url": "https://gefagjof.is/gjafir/gisting-vid-hraunlaug"
+    },
+    {
+      "id": "gjafakort-salt-og-reykur",
+      "name": "Gjafakort á Salt & Reyk",
+      "seller": "Salt & Reykur",
+      "place": "Reykjavík",
+      "priceFrom": 5000,
+      "priceTo": 60000,
+      "url": "https://gefagjof.is/gjafir/gjafakort-salt-og-reykur"
+    },
+    {
+      "id": "gjafakort-tonhusid",
+      "name": "Gjafakort í Tónhúsið",
+      "seller": "Tónhúsið við Tjörnina",
+      "place": "Reykjavík",
+      "priceFrom": 3900,
+      "priceTo": 40000,
+      "url": "https://gefagjof.is/gjafir/gjafakort-tonhusid"
+    },
+    {
+      "id": "grillskoli",
+      "name": "Grillskóli: kjöt, eldur og meðlæti",
+      "seller": "Eldhús Ástu",
+      "place": "Reykjavík",
+      "priceFrom": 18900,
+      "priceTo": 18900,
+      "url": "https://gefagjof.is/gjafir/grillskoli"
+    },
+    {
+      "id": "heilnudd-60-minutur",
+      "name": "Heilnudd í 60 mínútur",
+      "seller": "Lind baðhús",
+      "place": "Reykjavík",
+      "priceFrom": 16900,
+      "priceTo": 16900,
+      "url": "https://gefagjof.is/gjafir/heilnudd-60-minutur"
+    },
+    {
+      "id": "heitsteinanudd-og-andlitsmedferd",
+      "name": "Heitsteinanudd og andlitsmeðferð",
+      "seller": "Lind baðhús",
+      "place": "Reykjavík",
+      "priceFrom": 24900,
+      "priceTo": 24900,
+      "url": "https://gefagjof.is/gjafir/heitsteinanudd-og-andlitsmedferd"
+    },
+    {
+      "id": "helgarbrons-fyrir-tvo",
+      "name": "Helgarbröns fyrir tvo",
+      "seller": "Hafnarborð",
+      "place": "Reykjavík",
+      "priceFrom": 9800,
+      "priceTo": 9800,
+      "url": "https://gefagjof.is/gjafir/helgarbrons-fyrir-tvo"
+    },
+    {
+      "id": "hraunlaug-luxus",
+      "name": "Hraunlaug lúxus: lón, nudd og kvöldverður",
+      "seller": "Hraunlaug",
+      "place": "Grindavík",
+      "priceFrom": 64900,
+      "priceTo": 64900,
+      "url": "https://gefagjof.is/gjafir/hraunlaug-luxus"
+    },
+    {
+      "id": "halfsdags-jogaathvarf",
+      "name": "Hálfsdags jógaathvarf",
+      "seller": "Kyrrð jógasetur",
+      "place": "Hvalfjarðarsveit",
+      "priceFrom": 14900,
+      "priceTo": 14900,
+      "url": "https://gefagjof.is/gjafir/halfsdags-jogaathvarf"
+    },
+    {
+      "id": "jolatonleikar-og-heitt-sukkuladi",
+      "name": "Jólatónleikar og heitt súkkulaði",
+      "seller": "Tónhúsið við Tjörnina",
+      "place": "Reykjavík",
+      "priceFrom": 9900,
+      "priceTo": 9900,
+      "url": "https://gefagjof.is/gjafir/jolatonleikar-og-heitt-sukkuladi"
+    },
+    {
+      "id": "joklaganga",
+      "name": "Jöklaganga á Sólheimajökli",
+      "seller": "Jökulferðir",
+      "place": "Vík",
+      "priceFrom": 18900,
+      "priceTo": 18900,
+      "url": "https://gefagjof.is/gjafir/joklaganga"
+    },
+    {
+      "id": "kaffi-og-kaka-fyrir-tvo",
+      "name": "Kaffi og kaka fyrir tvo",
+      "seller": "Hafnarborð",
+      "place": "Reykjavík",
+      "priceFrom": 4900,
+      "priceTo": 4900,
+      "url": "https://gefagjof.is/gjafir/kaffi-og-kaka-fyrir-tvo"
+    },
+    {
+      "id": "kajakferd-um-breidafjord",
+      "name": "Kajakferð um Breiðafjörð",
+      "seller": "Lón kajakferðir",
+      "place": "Stykkishólmur",
+      "priceFrom": 13900,
+      "priceTo": 13900,
+      "url": "https://gefagjof.is/gjafir/kajakferd-um-breidafjord"
+    },
+    {
+      "id": "kokteilanamskeid",
+      "name": "Kokteilanámskeið á barnum",
+      "seller": "Vínstofa Kolsins",
+      "place": "Reykjavík",
+      "priceFrom": 14900,
+      "priceTo": 14900,
+      "url": "https://gefagjof.is/gjafir/kokteilanamskeid"
+    },
+    {
+      "id": "kvold-i-hraunlaug-fyrir-tvo",
+      "name": "Kvöld í Hraunlaug fyrir tvo",
+      "seller": "Hraunlaug",
+      "place": "Grindavík",
+      "priceFrom": 21800,
+      "priceTo": 21800,
+      "url": "https://gefagjof.is/gjafir/kvold-i-hraunlaug-fyrir-tvo"
+    },
+    {
+      "id": "leir-og-litir-fyrir-krakka",
+      "name": "Leir og litir fyrir krakka",
+      "seller": "Leirhúsið",
+      "place": "Hafnarfjörður",
+      "priceFrom": 5900,
+      "priceTo": 5900,
+      "url": "https://gefagjof.is/gjafir/leir-og-litir-fyrir-krakka"
+    },
+    {
+      "id": "leirkvold-fyrir-por",
+      "name": "Leirkvöld fyrir pör",
+      "seller": "Leirhúsið",
+      "place": "Hafnarfjörður",
+      "priceFrom": 29900,
+      "priceTo": 29900,
+      "url": "https://gefagjof.is/gjafir/leirkvold-fyrir-por"
+    },
+    {
+      "id": "esjuganga-med-nesti",
+      "name": "Leiðsögn á Esjuna með nesti",
+      "seller": "Fjallafélagið Tindur",
+      "place": "Reykjavík",
+      "priceFrom": 7900,
+      "priceTo": 7900,
+      "url": "https://gefagjof.is/gjafir/esjuganga-med-nesti"
+    },
+    {
+      "id": "ljosmyndanamskeid",
+      "name": "Ljósmyndanámskeið: Ísland í ljósaskiptunum",
+      "seller": "Ljósop ljósmyndaskóli",
+      "place": "Reykjavík",
+      "priceFrom": 22900,
+      "priceTo": 22900,
+      "url": "https://gefagjof.is/gjafir/ljosmyndanamskeid"
+    },
+    {
+      "id": "nordurljosaferd",
+      "name": "Norðurljósaferð með heitu kakói",
+      "seller": "Myrkurferðir",
+      "place": "Reykjavík",
+      "priceFrom": 12900,
+      "priceTo": 12900,
+      "url": "https://gefagjof.is/gjafir/nordurljosaferd"
+    },
+    {
+      "id": "namskeid-i-leirrennslu",
+      "name": "Námskeið í leirrennslu",
+      "seller": "Leirhúsið",
+      "place": "Hafnarfjörður",
+      "priceFrom": 19900,
+      "priceTo": 19900,
+      "url": "https://gefagjof.is/gjafir/namskeid-i-leirrennslu"
+    },
+    {
+      "id": "opinn-jogatimi-og-te",
+      "name": "Opinn jógatími og te",
+      "seller": "Kyrrð jógasetur",
+      "place": "Hvalfjarðarsveit",
+      "priceFrom": 3900,
+      "priceTo": 3900,
+      "url": "https://gefagjof.is/gjafir/opinn-jogatimi-og-te"
+    },
+    {
+      "id": "pastanamskeid",
+      "name": "Pastanámskeið hjá Eldhúsi Ástu",
+      "seller": "Eldhús Ástu",
+      "place": "Reykjavík",
+      "priceFrom": 16900,
+      "priceTo": 16900,
+      "url": "https://gefagjof.is/gjafir/pastanamskeid"
+    },
+    {
+      "id": "reidtur-a-islenskum-hesti",
+      "name": "Reiðtúr á íslenskum hesti",
+      "seller": "Hestabúgarðurinn Hlíð",
+      "place": "Mosfellsbær",
+      "priceFrom": 14900,
+      "priceTo": 14900,
+      "url": "https://gefagjof.is/gjafir/reidtur-a-islenskum-hesti"
+    },
+    {
+      "id": "sjavarrettaveisla-hafnarbord",
+      "name": "Sjávarréttaveisla á Hafnarborði",
+      "seller": "Hafnarborð",
+      "place": "Reykjavík",
+      "priceFrom": 29900,
+      "priceTo": 29900,
+      "url": "https://gefagjof.is/gjafir/sjavarrettaveisla-hafnarbord"
+    },
+    {
+      "id": "sjosund-og-gufa",
+      "name": "Sjósund og gufa í fjöruborðinu",
+      "seller": "Lón kajakferðir",
+      "place": "Stykkishólmur",
+      "priceFrom": 6900,
+      "priceTo": 6900,
+      "url": "https://gefagjof.is/gjafir/sjosund-og-gufa"
+    },
+    {
+      "id": "smakkasedill-salt-og-reykur",
+      "name": "Sjö rétta smakkseðill á Salt & Reyk",
+      "seller": "Salt & Reykur",
+      "place": "Reykjavík",
+      "priceFrom": 39800,
+      "priceTo": 39800,
+      "url": "https://gefagjof.is/gjafir/smakkasedill-salt-og-reykur"
+    },
+    {
+      "id": "stjornuskodun",
+      "name": "Stjörnuskoðun með stjörnufræðingi",
+      "seller": "Myrkurferðir",
+      "place": "Reykjavík",
+      "priceFrom": 8900,
+      "priceTo": 8900,
+      "url": "https://gefagjof.is/gjafir/stjornuskodun"
+    },
+    {
+      "id": "tveir-midar-a-tonleika",
+      "name": "Tveir miðar á tónleika að eigin vali",
+      "seller": "Tónhúsið við Tjörnina",
+      "place": "Reykjavík",
+      "priceFrom": 15800,
+      "priceTo": 15800,
+      "url": "https://gefagjof.is/gjafir/tveir-midar-a-tonleika"
+    },
+    {
+      "id": "tonleikar-og-kvoldverdur",
+      "name": "Tónleikar og kvöldverður fyrir tvo",
+      "seller": "Tónhúsið við Tjörnina",
+      "place": "Reykjavík",
+      "priceFrom": 32900,
+      "priceTo": 32900,
+      "url": "https://gefagjof.is/gjafir/tonleikar-og-kvoldverdur"
+    },
+    {
+      "id": "velsledaferd-a-langjokli",
+      "name": "Vélsleðaferð á Langjökli",
+      "seller": "Jaðar ævintýri",
+      "place": "Reykjanesbær",
+      "priceFrom": 44900,
+      "priceTo": 44900,
+      "url": "https://gefagjof.is/gjafir/velsledaferd-a-langjokli"
+    },
+    {
+      "id": "vinsmokkun-med-sommelier",
+      "name": "Vínsmökkun með sommelier",
+      "seller": "Vínstofa Kolsins",
+      "place": "Reykjavík",
+      "priceFrom": 12900,
+      "priceTo": 12900,
+      "url": "https://gefagjof.is/gjafir/vinsmokkun-med-sommelier"
+    },
+    {
+      "id": "ishellaferd",
+      "name": "Íshellaferð á Vatnajökli",
+      "seller": "Jökulferðir",
+      "place": "Vík",
+      "priceFrom": 32900,
+      "priceTo": 32900,
+      "url": "https://gefagjof.is/gjafir/ishellaferd"
+    },
+    {
+      "id": "isklifurnamskeid",
+      "name": "Ísklifurnámskeið fyrir byrjendur",
+      "seller": "Fjallafélagið Tindur",
+      "place": "Reykjavík",
+      "priceFrom": 24900,
+      "priceTo": 24900,
+      "url": "https://gefagjof.is/gjafir/isklifurnamskeid"
+    },
+    {
+      "id": "thyrluflug-yfir-eldfjoll",
+      "name": "Þyrluflug yfir eldfjöll",
+      "seller": "Jaðar ævintýri",
+      "place": "Reykjanesbær",
+      "priceFrom": 79000,
+      "priceTo": 79000,
+      "url": "https://gefagjof.is/gjafir/thyrluflug-yfir-eldfjoll"
+    }
+  ]
+}

@@ -125,7 +125,11 @@ No restaurant catalogue was added. A listing needs a name, a place and a link th
 
 ## Gift cards, checked 21 December 2026
 
-OpenStreetMap restaurant, hotel and guest house tags in the Geofabrik extract contain no gift card page. ARVO staging MCP lists `list_categories`, `search_vendors`, `get_vendor`, `check_availability`, `hold_table` and `request_booking`. A staging venue profile did not include a gift card page. Vendor websites were not crawled one by one. `/gjafabref` therefore lists no gift cards.
+OpenStreetMap restaurant, hotel and guest house tags in the Geofabrik extract contain no gift card page. ARVO staging MCP lists `list_categories`, `search_vendors`, `get_vendor`, `check_availability`, `hold_table` and `request_booking`. A staging venue profile did not include a gift card page.
+
+| Source | What was checked | Verdict |
+|---|---|---|
+| gefagjof.is | Owner asked for the public catalogue. `https://gefagjof.is/gjafir` lists 40 gift pages. Each page states a name, seller, place and price. Images on those pages are Unsplash photos. `robots.txt` says `Disallow: /`. The terms page says it is a non-binding draft. | **use**, because the owner asked. `/gjafabref` shows name, seller, place and the stated price, and links to the gift page. No copied images or descriptions. No recurring crawl while robots.txt disallows all paths. |
 
 ## Rules used for every source
 
