@@ -22,7 +22,7 @@ import { parsePageParams, toPageParams, type EventFilters, type PageView } from 
 import { groupListings, groupWorks, isStage, workKey } from "@/lib/group-listings";
 import { applyIntent, parseIntent } from "@/lib/intent";
 import { eventTitle, t, toLang, type Lang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { localize } from "@/lib/i18n";
 import { placeName } from "@/lib/place-name";
@@ -44,11 +44,13 @@ const RAIL_POOL = 36;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  const s = t(lang);
   return {
-    title: lang === "en" ? "What's on today" : "Í dag",
-    description: s.heroSub,
-    alternates: alternates("/", lang),
+    title: lang === "en" ? "What's on in Iceland today and tonight" : "Viðburðir á Íslandi í dag og í kvöld",
+    description:
+      lang === "en"
+        ? "Concerts, theatre, comedy, cinema and sport in Iceland today, tonight and this weekend. Times, venues and prices as the organisers publish them."
+        : "Tónleikar, leikhús, uppistand, bíó og íþróttir á Íslandi í dag, í kvöld og um helgina. Tímar, staðir og verð eins og skipuleggjendur birta þau.",
+    alternates: alternates("/", lang), openGraph: openGraph({ path: "/", lang }),
   };
 }
 

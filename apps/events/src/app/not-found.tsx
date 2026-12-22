@@ -1,16 +1,22 @@
+import { headers } from "next/headers";
 import { LangProvider } from "@/components/lang";
 import { SavedProvider } from "@/components/saved";
 import { BottomNav, Footer, Header } from "@/components/site-chrome";
 import { ButtonLink, Container } from "@/components/ui";
 import { t } from "@/lib/i18n";
 
-/** Unknown paths outside the [lang] tree (no route matched the rewrite). Icelandic chrome, same poster as the site 404. */
-export default function RootNotFound() {
-  const s = t("is").notFound;
+/**
+ * Unknown paths outside the [lang] tree (no route matched the rewrite), including detail slugs the
+ * proxy found no page for. The proxy sets x-midar-lang, so an English path gets English chrome.
+ * Same poster as the site 404.
+ */
+export default async function RootNotFound() {
+  const lang = (await headers()).get("x-midar-lang") === "en" ? "en" : "is";
+  const s = t(lang).notFound;
   return (
-    <LangProvider lang="is">
+    <LangProvider lang={lang}>
       <SavedProvider>
-        <Header lang="is" />
+        <Header lang={lang} />
         <main id="efni">
           <Container className="pt-16">
             <div className="print mx-auto max-w-md rounded-sm bg-ink p-8 text-paper" style={{ boxShadow: "var(--shadow-pin)" }}>
@@ -23,8 +29,8 @@ export default function RootNotFound() {
             </div>
           </Container>
         </main>
-        <Footer lang="is" />
-        <BottomNav lang="is" />
+        <Footer lang={lang} />
+        <BottomNav lang={lang} />
       </SavedProvider>
     </LangProvider>
   );

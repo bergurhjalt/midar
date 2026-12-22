@@ -14,7 +14,7 @@ import { absoluteUrl } from "@/lib/site";
 import { restaurantLine, restaurantSnapshot } from "@/lib/restaurants";
 import { committedPhoto } from "@/lib/venue-photos";
 import { restaurantBySlug, restaurantSlugMap, slugForRestaurant } from "@/lib/restaurant-slug";
-import { alternates } from "@/lib/seo";
+import { absoluteImage, alternates, buildDescription, buildTitle, openGraph } from "@/lib/seo";
 import { formatTime } from "@/lib/time";
 import { searchEvents } from "@/server/data/events";
 
@@ -31,12 +31,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang(l);
   const place = restaurantBySlug(slug);
   if (!place) return { title: lang === "en" ? "Restaurant not found" : "Staður fannst ekki" };
-  return {
-    title: place.name,
-    description: restaurantLine(place, lang),
-    alternates: alternates(`/matur-og-drykkur/${slug}`, lang),
-    openGraph: { title: place.name, description: restaurantLine(place, lang), images: committedPhoto(place.name)?.variants.at(-1)?.url ? [committedPhoto(place.name)!.variants.at(-1)!.url] : undefined },
-  };
+  const en = lang === "en";
+  const line = restaurantLine(place, lang);
+  const [kind] = line.split(" · ");
+  const title = buildTitle([place.name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), place.city]);
+  const hours = formatOpeningHours(place.openingHours, lang);
+  const action = bookingAction(place);
+  const description = buildDescription([
+    `${place.name}: ${line}.`,
+    hours ? `${en ? "Opening hours" : "Opnunartími"}: ${hours}.` : null,
+    action?.kind === "book" ? `${en ? action.labelEn : action.labelIs}.` : null,
+    en ? "Events nearby tonight are listed on the page." : "Viðburðir í nágrenninu í kvöld eru á síðunni.",
+  ]);
+  const path = `/matur-og-drykkur/${slug}`;
+  return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description, image: restaurantPhoto(place)?.variants.at(-1)?.url }) };
+}
+
+/** The restaurant’s own photo from its booking page, else a committed licensed photo. */
+function restaurantPhoto(place: NonNullable<ReturnType<typeof restaurantBySlug>>) {
+  return place.image
+    ? { variants: [{ url: place.image, w: 960, h: 540 }], width: 960, height: 540, dominant: null, sourceUrl: place.imageSource ?? place.bookingUrl ?? place.website, origin: "restaurant", license: null, credit: `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`, creditUrl: place.imageSource ?? null }
+    : committedPhoto(place.name);
 }
 
 function km(aLat: number, aLon: number, bLat: number, bLon: number): number {
@@ -55,7 +70,7 @@ export default async function RestaurantPage({ params }: Props) {
   const action = bookingAction(place);
   const en = lang === "en";
   const hours = formatOpeningHours(place.openingHours, lang);
-  const photo = place.image ? { variants: [{ url: place.image, w: 960, h: 540 }], width: 960, height: 540, dominant: null, sourceUrl: place.imageSource ?? place.bookingUrl ?? place.website, origin: "restaurant", license: null, credit: `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`, creditUrl: place.imageSource ?? null } : committedPhoto(place.name);
+  const photo = restaurantPhoto(place);
   const nearbyPlaces = restaurantSnapshot.places
     .filter((other) => other.website !== place.website && other.lat != null && other.lon != null && place.lat != null && place.lon != null)
     .map((other) => ({ other, distance: km(place.lat!, place.lon!, other.lat!, other.lon!) }))
@@ -82,7 +97,7 @@ export default async function RestaurantPage({ params }: Props) {
             "@type": "Restaurant",
             name: place.name,
             url: absoluteUrl(localize(`/matur-og-drykkur/${slug}`, lang)),
-            image: photo?.variants.at(-1)?.url,
+            image: absoluteImage(photo?.variants.at(-1)?.url),
             address: { "@type": "PostalAddress", streetAddress: [place.street, place.housenumber].filter(Boolean).join(" ") || undefined, postalCode: place.postcode ?? undefined, addressLocality: place.city ?? undefined, addressCountry: "IS" },
             geo: place.lat != null && place.lon != null ? { "@type": "GeoCoordinates", latitude: place.lat, longitude: place.lon } : undefined,
             servesCuisine: place.cuisine ?? undefined,

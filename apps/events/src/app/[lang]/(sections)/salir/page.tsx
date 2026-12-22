@@ -3,10 +3,11 @@ import { PatternFallback } from "@/components/cards/pattern-fallback";
 import { StoredImage } from "@/components/cards/stored-image";
 import { ButtonLink, Container, PageTitle } from "@/components/ui";
 import { Link } from "@/components/lang";
-import { toLang } from "@/lib/i18n";
+import { formatKr } from "@/lib/format";
+import { t, toLang } from "@/lib/i18n";
 import { ChipRow } from "@/components/chip-row";
 import { displayName, placeName, rankAreas } from "@/lib/place-name";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { listVenues } from "@/server/data/places";
 import { arvoConciergeEnabled, searchArvo } from "@/server/partners/arvo";
 
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: lang === "en" ? "Halls and venues" : "Salir og hallir",
     description: lang === "en" ? "Published halls and venues. A price appears only when the source states one." : "Birtir salir og hallir. Verð sést aðeins þegar heimildin nefnir það.",
-    alternates: alternates("/salir", lang),
+    alternates: alternates("/salir", lang), openGraph: openGraph({ path: "/salir", lang }),
     robots: { index: false, follow: true },
   };
 }
@@ -77,7 +78,7 @@ export default async function HallsPage({ params, searchParams }: Props) {
             <li key={venue.key} className="border border-line p-4">
               <p className="font-semibold">{displayName(venue.name)}</p>
               {venue.town ? <p className="mt-1 text-sm text-ink-2">{placeName(venue.town)}</p> : null}
-              {venue.priceFrom ? <p className="mt-1 text-sm">{en ? `From ISK ${venue.priceFrom.toLocaleString("en-IS")}` : `Frá ${venue.priceFrom.toLocaleString("is-IS")} kr.`}</p> : null}
+              {venue.priceFrom ? <p className="mt-1 text-sm">{t(lang).priceFrom(formatKr(venue.priceFrom, lang))}</p> : null}
               {venue.profileUrl ? <a className="mt-2 inline-flex h-12 items-center font-semibold underline" href={venue.profileUrl} rel="noopener noreferrer">{en ? "Venue page" : "Síða staðarins"}</a> : null}
             </li>
           ))}

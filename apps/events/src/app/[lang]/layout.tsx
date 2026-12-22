@@ -1,14 +1,26 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { LangProvider } from "@/components/lang";
 import { SavedProvider } from "@/components/saved";
 import { BottomNav, Footer, Header } from "@/components/site-chrome";
-import { isLang, LANGS, t } from "@/lib/i18n";
+import { isLang, LANGS, t, toLang } from "@/lib/i18n";
+import { SITE_DEFAULTS, SITE_NAME } from "@/lib/site";
 
 // Only /is (internal, via the proxy rewrite) and /en exist; anything else is a 404.
 export const dynamicParams = false;
 export function generateStaticParams() {
   return LANGS.map((lang) => ({ lang }));
+}
+
+/** The default title and description in the page's own language, also for an English 404. */
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const lang = toLang((await params).lang);
+  return {
+    title: { default: SITE_DEFAULTS[lang].title, template: `%s · ${SITE_NAME}` },
+    description: SITE_DEFAULTS[lang].description,
+    openGraph: { siteName: SITE_NAME, locale: t(lang).ogLocale, type: "website" },
+  };
 }
 
 export default async function SiteLayout({ children, params }: { children: ReactNode; params: Promise<{ lang: string }> }) {

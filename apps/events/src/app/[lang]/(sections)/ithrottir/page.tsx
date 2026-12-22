@@ -6,7 +6,7 @@ import { Chip, Container, EmptyState, InkRule } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
 import { t, toLang, type Lang } from "@/lib/i18n";
 import type { Picture } from "@/lib/images";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { formatTime, formatWeekdayDate, parseDay } from "@/lib/time";
 import { listCompetitions, listFixtures, listResults, listSports, type MatchRow } from "@/server/data/matches";
 
@@ -18,7 +18,7 @@ const SPORT_ORDER = ["football", "handball", "basketball"];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: t(lang).sports.title, description: t(lang).sports.sub, alternates: alternates("/ithrottir", lang) };
+  return { title: t(lang).sports.title, description: t(lang).sports.sub, alternates: alternates("/ithrottir", lang), openGraph: openGraph({ path: "/ithrottir", lang }) };
 }
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);

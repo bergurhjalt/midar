@@ -1,9 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { categoryDef } from "@/lib/categories";
 import { toIcelandicPath } from "@/lib/en-path";
 import { localize, type Lang } from "@/lib/i18n";
 import { legacyRedirect } from "@/lib/legacy-redirect";
 import { adminConfigured, checkBasicAuth, UNAUTHORIZED_HEADERS } from "@/server/admin/auth";
-import { redirectMap } from "@/server/redirects";
+import { slugExists, type SlugKind } from "@/server/known-slugs";
+import { redirectMap, resolveRedirect } from "@/server/redirects";
+
+/** Detail routes whose slug lives in the database or a shipped snapshot, checked here so an unknown one is a real 404. */
+const SLUG_ROUTES: Record<string, SlugKind> = { vidburdir: "event", stadir: "venue", hatidir: "festival", bio: "film", "vid-forum": "plan" };
+/** Metadata images Next generates under the internal /is prefix; everything else at /is is a copy of a public page. */
+const GENERATED = /\/(opengraph-image|twitter-image|icon|apple-icon)(\/|$|-)/;
 
 /**
  * 1. HTTP basic auth in front of the admin. Server actions check again (see requireAdmin).
@@ -11,13 +18,20 @@ import { redirectMap } from "@/server/redirects";
  * 3. Language: pages live under app/[lang]. English is served at /en/...; Icelandic paths have no
  *    prefix and are rewritten to /is/... here, so the browser never sees /is.
  * 4. Event slugs that were merged into another event answer 308 to the surviving slug.
+ * 5. A detail slug that has no page is rewritten to a path with no route, which answers a real 404.
+ *    The page itself cannot: (sections)/loading.tsx starts streaming, and a streamed page has
+ *    already sent 200 by the time it calls notFound().
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return admin(request);
   if (pathname === "/is" || pathname.startsWith("/is/")) {
-    // Already internal form (generated metadata image URLs use it); serve as is.
-    return NextResponse.next();
+    // Generated metadata image URLs use the internal form; serve them as is.
+    if (GENERATED.test(pathname)) return NextResponse.next();
+    // Anything else is a duplicate of the unprefixed page: send it there for good.
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.slice(3) || "/";
+    return NextResponse.redirect(url, 308);
   }
 
   const moved = legacyRedirect(pathname);
@@ -52,8 +66,25 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // Old category URLs: a real 308 here, since the page can only send a streamed meta refresh.
+  const category = /^\/flokkar\/([^/]+)\/?$/.exec(rest);
+  if (category) {
+    const def = categoryDef(category[1]);
+    if (def) {
+      const url = request.nextUrl.clone();
+      url.pathname = localize(def.path, lang);
+      return NextResponse.redirect(url, 308);
+    }
+  }
+  const missing = Boolean(category) || (await unknownSlug(rest));
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-midar-lang", lang);
+  if (missing) {
+    // No route matches this path, so Next renders the not-found page with status 404.
+    const url = request.nextUrl.clone();
+    url.pathname = `/${lang}/_ekki-til`;
+    return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+  }
   if (lang === "en") {
     const url = request.nextUrl.clone();
     url.pathname = `/en${rest === "/" ? "" : rest}`;
@@ -62,6 +93,27 @@ export async function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.pathname = `/is${rest === "/" ? "" : rest}`;
   return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+}
+
+/** True only when the path is a database detail page whose slug surely has no page. */
+async function unknownSlug(rest: string): Promise<boolean> {
+  const m = /^\/([a-z-]+)\/([^/]+)\/?$/.exec(rest);
+  if (!m) return false;
+  let slug: string;
+  try {
+    slug = decodeURIComponent(m[2]!);
+  } catch {
+    return true;
+  }
+  // Shipped snapshots: loaded only when one of these paths is asked for.
+  if (m[1] === "matur-og-drykkur") return !(await import("@/lib/restaurant-slug")).restaurantSlugMap().has(slug);
+  if (m[1] === "gisting") return !(await import("@/lib/stay-slug")).staySlugMap().has(slug);
+  const kind = SLUG_ROUTES[m[1]!];
+  if (!kind || !process.env.DATABASE_URL) return false;
+  if ((await slugExists(kind, slug)) !== false) return false;
+  // Merged in the last minute, before redirectMap refreshed: the page sends the 308 itself.
+  if (kind === "event") return !(await resolveRedirect(slug).catch(() => "unknown"));
+  return true;
 }
 
 function admin(request: NextRequest) {

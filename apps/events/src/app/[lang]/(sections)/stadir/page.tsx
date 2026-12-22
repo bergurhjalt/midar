@@ -3,7 +3,7 @@ import { LazyMap, type MapPoint } from "@/components/map";
 import { VenueTile } from "@/components/tiles";
 import { Chip, Container, PageTitle } from "@/components/ui";
 import { localize, t, toLang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { listRegions, listVenues } from "@/server/data/places";
 
 export const revalidate = 300;
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       lang === "en"
         ? "Concert halls, theatres, bars, museums and sports halls around Iceland, with everything on their programme."
         : "Tónleikahús, leikhús, barir, söfn og íþróttahús um allt land, með öllu sem er á dagskrá.",
-    alternates: alternates("/stadir", lang),
+    alternates: alternates("/stadir", lang), openGraph: openGraph({ path: "/stadir", lang }),
   };
 }
 

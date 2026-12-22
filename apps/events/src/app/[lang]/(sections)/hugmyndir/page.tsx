@@ -7,9 +7,9 @@ import { Link } from "@/components/lang";
 import { ChipRow } from "@/components/chip-row";
 import { Container, PageTitle } from "@/components/ui";
 import { dateQueryString, parseDateQuery, walkLabel, type DateQuery } from "@/lib/date-plan";
-import { formatPrice } from "@/lib/format";
-import { toLang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { formatPrice, sellerName } from "@/lib/format";
+import { toLang, type Lang } from "@/lib/i18n";
+import { alternates, openGraph } from "@/lib/seo";
 import { formatTime } from "@/lib/time";
 import { venueInPhrase } from "@/lib/venue-case";
 import { loadEveningPlans } from "@/server/date-plan";
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: lang === "en" ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið",
     description: lang === "en" ? "Three evenings from published restaurants and events." : "Þrjú kvöld úr birtum veitingastöðum og viðburðum.",
-    alternates: alternates("/hugmyndir", lang),
+    alternates: alternates("/hugmyndir", lang), openGraph: openGraph({ path: "/hugmyndir", lang }),
   };
 }
 
@@ -37,6 +37,13 @@ function chip(href: string, label: string, active: boolean) {
       {label}
     </Link>
   );
+}
+
+/** "Skoða miða á Tix" when the link goes to the seller; our own event page otherwise. */
+function ticketLabel(event: { href: string; external: boolean }, lang: Lang): string {
+  const seller = event.external ? sellerName(event.href) : null;
+  if (seller) return lang === "en" ? `View tickets on ${seller}` : `Skoða miða á ${seller}`;
+  return lang === "en" ? "See the event" : "Skoða viðburðinn";
 }
 
 function hrefFor(query: DateQuery, patch: Partial<DateQuery>): string {
@@ -120,7 +127,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
                     ) : null}
                     {event ? (
                       <a className="inline-flex h-12 items-center font-semibold underline" href={event.href} rel={event.external ? "noopener noreferrer" : undefined}>
-                        {en ? "Event tickets" : "Miðar á viðburðinn"}
+                        {ticketLabel(event, lang)}
                       </a>
                     ) : null}
                   </div>

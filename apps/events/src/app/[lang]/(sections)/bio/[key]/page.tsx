@@ -9,11 +9,11 @@ import { Link } from "@/components/lang";
 import { TicketLink } from "@/components/signals";
 import { Badge, Container } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
-import { formatGenreList } from "@/lib/format";
+import { formatAgeRating, formatGenreList } from "@/lib/format";
 import { t, toLang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
 import { townSuffix } from "@/lib/place-name";
-import { alternates } from "@/lib/seo";
+import { absoluteImage, alternates, buildDescription, buildTitle, openGraph } from "@/lib/seo";
 import { formatShowDay, formatTime, parseDay } from "@/lib/time";
 import { filmSlug, getFilm } from "@/server/data/films";
 
@@ -38,13 +38,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang(l);
   const f = await load(key);
   if (!f) return { title: lang === "en" ? "Film not found" : "Mynd fannst ekki" };
-  const img = largestUrl(f.poster);
-  return {
-    title: f.title,
-    description: lang === "is" && f.description ? f.description.slice(0, 200) : `${f.title}: ${t(lang).film.showtimes}.`,
-    alternates: alternates(`/bio/${filmSlug(f.key)}`, lang),
-    openGraph: img ? { images: [img] } : undefined,
-  };
+  const s = t(lang).film;
+  const en = lang === "en";
+  const path = `/bio/${filmSlug(f.key)}`;
+  const title = buildTitle([f.title, en ? "showtimes in Icelandic cinemas" : "sýningartímar í bíó"]);
+  // Our own facts only; the synopsis is the distributor’s text and stays on the page.
+  const facts = [formatGenreList(f.genres, lang), f.runtimeMinutes ? s.runtime(f.runtimeMinutes) : null, formatAgeRating(f.ageRating, lang)].filter(Boolean).join(" · ");
+  const description = buildDescription([
+    en ? `${f.title}: showtimes for the next 14 days in ${s.inCinemas(f.cinemas.length)}.` : `${f.title}: sýningartímar næstu 14 daga í ${s.inCinemas(f.cinemas.length)}.`,
+    facts ? `${facts}.` : null,
+    en ? "Pick a time and buy tickets from the cinema." : "Veldu tíma og keyptu miða hjá bíóinu.",
+  ]);
+  return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description, image: largestUrl(f.poster) }) };
 }
 
 export default async function FilmPage({ params }: Props) {
@@ -53,11 +58,11 @@ export default async function FilmPage({ params }: Props) {
   const s = t(lang);
   const f = await load(key);
   if (!f) notFound();
-  const facts = [formatGenreList(f.genres, lang), f.runtimeMinutes ? s.film.runtime(f.runtimeMinutes) : null, f.ageRating, f.dubbed ? s.film.dubbed : null, f.subtitles ? `${s.film.subtitles}: ${f.subtitles}` : null].filter(Boolean);
+  const facts = [formatGenreList(f.genres, lang), f.runtimeMinutes ? s.film.runtime(f.runtimeMinutes) : null, formatAgeRating(f.ageRating, lang), f.dubbed ? s.film.dubbed : null, f.subtitles ? `${s.film.subtitles}: ${f.subtitles}` : null].filter(Boolean);
 
   return (
     <Container className="pt-6 sm:pt-10">
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "Movie", name: f.title, alternateName: f.originalTitle ?? undefined, image: largestUrl(f.poster), description: lang === "is" ? f.description ?? undefined : undefined, duration: f.runtimeMinutes ? `PT${f.runtimeMinutes}M` : undefined }} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "Movie", name: f.title, alternateName: f.originalTitle ?? undefined, image: absoluteImage(largestUrl(f.poster)), description: lang === "is" ? f.description ?? undefined : undefined, duration: f.runtimeMinutes ? `PT${f.runtimeMinutes}M` : undefined }} />
       <nav aria-label={lang === "en" ? "Breadcrumb" : "Slóð"} className="text-sm text-ink-2">
         <Link href="/bio" className="inline-flex min-h-12 items-center hover:underline">
           {s.film.title}

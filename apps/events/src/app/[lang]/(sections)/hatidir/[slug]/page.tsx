@@ -9,12 +9,13 @@ import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/lang";
 import { Badge, Chip, Container, EmptyState, buttonClass } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
-import { formatPrice } from "@/lib/format";
-import { eventTitle, localize, t, toLang } from "@/lib/i18n";
+import { formatDateRange, formatPrice } from "@/lib/format";
+import { festivalDescription } from "@/lib/festival-copy";
+import { eventTitle, localize, t, toLang, type Lang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
-import { alternates } from "@/lib/seo";
+import { absoluteImage, alternates, buildDescription, buildTitle, isoOffset, openGraph } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
-import { formatDate, formatTime, formatWeekdayDate, isAllDay } from "@/lib/time";
+import { formatTime, formatWeekdayDate, isAllDay } from "@/lib/time";
 import { getFestival, scheduleByDay } from "@/server/data/festivals";
 
 export const revalidate = 300;
@@ -23,20 +24,26 @@ type Props = { params: Promise<{ lang: string; slug: string }> };
 const load = cache(getFestival);
 const ink = categoryDef("hatidir")!.ink;
 
+/** "5. til 7. nóvember" / "5 to 7 November". */
+const festivalDates = (f: { startsOn: string; endsOn: string }, lang: Lang) => formatDateRange(new Date(`${f.startsOn}T12:00:00Z`), new Date(`${f.endsOn}T12:00:00Z`), lang);
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
   const data = await load(slug);
   if (!data) return { title: lang === "en" ? "Festival not found" : "Hátíð fannst ekki" };
   const f = data.festival;
-  const when = `${formatDate(new Date(`${f.startsOn}T12:00:00Z`), lang)} – ${formatDate(new Date(`${f.endsOn}T12:00:00Z`), lang)}`;
+  const when = festivalDates(f, lang);
   const img = largestUrl(f.picture) ?? f.heroImageUrl;
-  return {
-    title: f.name,
-    description: lang === "en" ? `${f.name}, ${when}: the full schedule by day and venue, including off-venue.` : `${f.name}, ${when}: öll dagskráin eftir dögum og stöðum, líka off-venue.`,
-    alternates: alternates(`/hatidir/${slug}`, lang),
-    openGraph: img ? { images: [img] } : undefined,
-  };
+  const title = buildTitle([f.name, when]);
+  const offVenue = data.slots.filter((x) => x.offVenue).length;
+  const description = buildDescription([
+    lang === "en" ? `${f.name}, ${when}: the full schedule by day and venue, including off-venue.` : `${f.name}, ${when}: öll dagskráin eftir dögum og stöðum, líka off-venue.`,
+    data.slots.length ? (lang === "en" ? `${t(lang).eventsCount(data.slots.length)} on the schedule${offVenue ? `, ${offVenue} of them off-venue` : ""}.` : `${t(lang).eventsCount(data.slots.length)} á dagskrá${offVenue ? `, þar af ${offVenue} off-venue` : ""}.`) : null,
+    festivalDescription(f, lang)?.lang === lang ? festivalDescription(f, lang)!.text : null,
+  ]);
+  const path = `/hatidir/${slug}`;
+  return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description, image: img }) };
 }
 
 export default async function FestivalPage({ params }: Props) {
@@ -49,7 +56,8 @@ export default async function FestivalPage({ params }: Props) {
   const { festival: f, slots, pass } = data;
   const days = scheduleByDay(slots);
   const offVenueCount = slots.filter((x) => x.offVenue).length;
-  const dateLine = `${formatDate(new Date(`${f.startsOn}T12:00:00Z`), lang)} – ${formatDate(new Date(`${f.endsOn}T12:00:00Z`), lang)}`;
+  const dateLine = festivalDates(f, lang);
+  const about = festivalDescription(f, lang);
 
   return (
     <Container>
@@ -61,11 +69,12 @@ export default async function FestivalPage({ params }: Props) {
           startDate: f.startsOn,
           endDate: f.endsOn,
           url: absoluteUrl(localize(`/hatidir/${f.slug}`, lang)),
-          image: largestUrl(f.picture) ?? undefined,
-          description: f.description ?? undefined,
+          image: absoluteImage(largestUrl(f.picture)),
+          description: about?.text,
+          inLanguage: about?.lang,
           eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
           location: { "@type": "Place", name: "Reykjavík", address: { "@type": "PostalAddress", addressLocality: "Reykjavík", addressCountry: "IS" } },
-          subEvent: slots.slice(0, 50).map((x) => ({ "@type": "Event", name: x.title, startDate: x.startsAt.toISOString(), url: absoluteUrl(`/vidburdir/${x.slug}`), location: { "@type": "Place", name: x.venueName } })),
+          subEvent: slots.slice(0, 50).map((x) => ({ "@type": "Event", name: x.title, startDate: isoOffset(x.startsAt), url: absoluteUrl(localize(`/vidburdir/${x.slug}`, lang)), location: { "@type": "Place", name: x.venueName } })),
         }}
       />
       <header className="poster relative mt-4 overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: f.picture?.dominant ?? undefined }}>
@@ -99,9 +108,9 @@ export default async function FestivalPage({ params }: Props) {
           </a>
         ) : null}
       </div>
-      {f.description ? (
-        <p className="mt-6 max-w-prose text-lg leading-relaxed" lang="is">
-          {f.description}
+      {about ? (
+        <p className="mt-6 max-w-prose text-lg leading-relaxed" lang={about.lang}>
+          {about.text}
         </p>
       ) : null}
       <CalendarSubscribe feed={`/dagatal/hatid/${f.slug}.ics`} lang={lang} className="mt-6" />

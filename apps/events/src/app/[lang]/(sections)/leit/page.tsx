@@ -4,7 +4,7 @@ import { SearchForm } from "@/components/site-chrome";
 import { ChipRow } from "@/components/chip-row";
 import { Chip, Container, PageTitle } from "@/components/ui";
 import { t, toLang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { listCategories } from "@/server/data/places";
 
 export const revalidate = 3600;
@@ -13,7 +13,7 @@ type Props = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: t(lang).nav.search, description: lang === "en" ? "Search events, venues and artists in Iceland." : "Leitaðu að viðburðum, stöðum og listamönnum á Íslandi.", alternates: alternates("/leit", lang), robots: { index: false, follow: true } };
+  return { title: t(lang).nav.search, description: lang === "en" ? "Search events, venues and artists in Iceland." : "Leitaðu að viðburðum, stöðum og listamönnum á Íslandi.", alternates: alternates("/leit", lang), openGraph: openGraph({ path: "/leit", lang }), robots: { index: false, follow: true } };
 }
 
 /** The search page behind the mobile tab: a big field, shortcuts and the categories. */

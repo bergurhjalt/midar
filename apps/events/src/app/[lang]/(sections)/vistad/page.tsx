@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
 import { EventGrid } from "@/components/cards/event-card";
-import { Link } from "@/components/lang";
 import { PlanBuilder } from "@/components/plan-builder";
-import { Container, EmptyState, PageTitle } from "@/components/ui";
+import { ButtonLink, Container, EmptyState, PageTitle } from "@/components/ui";
 import { plural } from "@/lib/format";
 import { eventTitle, t, toLang } from "@/lib/i18n";
 import { formatWhen } from "@/lib/time";
 import { listSavedEvents } from "@/server/data/saved";
 import { readDeviceId } from "@/server/device";
 
-export const metadata: Metadata = { title: "Vistað", robots: { index: false } };
-
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<{ plan?: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const en = toLang((await params).lang) === "en";
+  return {
+    title: en ? "Saved" : "Vistað",
+    description: en ? "Events you have saved on this device. No account needed." : "Viðburðir sem þú hefur vistað á þessu tæki. Engin innskráning.",
+    robots: { index: false },
+  };
+}
 
 export default async function SavedPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
@@ -45,11 +51,10 @@ export default async function SavedPage({ params, searchParams }: Props) {
         </p>
       ) : null}
       {n === 0 ? (
-        <EmptyState title={en ? "Nothing saved yet" : "Ekkert vistað enn"}>
-          <Link href="/vidburdir" className="font-semibold underline underline-offset-4">
-            {en ? "Browse events" : "Skoðaðu viðburði"}
-          </Link>{" "}
-          {en ? "and tap the heart." : "og ýttu á hjartað."}
+        <EmptyState title={en ? "Nothing saved yet. Tap the heart on any event to save it here." : "Ekkert vistað enn. Ýttu á hjartað á viðburði til að vista hann hér."}>
+          <ButtonLink href="/vidburdir" className="mt-2">
+            {en ? "Browse events" : "Skoða viðburði"}
+          </ButtonLink>
         </EmptyState>
       ) : (
         <>

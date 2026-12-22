@@ -11,9 +11,11 @@ import { EventRail } from "@/components/event-rail";
 import { JsonLd } from "@/components/json-ld";
 import { LazyMap } from "@/components/map";
 import { ButtonLink, Container, EmptyState } from "@/components/ui";
-import { localize, t, toLang } from "@/lib/i18n";
+import { categoryName, localize, t, toLang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
-import { alternates } from "@/lib/seo";
+import { absoluteImage, alternates, buildDescription, buildTitle, openGraph } from "@/lib/seo";
+import { textLang } from "@/lib/text-lang";
+import { venueFacts } from "@/server/data/seo-facts";
 import { absoluteUrl } from "@/lib/site";
 import { listByDay, listOngoing, searchEvents } from "@/server/data/events";
 import { getVenueBySlug } from "@/server/data/places";
@@ -27,13 +29,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang(l);
   const v = await getVenueBySlug(slug);
   if (!v) return { title: lang === "en" ? "Venue not found" : "Staður fannst ekki" };
-  const img = largestUrl(v.picture);
-  return {
-    title: v.name,
-    description: lang === "en" ? `Events at ${v.name}${v.city ? `, ${v.city}` : ""}.` : (v.description ?? `${placedPhrase("Viðburðir", v.name, "is")}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.`),
-    alternates: alternates(`/stadir/${slug}`, lang),
-    openGraph: img ? { images: [img] } : undefined,
-  };
+  const en = lang === "en";
+  const facts = await venueFacts(v.id);
+  const cats = facts.categories.slice(0, 2).map((c) => categoryName(c, lang).toLocaleLowerCase(en ? "en-GB" : "is-IS"));
+  const what = cats.length === 0 ? (en ? "what’s on" : "dagskrá") : facts.categories.length > 1 ? `${cats[0]} ${en ? "and more" : "og fleira"}` : cats[0];
+  const title = buildTitle([`${v.name}: ${what}`, v.city && !v.name.includes(v.city) ? v.city : null]);
+  const address = [v.address, [v.postalCode, v.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const description = buildDescription([
+    // Our own sentence; the venue description can come from a source and stays on the page.
+    en ? `Events at ${v.name}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.` : `${placedPhrase("Viðburðir", v.name, "is")}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.`,
+    facts.upcoming ? `${t(lang).vertical.count(facts.upcoming)}${cats.length ? (en ? `, including ${cats.join(" and ")}` : `, meðal annars ${cats.join(" og ")}`) : ""}.` : null,
+    address ? `${address}.` : null,
+    en ? "Dates, times and links to tickets." : "Dagsetningar, tímar og hlekkir á miðasölu.",
+  ]);
+  const path = `/stadir/${slug}`;
+  return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description, image: largestUrl(v.picture) }) };
 }
 
 export default async function VenuePage({ params }: Props) {
@@ -54,10 +64,10 @@ export default async function VenuePage({ params }: Props) {
         data={[
           {
             "@context": "https://schema.org",
-            "@type": "LocalBusiness",
+            "@type": "EventVenue",
             name: venue.name,
             url: absoluteUrl(localize(`/stadir/${venue.slug}`, lang)),
-            image: largestUrl(venue.picture),
+            image: absoluteImage(largestUrl(venue.picture)),
             address: { "@type": "PostalAddress", streetAddress: venue.address ?? undefined, postalCode: venue.postalCode ?? undefined, addressLocality: venue.city ?? undefined, addressCountry: "IS" },
             geo: hasGeo ? { "@type": "GeoCoordinates", latitude: venue.lat, longitude: venue.lng } : undefined,
           },
@@ -92,7 +102,7 @@ export default async function VenuePage({ params }: Props) {
             </p>
           ) : null}
           {venue.description ? (
-            <p className="mt-4 max-w-prose text-lg leading-relaxed" lang="is">
+            <p className="mt-4 max-w-prose text-lg leading-relaxed" lang={textLang(venue.description)}>
               {venue.description}
             </p>
           ) : null}

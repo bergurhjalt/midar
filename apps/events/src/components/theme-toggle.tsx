@@ -2,6 +2,7 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { useLang } from "./lang";
 
 type Theme = "light" | "dark";
 
@@ -28,6 +29,7 @@ export const themeScript = `try{var t=localStorage.getItem("theme");if(t==="ligh
 export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribe, currentTheme, () => "light" as Theme);
   const next: Theme = theme === "dark" ? "light" : "dark";
+  const en = useLang() === "en";
 
   function toggle() {
     document.documentElement.dataset.theme = next;
@@ -43,7 +45,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={next === "dark" ? "Skipta yfir í dökkt útlit" : "Skipta yfir í ljóst útlit"}
+      aria-label={next === "dark" ? (en ? "Switch to dark mode" : "Skipta yfir í dökkt útlit") : en ? "Switch to light mode" : "Skipta yfir í ljóst útlit"}
       className="grid size-12 place-items-center rounded-full text-ink hover:bg-paper-3"
     >
       {theme === "dark" ? <Sun aria-hidden className="size-5" /> : <Moon aria-hidden className="size-5" />}

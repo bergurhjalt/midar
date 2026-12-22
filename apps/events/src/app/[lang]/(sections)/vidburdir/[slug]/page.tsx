@@ -15,13 +15,14 @@ import { ShareButton } from "@/components/share-button";
 import { TicketLink, ViewBeacon } from "@/components/signals";
 import { Badge, Chip, Container, EmptyState, buttonClass } from "@/components/ui";
 import { categoryDef, inkFor, onInkFor } from "@/lib/categories";
-import { formatGenreList, formatPrice } from "@/lib/format";
+import { formatAgeRating, formatGenreList, formatPrice } from "@/lib/format";
 import { categoryName, eventTitle, localize, t, toLang, type Lang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
-import { alternates } from "@/lib/seo";
+import { absoluteImage, alternates, buildDescription, buildTitle, isoOffset, openGraph } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
-import { factSummary, sourceInfo } from "@/lib/summary";
-import { formatDate, formatLongDay, formatRange, formatTime, formatWeekdayDate, formatWhen, isAllDay } from "@/lib/time";
+import { factSummary, NO_ADMISSION, sourceInfo } from "@/lib/summary";
+import { textLang } from "@/lib/text-lang";
+import { formatDate, formatDateHeading, formatLongDay, formatRange, formatTime, formatWeekdayDate, formatWhen, isAllDay } from "@/lib/time";
 import { getEventBySlug, getEventFestivals, getSimilarEvents, type EventDetail, type Occurrence } from "@/server/data/events";
 import { resolveRedirect } from "@/server/redirects";
 
@@ -58,8 +59,27 @@ function summaryOf(ev: EventDetail, lang: Lang) {
   );
 }
 
+/**
+ * The meta description, from our own structured data only (type, date, venue, town, price as
+ * published). Source text is never copied into it: it is theirs, and it can carry words we do
+ * not use ("Ókeypis aðgangur").
+ */
 function describe(ev: EventDetail, lang: Lang) {
-  return (ev.event.description ? `${summaryOf(ev, lang)} ${ev.event.description}` : summaryOf(ev, lang)).slice(0, 300);
+  const en = lang === "en";
+  const tickets = ev.occurrences.some((o) => o.ticketUrl);
+  const organizer = ev.organizer && ev.event.kind !== "match" && ev.organizer.name !== place(ev)?.name ? ev.organizer.name : null;
+  return buildDescription([
+    summaryOf(ev, lang),
+    organizer ? `${t(lang).organizer}: ${organizer}.` : null,
+    tickets ? (en ? "Dates, venue and a link to the ticket seller." : "Dagsetningar, staður og hlekkur á miðasölu.") : en ? "Dates and venue in one place." : "Dagsetningar og staður á einum stað.",
+  ]);
+}
+
+/** "Jólatónleikar, Harpa, 21. des." for the title: the event, then where and when, as far as they fit. */
+function titleOf(ev: EventDetail, lang: Lang) {
+  const next = ev.occurrences[0];
+  const ongoing = ev.event.kind === "exhibition" || ev.event.kind === "programme";
+  return buildTitle([eventTitle(ev.event, lang), place(ev)?.name, next && !ongoing ? formatDateHeading(next.startsAt, lang) : null]);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -68,14 +88,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const ev = await getEvent(slug);
   if (!ev) return { title: lang === "en" ? "Event not found" : "Viðburður fannst ekki" };
   const description = describe(ev, lang);
-  const title = eventTitle(ev.event, lang);
+  const title = titleOf(ev, lang);
   const path = `/vidburdir/${slug}`;
-  return {
-    title,
-    description,
-    alternates: alternates(path, lang),
-    openGraph: { title, description, url: localize(path, lang), locale: t(lang).ogLocale },
-  };
+  // The picture comes from opengraph-image.tsx next to this page.
+  return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description }) };
 }
 
 const saleOpensLater = (o: Occurrence, now: number) => o.onSaleAt != null && o.onSaleAt.getTime() > now;
@@ -126,11 +142,11 @@ function jsonLdFor(ev: EventDetail, now: number, lang: Lang) {
     "@type": event.kind === "match" ? "SportsEvent" : event.kind === "film" ? "ScreeningEvent" : event.kind === "exhibition" ? "ExhibitionEvent" : "Event",
     name: eventTitle(event, lang),
     description: event.description ?? summaryOf(ev, lang),
-    image,
+    image: absoluteImage(image),
     url: absoluteUrl(localize(`/vidburdir/${event.slug}`, lang)),
     inLanguage: lang,
-    startDate: o.startsAt.toISOString(),
-    endDate: o.endsAt?.toISOString(),
+    startDate: isoOffset(o.startsAt),
+    endDate: isoOffset(o.endsAt),
     eventStatus: `https://schema.org/${o.status === "postponed" ? "EventPostponed" : "EventScheduled"}`,
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location: venue
@@ -151,7 +167,7 @@ function jsonLdFor(ev: EventDetail, now: number, lang: Lang) {
             priceCurrency: "ISK",
             url: o.ticketUrl ?? event.url ?? undefined,
             availability: `https://schema.org/${o.soldOut ? "SoldOut" : saleOpensLater(o, now) ? "PreOrder" : "InStock"}`,
-            validFrom: o.onSaleAt?.toISOString(),
+            validFrom: isoOffset(o.onSaleAt),
           }
         : undefined,
   }));
@@ -392,7 +408,7 @@ export default async function EventPage({ params }: Props) {
           </dl>
           {ev.film ? (
             <ul className="mt-4 flex flex-wrap gap-1.5">
-              {[formatGenreList(ev.film.genres ?? [], lang), ev.film.runtime_minutes ? s.film.runtime(ev.film.runtime_minutes) : null, ev.film.age_rating, ev.film.dubbed ? s.film.dubbed : null, ev.film.subtitles ? `${s.film.subtitles}: ${ev.film.subtitles}` : null].filter(Boolean).map((x) => (
+              {[formatGenreList(ev.film.genres ?? [], lang), ev.film.runtime_minutes ? s.film.runtime(ev.film.runtime_minutes) : null, formatAgeRating(ev.film.age_rating, lang), ev.film.dubbed ? s.film.dubbed : null, ev.film.subtitles ? `${s.film.subtitles}: ${ev.film.subtitles}` : null].filter(Boolean).map((x) => (
                 <li key={String(x)}>
                   <Badge>{x}</Badge>
                 </li>
@@ -412,8 +428,8 @@ export default async function EventPage({ params }: Props) {
                 <ExternalLink aria-hidden className="size-4 opacity-70" />
                 <span className="sr-only">, {s.opensNewTab}</span>
               </TicketLink>
-            ) : price ? (
-              <span className="inline-flex h-12 items-center rounded-sm bg-paper-3 px-5 text-base font-semibold">{price}</span>
+            ) : price || event.isFree ? (
+              <span className="inline-flex h-12 items-center rounded-sm bg-paper-3 px-5 text-base font-semibold">{price ?? NO_ADMISSION[lang]}</span>
             ) : null}
             <SaveButton eventId={event.id} title={title} />
             <ShareButton title={title} text={event.description ?? undefined} />
@@ -438,7 +454,7 @@ export default async function EventPage({ params }: Props) {
             <h2 id="um" className="plakat border-b-2 pb-2 text-2xl" style={{ borderColor: ink }}>
               {s.about}
             </h2>
-            <p className="mt-4 max-w-prose whitespace-pre-line break-words text-lg leading-relaxed" lang={shownDescription ? "is" : undefined}>
+            <p className="mt-4 max-w-prose whitespace-pre-line break-words text-lg leading-relaxed" lang={shownDescription ? textLang(shownDescription) : undefined}>
               {shownDescription ?? summaryOf(ev, lang)}
             </p>
             {attribution.length ? (
@@ -498,7 +514,7 @@ export default async function EventPage({ params }: Props) {
                 </h2>
                 {address ? <p className="mt-1 text-sm text-ink-2">{address}</p> : null}
                 {realVenue.description ? (
-                  <p className="mt-3 text-sm" lang="is">
+                  <p className="mt-3 text-sm" lang={textLang(realVenue.description)}>
                     {realVenue.description}
                   </p>
                 ) : null}

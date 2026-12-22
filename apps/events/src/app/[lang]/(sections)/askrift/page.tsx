@@ -6,9 +6,18 @@ import { digestSettingsAction, unfollowAction, unsubscribeAllAction } from "@/se
 import { getSubscriptions } from "@/server/email/subscriptions";
 import { verifyToken } from "@/server/email/tokens";
 
-export const metadata: Metadata = { title: "Áskrift", robots: { index: false, follow: false } };
-
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<{ t?: string; stadfest?: string; vistad?: string; afskrad?: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const en = toLang((await params).lang) === "en";
+  return {
+    title: en ? "Newsletter" : "Áskrift",
+    description: en
+      ? "Manage your emails from miðar: the weekend email on Thursdays and the venues, categories and organizers you follow. Unsubscribe with one click."
+      : "Stjórnaðu póstinum frá miðar: Helginni á fimmtudögum og stöðum, flokkum og skipuleggjendum sem þú fylgist með. Afskráning með einum smelli.",
+    robots: { index: false, follow: false },
+  };
+}
 
 const COPY = {
   is: {

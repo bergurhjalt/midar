@@ -4,7 +4,7 @@ import { RestaurantList } from "@/components/restaurant-list";
 import { Container } from "@/components/ui";
 import { categoryDef, categoryLabel } from "@/lib/categories";
 import { toLang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { startOfDay } from "@/lib/time";
 import { listByDay } from "@/server/data/events";
 
@@ -17,7 +17,7 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<s
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: categoryLabel(category, lang), description: INTRO[lang], alternates: alternates(category.path, lang) };
+  return { title: categoryLabel(category, lang), description: INTRO[lang], alternates: alternates(category.path, lang), openGraph: openGraph({ path: category.path, lang }) };
 }
 
 export default async function Page({ params, searchParams }: Props) {
