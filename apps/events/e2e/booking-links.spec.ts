@@ -8,7 +8,7 @@ test("book-a-table links resolve to a booking page", async ({ page, request }) =
   const hrefs = new Set<string>();
   for (const route of ["/hugmyndir", "/matur-og-drykkur"]) {
     await page.goto(route);
-    for (const href of await page.getByRole("link", { name: /^(Bóka borð( hjá (Dineout|Noona))?|Book a table( with (Dineout|Noona))?)$/ }).evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href))) {
+    for (const href of await page.getByRole("link", { name: /^(Bóka borð|Skoða laus borð hjá (Dineout|Noona)|Book a table|Check table availability on (Dineout|Noona))$/ }).evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href))) {
       hrefs.add(href);
     }
   }
