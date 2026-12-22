@@ -33,3 +33,8 @@ export function resolveAdapter(name: string): Adapter | undefined {
   if (!n || n === "is") return undefined;
   return getAdapter(n) ?? ADAPTERS.find((a) => a.name.split(".").slice(0, -1).includes(n));
 }
+
+/** The adapters a run may start: every registered one without `disabled`. */
+export function enabledAdapters(): Adapter[] {
+  return ADAPTERS.filter((a) => !a.disabled);
+}

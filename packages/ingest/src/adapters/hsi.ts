@@ -8,6 +8,12 @@ import type { Adapter, AdapterContext } from "./types";
  * senior teams): date, time, competition, hall, home and away team. One request per run. Each
  * match is one event. European away games played abroad (the hall field is a country) are skipped.
  * Club crests come from the site's own `/logo/team/<club id>` route (WebP; 406 for unknown ids).
+ *
+ * DISABLED since 2026-12-22: hsi.is's robots.txt now has `Disallow: /api/`, and every public
+ * fixture page (/naestu-leikir, /tournament/<id>, /leikir-felaga, the front page) is an empty
+ * container its scripts fill from /api/, so no allowed page carries the fixtures. The adapter is
+ * kept registered for its label and policy; stored matches expire naturally. INGEST.md has the
+ * request to HSÍ for permission or a feed. Re-enable only with their written permission or a feed.
  */
 
 const BASE = "https://www.hsi.is";
@@ -87,5 +93,6 @@ export const hsi: Adapter = {
   policyReason: "Leikjadagskrá sambandsins sjálfs; staðreyndir um leiki og merki félaganna.",
   description: "Næstu leikir meistaraflokka í handbolta (Olís-deildir, Grill 66, 2. deild, bikar, Evrópuleikir á Íslandi) úr JSON-leið hsi.is, með merkjum félaganna.",
   expectedEvents: "80–160 leikir á mánuði yfir tímabilið",
+  disabled: "robots.txt á hsi.is bannar /api/ og engin leyfð síða sýnir leikina. Beðið um leyfi eða gagnastraum frá HSÍ (sjá INGEST.md).",
   fetch: fetchHsi,
 };

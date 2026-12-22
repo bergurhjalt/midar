@@ -55,5 +55,12 @@ export type Adapter = {
   description: string;
   /** Rough events per run, for the dashboard. */
   expectedEvents: string;
+  /**
+   * Set (to the reason, in Icelandic, for the admin) when the adapter must not run, e.g. the site's
+   * robots.txt now forbids what it reads. The adapter stays registered so its label and policy still
+   * apply to the events it stored; no run starts (`runAll` and `pnpm ingest -- all` leave it out,
+   * `runSource` refuses it before any request), so nothing is cancelled and its events expire naturally.
+   */
+  disabled?: string;
   fetch(ctx: AdapterContext): AsyncGenerator<IngestEvent>;
 };

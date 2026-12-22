@@ -109,6 +109,11 @@ export async function runSource(adapterOrName: Adapter | string, opts: RunOption
   if (!adapter) {
     return finishReport({ runId: null, source: String(adapterOrName), status: "failed", error: `Unknown source "${String(adapterOrName)}"` }, startedMs, log);
   }
+  if (adapter.disabled) {
+    // No request, no ingest_runs row and no cancellation: the source's stored events stay as they are.
+    emit(`${adapter.name} is disabled (${adapter.disabled}); not run`);
+    return finishReport({ runId: null, source: adapter.name, status: "failed", error: `disabled: ${adapter.disabled}` }, startedMs, log);
+  }
 
   const report = { runId: null as string | null, source: adapter.name, fetched: 0, created: 0, updated: 0, skipped: 0, failed: 0, cancelled: 0, merged: 0, queued: 0, venuesCreated: 0, requests: 0, partial: null as string | null, error: null as string | null };
   const http = createHttpClient({ log: emit });
@@ -280,10 +285,11 @@ function finishReport(partial: Partial<RunReport> & { source: string; status: "o
 /**
  * Runs every registered adapter in sequence, sharing one time budget. Adapters are ordered by the
  * time of their last run (never-run and longest-waiting first), so a source that was skipped for
- * lack of time goes first on the next invocation instead of starving.
+ * lack of time goes first on the next invocation instead of starving. Disabled adapters are left
+ * out unless `only` names them (then `runSource` refuses them with a "disabled" report).
  */
 export async function runAll(opts: RunOptions & { only?: string[]; totalDeadlineMs?: number }): Promise<RunReport[]> {
-  const { ADAPTERS } = await import("./registry");
+  const { ADAPTERS, enabledAdapters } = await import("./registry");
   const db = opts.db ?? getDb();
   const startedMs = Date.now();
   const total = opts.totalDeadlineMs ?? 280_000;
@@ -296,7 +302,7 @@ export async function runAll(opts: RunOptions & { only?: string[]; totalDeadline
       .groupBy(ingestRuns.sourceName);
     for (const row of rows) lastRun.set(row.sourceName, new Date(row.last).getTime());
   }
-  const list = (opts.only?.length ? ADAPTERS.filter((a) => opts.only!.includes(a.name)) : [...ADAPTERS]).sort(
+  const list = (opts.only?.length ? ADAPTERS.filter((a) => opts.only!.includes(a.name)) : enabledAdapters()).sort(
     (a, b) => (lastRun.get(a.name) ?? 0) - (lastRun.get(b.name) ?? 0),
   );
   for (const adapter of list) {
