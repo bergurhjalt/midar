@@ -216,6 +216,10 @@ A fallback cinema list was mixing several days into one row of clocks. Each cine
 
 Bergur accepted all ten. Targets that people tap are 48 px, with 8 px between them. An active coloured chip uses ink text in the dark theme. A photo card is one link across the whole picture, and the save button stays above it. The time control is a navigation of links, not tabs. The home has one search field. Showtimes with a ticket open that ticket, and the others jump to that day on the film page. The five mosaic items are not repeated in the columns. Rails can be scrolled with 48 px buttons from 820 px. The cinema date tabs show the day number, and an empty today is not marked current. Loading skeletons respect reduced motion, and an error offers a 48 px retry.
 
+## 2026-12-21: An event picture has to be the event's own, and at least 600 px
+
+A venue photo is a display fallback, not the event's stored image, and ingest no longer copies it onto the event. og:image is downloaded when the event is created and again by the image cron, rejected under 600 px or wider than 2.5:1, and stored as WebP and AVIF. The card reads that stored picture first, then the committed manifest. A card with neither stays on the typographic poster and out of the mosaic and the rail heads.
+
 ## 2026-12-21: A committed manifest resolves card images
 
 The preview database does not point event rows at the shipped `/media` files, so cards there fell back to the venue photo. `src/data/image-manifest.json` maps a source URL, a page URL, a published image URL, a film key, a slug and a title to those files. A stored database picture still wins when it is a real file. A Dineout or Noona id maps to the shipped restaurant photo. A venue photo is only used when neither the database nor the manifest has the card's own picture.

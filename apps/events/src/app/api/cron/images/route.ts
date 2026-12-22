@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { and, eq, sql } from "drizzle-orm";
 import { getDb, images } from "@midar/db";
+import { enrichImages } from "@midar/ingest";
 import { cronGuard } from "@/server/cron";
 
 export const dynamic = "force-dynamic";
@@ -34,5 +35,6 @@ export async function GET(req: NextRequest) {
     }
     await new Promise((r) => setTimeout(r, 1000));
   }
-  return Response.json({ ok: true, checked: rows.length, dropped });
+  const stored = await enrichImages(db, { limit: 40, deadline: Date.now() + 240_000 });
+  return Response.json({ ok: true, checked: rows.length, dropped, stored });
 }

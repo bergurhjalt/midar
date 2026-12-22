@@ -237,8 +237,9 @@ export async function storeImage(db: Database, sourceUrl: string, origin: string
     const height = meta.height ?? 0;
     if (!width || !height) throw new Error("no dimensions");
     // Crests are drawn at 40–96 px and federations publish them small (HSÍ: 100×100); pictures must be real.
-    const minSide = origin === "crest" ? 48 : 120;
+    const minSide = origin === "crest" ? 48 : 600;
     if (width < minSide || height < minSide) throw new Error(`too small (${width}×${height})`);
+    if (origin !== "crest" && width / height > 2.5) throw new Error(`banner (${width}×${height})`);
     const stats = await base.clone().resize(32, 32, { fit: "cover" }).stats();
     const dominant = `#${hex(stats.channels[0]?.mean ?? 0)}${hex(stats.channels[1]?.mean ?? 0)}${hex(stats.channels[2]?.mean ?? 0)}`;
     const key = createHash("sha1").update(sourceUrl).digest("hex").slice(0, 20);
@@ -247,10 +248,17 @@ export async function storeImage(db: Database, sourceUrl: string, origin: string
     for (const w of STORE_WIDTHS) {
       if (w > width && variants.length) break; // never upscale; keep at least one size
       const target = Math.min(w, width);
-      const out = await base.clone().resize({ width: target, withoutEnlargement: true }).webp({ quality: 78, effort: 4 }).toBuffer({ resolveWithObject: true });
-      const url = await store.put(`${key}/${target}.webp`, out.data, "image/webp");
+      const resized = base.clone().resize({ width: target, withoutEnlargement: true });
+      const out = await resized.clone().webp({ quality: 78, effort: 4 }).toBuffer({ resolveWithObject: true });
+      const url = await store.put(`${key}/${out.info.width}.webp`, out.data, "image/webp");
       variants.push({ w: out.info.width, h: out.info.height, url });
       bytes += out.data.length;
+      if (origin !== "crest") {
+        const avif = await resized.clone().avif({ quality: 50, effort: 4 }).toBuffer({ resolveWithObject: true });
+        const avifUrl = await store.put(`${key}/${avif.info.width}.avif`, avif.data, "image/avif");
+        variants.push({ w: avif.info.width, h: avif.info.height, url: avifUrl });
+        bytes += avif.data.length;
+      }
     }
     const row = { origin, status: "ok", width, height, dominant, variants, bytes, contentType: contentType.split(";")[0] || null, error: null, attempts, fetchedAt: new Date(), credit: credit?.credit ?? null, creditUrl: credit?.creditUrl ?? null };
     const [saved] = await db
@@ -403,21 +411,6 @@ export async function enrichImages(db: Database = getDb(), opts: { limit?: numbe
         }
       }
     }
-    if (!imgId && ev.venueImageId) {
-      imgId = ev.venueImageId;
-      how = "fromVenue";
-    }
-    if (!imgId && ev.venueUrl && mayReadOg(ev.venueUrl) && !outOfTime()) {
-      try {
-        const og = await ogImageOf(ev.venueUrl);
-        if (og) {
-          imgId = await storeImage(db, og, "venue-og");
-          if (imgId) how = "fromVenue";
-        }
-      } catch (err) {
-        log(`venue og failed ${ev.venueUrl}: ${err instanceof Error ? err.message : String(err)}`);
-      }
-    }
     if (imgId) {
       await db.update(events).set({ imageId: imgId }).where(eq(events.id, ev.id));
       if (how) report[how]++;
@@ -430,11 +423,6 @@ export async function enrichImages(db: Database = getDb(), opts: { limit?: numbe
       report.failed++;
     }
   }
-  // Events that got nothing earlier pick up a venue photo stored since.
-  const fallback = await db.execute(sql`
-    update events e set image_id = v.image_id
-    from venues v where v.id = e.venue_id and e.image_id is null and v.image_id is not null and e.kind <> 'match'`);
-  report.fromVenue += fallback.rowCount ?? 0;
   log(`images: ${report.checked} events checked, ${report.fromFeed} from feed, ${report.fromOg} from og:image, ${report.fromVenue} venue photo, ${report.venues} venues (${report.venuesWikimedia} from Wikimedia), ${report.crests} crests, ${report.failed} without`);
   return report;
 }

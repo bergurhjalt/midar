@@ -55,17 +55,17 @@ export function BleedCard({
       ) : (
         <GeneratedPoster title={title} line={place} category={event.categorySlug} lang={lang} size="hero" />
       )}
-      {event.picture ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 via-45% to-black/20" /> : null}
-      {event.picture && label ? (
-        <span className="absolute left-2 top-2 z-10 max-w-[calc(100%-4.5rem)] break-words rounded-full bg-paper px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink">
-          {label}
-        </span>
-      ) : null}
+      {event.picture ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" /> : null}
       <div className="absolute right-2 top-2 z-20">
         <SaveButton eventId={event.id} title={title} variant="overlay" />
       </div>
       <Link href={`/vidburdir/${event.slug}`} className="absolute inset-0 z-10" aria-labelledby={`card-${event.id}`} />
       <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 z-10 p-3", event.picture ? "text-white" : "sr-only")}>
+        {event.picture && label ? (
+          <span className="mb-1 inline-flex max-w-full break-words rounded-full bg-paper px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink">
+            {label}
+          </span>
+        ) : null}
         {heading === "h2" ? (
           <h2 id={`card-${event.id}`} className="display line-clamp-3 break-words text-xl leading-tight text-white sm:text-2xl">
             {title}

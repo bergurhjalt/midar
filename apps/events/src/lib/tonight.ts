@@ -36,6 +36,8 @@ export function placeHomeItems<T extends HomeItem>(input: {
   tomorrow: T[];
   weekend: T[];
   rails: T[][];
+  /** Cards with their own picture. Posters stay in the columns and out of the mosaic. */
+  mosaic?: T[];
   mosaicLimit?: number;
   columnLimit?: number;
 }): {
@@ -44,6 +46,7 @@ export function placeHomeItems<T extends HomeItem>(input: {
 } {
   const mosaicLimit = input.mosaicLimit ?? 5;
   const columnLimit = input.columnLimit ?? 5;
+  const mosaicPool = input.mosaic ?? input.tonight;
   const take = (used: Set<string>, items: T[], n: number) => {
     const out: T[] = [];
     for (const item of items) {
@@ -56,14 +59,14 @@ export function placeHomeItems<T extends HomeItem>(input: {
   };
   const wideUsed = new Set<string>();
   const wide = {
-    mosaic: take(wideUsed, input.tonight, mosaicLimit),
+    mosaic: take(wideUsed, mosaicPool, mosaicLimit),
     tonight: take(wideUsed, input.tonight, columnLimit),
     tomorrow: take(wideUsed, input.tomorrow, columnLimit),
     weekend: take(wideUsed, input.weekend, columnLimit),
     rails: input.rails.map((rail) => take(wideUsed, rail, 12)),
   };
   const narrowUsed = new Set<string>();
-  const mosaic = take(narrowUsed, input.tonight, mosaicLimit);
+  const mosaic = take(narrowUsed, mosaicPool, mosaicLimit);
   const tonight = take(narrowUsed, input.tonight, columnLimit);
   const tonightExtra = take(narrowUsed, input.tomorrow, Math.max(0, columnLimit - tonight.length));
   const narrow = {

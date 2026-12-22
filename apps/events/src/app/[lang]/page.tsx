@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { preload } from "react-dom";
 import { List, Map as MapIcon } from "lucide-react";
 import { BookingButton } from "@/components/booking-button";
 import { ScrollFade } from "@/components/scroll-fade";
@@ -26,6 +27,7 @@ import { placeName } from "@/lib/place-name";
 import { committedRestaurant } from "@/lib/image-manifest";
 import { cuisineLabel, restaurantSnapshot } from "@/lib/restaurants";
 import { placeHomeItems } from "@/lib/tonight";
+import { imgAttrs } from "@/lib/images";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
 import { loadEveningPlans } from "@/server/date-plan";
 import { listEvents, listTonight, type EventSummary } from "@/server/data/events";
@@ -69,9 +71,13 @@ function groupByVenue(items: EventSummary[], lang: Lang): MapPoint[] {
   return [...byVenue.values()];
 }
 
+function hasOwnPicture(event: EventSummary): boolean {
+  return Boolean(event.picture && !event.picture.fromVenue);
+}
+
 function pickMosaic(items: EventSummary[]): EventSummary[] {
   const show = (e: EventSummary) => (["tonlist", "leikhus", "uppistand", "naeturlif"].includes(e.categorySlug ?? "") ? 1 : 0);
-  return [...groupListings(items)].sort((a, b) => Number(Boolean(b.picture)) - Number(Boolean(a.picture)) || show(b) - show(a) || b.importance - a.importance).slice(0, 5);
+  return [...groupListings(items)].filter(hasOwnPicture).sort((a, b) => show(b) - show(a) || b.importance - a.importance).slice(0, 5);
 }
 
 function enough(items: EventSummary[], min = 3): EventSummary[] {
@@ -125,12 +131,14 @@ export default async function HomePage({ params, searchParams }: Props) {
     tonight: groupListings(tonight),
     tomorrow: groupListings(tomorrow),
     weekend: groupListings(weekend),
-    rails: [groupListings(music), groupListings(films), groupListings(kids), groupListings(stage)],
+    mosaic: pickMosaic(when === "ikvold" ? tonight : featured),
+    rails: [groupListings(music), groupListings(films), groupListings(kids), groupListings(stage)].map((rail) => rail.filter(hasOwnPicture)),
   });
   const layout = placed.wide;
   const narrow = placed.narrow;
-  const mosaic = when === "ikvold" ? layout.mosaic : pickMosaic(featured).filter((event) => !layout.tonight.some((item) => item.id === event.id)).slice(0, 5);
+  const mosaic = layout.mosaic;
   const [hero, ...rest] = mosaic;
+  if (hero?.picture && !hero.picture.fromVenue) preload(imgAttrs(hero.picture, 480).src, { as: "image", fetchPriority: "high" });
   const columns = [
     { key: "ikvold", title: en ? "Tonight" : "Í kvöld", href: "/vidburdir?hvenaer=ikvold", items: layout.tonight, extra: [] as EventSummary[], narrowItems: narrow.tonight, narrowExtra: narrow.tonightExtra },
     { key: "amorgun", title: en ? "Tomorrow" : "Á morgun", href: "/vidburdir?hvenaer=amorgun", items: layout.tomorrow, extra: [] as EventSummary[], narrowItems: narrow.tomorrow, narrowExtra: [] as EventSummary[] },

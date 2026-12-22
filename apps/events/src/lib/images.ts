@@ -74,6 +74,16 @@ export function sourceCredit(value: string | null | undefined): string | null {
   return CREDIT_BY_HOST[host] ?? (CREDIT_BY_HOST[value] ? CREDIT_BY_HOST[value] : value);
 }
 
+/** A file we stored: shipped with the site, or written to our Blob store. Not a hotlink. */
+function storedFile(url: string): boolean {
+  if (url.startsWith("/media/") || url.startsWith("/restaurant-photos/") || url.startsWith("/venue-photos/")) return true;
+  try {
+    return new URL(url).hostname.endsWith(".blob.vercel-storage.com");
+  } catch {
+    return false;
+  }
+}
+
 export function pictureFrom(row: PictureRow | null | undefined): Picture | null {
   if (!row) return null;
   const license = displayLicense(row);
@@ -82,7 +92,7 @@ export function pictureFrom(row: PictureRow | null | undefined): Picture | null 
   const height = row.height ?? 0;
   if (row.origin !== "crest" && width > 0 && width < 600) return null;
   if (width > 0 && height > 0 && width / height > 2.5) return null;
-  const variants = Array.isArray(row.variants) ? (row.variants as ImageVariant[]).filter((v) => v && typeof v.url === "string" && v.w > 0 && v.url.startsWith("/")) : [];
+  const variants = Array.isArray(row.variants) ? (row.variants as ImageVariant[]).filter((v) => v && typeof v.url === "string" && v.w > 0 && storedFile(v.url)) : [];
   if (variants.length === 0) return null;
   return {
     variants: [...variants].sort((a, b) => a.w - b.w),

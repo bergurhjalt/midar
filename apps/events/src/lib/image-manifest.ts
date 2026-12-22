@@ -1,7 +1,7 @@
 import manifest from "../data/image-manifest.json";
 import type { Picture } from "./images";
 
-type Entry = { v: number[][]; credit: string; w: number; h: number };
+type Entry = { v: number[][]; credit: string; w: number; h: number; avif?: boolean };
 type Manifest = {
   images: Record<string, Entry>;
   slug: Record<string, string>;
@@ -55,7 +55,12 @@ export function committedImage(keys: {
   const entry = data.images[id];
   if (!entry) return null;
   return {
-    variants: entry.v.map((pair) => ({ url: `/media/${id}/${pair[0]}.webp`, w: pair[0] ?? 0, h: pair[1] ?? 0 })),
+    variants: entry.v.flatMap((pair) => {
+      const w = pair[0] ?? 0;
+      const h = pair[1] ?? 0;
+      const webp = { url: `/media/${id}/${w}.webp`, w, h };
+      return entry.avif ? [{ url: `/media/${id}/${w}.avif`, w, h }, webp] : [webp];
+    }),
     width: entry.w,
     height: entry.h,
     dominant: null,
