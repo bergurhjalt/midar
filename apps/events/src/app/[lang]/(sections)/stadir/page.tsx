@@ -38,7 +38,7 @@ export default async function VenuesPage({ params, searchParams }: Props) {
   return (
     <Container>
       <PageTitle sub={lang === "en" ? "Every venue holding events, the busiest first." : "Allir staðir sem halda viðburði, þeir með flest á dagskrá fyrst."}>{s.nav.venues}</PageTitle>
-      <nav aria-label={s.filters.region} className="rail -mx-4 mb-5 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+      <nav aria-label={s.filters.region} className="rail -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
         <Chip href="/stadir" active={!region}>
           {s.filters.anyRegion}
         </Chip>
@@ -48,9 +48,7 @@ export default async function VenuesPage({ params, searchParams }: Props) {
           </Chip>
         ))}
       </nav>
-      <div className="h-72 overflow-hidden rounded-md border border-line sm:h-96">
-        <LazyMap points={points} className="h-full w-full" />
-      </div>
+      <LazyMap points={points} frameClassName="h-72 sm:h-96" summary={lang === "en" ? `${points.length} venues on the map` : `${points.length} staðir á korti`} />
       <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {venues.map((v) => (
           <li key={v.id}>

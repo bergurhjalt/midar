@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Container, PageTitle } from "@/components/ui";
+import { PlaceCard } from "@/components/cards/place-card";
+import { ExternalLink } from "@/components/external-link";
 import { giftLine } from "@/lib/gifts";
 import { toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
@@ -37,18 +39,14 @@ export default async function GiftCardsPage({ params }: Props) {
         {en ? "Gift cards" : "Gjafabréf"}
       </PageTitle>
       <p className="mt-6">
-        <a className="inline-flex h-12 items-center rounded-sm bg-ink px-5 font-semibold text-paper" href="https://gefagjof.is/gjafir" rel="noopener noreferrer">
+        <ExternalLink lang={lang} className="inline-flex h-12 items-center rounded-sm bg-ink px-5 font-semibold text-paper" href="https://gefagjof.is/gjafir">
           {en ? "See every gift on gefagjof.is" : "Sjá öll gjafabréf á gefagjof.is"}
-        </a>
+        </ExternalLink>
       </p>
-      <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+      <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {gifts.map((gift) => (
-          <li key={gift.id} className="border border-line p-4">
-            <p className="font-semibold">{gift.name}</p>
-            <p className="mt-1 text-sm text-ink-2">{giftLine(gift, lang)}</p>
-            <a className="mt-2 inline-flex h-12 items-center font-semibold underline" href={gift.url} rel="noopener noreferrer">
-              {en ? "View on gefagjof.is" : "Sjá á gefagjof.is"}
-            </a>
+          <li key={gift.id}>
+            <PlaceCard href={gift.url} external lang={lang} title={gift.name} lines={[giftLine(gift, lang), en ? "On gefagjof.is" : "Á gefagjof.is"]} poster={{ category: "hatidir", line: null }} card="gift" />
           </li>
         ))}
       </ul>

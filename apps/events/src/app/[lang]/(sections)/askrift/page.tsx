@@ -90,7 +90,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
                 <input type="checkbox" name="active" value="1" defaultChecked={data.digest.active} className="size-4 accent-[var(--ink)]" />
                 {c.digestOn}
               </label>
-              <select name="region" defaultValue={data.digest.region} aria-label={s.region} className="h-10 rounded-sm border border-line-strong bg-paper px-3 text-sm">
+              <select name="region" defaultValue={data.digest.region} aria-label={s.region} className="h-12 rounded-sm border border-line-strong bg-paper px-3 text-sm">
                 {(Object.keys(s.regions) as (keyof typeof s.regions)[]).map((k) => (
                   <option key={k} value={k}>
                     {s.regions[k]}
@@ -143,7 +143,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
 
       <form action={unsubscribeAllAction} className="mt-8">
         {hidden}
-        <button type="submit" className="text-sm font-semibold text-red hover:underline">
+        <button type="submit" className="text-sm font-semibold text-red-text hover:underline">
           {c.all}
         </button>
       </form>

@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { PlanTitle } from "@/components/plan-title";
 import { AreaLocate } from "@/components/area-locate";
 import { BookingButton } from "@/components/booking-button";
-import { PatternFallback } from "@/components/cards/pattern-fallback";
-import { StoredImage } from "@/components/cards/stored-image";
+import { PlaceCard } from "@/components/cards/place-card";
 import { Link } from "@/components/lang";
 import { ChipRow } from "@/components/chip-row";
 import { Container, PageTitle } from "@/components/ui";
@@ -39,6 +38,8 @@ function chip(href: string, label: string, active: boolean) {
     </Link>
   );
 }
+
+const quiet = "inline-flex h-12 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3";
 
 function hrefFor(query: DateQuery, patch: Partial<DateQuery>): string {
   return `/hugmyndir?${dateQueryString({ ...query, ...patch })}`;
@@ -79,8 +80,8 @@ export default async function IdeasPage({ params, searchParams }: Props) {
       {plans.length === 0 ? (
         <p className="mt-8">{en ? "No published restaurant and event pair matches that. Try another time or town." : "Ekkert birt par af stað og viðburði passar. Prófaðu annan tíma eða stað."}</p>
       ) : (
-        <ol className="mt-8 grid gap-5 lg:grid-cols-3">
-          {plans.map((plan) => {
+        <ol className="mt-8 grid gap-4 lg:grid-cols-3">
+          {plans.map((plan, index) => {
             const restaurant = plan.steps.find((step) => step.kind === "restaurant");
             const event = plan.steps.find((step) => step.kind === "event");
             const book = restaurant?.action?.kind === "book" ? restaurant.action : null;
@@ -93,44 +94,46 @@ export default async function IdeasPage({ params, searchParams }: Props) {
               .filter(Boolean)
               .join(", ");
             return (
-              <li key={plan.id} className="overflow-hidden border border-line">
-                <div className="relative aspect-[4/3] bg-paper-2">
-                  {plan.picture ? (
-                    <StoredImage picture={plan.picture} alt={plan.picture.credit ?? ""} sizes="(min-width: 1024px) 30vw, 100vw" className="absolute inset-0 h-full w-full object-cover" />
-                  ) : (
-                    <PatternFallback category={plan.categorySlug} />
-                  )}
-                </div>
-                <div className="p-4">
-                  <h2 className="text-xl font-semibold">
-                    <PlanTitle plan={plan} en={en} />
-                  </h2>
-                  <p className="mt-2 text-sm text-ink-2">{line}</p>
-                  <p className="mt-1 text-sm text-ink-2">
-                    {[walkLabel(plan.walkMin, lang), price(plan)].filter(Boolean).join(" · ")}
-                  </p>
-                  {plan.picture?.credit ? <p className="mt-1 text-xs text-ink-2">{plan.picture.origin === "restaurant" ? `${en ? "Photo: " : "Mynd: "}${plan.picture.credit}` : (plan.picture.license ?? plan.picture.credit)}</p> : null}
-                  <div className="mt-3 flex flex-col items-start gap-2">
-                    {book ? <BookingButton action={book} lang={lang} /> : restaurant ? (
-                      <Link href={restaurant.href} className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink">
-                        {en ? "See the restaurant" : "Sjá staðinn"}
+              <li key={plan.id}>
+                <PlaceCard
+                  priority={index === 0}
+                  href={restaurant?.href ?? event?.href ?? hrefFor(query, {})}
+                  external={Boolean(!restaurant && event?.external)}
+                  lang={lang}
+                  heading="h2"
+                  title={en ? plan.titleEn : plan.titleIs}
+                  titleNode={<PlanTitle plan={plan} en={en} />}
+                  lines={[line, [walkLabel(plan.walkMin, lang), price(plan)].filter(Boolean).join(" · ")]}
+                  picture={plan.picture}
+                  credit={plan.picture?.origin === "restaurant" ? plan.picture.credit : undefined}
+                  aspect="aspect-[4/3]"
+                  poster={{ category: plan.categorySlug, line: query.area }}
+                  sizes="(min-width: 1024px) 380px, 100vw"
+                  card="plan"
+                  actions={
+                    <>
+                      {book ? <BookingButton action={book} lang={lang} variant="quiet" /> : null}
+                      {!book && restaurant ? (
+                        <Link className={quiet} href={restaurant.href}>
+                          {en ? "See the restaurant" : "Sjá staðinn"}
+                        </Link>
+                      ) : null}
+                      {!book && restaurant?.action?.kind === "call" ? (
+                        <a className={quiet} href={restaurant.action.href}>
+                          {en ? "Call" : "Hringja"}
+                        </a>
+                      ) : null}
+                      {event ? (
+                        <a className={quiet} href={event.href} rel={event.external ? "noopener noreferrer" : undefined}>
+                          {en ? "Event tickets" : "Miðar á viðburðinn"}
+                        </a>
+                      ) : null}
+                      <Link className="inline-flex h-12 items-center px-1 text-sm font-semibold underline underline-offset-4" href={hrefFor(query, { swap: query.swap + 1 })}>
+                        {en ? "Show another evening" : "Sýna annað kvöld"}
                       </Link>
-                    ) : null}
-                    {!book && restaurant?.action?.kind === "call" ? (
-                      <a className="inline-flex h-12 items-center font-semibold underline" href={restaurant.action.href}>
-                        {en ? "Call" : "Hringja"}
-                      </a>
-                    ) : null}
-                    {event ? (
-                      <a className="inline-flex h-12 items-center font-semibold underline" href={event.href} rel={event.external ? "noopener noreferrer" : undefined}>
-                        {en ? "Event tickets" : "Miðar á viðburðinn"}
-                      </a>
-                    ) : null}
-                  </div>
-                  <Link className="mt-2 inline-flex h-12 items-center font-semibold underline" href={hrefFor(query, { swap: query.swap + 1 })}>
-                    {en ? "Show another evening" : "Sýna annað kvöld"}
-                  </Link>
-                </div>
+                    </>
+                  }
+                />
               </li>
             );
           })}

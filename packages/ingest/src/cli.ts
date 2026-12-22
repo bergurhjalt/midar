@@ -16,6 +16,7 @@
  *   pnpm ingest -- images [--limit N]  download, resize and store pictures (feed, og:image, venue, crests)
  *   pnpm ingest -- coverage            image coverage per source, category and kind
  *   pnpm ingest -- upload-local [--dry-run] [--limit N]   move pictures a run wrote to apps/events/public/media into Blob and rewrite their URLs
+ *   pnpm ingest -- images-widths [--dry-run] [--limit N]   add the 320 and 640 px files to pictures stored before those widths existed
  *   pnpm ingest -- fix-data            everything a release needs after migrating: classify, geocode, images, dedupe, importance
  *   pnpm ingest -- --list
  */
@@ -32,6 +33,7 @@ import { fillFilmAges, fillFilmPosters, linkOrphanFilms } from "./films";
 import { geocodeVenues } from "./geocode";
 import { enrichImages, imageCoverage } from "./images/pipeline";
 import { localMediaCount, uploadLocalMedia } from "./images/upload-local";
+import { addImageWidths } from "./images/add-widths";
 import { runSource } from "./runner";
 
 const args = process.argv.slice(2);
@@ -90,6 +92,10 @@ if (target === "upload-local") {
   const db = getDb();
   const report = await uploadLocalMedia(db, { dryRun: has("--dry-run"), limit: limitFlag, log });
   console.log(JSON.stringify({ ...report, stillLocal: await localMediaCount(db) }, null, 2));
+  process.exit(0);
+}
+if (target === "images-widths") {
+  console.log(JSON.stringify(await addImageWidths(getDb(), { dryRun: has("--dry-run"), limit: limitFlag, log }), null, 2));
   process.exit(0);
 }
 if (target === "coverage") {

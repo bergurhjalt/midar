@@ -13,6 +13,7 @@ import { categoryDef } from "@/lib/categories";
 import { parsePageParams, toPageParams, type EventFilters, type PageView } from "@/lib/filters";
 import { categoryName, eventTitle, formatCount, t, toLang, type Lang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
+import { PAGE_SIZE, sliceDayGroups } from "@/lib/day-groups";
 import { formatWhen, isoDay, startOfDay, type WhenKey } from "@/lib/time";
 import { daysWithEvents, listByDay, listOngoing, searchEvents, type EventSummary } from "@/server/data/events";
 import { getCategoryBySlug, listRegions } from "@/server/data/places";
@@ -40,6 +41,8 @@ const COPY = {
     prev: "Fyrri síða",
     next: "Næsta síða",
     moreDays: "Fleiri dagar",
+    showMore: "Sýna fleiri",
+    shown: (n: number, total: number) => `Sýni ${n} af ${total}`,
     ongoingNote: "Sýningar og vikuleg dagskrá eru hér fyrir neðan, ekki í daglistanum.",
   },
   en: {
@@ -62,6 +65,8 @@ const COPY = {
     prev: "Previous page",
     next: "Next page",
     moreDays: "More days",
+    showMore: "Show more",
+    shown: (n: number, total: number) => `Showing ${n} of ${total}`,
     ongoingNote: "Exhibitions and weekly programmes are listed below, not in the day list.",
   },
 };
@@ -117,7 +122,7 @@ function groupByVenue(items: EventSummary[], lang: Lang): MapPoint[] {
   return [...byVenue.values()];
 }
 
-const viewLinkClass = "inline-flex h-8 items-center gap-1.5 rounded-xs px-2.5 text-sm font-medium aria-[current=true]:bg-ink aria-[current=true]:text-paper";
+const viewLinkClass = "inline-flex h-12 items-center gap-1.5 rounded-xs px-3 text-sm font-medium aria-[current=true]:bg-ink aria-[current=true]:text-paper";
 
 export default async function EventsPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
@@ -146,12 +151,23 @@ export default async function EventsPage({ params, searchParams }: Props) {
   ]);
   const title = titleFor(filters, lang, category);
   const total = dayResult ? dayResult.total : flat!.total;
+  const paged = dayResult ? sliceDayGroups(dayResult.groups, Math.max(1, filters.page) * PAGE_SIZE) : null;
+  // The day the next step's first card sits in, so "Sýna fleiri" lands where the reader left off.
+  const nextDay = (() => {
+    if (!dayResult || !paged?.more) return null;
+    let seen = 0;
+    for (const group of dayResult.groups) {
+      seen += group.items.length;
+      if (seen > paged.shown) return group.day;
+    }
+    return null;
+  })();
   const href = (patch: Partial<EventFilters> & { view?: PageView }) => `/vidburdir?${toPageParams({ ...filters, page: undefined, view, ...patch }).toString()}`;
   const hrefFor = (sel: { day?: string; when?: WhenKey }) => href({ day: sel.day, when: sel.when });
 
   return (
     <Container>
-      <PageTitle sub={total ? `${formatCount(total, lang)} ${lang === "en" ? (total === 1 ? "event" : "events") : total % 10 === 1 && total % 100 !== 11 ? "viðburður" : "viðburðir"}` : undefined} ink={ink} eyebrow={category ? categoryName(category, lang) : undefined}>
+      <PageTitle sub={<span aria-live="polite">{total ? `${formatCount(total, lang)} ${lang === "en" ? (total === 1 ? "event" : "events") : total % 10 === 1 && total % 100 !== 11 ? "viðburður" : "viðburðir"}` : c.none}</span>} ink={ink} eyebrow={category ? categoryName(category, lang) : undefined}>
         {title}
       </PageTitle>
       <SearchForm lang={lang} defaultValue={filters.q} className="mb-4 max-w-xl md:hidden" />
@@ -171,8 +187,8 @@ export default async function EventsPage({ params, searchParams }: Props) {
       </div>
 
       {view === "kort" && flat ? (
-        <div className="mt-6 h-[60vh] min-h-80 overflow-hidden rounded-md border border-line">
-          <LazyMap points={groupByVenue(flat.items, lang)} className="h-full w-full" />
+        <div className="mt-6">
+          <LazyMap points={groupByVenue(flat.items, lang)} frameClassName="h-[60vh] min-h-80" initiallyOpen />
         </div>
       ) : null}
 
@@ -180,10 +196,18 @@ export default async function EventsPage({ params, searchParams }: Props) {
         <h2 id="nidurstodur" className="sr-only">
           {c.results}
         </h2>
-        {dayResult ? (
+        {dayResult && paged ? (
           <>
-            <DayList groups={dayResult.groups} lang={lang} ink={ink} now={now} dayHref={(day) => href({ day, when: undefined })} />
-            {!filters.day && filters.when !== "ikvold" && filters.when !== "amorgun" ? (
+            <DayList groups={paged.groups} lang={lang} ink={ink} now={now} dayHref={(day) => href({ day, when: undefined })} />
+            {paged.more ? (
+              <nav aria-label={c.pages} className="mt-10 flex flex-col items-center gap-2">
+                <p className="text-sm text-ink-2">{c.shown(paged.shown, total)}</p>
+                <ButtonLink variant="secondary" href={`${href({ page: filters.page + 1 })}${nextDay ? `#dagur-${nextDay}` : ""}`} rel="next">
+                  {c.showMore}
+                </ButtonLink>
+              </nav>
+            ) : null}
+            {!paged.more && !filters.day && filters.when !== "ikvold" && filters.when !== "amorgun" ? (
               <div className="mt-10 flex justify-center">
                 <ButtonLink variant="secondary" href={href({ when: "manudur", day: undefined })}>
                   {c.moreDays}

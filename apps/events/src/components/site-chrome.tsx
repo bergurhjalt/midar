@@ -1,4 +1,4 @@
-import { CalendarDays, Heart, House, Search } from "lucide-react";
+import { CalendarDays, Heart, House, MapPin, Search } from "lucide-react";
 import { localize, t, type Lang } from "@/lib/i18n";
 import { SITE_NAME } from "@/lib/site";
 import { CategoryBar } from "./category-bar";
@@ -12,6 +12,8 @@ const nav = (lang: Lang) => {
   return [
     { href: "/", label: n.home, icon: House, exact: true },
     { href: "/vidburdir", label: n.events, icon: CalendarDays, exact: false },
+    // Five items fit at 390 px: 78 px each, above the 48 px minimum, labels on one line. English says "Venues", as in the header.
+    { href: "/stadir", label: n.venues, icon: MapPin, exact: false },
     { href: "/leit", label: n.search, icon: Search, exact: false },
     { href: "/vistad", label: n.saved, icon: Heart, exact: false },
   ];
@@ -72,7 +74,7 @@ export function Header({ lang }: { lang: Lang }) {
             {s.nav.saved}
           </NavLink>
         </nav>
-        <div className="ml-auto flex items-center gap-1 md:ml-0">
+        <div className="ml-auto flex items-center gap-2 md:ml-0">
           <LanguageSwitch label={s.switchLabel} text={s.switchTo} className="inline-flex h-12 items-center rounded-sm px-2.5 text-sm font-semibold text-ink-2 hover:bg-paper-3 hover:text-ink" />
           <ThemeToggle />
         </div>
@@ -88,7 +90,7 @@ export function BottomNav({ lang }: { lang: Lang }) {
       aria-label={t(lang).menu}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
-      <ul className="grid grid-cols-4">
+      <ul className="grid grid-cols-5">
         {nav(lang).map(({ href, label, icon: Icon, exact }) => (
           <li key={href}>
             <NavLink
@@ -115,7 +117,7 @@ export function Footer({ lang }: { lang: Lang }) {
           <Logo lang={lang} className="text-3xl" />
           <p className="eyebrow mt-2 max-w-xs text-ink-2">{s.tagline}.</p>
         </div>
-        <nav aria-label={s.footerNav} className="grid grid-cols-2 gap-x-10 gap-y-1 text-sm">
+        <nav aria-label={s.footerNav} className="grid grid-cols-2 gap-x-10 gap-y-2 text-sm">
           <Link href="/vidburdir" className="inline-flex h-12 items-center hover:underline">{s.allEvents}</Link>
           <Link href="/bio" className="inline-flex h-12 items-center hover:underline">{s.nav.cinema}</Link>
           <Link href="/ithrottir" className="inline-flex h-12 items-center hover:underline">{s.nav.sports}</Link>
@@ -128,6 +130,7 @@ export function Footer({ lang }: { lang: Lang }) {
           <Link href="/gisting" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Stays" : "Gisting"}</Link>
           <Link href="/salir" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Halls" : "Salir"}</Link>
           <Link href="/gjafabref" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Gift cards" : "Gjafabréf"}</Link>
+          <Link href="/personuvernd" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Privacy" : "Persónuvernd"}</Link>
         </nav>
       </Container>
       <Container>

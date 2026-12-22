@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "../lang";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode } from "react";
+import { textInk } from "@/lib/ink";
 
 /* Plakat primitives. Tokens live in app/globals.css (DESIGN.md); everything here uses them via Tailwind. */
 
@@ -72,15 +73,15 @@ export function Chip({
   style,
   ...props
 }: ComponentPropsWithoutRef<typeof Link> & { active?: boolean; ink?: string }) {
-  const s: CSSProperties | undefined = active && ink ? { ...style, background: ink, borderColor: ink } : style;
+  // The text colour comes from --on-cat, which follows both the OS preference and data-theme (the dark: variant only sees data-theme).
+  const s: CSSProperties | undefined = active && ink ? { ...style, background: ink, borderColor: ink, color: ink === "var(--cat-uppistand)" ? "var(--on-cat-uppistand)" : "var(--on-cat)" } : style;
   return (
     <Link
       aria-current={active ? "true" : undefined}
       style={s}
       className={cn(
-        "inline-flex h-12 shrink-0 items-center gap-1.5 rounded-sm border px-3 text-sm font-medium transition-colors duration-150",
+        "inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-sm border px-3 text-sm font-medium transition-colors duration-150",
         active ? "border-ink bg-ink text-paper" : "border-line-strong bg-paper-2 text-ink hover:bg-paper-3",
-        active && ink && "text-white dark:text-[#121110]",
         className,
       )}
       {...props}
@@ -148,7 +149,7 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 }
 
 export const inputClass =
-  "h-11 w-full rounded-sm border border-line-strong bg-paper-2 px-3 text-sm text-ink placeholder:text-ink-3 focus:border-ink focus:outline-none";
+  "min-h-12 w-full rounded-sm border border-line-strong bg-paper-2 px-3 text-sm text-ink placeholder:text-ink-3 focus:border-ink focus:outline-none";
 
 export function Input({ className, ...props }: ComponentPropsWithoutRef<"input">) {
   return <input className={cn(inputClass, className)} {...props} />;
@@ -163,7 +164,7 @@ export function PageTitle({ children, sub, eyebrow, ink, className }: { children
   return (
     <header className={cn("mb-6 pt-6 sm:pt-10", className)}>
       {eyebrow ? (
-        <p className="eyebrow mb-1 text-ink-2" style={ink ? { color: ink } : undefined}>
+        <p className="eyebrow mb-1 text-ink-2" style={ink ? { color: textInk(ink) } : undefined}>
           {eyebrow}
         </p>
       ) : null}

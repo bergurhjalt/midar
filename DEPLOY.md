@@ -65,6 +65,15 @@ pnpm ingest -- upload-local             # uploads each variant to Blob under the
 
 The command is idempotent (rows with absolute URLs are skipped) and prints `stillLocal`, which must end at 0. A row whose files are gone is deleted so the next `images` run fetches it again.
 
+### New picture widths (round 34)
+
+Pictures stored before round 34 have 480, 960 and 1600 px files; phones now ask for 320 and 640. `images-widths` makes those from each picture's own largest WebP (no new download) and writes them to Blob under the same key, through the same store as `upload-local` (`BLOB_STORE_ID` + `VERCEL_OIDC_TOKEN` from `.env.local`; no `BLOB_READ_WRITE_TOKEN`). Without those two it refuses to write. It skips rows that still have `/media` URLs (run `upload-local` first) and crests, never upscales, and is idempotent. Safe before or after the deploy: the pages only list widths a row has.
+
+```powershell
+pnpm ingest -- images-widths --dry-run   # counts pictures and files; nothing is written
+pnpm ingest -- images-widths             # writes the files to Blob and appends them to images.variants
+```
+
 Then run each new adapter once instead of waiting for its cron: `icelandairwaves.is`, `hsi.is`, `ksi.is`, `bioparadis.is`, `sambio.is`, `smarabio.is`, `laugarasbio.is`, `graenihatturinn.is`.
 
 ## Crons

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { PatternFallback } from "@/components/cards/pattern-fallback";
-import { StoredImage } from "@/components/cards/stored-image";
+import { PlaceCard } from "@/components/cards/place-card";
 import { ButtonLink, Container, PageTitle } from "@/components/ui";
 import { Link } from "@/components/lang";
 import { toLang } from "@/lib/i18n";
@@ -59,26 +58,39 @@ export default async function HallsPage({ params, searchParams }: Props) {
           <ButtonLink href="/stadir" variant="primary" className="mt-4">{en ? "See venues" : "Sjá staði"}</ButtonLink>
         </div>
       ) : (
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {halls.map((venue) => {
             const city = hallCity(venue.slug, venue.city);
+            // A hall picture is often its logo: shown whole on 16:9, never cut by a banner crop.
+            const logo = Boolean(venue.picture && /logo|merki/i.test(venue.picture.sourceUrl ?? ""));
             return (
-              <li key={venue.slug} className="border border-line p-4">
-                <div className="relative mb-3 h-28 overflow-hidden bg-paper-3">
-                  {venue.picture ? <StoredImage picture={venue.picture} sizes="(min-width: 640px) 50vw, 100vw" /> : <PatternFallback category="tonlist" />}
-                </div>
-                <p className="font-semibold">{displayName(venue.name)}</p>
-                <p className="mt-1 text-sm text-ink-2">{[city, venue.upcomingCount ? (en ? `${venue.upcomingCount} upcoming` : `${venue.upcomingCount} á dagskrá`) : null].filter(Boolean).join(" · ")}</p>
-                <Link className="mt-2 inline-flex h-12 items-center font-semibold underline" href={`/stadir/${venue.slug}`}>{en ? "Venue page" : "Síða staðarins"}</Link>
+              <li key={venue.slug}>
+                <PlaceCard
+                  href={`/stadir/${venue.slug}`}
+                  lang={lang}
+                  title={displayName(venue.name)}
+                  lines={[[city, venue.upcomingCount ? (en ? `${venue.upcomingCount} upcoming` : `${venue.upcomingCount} á dagskrá`) : null].filter(Boolean).join(" · ")]}
+                  picture={venue.picture}
+                  fit={logo || (venue.picture?.width ?? 0) < (venue.picture?.height ?? 0) ? "contain" : "cover"}
+                  poster={{ category: "tonlist", line: city }}
+                  card="hall"
+                />
               </li>
             );
           })}
           {partner.map((venue) => (
-            <li key={venue.key} className="border border-line p-4">
-              <p className="font-semibold">{displayName(venue.name)}</p>
-              {venue.town ? <p className="mt-1 text-sm text-ink-2">{placeName(venue.town)}</p> : null}
-              {venue.priceFrom ? <p className="mt-1 text-sm">{en ? `From ISK ${venue.priceFrom.toLocaleString("en-IS")}` : `Frá ${venue.priceFrom.toLocaleString("is-IS")} kr.`}</p> : null}
-              {venue.profileUrl ? <a className="mt-2 inline-flex h-12 items-center font-semibold underline" href={venue.profileUrl} rel="noopener noreferrer">{en ? "Venue page" : "Síða staðarins"}</a> : null}
+            <li key={venue.key}>
+              {venue.profileUrl ? (
+                <PlaceCard
+                  href={venue.profileUrl}
+                  external
+                  lang={lang}
+                  title={displayName(venue.name)}
+                  lines={[venue.town ? placeName(venue.town) : null, venue.priceFrom ? (en ? `From ISK ${venue.priceFrom.toLocaleString("en-IS")}` : `Frá ${venue.priceFrom.toLocaleString("is-IS")} kr.`) : null]}
+                  poster={{ category: "tonlist", line: venue.town ? placeName(venue.town) : null }}
+                  card="hall"
+                />
+              ) : null}
             </li>
           ))}
         </ul>

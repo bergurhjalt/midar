@@ -3,9 +3,8 @@
 import { Check, SlidersHorizontal, X } from "lucide-react";
 import { useRef } from "react";
 import { AGE_KEYS, hasActiveFilters, PRICE_BANDS, SORT_KEYS, toPageParams, type EventFilters, type PageView } from "@/lib/filter-params";
-import { localize, t } from "@/lib/i18n";
-import { useLang } from "./lang";
-import { Link } from "./lang";
+import { localize } from "@/lib/locale";
+import { Link, useLang, useStrings } from "./lang";
 import { cn } from "./ui";
 
 export type RegionOption = { slug: string; name: string };
@@ -33,7 +32,8 @@ export function FilterBar({
   className?: string;
 }) {
   const lang = useLang();
-  const s = t(lang).filters;
+  const strings = useStrings();
+  const s = strings.filters;
   const dialog = useRef<HTMLDialogElement>(null);
   const href = (patch: Partial<EventFilters>) => `${basePath}?${toPageParams({ ...filters, page: undefined, view, ...patch }).toString()}`;
   const activeCount = [filters.price, filters.region, filters.free && !filters.price, filters.kids, filters.age, filters.accessible].filter(Boolean).length;
@@ -72,7 +72,7 @@ export function FilterBar({
     <div className={cn("flex items-center gap-2", className)}>
       {sheetOnly ? trigger : null}
       {sheetOnly ? null : (
-      <div className="rail -mx-4 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-4 pe-8 min-[820px]:flex-wrap min-[820px]:overflow-visible min-[820px]:pe-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="rail -mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 pe-8 min-[820px]:flex-wrap min-[820px]:overflow-visible min-[820px]:pe-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         {trigger}
         {pill(Boolean(filters.price), filters.price ? s.prices[filters.price]! : s.price, filters.price ? href({ price: undefined, free: undefined }) : href({ price: "undir-3000" }))}
         {pill(Boolean(filters.region), filters.region ? regions.find((r) => r.slug === filters.region)?.name ?? s.region : s.region, filters.region ? href({ region: undefined }) : href({ region: "hofudborgarsvaedid" }))}
@@ -108,7 +108,7 @@ export function FilterBar({
           {view && view !== "listi" ? <input type="hidden" name="syn" value={view} /> : null}
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <h2 className="plakat text-2xl">{s.title}</h2>
-            <button type="button" onClick={() => dialog.current?.close()} aria-label="Loka" className="grid size-9 place-items-center rounded-sm hover:bg-paper-3">
+            <button type="button" onClick={() => dialog.current?.close()} aria-label={strings.close} className="grid size-12 place-items-center rounded-sm hover:bg-paper-3">
               <X aria-hidden className="size-5" />
             </button>
           </div>
@@ -132,10 +132,10 @@ export function FilterBar({
             </Field>
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-4">
-            <Link href={href({ q: filters.q, free: undefined, kids: undefined, price: undefined, region: undefined, age: undefined, accessible: undefined, kinds: undefined, sort: "dags" })} className="text-sm font-semibold text-ink-2 hover:text-ink">
+            <Link href={href({ q: filters.q, free: undefined, kids: undefined, price: undefined, region: undefined, age: undefined, accessible: undefined, kinds: undefined, sort: "dags" })} className="inline-flex h-12 items-center text-sm font-semibold text-ink-2 hover:text-ink">
               {s.clear}
             </Link>
-            <button type="submit" className="h-11 rounded-sm bg-ink px-5 text-sm font-semibold text-paper">
+            <button type="submit" className="h-12 rounded-sm bg-ink px-5 text-sm font-semibold text-paper">
               {s.apply}
             </button>
           </div>
@@ -156,9 +156,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Options({ name, value, options }: { name: string; value: string; options: [string, string][] }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-2">
       {options.map(([v, label]) => (
-        <label key={v || "any"} className="inline-flex h-9 cursor-pointer items-center rounded-sm border border-line-strong bg-paper-2 px-3 text-sm font-medium has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-paper">
+        <label key={v || "any"} className="inline-flex h-12 cursor-pointer items-center rounded-sm border border-line-strong bg-paper-2 px-3 text-sm font-medium has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-paper">
           <input type="radio" name={name} value={v} defaultChecked={value === v} className="sr-only" />
           {label}
         </label>
@@ -169,8 +169,8 @@ function Options({ name, value, options }: { name: string; value: string; option
 
 function Toggle({ name, checked, label, hint }: { name: string; checked: boolean; label: string; hint?: string }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-sm border border-line-strong bg-paper-2 px-3 py-2.5 has-[:checked]:border-ink">
-      <input type="checkbox" name={name} value="1" defaultChecked={checked} className="mt-0.5 size-4 accent-[var(--ink)]" />
+    <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border border-line-strong bg-paper-2 px-3 py-2.5 has-[:checked]:border-ink">
+      <input type="checkbox" name={name} value="1" defaultChecked={checked} className="size-5 shrink-0 accent-[var(--ink)]" />
       <span className="text-sm font-medium">
         {label}
         {hint ? <span className="block text-xs font-normal text-ink-2">{hint}</span> : null}

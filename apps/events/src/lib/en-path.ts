@@ -25,6 +25,7 @@ export const EN_SEGMENT: Record<string, string> = {
   vistad: "saved",
   askrift: "subscription",
   "vid-forum": "we-are-going",
+  personuvernd: "privacy",
 };
 
 const IS_SEGMENT = Object.fromEntries(Object.entries(EN_SEGMENT).map(([is, en]) => [en, is]));

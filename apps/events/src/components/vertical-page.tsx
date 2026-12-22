@@ -6,7 +6,7 @@ import { EventRail } from "@/components/event-rail";
 import { FilterBar } from "@/components/filters";
 import { Link } from "@/components/lang";
 import { ButtonLink, Container, EmptyState, InkRule, SectionHeader } from "@/components/ui";
-import { categoryDef, categoryLabel, onInkFor, type CategoryDef } from "@/lib/categories";
+import { categoryDef, categoryLabel, onInkFor, textInk, type CategoryDef } from "@/lib/categories";
 import { parsePageParams, toPageParams, type EventFilters } from "@/lib/filters";
 import { formatCount, t, type Lang } from "@/lib/i18n";
 import { groupWorks, longRunningKeys, workKey } from "@/lib/group-listings";
@@ -82,7 +82,7 @@ export async function VerticalPage({
             </span>
             <p className="eyebrow text-ink-2">{s.vertical.count(total)}</p>
           </div>
-          <h1 id="cat-title" className="plakat mt-3 text-hero" style={{ color: category.ink }}>
+          <h1 id="cat-title" className="plakat mt-3 text-hero" style={{ color: textInk(category.ink) }}>
             {label}
           </h1>
           <p className="mt-3 max-w-2xl text-ink-2">{intro}</p>
@@ -115,7 +115,7 @@ export async function VerticalPage({
             <Rail label={s.vertical.venues}>
               {catVenues.map((v) => (
                 <li key={v.id} className="w-[42%] shrink-0 sm:w-[200px]">
-                  <VenueTile venue={v} lang={lang} sizes="(min-width: 640px) 200px, 42vw" />
+                  <VenueTile venue={v} lang={lang} sizes="(min-width: 640px) 200px, 42vw" heading="h3" />
                 </li>
               ))}
             </Rail>

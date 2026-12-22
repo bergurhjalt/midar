@@ -4,9 +4,11 @@ import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ALL_CATEGORY, CATEGORIES, categoryLabel } from "@/lib/categories";
-import { localize, t, type Lang } from "@/lib/i18n";
+import { localize, type Lang } from "@/lib/locale";
+import { useStrings } from "./lang";
 import { toIcelandicPath } from "@/lib/en-path";
 import { cn } from "./ui";
+import { textInk } from "@/lib/ink";
 
 /**
  * The top category bar. On a narrow screen it scrolls, with a fade only while more items remain.
@@ -14,6 +16,7 @@ import { cn } from "./ui";
  */
 export function CategoryBar({ lang }: { lang: Lang }) {
   const pathname = usePathname();
+  const strings = useStrings();
   const bareRaw = pathname === "/en" ? "/" : pathname.startsWith("/en/") ? pathname.slice(3) : pathname;
   const bare = lang === "en" ? toIcelandicPath(bareRaw) : bareRaw;
   const items = [ALL_CATEGORY, ...CATEGORIES.filter((c) => c.inBar)];
@@ -65,9 +68,9 @@ export function CategoryBar({ lang }: { lang: Lang }) {
   const more = hidden > 0 ? items.slice(items.length - hidden) : [];
 
   return (
-    <nav aria-label={t(lang).categoryBar} className="relative border-t border-line">
+    <nav aria-label={strings.categoryBar} className="relative border-t border-line">
       <div className="relative mx-auto w-full max-w-[1200px]">
-        <ul ref={listRef} className="rail flex gap-0.5 overflow-x-auto px-4 sm:px-6 lg:px-8">
+        <ul ref={listRef} className="rail flex gap-2 overflow-x-auto px-4 pt-1 sm:px-6 lg:px-8">
           {visible.map((c) => {
             const active = c.path === "/" ? bare === "/" : bare === c.path || bare.startsWith(`${c.path}/`);
             const Icon = c.icon;
@@ -80,7 +83,7 @@ export function CategoryBar({ lang }: { lang: Lang }) {
                     "relative flex h-12 items-center gap-1.5 px-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:text-ink",
                     active && "text-ink",
                   )}
-                  style={active ? { color: c.slug ? c.ink : undefined } : undefined}
+                  style={active ? { color: c.slug ? textInk(c.ink) : undefined } : undefined}
                 >
                   <Icon aria-hidden className="size-4" strokeWidth={2} />
                   <span className="whitespace-nowrap">{categoryLabel(c, lang)}</span>

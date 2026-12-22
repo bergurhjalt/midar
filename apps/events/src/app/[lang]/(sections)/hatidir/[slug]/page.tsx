@@ -1,14 +1,17 @@
 import { ExternalLink, Ticket } from "lucide-react";
+import { ExternalLink as OutLink } from "@/components/external-link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { PatternFallback } from "@/components/cards/pattern-fallback";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { ImageCredit } from "@/components/cards/image-credit";
+import { pictureCredit } from "@/lib/images";
 import { StoredImage } from "@/components/cards/stored-image";
 import { CalendarSubscribe } from "@/components/calendar-subscribe";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/lang";
 import { Badge, Chip, Container, EmptyState, buttonClass } from "@/components/ui";
-import { categoryDef } from "@/lib/categories";
+import { categoryDef, textInk } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
 import { eventTitle, localize, t, toLang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
@@ -70,7 +73,7 @@ export default async function FestivalPage({ params }: Props) {
       />
       <header className="poster relative mt-4 overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: f.picture?.dominant ?? undefined }}>
         <div className="relative aspect-[16/9] sm:aspect-[21/9]">
-          {f.picture ? <StoredImage picture={f.picture} sizes="(min-width: 1200px) 1200px, 100vw" priority targetWidth={1600} /> : <PatternFallback category="hatidir" />}
+          {f.picture ? <StoredImage picture={f.picture} sizes="(min-width: 1200px) 1200px, 100vw" priority targetWidth={1600} /> : <GeneratedPoster title={f.name} line={dateLine} category="hatidir" lang={lang} size="hero" />}
           {f.picture ? <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/5" /> : null}
           <div className={`absolute inset-x-0 bottom-0 p-6 sm:p-10 ${f.picture ? "text-white" : "sr-only"}`}>
             <p className="eyebrow text-white/85">{dateLine}</p>
@@ -78,6 +81,7 @@ export default async function FestivalPage({ params }: Props) {
           </div>
         </div>
       </header>
+      {f.picture ? <ImageCredit text={pictureCredit(f.picture)} lang={lang} variant="caption" /> : null}
       {!f.picture ? (
         <>
           <p className="eyebrow mt-6 text-ink-2">{dateLine}</p>
@@ -87,16 +91,15 @@ export default async function FestivalPage({ params }: Props) {
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         {pass?.ticketUrl ? (
-          <a href={pass.ticketUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "lg")}>
+          <OutLink lang={lang} href={pass.ticketUrl} className={buttonClass("primary", "lg")}>
             <Ticket aria-hidden className="size-5" /> {en ? "Festival passes" : "Hátíðarpassar"}
             {pass.priceMin ? ` · ${formatPrice(pass.priceMin, pass.priceMax, false, lang)}` : ""}
-            <span className="sr-only">, {s.opensNewTab}</span>
-          </a>
+          </OutLink>
         ) : null}
         {f.url ? (
-          <a href={f.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold underline underline-offset-4">
+          <OutLink lang={lang} href={f.url} className="inline-flex min-h-12 items-center gap-1.5 text-sm font-semibold underline underline-offset-4">
             {en ? "Festival website" : "Vefur hátíðarinnar"} <ExternalLink aria-hidden className="size-3.5" />
-          </a>
+          </OutLink>
         ) : null}
       </div>
       {f.description ? (
@@ -106,7 +109,7 @@ export default async function FestivalPage({ params }: Props) {
       ) : null}
       <CalendarSubscribe feed={`/dagatal/hatid/${f.slug}.ics`} lang={lang} className="mt-6" />
 
-      <nav aria-label={en ? "Days" : "Dagar"} className="rail -mx-4 mt-8 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+      <nav aria-label={en ? "Days" : "Dagar"} className="rail -mx-4 mt-8 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
         {days.map((d) => (
           <Chip key={d.day} href={`#dagur-${d.day}`} ink={ink}>
             <span>{formatWeekdayDate(new Date(`${d.day}T12:00:00Z`), lang)}</span>
@@ -141,7 +144,7 @@ export default async function FestivalPage({ params }: Props) {
                   <ul className="mt-2 divide-y divide-line">
                     {v.items.map((x) => (
                       <li key={x.occurrenceId} className="flex gap-3 py-2.5">
-                        <span className="eyebrow w-16 shrink-0 tabular-nums" style={{ color: ink }}>
+                        <span className="eyebrow w-16 shrink-0 tabular-nums" style={{ color: textInk(ink) }}>
                           {x.allDay ? (en ? "All day" : "Allan d.") : formatTime(x.startsAt, lang)}
                         </span>
                         <span className="min-w-0">

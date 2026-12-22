@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { LangProvider } from "@/components/lang";
 import { SavedProvider } from "@/components/saved";
 import { BottomNav, Footer, Header } from "@/components/site-chrome";
+import { clientStrings } from "@/lib/client-strings";
 import { isLang, LANGS, t } from "@/lib/i18n";
 
 // Only /is (internal, via the proxy rewrite) and /en exist; anything else is a 404.
@@ -16,12 +17,12 @@ export default async function SiteLayout({ children, params }: { children: React
   if (!isLang(lang)) notFound();
   const s = t(lang);
   return (
-    <LangProvider lang={lang}>
+    <LangProvider lang={lang} strings={clientStrings(lang)}>
       <SavedProvider>
         <div lang={s.htmlLang}>
           <a
             href="#efni"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-fg focus:px-4 focus:py-2 focus:text-bg"
+            className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-[60] focus-visible:inline-flex focus-visible:min-h-12 focus-visible:items-center focus-visible:rounded-full focus-visible:bg-fg focus-visible:px-4 focus-visible:text-bg"
           >
             {s.skip}
           </a>

@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { toIcelandicPath } from "@/lib/en-path";
 import { localize, type Lang } from "@/lib/i18n";
 import { legacyRedirect } from "@/lib/legacy-redirect";
+import { SAVED_FLAG_COOKIE, SAVED_FLAG_MAX_AGE } from "@/lib/saved-flag";
+import { DEVICE_COOKIE } from "@/lib/site";
 import { adminConfigured, checkBasicAuth, UNAUTHORIZED_HEADERS } from "@/server/admin/auth";
 import { redirectMap } from "@/server/redirects";
 
@@ -57,11 +59,19 @@ export async function proxy(request: NextRequest) {
   if (lang === "en") {
     const url = request.nextUrl.clone();
     url.pathname = `/en${rest === "/" ? "" : rest}`;
-    return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+    return flagSaved(request, NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
   }
   const url = request.nextUrl.clone();
   url.pathname = `/is${rest === "/" ? "" : rest}`;
-  return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+  return flagSaved(request, NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
+}
+
+/** A device that saved before the midar_saved flag existed gets it once, so its hearts still load. */
+function flagSaved(request: NextRequest, res: NextResponse): NextResponse {
+  if (request.cookies.has(DEVICE_COOKIE) && !request.cookies.has(SAVED_FLAG_COOKIE)) {
+    res.cookies.set(SAVED_FLAG_COOKIE, "1", { path: "/", sameSite: "lax", maxAge: SAVED_FLAG_MAX_AGE, secure: process.env.NODE_ENV === "production" });
+  }
+  return res;
 }
 
 function admin(request: NextRequest) {

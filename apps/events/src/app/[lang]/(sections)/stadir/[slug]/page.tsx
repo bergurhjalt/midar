@@ -3,16 +3,19 @@ import { ExternalLink, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EventGrid } from "@/components/cards/event-card";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { ImageCredit } from "@/components/cards/image-credit";
 import { StoredImage } from "@/components/cards/stored-image";
+import { ExternalLink as OutLink } from "@/components/external-link";
+import { MapBar } from "@/components/map-bar";
 import { CalendarSubscribe } from "@/components/calendar-subscribe";
 import { DayList } from "@/components/day-list";
 import { FollowForm } from "@/components/digest-signup";
 import { EventRail } from "@/components/event-rail";
 import { JsonLd } from "@/components/json-ld";
-import { LazyMap } from "@/components/map";
 import { ButtonLink, Container, EmptyState } from "@/components/ui";
 import { localize, t, toLang } from "@/lib/i18n";
-import { largestUrl } from "@/lib/images";
+import { largestUrl, pictureCredit } from "@/lib/images";
 import { alternates } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 import { listByDay, listOngoing, searchEvents } from "@/server/data/events";
@@ -72,21 +75,26 @@ export default async function VenuePage({ params }: Props) {
         ]}
       />
       <header className="mt-4 grid gap-6 md:grid-cols-[minmax(0,380px)_1fr] md:gap-10">
-        <div className="poster relative aspect-[4/3] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: venue.picture?.dominant ?? undefined }}>
+        <figure className="m-0">
+          <div className="poster relative aspect-[4/3] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: venue.picture?.dominant ?? undefined }}>
+            {venue.picture ? (
+              <StoredImage picture={venue.picture} sizes="(min-width: 768px) 380px, 100vw" priority targetWidth={960} />
+            ) : (
+              <GeneratedPoster title={venue.name} line={venue.city} category="stadir" lang={lang} size="hero" />
+            )}
+          </div>
           {venue.picture ? (
-            <StoredImage picture={venue.picture} sizes="(min-width: 768px) 380px, 100vw" priority targetWidth={960} />
-          ) : hasGeo ? (
-            <LazyMap points={[{ id: venue.id, lat: venue.lat!, lng: venue.lng!, title: venue.name }]} zoom={15} className="h-full w-full" />
-          ) : (
-            <div className="print absolute inset-0 flex items-end bg-ink p-5 text-paper">
-              <p className="plakat text-4xl">{venue.name}</p>
-            </div>
-          )}
-        </div>
+            <figcaption>
+              <ImageCredit text={venue.credit ?? pictureCredit(venue.picture)} href={venue.creditUrl} lang={lang} variant="caption" />
+            </figcaption>
+          ) : null}
+        </figure>
         <div>
           <p className="eyebrow text-ink-2">{venue.city}</p>
           <h1 className="plakat mt-1 text-4xl sm:text-5xl">{venue.name}</h1>
-          {address ? (
+          {hasGeo ? (
+            <MapBar lat={venue.lat!} lng={venue.lng!} address={address} lang={lang} className="mt-3" />
+          ) : address ? (
             <p className="mt-3 flex items-center gap-1.5 text-ink-2">
               <MapPin aria-hidden className="size-4" /> {address}
             </p>
@@ -98,32 +106,15 @@ export default async function VenuePage({ params }: Props) {
           ) : null}
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-semibold">
             {venue.url ? (
-              <a href={venue.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-1.5 underline underline-offset-4">
+              <OutLink href={venue.url} lang={lang} className="inline-flex min-h-12 items-center gap-1.5 underline underline-offset-4">
                 {en ? "Venue website" : "Vefsíða staðarins"} <ExternalLink aria-hidden className="size-3.5" />
-              </a>
-            ) : null}
-            {hasGeo ? (
-              <a href={`https://www.openstreetmap.org/?mlat=${venue.lat}&mlon=${venue.lng}#map=16/${venue.lat}/${venue.lng}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center underline underline-offset-4">
-                {s.openMap}
-              </a>
+              </OutLink>
             ) : null}
           </div>
           <div className="mt-6 flex flex-wrap items-start gap-4">
             <FollowForm kind="venue" targetId={venue.id} name={venue.name} />
             <CalendarSubscribe feed={`/dagatal/stadur/${venue.slug}.ics`} lang={lang} />
           </div>
-          {venue.credit ? (
-            <p className="mt-4 text-xs text-ink-3">
-              {en ? "Photo: " : "Mynd: "}
-              {venue.creditUrl ? (
-                <a href={venue.creditUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center underline">
-                  {venue.credit}
-                </a>
-              ) : (
-                venue.credit
-              )}
-            </p>
-          ) : null}
         </div>
       </header>
 

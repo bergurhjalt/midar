@@ -19,7 +19,8 @@ import { imageStore } from "./store";
  * is not retried more than MAX_ATTEMPTS times.
  */
 
-export const STORE_WIDTHS = [480, 960, 1600];
+/** 320 and 640 give a 390 px phone a file near its size (cards at 72vw, 100vw); `images-widths` adds them to older pictures. */
+export const STORE_WIDTHS = [320, 480, 640, 960, 1600];
 const MAX_ATTEMPTS = 3;
 const MAX_BYTES = 12 * 1024 * 1024;
 const USER_AGENT = process.env.INGEST_USER_AGENT ?? "midar-ingest/0.1 (+https://midar.is; image fetch)";

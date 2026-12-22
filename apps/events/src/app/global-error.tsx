@@ -1,20 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { t } from "@/lib/i18n";
+import { useEffect, useSyncExternalStore } from "react";
 import "./globals.css";
+
+// Its own strings (same text as serverError in lib/i18n.ts): Next loads this file on every page, so
+// importing the dictionary here would ship all of it to every visitor.
+const COPY = {
+  is: { title: "Eitthvað fór úrskeiðis", sub: "Síðan opnaðist ekki í þetta sinn. Reyndu aftur eftir smástund.", retry: "Reyna aftur", home: "Á forsíðu" },
+  en: { title: "Something went wrong", sub: "The page did not open this time. Try again in a moment.", retry: "Try again", home: "Home" },
+};
+const noSubscribe = () => () => {};
 
 /**
  * Last resort when the root layout itself fails. It replaces the whole document, so it brings its own
  * html and body, reads the language from the address and keeps to plain links.
  */
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  const [lang, setLang] = useState<"is" | "en">("is");
+  const lang = useSyncExternalStore(noSubscribe, () => (/^\/en(\/|$)/.test(window.location.pathname) ? "en" : "is"), () => "is" as const);
   useEffect(() => {
-    if (/^\/en(\/|$)/.test(window.location.pathname)) setLang("en");
     console.error(error);
   }, [error]);
-  const s = t(lang).serverError;
+  const s = COPY[lang];
   return (
     <html lang={lang}>
       <body>

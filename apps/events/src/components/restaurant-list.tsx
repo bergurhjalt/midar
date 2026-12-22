@@ -1,6 +1,6 @@
-import Image from "next/image";
 import { BookingButton } from "@/components/booking-button";
-import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { ExternalLink } from "@/components/external-link";
+import { PlaceCard } from "@/components/cards/place-card";
 import { Link } from "@/components/lang";
 import { bookingAction } from "@/lib/booking";
 import { hasBookingLink } from "@/lib/date-plan";
@@ -37,7 +37,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
         {en ? "Eating out" : "Út að borða"}
       </h2>
       <p>
-        <Link href="/hugmyndir?hvenaer=ikvold&vibe=matur" className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink">
+        <Link href="/hugmyndir?hvenaer=ikvold&vibe=matur" className="inline-flex h-12 items-center rounded-sm bg-ink px-5 font-semibold text-paper">
           {en ? "Book a table tonight" : "Bóka borð í kvöld"}
         </Link>
       </p>
@@ -72,40 +72,41 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
         </p>
       ) : null}
       <div className="mt-6 flex flex-col gap-8">
-        {groups.map((group) => (
+        {groups.map((group, gi) => (
           <section key={group.city || "unknown"}>
             <h3 className="text-sm font-semibold text-ink-2">{group.city || (en ? "Town not stated" : "Staður ekki skráður")}</h3>
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-              {group.places.map((place) => (
-                <li key={place.website} data-card="restaurant" className="border border-line p-4">
-                  <div className="relative mb-3 aspect-[16/9] overflow-hidden bg-paper-3">
-                    {filePicture(place.image ?? committedRestaurant(place.id), place.name) ? <Image src={(place.image ?? committedRestaurant(place.id))!} alt="" fill className="object-cover" sizes="(min-width: 640px) 50vw, 100vw" data-own="restaurant" /> : <GeneratedPoster title={place.name} line={place.city} category="matur-og-drykkur" lang={lang} />}
-                  </div>
-                  {filePicture(place.image ?? committedRestaurant(place.id), place.name) && place.bookingProvider ? <p className="mb-2 text-xs text-ink-3">{en ? "Photo: " : "Mynd: "}{place.name} / {place.bookingProvider === "dineout" ? "dineout.is" : "noona.is"}</p> : null}
-                  <p className="font-semibold">{place.name}</p>
-                  <p className="mt-1 text-sm text-ink-2">{restaurantLine(place, lang)}</p>
-                  {formatOpeningHours(place.openingHours, lang) ? (
-                    <p className="mt-1 text-sm text-ink-2">{formatOpeningHours(place.openingHours, lang)}</p>
-                  ) : null}
-                  <div className="mt-3">
-                    <BookingButton action={bookingAction(place)} lang={lang} />
-                  </div>
-                  {slugForRestaurant(place) ? (
-                    <Link className="mt-1 inline-flex h-12 items-center font-semibold underline" href={`/matur-og-drykkur/${slugForRestaurant(place)}`}>
-                      {en ? "Restaurant page" : "Síða staðarins"}
-                    </Link>
-                  ) : null}
-                </li>
-              ))}
+            <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {group.places.map((place, pi) => {
+                const slug = slugForRestaurant(place);
+                const provider = place.bookingProvider === "dineout" ? "dineout.is" : place.bookingProvider === "noona" ? "noona.is" : null;
+                const picture = filePicture(place.image ?? committedRestaurant(place.id), provider ? `${place.name} / ${provider}` : place.name);
+                const action = bookingAction(place);
+                return (
+                  <li key={place.website}>
+                    <PlaceCard
+                      priority={gi === 0 && pi === 0}
+                      href={slug ? `/matur-og-drykkur/${slug}` : place.website}
+                      external={!slug}
+                      lang={lang}
+                      title={place.name}
+                      lines={[restaurantLine(place, lang), formatOpeningHours(place.openingHours, lang)]}
+                      picture={picture}
+                      poster={{ category: "matur-og-drykkur", line: placeName(place.city) }}
+                      card="restaurant"
+                      actions={slug && action ? <BookingButton action={action} lang={lang} variant="quiet" /> : null}
+                    />
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))}
       </div>
       <p className="mt-6 text-sm text-ink-2">
         {en ? "Data" : "Gögn"} ©{" "}
-        <a className="underline" href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">
+        <ExternalLink lang={lang} className="underline" href="https://www.openstreetmap.org/copyright">
           OpenStreetMap contributors
-        </a>
+        </ExternalLink>
         , ODbL. {formatNumericDate(restaurantSnapshot.extracted)}. {en ? "Hours appear only when the map data states them. No prices are listed." : "Opnunartími sést aðeins þegar kortagögnin nefna hann. Ekkert verð er birt."}
       </p>
     </section>

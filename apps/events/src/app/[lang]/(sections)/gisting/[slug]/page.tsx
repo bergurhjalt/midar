@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { ExternalLink } from "@/components/external-link";
 import { notFound } from "next/navigation";
-import { PatternFallback } from "@/components/cards/pattern-fallback";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/lang";
 import { Container, PageTitle } from "@/components/ui";
@@ -56,18 +56,15 @@ export default async function StayPage({ params }: Props) {
         {" / "}
         <span>{place.name}</span>
       </nav>
-      <div className="relative mt-4 h-40 overflow-hidden bg-paper-3 sm:h-[200px]">
-        <PatternFallback category="gisting" />
-      </div>
       <PageTitle sub={stayLine(place, lang)}>{place.name.replaceAll("—", ", ").replaceAll("–", ", ")}</PageTitle>
       <dl className="mt-4 grid gap-2 text-sm">
         {placeName(place.city) ? <div><dt className="font-semibold">{en ? "Town" : "Staður"}</dt><dd>{placeName(place.city)}</dd></div> : null}
         {place.phone ? <div><dt className="font-semibold">{en ? "Phone" : "Sími"}</dt><dd>{place.phone}</dd></div> : null}
       </dl>
       <p className="mt-6">
-        <a className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink" href={place.website} rel="noopener noreferrer">
+        <ExternalLink lang={lang} className="inline-flex h-12 items-center rounded-sm bg-red px-5 font-semibold text-red-ink" href={place.website}>
           {en ? "Open the website" : "Opna vef staðarins"}
-        </a>
+        </ExternalLink>
       </p>
       {nearby.length ? (
         <section className="mt-10">
@@ -76,7 +73,7 @@ export default async function StayPage({ params }: Props) {
             {nearby.map((other) => {
               const otherSlug = slugForStay(other);
               return (
-                <li key={other.id} className="border border-line p-4">
+                <li key={other.id} className="rounded-md border border-line bg-paper-2 p-4">
                   {otherSlug ? <Link href={`/gisting/${otherSlug}`} className="inline-flex min-h-12 items-center font-semibold underline">{other.name}</Link> : <p className="font-semibold">{other.name}</p>}
                   <p className="text-sm text-ink-2">{stayLine(other, lang)}</p>
                 </li>

@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { StoredImage } from "@/components/cards/stored-image";
 import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { ImageCredit } from "@/components/cards/image-credit";
+import { StickyBookingBar } from "@/components/sticky-booking-bar";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/lang";
 import { TicketLink } from "@/components/signals";
@@ -11,7 +13,7 @@ import { Badge, Container } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
 import { formatGenreList } from "@/lib/format";
 import { t, toLang } from "@/lib/i18n";
-import { largestUrl } from "@/lib/images";
+import { isLandscape, largestUrl, pictureCredit } from "@/lib/images";
 import { townSuffix } from "@/lib/place-name";
 import { alternates } from "@/lib/seo";
 import { formatShowDay, formatTime, parseDay } from "@/lib/time";
@@ -55,21 +57,32 @@ export default async function FilmPage({ params }: Props) {
   if (!f) notFound();
   const facts = [formatGenreList(f.genres, lang), f.runtimeMinutes ? s.film.runtime(f.runtimeMinutes) : null, f.ageRating, f.dubbed ? s.film.dubbed : null, f.subtitles ? `${s.film.subtitles}: ${f.subtitles}` : null].filter(Boolean);
 
+  // A landscape still is not a poster: it gets a 16:10 frame instead of being cropped to 2:3.
+  const wide = f.poster ? isLandscape(f.poster) : false;
+  const firstTicket = f.days.flatMap((d) => d.cinemas.flatMap((c) => c.times)).find((tm) => tm.ticketUrl && !tm.soldOut);
+
   return (
     <Container className="pt-6 sm:pt-10">
       <JsonLd data={{ "@context": "https://schema.org", "@type": "Movie", name: f.title, alternateName: f.originalTitle ?? undefined, image: largestUrl(f.poster), description: lang === "is" ? f.description ?? undefined : undefined, duration: f.runtimeMinutes ? `PT${f.runtimeMinutes}M` : undefined }} />
       <nav aria-label={lang === "en" ? "Breadcrumb" : "Slóð"} className="text-sm text-ink-2">
-        <Link href="/bio" className="inline-flex min-h-12 items-center hover:underline">
+        <Link href="/bio" className="inline-flex min-h-12 min-w-12 items-center justify-center hover:underline">
           {s.film.title}
         </Link>
         {" / "}
         <span>{f.title}</span>
       </nav>
-      <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,300px)_1fr]">
-        <div className="poster relative mx-auto aspect-[2/3] w-full max-w-[220px] overflow-hidden rounded-sm border border-line bg-paper-2 sm:max-w-[300px]" style={{ background: f.poster?.dominant ?? undefined }}>
-          {f.poster ? <StoredImage picture={f.poster} sizes="300px" priority targetWidth={960} mark="film" /> : <GeneratedPoster title={f.title} line={f.runtimeMinutes ? s.film.runtime(f.runtimeMinutes) : null} category="kvikmyndir" lang={lang} size="hero" />}
-          {f.format ? <span data-format className="absolute bottom-2 left-2 rounded-xs bg-ink px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-paper">{f.format}</span> : null}
-        </div>
+      <div className={wide ? "mt-4 grid gap-8 md:grid-cols-[minmax(0,420px)_1fr]" : "mt-4 grid gap-8 md:grid-cols-[minmax(0,300px)_1fr]"}>
+        <figure className="m-0">
+          <div className={wide ? "poster relative aspect-[16/10] w-full overflow-hidden rounded-sm border border-line bg-paper-2" : "poster relative mx-auto aspect-[2/3] w-full max-w-[220px] overflow-hidden rounded-sm border border-line bg-paper-2 sm:max-w-[300px]"} style={{ background: f.poster?.dominant ?? undefined }}>
+            {f.poster ? <StoredImage picture={f.poster} sizes={wide ? "(min-width: 768px) 420px, 100vw" : "(min-width: 640px) 300px, 220px"} priority targetWidth={960} mark="film" /> : <GeneratedPoster title={f.title} line={f.runtimeMinutes ? s.film.runtime(f.runtimeMinutes) : null} category="kvikmyndir" lang={lang} size="hero" />}
+            {f.format ? <span data-format className="absolute bottom-2 left-2 rounded-xs bg-ink px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-paper">{f.format}</span> : null}
+          </div>
+          {f.poster ? (
+            <figcaption className={wide ? undefined : "mx-auto max-w-[220px] sm:max-w-[300px]"}>
+              <ImageCredit text={pictureCredit(f.poster)} href={f.poster.creditUrl} lang={lang} variant="caption" />
+            </figcaption>
+          ) : null}
+        </figure>
         <div>
           <h1 className="plakat text-4xl sm:text-5xl">{f.title}</h1>
           {f.originalTitle && f.originalTitle !== f.title ? <p className="mt-1 text-ink-2">{f.originalTitle}</p> : null}
@@ -83,7 +96,7 @@ export default async function FilmPage({ params }: Props) {
             </ul>
           ) : null}
           {lang === "is" && filmDescription(f.description, facts) ? (
-            <p className="mt-6 max-w-prose text-lg leading-relaxed" lang="is">
+            <p className="mt-6 max-w-[65ch] text-lg leading-relaxed" lang="is">
               {filmDescription(f.description, facts)}
             </p>
           ) : null}
@@ -105,7 +118,7 @@ export default async function FilmPage({ params }: Props) {
                   <li key={c.venueId} id={`d-${d.day}-${c.venueSlug ?? c.venueId}`}>
                     <p className="text-sm font-semibold text-ink-2">
                       {c.venueSlug ? (
-                        <Link href={`/stadir/${c.venueSlug}`} className="hover:underline">
+                        <Link href={`/stadir/${c.venueSlug}`} className="inline-flex min-h-12 min-w-12 items-center justify-center hover:underline">
                           {c.venueName}
                         </Link>
                       ) : (
@@ -113,7 +126,7 @@ export default async function FilmPage({ params }: Props) {
                       )}
                       {townSuffix(c.venueName, c.city) ? <span className="font-normal"> · {townSuffix(c.venueName, c.city)}</span> : null}
                     </p>
-                    <ul className="mt-1 flex flex-wrap gap-2">
+                    <ul className="mt-2 flex flex-wrap gap-2">
                       {c.times.map((tm) =>
                         tm.ticketUrl && !tm.soldOut ? (
                           <li key={tm.startsAt.toISOString()}>
@@ -139,6 +152,7 @@ export default async function FilmPage({ params }: Props) {
           ))}
         </div>
       </section>
+      {firstTicket?.ticketUrl ? <StickyBookingBar eventId={firstTicket.eventId} href={firstTicket.ticketUrl} label={s.tickets} price={`${formatShowDay(firstTicket.startsAt, lang)} ${formatTime(firstTicket.startsAt, lang)}`} lang={lang} /> : null}
     </Container>
   );
 }

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Ticket } from "lucide-react";
 import { StoredImage } from "@/components/cards/stored-image";
 import { CutBadges } from "@/components/cards/cut-badges";
+import { ImageCredit } from "@/components/cards/image-credit";
+import { isLandscape, pictureCredit } from "@/lib/images";
 import { TicketLink } from "@/components/signals";
 import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { DateStrip } from "@/components/date-strip";
@@ -58,22 +60,26 @@ function FilmWallCard({ f, lang, day, later, priority }: { f: FilmCard; lang: "i
   const rows = f.cinemas.map((cinema) => ({ cinema, slot: cinemaDay(cinema, day, later) })).filter((row) => row.slot);
   return (
     <article data-card="film" className="lift group relative flex gap-3 min-[820px]:flex-col">
-      <div className="poster relative aspect-[2/3] w-28 shrink-0 overflow-hidden rounded-sm border border-line bg-paper-2 min-[820px]:w-full" style={{ background: f.poster?.dominant ?? undefined }}>
-        {f.poster ? <StoredImage picture={f.poster} sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" priority={priority} mark="film" /> : <GeneratedPoster title={f.title} line={f.cinemas[0]?.venueName} category="kvikmyndir" lang={lang} />}
+      {/* self-start: the showtime column must never stretch the poster out of 2:3. */}
+      <div className="poster relative aspect-[2/3] w-[104px] shrink-0 self-start overflow-hidden rounded-sm border border-line bg-paper-2 min-[820px]:w-full" style={{ background: f.poster?.dominant ?? undefined }}>
+        {f.poster ? <StoredImage picture={f.poster} sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 820px) 33vw, 104px" priority={priority} mark="film" className={isLandscape(f.poster) ? "object-contain" : undefined} /> : <GeneratedPoster title={f.title} category="kvikmyndir" lang={lang} variant="stamp" />}
         {f.ageRating ? (
           <div className="absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-xs bg-paper px-1.5 text-xs font-bold text-ink" title={s.ageRating}>
             {/^\D*(\d+)/.exec(f.ageRating)?.[1] ?? "L"}
           </div>
         ) : null}
-        <div className="absolute bottom-2 left-2 flex flex-wrap gap-1">
+        <div className="absolute inset-x-1.5 bottom-1.5 flex flex-col items-start gap-1">
+          <div className="flex flex-wrap gap-1">
           {f.cuts.length ? <CutBadges cuts={f.cuts} lang={lang} /> : f.dubbed ? <span className="rounded-xs bg-ink px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-paper">{s.dubbed}</span> : null}
           {f.subtitles ? <span className="rounded-xs bg-paper px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink">{f.subtitles.split(",")[0]}</span> : null}
           {f.format ? <span data-format className="rounded-xs bg-ink px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-paper">{f.format}</span> : null}
+          </div>
+          {f.poster ? <ImageCredit text={pictureCredit(f.poster)} lang={lang} className="static max-w-full" /> : null}
         </div>
       </div>
       <div className="mt-0 flex min-w-0 flex-1 flex-col gap-1 min-[820px]:mt-2.5">
-        <h2 className="display break-words text-base leading-tight sm:text-lg">
-          <Link href={`/bio/${filmSlug(f.key)}`} className="after:absolute after:inset-0 after:content-['']">
+        <h2 className="display hyphens-auto break-words text-base leading-snug sm:text-lg">
+          <Link href={`/bio/${filmSlug(f.key)}`} className="inline-flex min-h-12 items-center after:absolute after:inset-0 after:content-['']">
             {f.title}
           </Link>
         </h2>

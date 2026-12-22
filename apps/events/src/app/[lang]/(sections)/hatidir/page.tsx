@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { PatternFallback } from "@/components/cards/pattern-fallback";
+import { ImageCredit } from "@/components/cards/image-credit";
+import { pictureCredit } from "@/lib/images";
 import { StoredImage } from "@/components/cards/stored-image";
 import { Link } from "@/components/lang";
 import { VerticalPage } from "@/components/vertical-page";
@@ -37,8 +38,9 @@ export default async function FestivalsPage({ params, searchParams }: Props) {
               <li key={f.id}>
                 <Link href={`/hatidir/${f.slug}`} className="lift group relative block">
                   <div className="poster relative aspect-[16/9] overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: f.picture?.dominant ?? undefined }}>
-                    {f.picture ? <StoredImage picture={f.picture} sizes="(min-width: 640px) 50vw, 100vw" targetWidth={960} /> : <PatternFallback category="hatidir" />}
+                    {f.picture ? <StoredImage picture={f.picture} sizes="(min-width: 640px) 50vw, 100vw" targetWidth={960} /> : <div aria-hidden className="print absolute inset-0" style={{ background: category.ink }} />}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+                    {f.picture ? <ImageCredit text={pictureCredit(f.picture)} lang={lang} className="bottom-auto top-1.5" /> : null}
                     <div className="absolute inset-x-0 bottom-0 p-5 text-white">
                       <p className="plakat text-3xl leading-none">{f.name}</p>
                       <p className="eyebrow mt-1 text-white/85">

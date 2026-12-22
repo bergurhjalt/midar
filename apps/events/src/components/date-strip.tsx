@@ -45,10 +45,10 @@ export function DateStrip({
   const todayActive = !emptyToday && (selectedWhen === "idag" || (!cinema && selectedDay === today));
   const tomorrowActive = cinema ? selectedDay === tomorrow : selectedWhen === "amorgun" || selectedDay === tomorrow;
   return (
-    <nav aria-label={s.label} className={cn("flex flex-col gap-2", className)}>
+    <nav aria-label={s.label} className={cn("flex flex-col gap-3", className)}>
       <div className="flex flex-wrap items-center gap-2">
         {showAny && !cinema ? (
-          <Link href={hrefFor({})} aria-current={!selectedDay && !selectedWhen ? "true" : undefined} className={cn("inline-flex h-10 items-center rounded-[12px] px-3 text-sm font-semibold", !selectedDay && !selectedWhen ? "bg-ink text-paper" : "text-ink-2")}>
+          <Link href={hrefFor({})} aria-current={!selectedDay && !selectedWhen ? "true" : undefined} className={cn("inline-flex h-12 min-w-12 items-center justify-center rounded-[12px] px-3 text-sm font-semibold", !selectedDay && !selectedWhen ? "bg-ink text-paper" : "text-ink-2")}>
             {s.any}
           </Link>
         ) : null}
@@ -62,7 +62,7 @@ export function DateStrip({
           ]}
         />
       </div>
-      <div className="rail -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="rail -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
       {days.slice(cinema ? 2 : 1).map((day, i) => {
         const d = parseDay(day);
         const isActive = selectedDay === day;

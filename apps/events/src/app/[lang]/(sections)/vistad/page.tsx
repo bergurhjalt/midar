@@ -40,7 +40,7 @@ export default async function SavedPage({ params, searchParams }: Props) {
         {s.nav.saved}
       </PageTitle>
       {plan === "villa" ? (
-        <p role="alert" className="mb-6 text-red">
+        <p role="alert" className="mb-6 text-red-text">
           {s.tryAgain}
         </p>
       ) : null}

@@ -2,23 +2,33 @@
 
 import { Heart } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { t } from "@/lib/i18n";
-import { useLang } from "./lang";
+import { fill } from "@/lib/locale";
+import { SAVED_FLAG_COOKIE } from "@/lib/saved-flag";
+import { useStrings } from "./lang";
 import { cn } from "./ui";
 
 type SavedCtx = { ids: Set<string>; ready: boolean; toggle: (id: string) => Promise<void> };
 const Ctx = createContext<SavedCtx | null>(null);
 
-/** Loads the device's saved ids once per page load; buttons read from here. */
+/** True when this device has saved something (the flag cookie set by POST /api/v1/saved). */
+function hasSavedFlag(): boolean {
+  return document.cookie.split("; ").some((part) => part === `${SAVED_FLAG_COOKIE}=1`);
+}
+
+/**
+ * Loads the device's saved ids once per page load; buttons read from here. A device that never saved
+ * anything has no flag cookie, so it makes no request at all.
+ */
 export function SavedProvider({ children }: { children: ReactNode }) {
   const [ids, setIds] = useState<Set<string>>(new Set());
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/v1/saved/ids", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : { data: [] }))
-      .then((j: { data: string[] }) => alive && setIds(new Set(j.data)))
+    // Without the flag cookie there is nothing to load: ready at once, no request.
+    const load: Promise<{ data: string[] }> = hasSavedFlag() ? fetch("/api/v1/saved/ids", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { data: [] })) : Promise.resolve({ data: [] });
+    load
+      .then((j) => alive && j.data.length && setIds(new Set(j.data)))
       .catch(() => {})
       .finally(() => alive && setReady(true));
     return () => {
@@ -67,10 +77,10 @@ export function SaveButton({
   variant?: "overlay" | "button";
 }) {
   const ctx = useContext(Ctx);
-  const s = t(useLang());
+  const s = useStrings();
   const saved = ctx?.ids.has(eventId) ?? false;
   const [popping, setPopping] = useState(false);
-  const label = saved ? s.unsaveLabel(title) : s.saveLabel(title);
+  const label = fill(saved ? s.unsaveLabel : s.saveLabel, { title });
   const press = () => {
     setPopping(true);
     setTimeout(() => setPopping(false), 300);
@@ -97,7 +107,7 @@ export function SaveButton({
       onClick={press}
       className={cn(
         "inline-flex h-12 items-center gap-2 rounded-sm border px-4 text-sm font-semibold transition-colors",
-        saved ? "border-red bg-paper-2 text-red" : "border-line-strong bg-paper-2 hover:bg-paper-3",
+        saved ? "border-red bg-paper-2 text-red-text" : "border-line-strong bg-paper-2 hover:bg-paper-3",
       )}
     >
       <Heart aria-hidden className={cn("size-4", popping && "pop", saved && "fill-current")} />

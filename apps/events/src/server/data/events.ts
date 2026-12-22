@@ -16,7 +16,7 @@ import {
 import { and, asc, desc, eq, gte, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { HAPPENING_KINDS, priceBounds, resolveRange, type EventFilters } from "@/lib/filters";
 import { committedImage } from "@/lib/image-manifest";
-import { pictureFrom, type Picture } from "@/lib/images";
+import { pictureFrom, VENUE_ORIGINS, type Picture } from "@/lib/images";
 import { committedPhoto } from "@/lib/venue-photos";
 import { hideSeedEvents } from "@/lib/seed";
 import { tonightBounds } from "@/lib/tonight";
@@ -187,8 +187,11 @@ type Raw = {
 };
 
 function ownPicture(r: Raw): Picture | null {
+  const stored = pictureFrom(r.picture as never);
+  // An event row that points at a building photo (an older pass stored the venue picture on the event) has no picture of its own.
+  if (stored && VENUE_ORIGINS.has(stored.origin ?? "")) return { ...stored, fromVenue: true };
   return (
-    pictureFrom(r.picture as never) ??
+    stored ??
     committedImage({
       slug: r.slug,
       title: r.title,

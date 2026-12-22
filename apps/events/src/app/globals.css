@@ -14,11 +14,11 @@
   --line-strong: rgb(22 19 15 / 0.32);
   --ink: #16130f;
   --ink-2: #55504a;
-  --ink-3: #6a6258;
+  --ink-3: #5f574e;
   --red: #d8321f;
-  --red-text: #c42c1c;
+  --red-text: #b32617;
   --red-ink: #ffffff;
-  --ok: #1f7a3e;
+  --ok: #196934;
   --overlay: rgb(22 19 15 / 0.6);
   --grain-opacity: 0.07;
   --grain-blend: multiply;
@@ -28,6 +28,7 @@
   --cat-kvikmyndir: #243a9e;
   --cat-ithrottir: #176b3b;
   --cat-uppistand: #f0b429;
+  --cat-uppistand-text: #8f6400;
   --cat-fjolskyldan: #0b6cb5;
   --cat-syningar: #0d7469;
   --cat-naeturlif: #b02478;
@@ -51,7 +52,7 @@
     --line-strong: rgb(241 235 224 / 0.34);
     --ink: #f1ebe0;
     --ink-2: #b5ac9f;
-    --ink-3: #8a8276;
+    --ink-3: #978f83;
     --red: #ff6b4f;
     --red-text: #ff6b4f;
     --red-ink: #1a0905;
@@ -64,6 +65,7 @@
     --cat-kvikmyndir: #5f74e3;
     --cat-ithrottir: #3fb56e;
     --cat-uppistand: #ffc84a;
+    --cat-uppistand-text: #ffc84a;
     --cat-fjolskyldan: #5bb4ff;
     --cat-syningar: #2fc1b1;
     --cat-naeturlif: #f05fb3;
@@ -87,7 +89,7 @@
   --line-strong: rgb(241 235 224 / 0.34);
   --ink: #f1ebe0;
   --ink-2: #b5ac9f;
-  --ink-3: #8a8276;
+  --ink-3: #978f83;
   --red: #ff6b4f;
   --red-text: #ff6b4f;
   --red-ink: #1a0905;
@@ -100,6 +102,7 @@
   --cat-kvikmyndir: #5f74e3;
   --cat-ithrottir: #3fb56e;
   --cat-uppistand: #ffc84a;
+  --cat-uppistand-text: #ffc84a;
   --cat-fjolskyldan: #5bb4ff;
   --cat-syningar: #2fc1b1;
   --cat-naeturlif: #f05fb3;
@@ -244,6 +247,7 @@ body::before {
 body:has([data-home]) .header-search {
   display: none;
 }
+
 
 /* Poster print texture on generated fallbacks. */
 .print {

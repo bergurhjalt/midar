@@ -20,7 +20,7 @@ export function committedPhoto(name: string | null | undefined): Picture | null 
   const credit = creditOf(photo);
   return {
     variants: [
-      { url: `/venue-photos/${photo.id}-480.webp`, w: 480, h: Math.round((photo.height * 480) / photo.width) },
+      ...[320, 480, 640].map((w) => ({ url: `/venue-photos/${photo.id}-${w}.webp`, w, h: Math.round((photo.height * w) / photo.width) })),
       { url: `/venue-photos/${photo.id}-960.webp`, w: photo.width, h: photo.height },
     ],
     width: photo.width,
