@@ -33,7 +33,7 @@ export function bookingAction(place: Pick<Restaurant, "website" | "phone" | "boo
   if (book) {
     const host = new URL(book).hostname.replace(/^www\./, "");
     const provider = place.bookingProvider ?? (host === "dineout.is" || host.endsWith(".dineout.is") ? "dineout" : host === "noona.is" || host.endsWith(".noona.is") ? "noona" : null);
-    const label = provider === "dineout" ? { labelIs: "Bóka borð hjá Dineout", labelEn: "Book a table with Dineout" } : provider === "noona" ? { labelIs: "Bóka borð hjá Noona", labelEn: "Book a table with Noona" } : { labelIs: "Bóka borð", labelEn: "Book a table" };
+    const label = provider === "dineout" ? { labelIs: "Skoða laus borð hjá Dineout", labelEn: "Check table availability on Dineout" } : provider === "noona" ? { labelIs: "Skoða laus borð hjá Noona", labelEn: "Check table availability on Noona" } : { labelIs: "Bóka borð", labelEn: "Book a table" };
     return { kind: "book", href: book, ...label };
   }
   const phone = place.phone?.trim();

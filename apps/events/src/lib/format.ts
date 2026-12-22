@@ -1,8 +1,13 @@
 import { t, type Lang } from "./i18n";
+import { formatDate, formatDateHeading } from "./time";
 
 export { plural } from "./i18n";
 
-const isk = new Intl.NumberFormat("is-IS", { maximumFractionDigits: 0 });
+/** Króna amounts: "14.999" in Icelandic, "14,999" in English. */
+const ISK: Record<Lang, Intl.NumberFormat> = {
+  is: new Intl.NumberFormat("is-IS", { maximumFractionDigits: 0 }),
+  en: new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }),
+};
 
 /** A genre word is title case when every word starts with a capital, as the source wrote it. */
 function isTitleCase(value: string): boolean {
@@ -84,7 +89,7 @@ export function formatGenreList(genres: string[], lang: Lang = "is"): string {
 }
 
 export function formatKr(n: number, lang: Lang = "is"): string {
-  return t(lang).kr(isk.format(n));
+  return t(lang).kr(ISK[lang].format(n));
 }
 
 /** A price we can show. Zero and negative values are treated as missing, never as a free ticket. */
@@ -101,4 +106,50 @@ export function formatPrice(min: number | null | undefined, max: number | null |
   const hi = knownPrice(max) ?? knownPrice(min);
   if (lo == null || hi == null) return null;
   return lo === hi ? formatKr(lo, lang) : t(lang).priceFrom(formatKr(lo, lang));
+}
+
+/**
+ * A date range our code writes: "5. til 7. nóvember" / "5 to 7 November", and across months
+ * "30. okt. til 2. nóv." / "30 Oct to 2 Nov". Never a dash. Days are Icelandic (UTC) days.
+ */
+export function formatDateRange(from: Date, to: Date, lang: Lang = "is"): string {
+  if (from.toISOString().slice(0, 10) === to.toISOString().slice(0, 10)) return formatDate(from, lang);
+  const word = lang === "en" ? "to" : "til";
+  if (from.getUTCFullYear() === to.getUTCFullYear() && from.getUTCMonth() === to.getUTCMonth()) {
+    const day = from.getUTCDate();
+    return `${lang === "en" ? day : `${day}.`} ${word} ${formatDate(to, lang)}`;
+  }
+  return `${formatDateHeading(from, lang)} ${word} ${formatDateHeading(to, lang)}`;
+}
+
+/**
+ * Film ratings as the cinemas publish them ("Leyfð", "Bönnuð innan 12 ára"), in English on
+ * English pages. A rating we cannot read is kept as published.
+ */
+export function formatAgeRating(rating: string | null | undefined, lang: Lang = "is"): string | null {
+  const value = rating?.trim();
+  if (!value) return null;
+  if (lang === "is") return value;
+  if (/^leyfð/i.test(value)) return "All ages";
+  if (/^óákveðið/i.test(value)) return "Not yet rated";
+  const age = /^bönnuð innan (\d+)/i.exec(value)?.[1];
+  return age ? `Not suitable under ${age}` : value;
+}
+
+/** Ticket sellers we link to, by host, named as they name themselves. Other hosts show the bare host. */
+const SELLERS: [string, string][] = [
+  ["tix.is", "Tix"],
+  ["sambio.is", "Sambíóin"],
+  ["laugarasbio.is", "Laugarásbíó"],
+  ["bioparadis.is", "Bíó Paradís"],
+  ["graenihatturinn.is", "Græni hatturinn"],
+];
+
+export function sellerName(url: string): string | null {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    return SELLERS.find(([h]) => host === h || host.endsWith(`.${h}`))?.[1] ?? host;
+  } catch {
+    return null;
+  }
 }

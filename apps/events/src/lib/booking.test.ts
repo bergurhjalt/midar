@@ -16,6 +16,15 @@ describe("booking action", () => {
     assert.equal(bookingAction({ website: "", phone: null }), null);
   });
 
+  it("says a Dineout or Noona link shows free tables, and never that it books one", () => {
+    const dineout = bookingAction({ website: "https://www.dineout.is/stadur", phone: null });
+    assert.equal(dineout?.labelIs, "Skoða laus borð hjá Dineout");
+    assert.equal(dineout?.labelEn, "Check table availability on Dineout");
+    const noona = bookingAction({ website: "https://noona.is/stadur", phone: null });
+    assert.equal(noona?.labelIs, "Skoða laus borð hjá Noona");
+    assert.equal(noona?.labelEn, "Check table availability on Noona");
+  });
+
   it("uses an ARVO booking URL only when one is passed in", () => {
     const action = bookingAction({ website: "https://stadur.is/", phone: "555" }, "https://partner.example/book");
     assert.equal(action?.kind, "book");
