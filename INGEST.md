@@ -15,7 +15,7 @@ Organizer and venue sources publish their descriptions and images so they get sp
 | menning.kopavogur.is | Municipal culture houses | full | Excerpt, image, everything |
 | nordichouse.is | The venue itself | full | Excerpt, image, everything |
 | icelandairwaves.is | The festival itself | full | Artist bio, image, everything |
-| hsi.is, ksi.is | The federations' own fixtures | full | Facts (teams, competition, hall, time) and the club crests the federations publish |
+| hsi.is (disabled since 2026-12-22), ksi.is | The federations' own fixtures | full | Facts (teams, competition, hall, time) and the club crests the federations publish |
 | bioparadis.is, sambio.is, smarabio.is, laugarasbio.is | The cinemas themselves | full | Synopsis, poster, every showtime |
 | graenihatturinn.is | The venue itself (own ticketing) | full | Description, poster, everything |
 | grapevine.is | Editorial magazine | facts | Title, dates, venue, price, categories, link. No description, no image, and the cached JSON-LD has both removed. |
@@ -49,7 +49,7 @@ Enforcement is in code, not in each adapter: every adapter declares `contentPoli
 | 15 | akureyri.is, kopavogur.is (municipal sites) | Next.js; no public events page found (kopavogur.is links to menning.kopavogur.is) | ok | — | — | Covered by #3 / nothing to take |
 | 16 | sena.is | Corporate events and conferences | ok | — | — | Not consumer events |
 | 17 | **ksi.is** (football) | New Astro site renders fixtures and results server-side, 20 cards a page: club fixtures `/leikir-felaga/felagslid/?category=Fullorðnir|Yngri flokkar&dateFrom=&dateTo=&page=`, national teams `/leikir-felaga/landslid/`, results `/leikir-og-urslit/{felagslid,landslid}/?month=M&year=Y&toggle=results` (month 0-based; the date parameters are ignored there and the list repeats its first page for unknown page numbers). Each card carries day and time, pitch, competition, both teams with crests (`comet.ksi.is/file?id=…`, or `noImageAvailable.png`) and, for played matches, the score. School tournaments appear under adults and are dropped. | robots: `Allow: /` | Continuous | Nov 2026: 73 winter-league fixtures + 15 national-team fixtures + 14 results; 54 kept after dropping school matches. Sept test: 67 senior matches in 30 days. | **Adapter: `ksi.is`** (round 3; crests, results, youth and national teams in round 4) |
-| 18 | **hsi.is** (handball) | Drupal; "Næstu leikir" fills itself from the site's own unauthenticated JSON route `/api/hsi/matches/M/upcoming?months=1` (M = senior). One request. Away European games (hall = a country) skipped. | robots: Drupal default (admin, user, search…); `/api/` not disallowed. No terms on reuse. | Continuous | ~160 senior matches in 6 weeks (Olís, Grill 66, 2. deild, bikar, EHF) | **Adapter: `hsi.is`** (round 3) |
+| 18 | **hsi.is** (handball) | Drupal; "Næstu leikir" fills itself from the site's own unauthenticated JSON route `/api/hsi/matches/M/upcoming?months=1` (M = senior). One request. Away European games (hall = a country) skipped. | robots: Drupal default (admin, user, search…). **Since 2026-12-22 `Disallow: /api/`**; every fixture page is filled from `/api/`, so nothing allowed carries fixtures. `/logo/team/<id>` and `/sites/default/files/` (crests) stay allowed. No terms on reuse. | Continuous | ~160 senior matches in 6 weeks (Olís, Grill 66, 2. deild, bikar, EHF) | **Adapter `hsi.is` disabled** (round 36); permission asked, see "HSÍ: asking for permission or a feed" |
 | 19 | **kki.is** (basketball) | No fixtures in kki.is HTML. Schedules come from third-party widgets (Baskethotel `widgets.baskethotel.com`, MBT `web1.mbt.lt`) that call vendor APIs with an embedded client key; otherwise PDFs (keppnisdagatal). | kki.is robots 404 (allows) | — | — | **Adapter: `kki.is`**, ready for a key; yields nothing until `KKI_API_URL` and `KKI_API_KEY` are set (see "KKÍ: applying for API access" below) |
 | 20 | **sambio.is** (Sambíóin) | MCS/Markus platform. `/showtimes?1636-dt=DD.MM.YYYY&1636-theatreAreaID=` (GET works; the form posts) renders one card per showing server-side. Areas 1002 (Kringlan + Egilshöll) and 1005 (Akureyri). | robots: only `/account/`, `/mypage/`, `/websales/` (linked, never fetched). Terms page says nothing about automated reading. | Daily | ~420 showings / ~45 film×cinema events in 14 days | **Adapter: `sambio.is`** (round 3) |
 | 21 | **smarabio.is** (Smárabíó) | Webflow. `/bio` lists every film and the dates of its first showings (nested collection, no times); each film page has every showing as `.show-item` (date, time, screen, internet-ticketing.com booking link) plus Movie JSON-LD. | robots: only a sitemap line | Daily | 77 films listed, 20 with showings in 14 days, ~200 showings | **Adapter: `smarabio.is`** (round 3) |
@@ -79,13 +79,13 @@ What "allows it" meant in practice: robots.txt permits the paths we read, the te
 
 **icelandairwaves.is.** Each timetable set is its own event (artist at venue, one showing, ISO times from `<time datetime>`, already UTC) with `festival: "iceland-airwaves-2026"`; the description opens with "Iceland Airwaves 2026, <venue>. Armband þarf." followed by the artist bio. Timetable column headings (CITY HALL, KOLAPORT, NASA…) map to real venue names and addresses in the adapter; extra-event place names go through the same map plus a few aliases ("Bío Paradís"). Extra events with the same title and place on several days ("The World of Icelandic Music", record-store off-venues) are one event with several showings; their link points at the organizer page (often icelandmusic.is). Outside the festival the pages may disappear or show the next year's lineup; the adapter then yields nothing and the run is not used for cancellation.
 
-**hsi.is.** One JSON call; one event per match of kind `match`, titled "Home – Away (Competition)", 105-minute slot, category Íþróttir, organizer = home club, both clubs with their HSÍ club ids and a crest URL from the site's own `/logo/team/<club id>` route (WebP, found in the page's scripts; unknown ids answer 406). No results route was found on hsi.is (`/api/hsi/matches/M/results`, `/played`, `/latest` and `/clubs` all answer 404; the "Nýjustu úrslit" page is rendered by Drupal scripts without a public route), so handball results are not shown. Halls carry no address or town, so new halls land in the venue review queue on the first run and are geocoded by name.
+**hsi.is (disabled 2026-12-22).** The production run of 22 Dec failed with "robots.txt forbids …/api/hsi/matches/M/upcoming": hsi.is added `Disallow: /api/`. Checked that day: `/naestu-leikir`, `/tournament/<id>`, `/leikir-felaga` and the front page are allowed but each holds only an empty `<div id="…upcoming-matches">` that the site's scripts fill from `/api/`; the sitemap (≈4,900 URLs) lists news and info pages, no match pages. So no allowed page carries fixtures, and the adapter carries `disabled` (see `Adapter.disabled`): it stays registered for its label and content policy, but no run starts, so nothing is cancelled and the stored matches expire as their dates pass. Its cron slot is removed. The crest route is still allowed (it now answers 301 to `/sites/default/files/styles/thumbnail/public/<date>/<id>.png.webp`, and unknown ids get 302 to a default logo instead of 406); 37 of 38 handball teams already have a stored crest. Re-enable only with HSÍ's written permission or a feed of their own (email below). What the adapter did while it ran: one JSON call; one event per match of kind `match`, titled "Home – Away (Competition)", 105-minute slot, category Íþróttir, organizer = home club, both clubs with their HSÍ club ids and a crest URL from the site's own `/logo/team/<club id>` route (WebP, found in the page's scripts; unknown ids answer 406). No results route was found on hsi.is (`/api/hsi/matches/M/results`, `/played`, `/latest` and `/clubs` all answer 404; the "Nýjustu úrslit" page is rendered by Drupal scripts without a public route), so handball results are not shown. Halls carry no address or town, so new halls land in the venue review queue on the first run and are geocoded by name.
 
 **ksi.is.** Five listings per run: senior club fixtures, senior club results (last 10 days), national-team fixtures and results, youth club fixtures; up to 15 pages of 20 cards each for the next 30 days. Card dates have no year; the year nearest the run's clock is used. Each card yields an event of kind `match` with an `IngestMatch`: both teams with KSÍ team ids and crest URLs, the competition, the score when played, and `national` for landslið. School tournaments (`Grunnskólamót`) and old-boys matches are dropped. Pitches carry no address, so they are geocoded by name and town. Out of season (Nov–Jan) the club lists hold winter indoor leagues only.
 
 **Cinemas (bioparadis.is, sambio.is, smarabio.is, laugarasbio.is).** Every film listing is an event of kind `film` with an `IngestFilm` (original title, running time, age rating and genres from Sambíóin's cards, subtitle language from Bíó Paradís, "ísl. tal" from every title); `upsertFilm` keys them into one `films` row per film across cinemas, so /bio shows one poster with every cinema's times. Category Bíó (`kvikmyndir`, new in round 3) plus Fyrir börn for family films and Tónlist only for concert films and live viewings. One event per film (per cinema for Sambíóin), every showing in the next 14 days as an occurrence with its booking link. Synopses come from film pages fetched once and then reused from `ctx.known` (`adapters/cinema.ts`, ≤40 per run); Smárabíó's film pages are fetched every run because they are the only place with times. Sambíóin uses the film page's running time for end times.
 
-**graenihatturinn.is.** List page, then each event page once (≤30 per run) for the start time (`og:title` "TITLE - DD.MM.YYYY HH:MM") and text; reused while the list entry's date and title are unchanged. Without a time, 21:00 is assumed.
+**graenihatturinn.is.** List page, then each event page once (≤30 per run) for the start time (`og:title` "TITLE - DD.MM.YYYY HH:MM") and text; reused while the list entry's date and title are unchanged. Without a time, 21:00 is assumed. The list is a static page the site rewrites as often as every minute (nginx; on 22 Dec `Last-Modified` moved 20:52, 20:59, 21:00 with a different size each time). The run of 22 Dec failed with "listed no shows" even though the markup was unchanged and the same parser reads all 27 shows from the live page, so a read during a rewrite is the likely cause. Since round 36 the parser reads each `<a class="events--item">` by attribute name, in any order, with relative or absolute links and the visible Icelandic date as a fallback for `data-date`. An empty list is read once more after 15 s, and a second empty read fails with the page's size, `<title>` and marker count in the error. `adapters/graenihatturinn.test.ts` runs against a fixture cut from the live markup (`adapters/fixtures/graenihatturinn-list.html`).
 
 ### First runs against the dev database (4 Nov 2026)
 
@@ -187,19 +187,47 @@ KKI_API_KEY_PARAM=key                # only if the key goes in a query parameter
 
 and run `pnpm ingest -- kki.is --dry-run --limit 5` to check the field mapping (adjust `normaliseGame` in `adapters/kki.ts` if their names differ), then `pnpm ingest -- kki.is`. The cron entry already exists in `vercel.json`.
 
+### HSÍ: asking for permission or a feed
+
+Since 22 Dec 2026 hsi.is's robots.txt disallows `/api/`, the only place its fixtures can be read from (see the hsi.is note above). The adapter is disabled until HSÍ answers. Draft to send from the site's own address to **hsi@hsi.is** (Handknattleikssamband Íslands, Engjavegur 6, 104 Reykjavík, the address on hsi.is). Fill in the bracketed parts before sending:
+
+> **Efni:** Beiðni um leyfi til að birta leikjadagskrá HSÍ á miðar
+>
+> Góðan dag,
+>
+> Ég rek miðar, íslenskan vef sem safnar saman viðburðum á Íslandi á einn stað: tónleikum, leiksýningum, bíói og íþróttaleikjum. Fram til þessa höfum við sýnt næstu leiki meistaraflokka í handbolta (Olís-deildir, Grill 66-deildir, 2. deild og bikar) með dagsetningu, tíma, keppni, íþróttahúsi, liðum og merkjum félaganna. Hver leikur vísar beint á leikjasíðuna á hsi.is.
+>
+> Gögnin sóttum við einu sinni á sex klukkustunda fresti úr sömu slóð og síðan „Næstu leikir“ notar (/api/hsi/matches/M/upcoming). Nú bannar robots.txt á hsi.is aðgang að /api/ og við virðum það. Við erum því hætt að sækja gögnin og leikirnir hverfa af vefnum okkar þegar þeir eru liðnir.
+>
+> Okkur langar að halda handboltanum inni og spyrjum því:
+>
+> 1. Megum við sækja næstu leiki úr /api/hsi/matches/ eða annarri slóð sem þið bendið á, til dæmis einu sinni á sex klukkustunda fresti og undir auðþekkjanlegu User-Agent (midar-ingest)?
+> 2. Eða er til gagnastraumur (JSON, iCal eða annað) sem þið viljið frekar að við notum, hugsanlega með lykli?
+>
+> Við sýnum aðeins staðreyndir um leikina, vísum alltaf á hsi.is sem uppruna og hættum hvenær sem þið óskið. Ef þið setjið skilyrði, til dæmis um tíðni, merkingar eða tengla, förum við eftir þeim.
+>
+> Með fyrirfram þökk og kveðju,
+> [nafn]
+> miðar, [slóð vefsins]
+> [netfang og sími]
+
+When they answer yes: keep their reply (date, who, what was allowed). If they allow `/api/` by an exception in robots.txt, delete `disabled` in `adapters/hsi.ts`, put the cron entry back in `apps/events/vercel.json` (`/api/cron/ingest?source=hsi` at `20 1-23/6 * * *`), and run `pnpm ingest -- hsi.is --dry-run --limit 5`. If robots.txt still disallows `/api/`, the HTTP client will refuse it whatever they wrote. Then ask them to add an `Allow:` line or to give a feed on another path. If they offer a feed, point `fetchHsi` at it.
+
 ### Running
 
 ```powershell
 pnpm ingest -- --list                    # adapters
 pnpm ingest -- tix.is --dry-run --limit 5 # parse only, print a table (add --json for full events)
 pnpm ingest -- hvirfill.reykjavik.is     # real run against DATABASE_URL
-pnpm ingest -- all
+pnpm ingest -- all                       # every enabled source; see below
 pnpm ingest -- strip-editorial         # apply the content policy to older data
 pnpm ingest -- recategorize            # category fallback over uncategorised events
 pnpm ingest -- cleanup-venues          # placeholders, merges and approvals for the review queue
 ```
 
-Admin: `/admin/innlestur` (per-source status, last run, counts, "Keyra núna", recent runs with logs) and `/admin/yfirferd` (new venues, possible duplicates).
+`pnpm ingest -- all` runs every enabled source in turn and ends with one line on stderr, e.g. `ingest all: 20 of 21 source(s) ok; failed: graenihatturinn.is (…); disabled: hsi.is`. It exits 0 when at least one source succeeded and 1 only when every source failed, so one broken source does not make the whole run look failed. A single named source still exits 1 when it fails. Naming a disabled source (`pnpm ingest -- hsi.is`) makes no request and reports `disabled: <reason>`.
+
+Admin: `/admin/innlestur` (per-source status, last run, counts, "Keyra núna", recent runs with logs; a disabled source shows „Óvirk“ with its reason and no run button) and `/admin/yfirferd` (new venues, possible duplicates).
 
 Cron: `GET /api/cron/ingest` with `Authorization: Bearer $CRON_SECRET` (the header only; `?secret=` is refused so the secret never lands in logs). `?source=tix` runs that one adapter with a 270 s budget; the full name (`tix.is`) or any part of it before the TLD works (`hvirfill`, `kopavogur`, `westfjords`); an unknown name answers 400. Without `source` it falls back to running adapters longest-waiting first within 280 s. Vercel sends the bearer header itself when `CRON_SECRET` is set in the project.
 
@@ -211,7 +239,7 @@ Cron: `GET /api/cron/ingest` with `Authorization: Bearer $CRON_SECRET` (the head
 | :05 | hvirfill | | :05 | east |
 | :10 | kopavogur (15 min slot to itself) | | :10 | visitreykjanes |
 | :25 | grapevine | | :15 | icelandairwaves |
-| :35 | nordichouse | | :20 | hsi |
+| :35 | nordichouse | | :20 | (free: hsi disabled 2026-12-22) |
 | :40 | visitakureyri | | :25 | ksi |
 | :45 | northiceland | | :30 | bioparadis |
 | :50 | westfjords | | :35 | sambio (28 listing requests, ~60 s) |

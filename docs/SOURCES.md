@@ -90,7 +90,8 @@ These already feed the live site. Rechecked 21 December 2026 where noted.
 | laugarasbio.is | Day fragments | robots.txt 404, treated as allow | silent | **use** |
 | graenihatturinn.is | Own programme | empty disallow | venue's own listings | **use** |
 | grapevine.is and regional Visit sites | Public calendars | crawl-delay honoured | facts only, already enforced | **use**, facts only |
-| hsi.is, ksi.is | Fixtures | allowed | federations' own fixtures | **use** |
+| ksi.is | Fixtures | allowed | federation's own fixtures | **use** |
+| hsi.is | Fixtures (only via `/api/`) | `Disallow: /api/` since 2026-12-22; no allowed page carries fixtures | federation's own fixtures | **disabled**, permission asked (INGEST.md) |
 | kki.is | No readable fixtures without a granted key | n/a | n/a | **excluded** until `KKI_API_KEY` is granted |
 | icelandairwaves.is | Festival schedule | allowed | reference use | **use** while the festival pages exist |
 
