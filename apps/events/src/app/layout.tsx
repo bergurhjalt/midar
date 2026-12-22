@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { Archivo, Instrument_Sans, Instrument_Serif } from "next/font/google";
 import type { ReactNode } from "react";
 import { themeScript } from "@/components/theme-toggle";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_DEFAULTS, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Plakat type (DESIGN.md §1): Archivo on the width axis for posters, Instrument Sans for text,
@@ -20,15 +20,19 @@ const display = Archivo({
 const text = Instrument_Sans({ subsets: ["latin"], variable: "--ff-text", display: "swap", weight: "variable" });
 const serif = Instrument_Serif({ subsets: ["latin"], variable: "--ff-serif", display: "swap", weight: "400", style: "italic" });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: { default: `${SITE_NAME} · Allir viðburðir á Íslandi`, template: `%s · ${SITE_NAME}` },
-  description: SITE_DESCRIPTION,
-  applicationName: SITE_NAME,
-  openGraph: { siteName: SITE_NAME, locale: "is_IS", type: "website" },
-  twitter: { card: "summary_large_image" },
-  alternates: { canonical: "/" },
-};
+/** Defaults in the request's language. Unknown paths (the 404) render here, outside app/[lang]. */
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = (await headers()).get("x-midar-lang") === "en" ? "en" : "is";
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: SITE_DEFAULTS[lang].title, template: `%s · ${SITE_NAME}` },
+    description: SITE_DEFAULTS[lang].description,
+    applicationName: SITE_NAME,
+    openGraph: { siteName: SITE_NAME, locale: lang === "en" ? "en_GB" : "is_IS", type: "website" },
+    twitter: { card: "summary_large_image" },
+    alternates: { canonical: "/" },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [

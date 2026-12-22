@@ -11,7 +11,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: notFoundTitle(toLang((await headers()).get("x-midar-lang"))), robots: { index: false } };
 }
 
-/** Unknown paths outside the [lang] tree (no route matched the rewrite). The proxy still tells the language (x-midar-lang), so /en/... gets the English page. */
+/**
+ * Unknown paths outside the [lang] tree (no route matched the rewrite), including detail slugs the
+ * proxy found no page for. The proxy sets x-midar-lang, so an English path gets English chrome.
+ */
 export default async function RootNotFound() {
   const lang = toLang((await headers()).get("x-midar-lang"));
   return (

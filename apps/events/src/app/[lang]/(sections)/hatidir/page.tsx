@@ -7,8 +7,8 @@ import { VerticalPage } from "@/components/vertical-page";
 import { EmptyState, SectionHeader } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
 import { t, toLang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
-import { formatDate } from "@/lib/time";
+import { alternates, openGraph } from "@/lib/seo";
+import { formatDateRange } from "@/lib/format";
 import { listFestivals } from "@/server/data/festivals";
 
 export const revalidate = 300;
@@ -19,7 +19,7 @@ const INTRO = { is: "Tónlistarhátíðir, bæjarhátíðir, aðventan og stærr
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: t(lang).nav.festivals, description: INTRO[lang], alternates: alternates("/hatidir", lang) };
+  return { title: t(lang).nav.festivals, description: INTRO[lang], alternates: alternates("/hatidir", lang), openGraph: openGraph({ path: "/hatidir", lang }) };
 }
 
 export default async function FestivalsPage({ params, searchParams }: Props) {
@@ -44,7 +44,7 @@ export default async function FestivalsPage({ params, searchParams }: Props) {
                     <div className="absolute inset-x-0 bottom-0 p-5 text-white">
                       <p className="plakat text-3xl leading-none">{f.name}</p>
                       <p className="eyebrow mt-1 text-white/85">
-                        {formatDate(new Date(`${f.startsOn}T12:00:00Z`), lang)} – {formatDate(new Date(`${f.endsOn}T12:00:00Z`), lang)} · {t(lang).eventsCount(f.eventCount)}
+                        {formatDateRange(new Date(`${f.startsOn}T12:00:00Z`), new Date(`${f.endsOn}T12:00:00Z`), lang)} · {t(lang).eventsCount(f.eventCount)}
                       </p>
                     </div>
                   </div>

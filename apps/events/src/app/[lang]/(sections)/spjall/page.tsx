@@ -3,8 +3,8 @@ import { Link } from "@/components/lang";
 import { Container, PageTitle } from "@/components/ui";
 import { conciergeCopy, planFromMessage, type ConciergePick } from "@/lib/concierge";
 import { eventTitle, localize, toLang, type Lang } from "@/lib/i18n";
-import { formatPrice } from "@/lib/format";
-import { alternates } from "@/lib/seo";
+import { formatKr, formatPrice } from "@/lib/format";
+import { alternates, openGraph } from "@/lib/seo";
 import { formatWhen } from "@/lib/time";
 import { getEventBySlug, searchEvents } from "@/server/data/events";
 import { writeConciergeIntro } from "@/server/concierge-llm";
@@ -25,7 +25,7 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<{ q?: st
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   const copy = conciergeCopy(lang);
-  return { title: copy.title, description: copy.intro, alternates: alternates("/spjall", lang) };
+  return { title: copy.title, description: copy.intro, alternates: alternates("/spjall", lang), openGraph: openGraph({ path: "/spjall", lang }) };
 }
 
 function arvoEnabled() {
@@ -151,7 +151,7 @@ export default async function ConciergePage({ params, searchParams }: Props) {
                 <li key={vendor.key} className="border border-line p-4">
                   <p className="font-semibold">{vendor.name}</p>
                   {vendor.town ? <p className="text-sm text-ink-2">{vendor.town}</p> : null}
-                  {vendor.priceFrom ? <p className="text-sm">{vendor.priceFrom} kr.</p> : null}
+                  {vendor.priceFrom ? <p className="text-sm">{formatKr(vendor.priceFrom, lang)}</p> : null}
                   {vendor.profileUrl ? (
                     <a className="mt-2 inline-flex h-12 items-center font-semibold underline" href={vendor.profileUrl} rel="noopener noreferrer">
                       {copy.open}

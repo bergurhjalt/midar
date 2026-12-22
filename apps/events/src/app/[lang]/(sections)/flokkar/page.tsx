@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CategoryTile } from "@/components/tiles";
 import { Container, PageTitle } from "@/components/ui";
 import { t, toLang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { listCategories } from "@/server/data/places";
 
 export const revalidate = 300;
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       lang === "en"
         ? "Music, comedy, theatre, film, sports, exhibitions, courses, food, nightlife and festivals in Iceland."
         : "Tónlist, uppistand, leikhús, bíó, íþróttir, sýningar, námskeið, matur, næturlíf og hátíðir.",
-    alternates: alternates("/flokkar", lang),
+    alternates: alternates("/flokkar", lang), openGraph: openGraph({ path: "/flokkar", lang }),
   };
 }
 

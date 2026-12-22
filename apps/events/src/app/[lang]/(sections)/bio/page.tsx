@@ -13,7 +13,7 @@ import { Chip, Container, EmptyState, InkRule } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
 import { formatGenreList } from "@/lib/format";
 import { formatCount, t, toLang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { formatShowDay, formatTime, isoDay, parseDay, showingDay, startOfDay } from "@/lib/time";
 import { filmSlug, listCinemas, listFilms, type CinemaTimes, type FilmCard, type Showtime } from "@/server/data/films";
 
@@ -24,7 +24,7 @@ const film = categoryDef("kvikmyndir")!;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: t(lang).film.title, description: t(lang).film.sub, alternates: alternates("/bio", lang) };
+  return { title: t(lang).film.title, description: t(lang).film.sub, alternates: alternates("/bio", lang), openGraph: openGraph({ path: "/bio", lang }) };
 }
 
 function first(v: string | string[] | undefined) {

@@ -6,7 +6,7 @@ import { PlaceCard } from "@/components/cards/place-card";
 import { ExternalLink } from "@/components/external-link";
 import { formatNumericDate } from "@/lib/format";
 import { toLang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { slugForStay } from "@/lib/stay-slug";
 import { ChipRow } from "@/components/chip-row";
 import { placeName, rankAreas } from "@/lib/place-name";
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: lang === "en" ? "Stays" : "Gisting",
     description: lang === "en" ? "Hotels and guest houses in Iceland that publish their own website." : "Hótel og gistiheimili á Íslandi sem birta eigin vef.",
-    alternates: alternates("/gisting", lang),
+    alternates: alternates("/gisting", lang), openGraph: openGraph({ path: "/gisting", lang }),
   };
 }
 
