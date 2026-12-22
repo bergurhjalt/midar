@@ -324,3 +324,75 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ástæða:** A secret in the query string ends up in access logs. The theme script and Next's streamed payloads are inline and have no nonce unless every page is dynamic, which would cost the speed work in round 32.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já. A nonce-based CSP can replace it later.
+
+### 2026-12-22: Strengir í biðlara koma frá þjóninum
+- **Ákvörðun:** `lib/locale.ts` geymir tungumálakóða, `localize()`, `switchLanguage()` og `fill()`; `lib/i18n.ts` endurútflytur þau. Biðlaraeiningar fá aðeins sína fáu strengi í gegnum `LangProvider` (`lib/client-strings.ts`), föll verða að sniðmátum með `{breytu}`.
+- **Ástæða:** Öll orðabókin fór áður í JavaScript vafrans. Nú fer hún ekki úr þjóninum.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Vistaðir viðburðir sóttir aðeins með merkiköku
+- **Ákvörðun:** `SavedProvider` sækir `/api/v1/saved/ids` aðeins ef kakan `midar_saved=1` er til. Hún verður til við fyrstu vistun; tæki sem eiga `midar_device` frá því fyrir breytinguna fá hana í gegnum proxy við næstu heimsókn.
+- **Ástæða:** Flestir hafa aldrei vistað neitt, en hver síða sendi samt beiðni.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Myndabreiddir 320, 480, 640, 960 og 1600
+- **Ákvörðun:** `STORE_WIDTHS` er nú 320, 480, 640, 960, 1600. Eldri myndir fá 320 og 640 með `pnpm ingest -- images-widths` (minnkað úr stærstu WebP-skránni, engin ný sókn). Myndir sem fylgja kóðanum fá sömu breiddir með `apps/events/scripts/add-committed-widths.mjs`: 480 px afrit veitingastaðamynda, 320/640 fyrir myndaskrá og staðarmyndir.
+- **Ástæða:** 390 px sími tók 960 px skrá á forsíðu. Prófað á staðbundnu afriti: 1.733 skrár, um 24 MB.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já. Gömlu breiddirnar eru óbreyttar.
+
+### 2026-12-22: Mynd staðar er ekki mynd viðburðar
+- **Ákvörðun:** Mynd sem stendur á tveimur eða fleiri ólíkum verkum í sama lista er merkt sem mynd staðarins (`markSharedPictures`), og myndir með uppruna `venue`, `venue-og` eða `wikimedia` líka. Viðburðasíða sýnir aðeins eigin mynd viðburðar, annars hannað veggspjald. Unsplash-færslur í myndaskránni eru faldar.
+- **Ástæða:** Sama og:image hússins stóð á öllum viðburðum þess og leit út eins og mynd viðburðarins.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Forsíðan í einni útgáfu
+- **Ákvörðun:** Hver listi á forsíðunni er teiknaður einu sinni (breiða uppsetningin); falda mjóa útgáfan er farin. Einn rofi fyrir lista og kort. `content-visibility: auto` á neðri röðum var prófað og tekið út: óteiknuð hólf gáfu rangar staðsetningar og Lighthouse taldi hnappa þeirra ofan á hlekkjum í fæti (target-size).
+- **Ástæða:** 14 spjöld voru tvisvar í DOM og myndir þeirra hlaðnar tvisvar.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: „Sýna fleiri“ á /vidburdir notar `?sida=`
+- **Ákvörðun:** 24 spjöld fyrst. „Sýna fleiri“ er venjulegur hlekkur á `?sida=N` sem sýnir fyrstu N × 24 og hoppar að deginum þar sem nýju spjöldin byrja. Núverandi færibreyta `sida` er notuð í stað nýrrar `page`.
+- **Ástæða:** Virkar án JavaScript, leitarvélar fylgja honum og gamlir hlekkir halda sér.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Spjöld og hlutföll
+- **Ákvörðun:** Eitt spjald (`PlaceCard`) fyrir veitingastaði, gistingu, sali, hugmyndir og gjafabréf, allt spjaldið smellanlegt. Rautt aðeins fyrir aðalaðgerð á upplýsingasíðu; á spjöldum er bókun hlutlaus. Viðburðagrind er 4:3; 2:3 aðeins á bíósíðum. Titlar í röðum á forsíðu mega fara í tvær línur (line-clamp-2) svo raðir haldist jafnháar.
+- **Ástæða:** Fimm ólík spjöld, rauður á hverju spjaldi og blönduð hlutföll í sömu grind.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Kort opnast úr stuttri stiku
+- **Ákvörðun:** Í stað stórra „Sýna kort“-kassa kemur stika (min-h-14) með heimilisfangi og „Opna kort“ (OpenStreetMap í nýjum flipa). Listakort opnast úr sams konar stiku.
+- **Ástæða:** Kassarnir tóku hálfan skjá á síma og hlóðu kortasafn sem fæstir nota.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Litir fyrir texta
+- **Ákvörðun:** Ljóst: `--red-text #b32617`, `--ink-3 #5f574e`, `--ok #196934`. Dökkt: `--ink-3 #978f83`. Lítill rauður texti notar `--red-text`. Gulur uppistandslitur sem texti notar `--cat-uppistand-text` (#8f6400 í ljósu, óbreyttur í dökku). Virkur flokkahnappur tekur textalit úr `--on-cat`, sem fylgir bæði stýrikerfi og vali.
+- **Ástæða:** Mælt: öll pör eru 5,2:1 eða meira á `--paper` og `--paper-2`; uppistand var 1,63:1 og virkur bíóhnappur 4,12:1 í dökku þema stýrikerfis.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Neðsta valmynd með fimm liðum
+- **Ákvörðun:** „Staðir“ bætist við neðstu valmyndina. Á ensku stendur „Venues“, eins og í haus og fæti, ekki „Places“.
+- **Ástæða:** Fimm liðir eru 78 px hver á 390 px skjá, vel yfir 48 px. Sama heiti á sama áfangastað alls staðar.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Leit á þjóni og „Áttirðu við“
+- **Ákvörðun:** `/leit?q=` sýnir niðurstöður beint frá þjóninum. Ef ekkert finnst er stungið upp á nafni staðar, flokks eða komandi viðburðar með pg_trgm og unaccent (líkindi ≥ 0,35). Báðar viðbætur eru þegar í flutningum 0002 og 0004, svo enginn nýr flutningur.
+- **Ástæða:** Leitarsíðan sýndi aldrei niðurstöður; innsláttarvillur enduðu á tómri síðu.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Persónuverndarsíða skrifuð úr kóðanum
+- **Ákvörðun:** `/personuvernd` og `/en/privacy` lýsa aðeins því sem kóðinn gerir (kökurnar `midar_device` og `midar_saved`, `theme` í localStorage, netföng, talning, kortaflísar, Vercel Blob). Ábyrgðaraðili, hýsing og eyðing eftir afskráningu eru merkt ÓSTAÐFEST. Enginn kökuborði, því engar kökur eru til annars en virkni.
+- **Ástæða:** Engin persónuverndarsíða var til, og ekkert má fullyrða sem ekki er staðfest.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
