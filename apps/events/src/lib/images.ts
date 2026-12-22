@@ -65,13 +65,31 @@ const CREDIT_BY_HOST: Record<string, string> = {
   "cdn.tixly.com": "Tix",
   "tix-prod-cdn.s3.eu-west-1.amazonaws.com": "Tix",
   "www.graenihatturinn.is": "Græni hatturinn",
+  "graenihatturinn.is": "Græni hatturinn",
 };
+
+function creditHost(value: string): string {
+  const trimmed = value.trim();
+  try {
+    if (trimmed.includes("://")) return new URL(trimmed).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    /* a credit line, not a URL */
+  }
+  return trimmed.replace(/^www\./, "").toLowerCase();
+}
 
 /** A CDN host is not the credit. "images.markus.live" becomes "Sambíóin". */
 export function sourceCredit(value: string | null | undefined): string | null {
   if (!value) return null;
-  const host = value.replace(/^www\./, "").toLowerCase();
-  return CREDIT_BY_HOST[host] ?? (CREDIT_BY_HOST[value] ? CREDIT_BY_HOST[value] : value);
+  const host = creditHost(value);
+  if (host.endsWith(".blob.vercel-storage.com") || host.endsWith(".cloudinary.com")) return null;
+  if (CREDIT_BY_HOST[host]) return CREDIT_BY_HOST[host];
+  if (host.includes(".") && !trimmedHasWords(value)) return null;
+  return value;
+}
+
+function trimmedHasWords(value: string): boolean {
+  return /[^\s.]+\s+[^\s.]+/.test(value) || !value.includes(".");
 }
 
 /** A file we stored: shipped with the site, or written to our Blob store. Not a hotlink. */

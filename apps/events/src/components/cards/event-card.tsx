@@ -76,7 +76,7 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
   return (
     <article data-card="event" className={cn("lift group relative flex flex-col", className)}>
       <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
-        <Band category={event.categorySlug} lang={lang} />
+        {event.picture ? <Band category={event.categorySlug} lang={lang} /> : null}
         <div className="relative aspect-[3/2]" style={{ background: event.picture?.dominant ?? undefined }}>
           {event.picture ? (
             <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} mark={event.picture.fromVenue ? "venue" : "event"} />
@@ -260,7 +260,7 @@ export function ExhibitionCard({ event, lang, priority = false, className, sizes
   return (
     <article data-card="event" className={cn("lift group relative flex flex-col", className)}>
       <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
-        <Band category={event.categorySlug} lang={lang} label={event.kind === "programme" ? t(lang).kinds.programme : undefined} />
+        {event.picture ? <Band category={event.categorySlug} lang={lang} label={event.kind === "programme" ? t(lang).kinds.programme : undefined} /> : null}
         <div className="relative aspect-[4/3]" style={{ background: event.picture?.dominant ?? undefined }}>
           {event.picture ? (
             <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={960} mark={event.picture.fromVenue ? "venue" : "event"} />

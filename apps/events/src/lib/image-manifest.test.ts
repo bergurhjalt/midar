@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import manifest from "../data/image-manifest.json";
+import { sourceCredit } from "./images";
 import { committedImage, committedRestaurant } from "./image-manifest";
 
 describe("committedImage", () => {
@@ -22,5 +23,8 @@ describe("committedImage", () => {
     assert.ok(id);
     assert.ok(committedRestaurant(id)?.startsWith("/restaurant-photos/"));
     assert.equal(committedRestaurant("dineout:no-such-place"), null);
+    assert.equal(sourceCredit("images.markus.live"), "Sambíóin");
+    assert.equal(sourceCredit("https://cdn.tixly.com/x/poster.jpg"), "Tix");
+    assert.equal(sourceCredit("https://example.public.blob.vercel-storage.com/a/480.webp"), null);
   });
 });

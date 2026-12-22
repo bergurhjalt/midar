@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { BookingButton } from "@/components/booking-button";
-import { PatternFallback } from "@/components/cards/pattern-fallback";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { Link } from "@/components/lang";
 import { bookingAction } from "@/lib/booking";
 import { hasBookingLink } from "@/lib/date-plan";
@@ -78,7 +78,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
               {group.places.map((place) => (
                 <li key={place.website} data-card="restaurant" className="border border-line p-4">
                   <div className="relative mb-3 aspect-[16/9] overflow-hidden bg-paper-3">
-                    {filePicture(place.image ?? committedRestaurant(place.id), place.name) ? <Image src={(place.image ?? committedRestaurant(place.id))!} alt="" fill className="object-cover" sizes="(min-width: 640px) 50vw, 100vw" data-own="restaurant" /> : <PatternFallback category="matur-og-drykkur" />}
+                    {filePicture(place.image ?? committedRestaurant(place.id), place.name) ? <Image src={(place.image ?? committedRestaurant(place.id))!} alt="" fill className="object-cover" sizes="(min-width: 640px) 50vw, 100vw" data-own="restaurant" /> : <GeneratedPoster title={place.name} line={place.city} category="matur-og-drykkur" lang={lang} />}
                   </div>
                   {filePicture(place.image ?? committedRestaurant(place.id), place.name) && place.bookingProvider ? <p className="mb-2 text-xs text-ink-3">{en ? "Photo: " : "Mynd: "}{place.name} / {place.bookingProvider === "dineout" ? "dineout.is" : "noona.is"}</p> : null}
                   <p className="font-semibold">{place.name}</p>

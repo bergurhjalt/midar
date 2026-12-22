@@ -4,6 +4,7 @@ import { List, Map as MapIcon } from "lucide-react";
 import { BookingButton } from "@/components/booking-button";
 import { ScrollFade } from "@/components/scroll-fade";
 import { SegmentedTabs } from "@/components/segmented-tabs";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { BleedCard, CompactRow, HomeRail, PosterTile, restaurantPicture, statedPrice } from "@/components/home-board";
 import { DoColumns } from "@/components/home-tabs";
 import { JsonLd } from "@/components/json-ld";
@@ -333,6 +334,7 @@ export default async function HomePage({ params, searchParams }: Props) {
             {tables.map((place) => {
               const action = bookingAction(place);
               const picture = restaurantPicture(place.image ?? committedRestaurant(place.id), `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`);
+              if (!picture) return null;
               return (
                 <li key={place.id} className="w-[240px] shrink-0 snap-start">
                   <article data-card="restaurant" className="relative overflow-hidden rounded-[16px] border border-line bg-paper">
@@ -412,10 +414,10 @@ function PlanCard({ plan, lang, bySlug }: { plan: EveningPlan; lang: Lang; bySlu
     <li className="overflow-hidden rounded-[16px] border border-line bg-paper">
       <div className="grid grid-cols-2">
         <div className="relative aspect-[4/3] bg-paper-3">
-          {restaurantPicture ? <StoredImage picture={restaurantPicture} sizes="30vw" alt="" /> : null}
+          {restaurantPicture ? <StoredImage picture={restaurantPicture} sizes="30vw" alt="" mark="restaurant" /> : <GeneratedPoster title={restaurant?.title ?? (en ? plan.titleEn : plan.titleIs)} category="matur-og-drykkur" lang={lang} />}
         </div>
         <div className="relative aspect-[4/3] bg-paper-3">
-          {eventPicture ? <StoredImage picture={eventPicture} sizes="30vw" alt="" /> : restaurantPicture ? null : plan.picture ? <StoredImage picture={plan.picture} sizes="30vw" alt="" /> : null}
+          {eventPicture && !eventPicture.fromVenue ? <StoredImage picture={eventPicture} sizes="30vw" alt="" mark="event" /> : <GeneratedPoster title={event?.title ?? (en ? plan.titleEn : plan.titleIs)} category={plan.categorySlug} lang={lang} />}
         </div>
       </div>
       <div className="p-4">
