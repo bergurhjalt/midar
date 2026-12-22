@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PlanTitle } from "@/components/plan-title";
 import { Suspense } from "react";
 import { List, Map as MapIcon } from "lucide-react";
 import { BookingButton } from "@/components/booking-button";
@@ -56,7 +57,7 @@ function groupByVenue(items: EventSummary[], lang: Lang): MapPoint[] {
   const byVenue = new Map<string, MapPoint>();
   for (const e of items) {
     if (e.lat == null || e.lng == null || !e.venueSlug) continue;
-    const line = `${eventTitle(e, lang)} · ${formatTime(e.nextStart, lang)}`;
+    const line = e.allDay ? eventTitle(e, lang) : `${eventTitle(e, lang)} · ${formatTime(e.nextStart, lang)}`;
     const p = byVenue.get(e.venueSlug);
     if (p) {
       if (p.lines && p.lines.length < 5) p.lines.push(line);
@@ -418,7 +419,9 @@ function PlanCard({ plan, lang, bySlug }: { plan: EveningPlan; lang: Lang; bySlu
         </div>
       </div>
       <div className="p-4">
-        <h3 className="display break-words text-xl leading-tight">{en ? plan.titleEn : plan.titleIs}</h3>
+        <h3 className="display break-words text-xl leading-tight">
+          <PlanTitle plan={plan} en={en} />
+        </h3>
         <p className="mt-2 break-words text-sm text-ink-2">
           {[dinner && restaurant ? `${dinner} ${restaurant.title}` : restaurant?.title, show && event ? `${show} ${event.title}` : event?.title].filter(Boolean).join(" · ")}
         </p>

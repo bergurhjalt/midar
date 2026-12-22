@@ -17,7 +17,7 @@ export default async function EventOgImage({ params }: { params: Promise<{ slug:
   const ev = await getEventBySlug(slug);
   const title = ev ? (lang === "en" && ev.event.titleEn ? ev.event.titleEn : ev.event.title) : SITE_NAME;
   const next = ev?.occurrences[0];
-  const meta = ev ? [next ? formatWhen(next.startsAt) : null, ev.venue?.isPlaceholder ? ev.venue.address : ev.venue?.name, ev.venue?.city].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ") : "";
+  const meta = ev ? [next ? formatWhen(next.startsAt, undefined, "is", next.allDay) : null, ev.venue?.isPlaceholder ? ev.venue.address : ev.venue?.name, ev.venue?.city].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ") : "";
   const image = largestUrl(ev?.picture);
   const ink = INKS[ev?.categories[0]?.slug ?? ""] ?? OG.ink2;
   const { fonts, fontFamily } = await ogFontOptions();

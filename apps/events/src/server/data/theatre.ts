@@ -19,6 +19,8 @@ export type Production = {
   venueSlug: string | null;
   city: string | null;
   dates: Date[];
+  /** Dates above that are all-day (epoch ms): no clock time is shown for them. */
+  untimed: number[];
   soldOutDates: number;
   priceMin: number | null;
   isFree: boolean;
@@ -38,6 +40,7 @@ type Row = {
   venue_slug: string | null;
   city: string | null;
   dates: string[];
+  untimed: string[] | null;
   sold_out: number;
   price_min: number | null;
   is_free: boolean;
@@ -54,6 +57,7 @@ export async function listProductions(opts: { venue?: string; category?: string;
       (select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant, 'sourceUrl', i.source_url, 'origin', i.origin, 'credit', i.credit, 'creditUrl', i.credit_url) from images i where i.id = e.image_id and i.status = 'ok') as picture,
       v.id as venue_id, case when v.is_placeholder then v.address else v.name end as venue_name, case when v.is_placeholder then null else v.slug end as venue_slug, v.city,
       array_agg(o.starts_at::text order by o.starts_at) as dates,
+      array_agg(o.starts_at::text order by o.starts_at) filter (where o.all_day) as untimed,
       count(*) filter (where o.sold_out)::int as sold_out,
       min(coalesce(o.price_min, e.price_min)) as price_min, e.is_free, e.importance, e.kind::text as kind,
       (select c.slug from event_categories ec join categories c on c.id = ec.category_id where ec.event_id = e.id order by c.sort_order limit 1) as category_slug
@@ -77,6 +81,7 @@ export async function listProductions(opts: { venue?: string; category?: string;
     venueSlug: x.venue_slug,
     city: x.city,
     dates: (x.dates ?? []).map((d) => new Date(d)),
+    untimed: (x.untimed ?? []).map((d) => new Date(d).getTime()),
     soldOutDates: x.sold_out,
     priceMin: x.price_min,
     isFree: x.is_free,

@@ -1,5 +1,5 @@
 import { mapCategories } from "../categories";
-import { atTime, DAY_MS, decodeEntities, expandDaily, FREE_RE, isoDate, parsePriceIsk, stripHtml, truncate } from "../text";
+import { DAY_MS, decodeEntities, FREE_RE, isoDate, parsePriceIsk, publishedSlots, stripHtml, truncate } from "../text";
 import type { IngestEvent, IngestOccurrence, IngestVenue } from "../types";
 import type { Adapter, AdapterContext } from "./types";
 
@@ -77,10 +77,11 @@ export async function* fetchKopavogur(ctx: AdapterContext): AsyncGenerator<Inges
         continue;
       }
       if ((endDay ?? startDay) < today && startDay < today) continue;
-      const start = atTime(startDay, a.all_day_event ? "00:00" : a.start_time);
-      if (!start) continue;
-      const end = endDay && endDay !== startDay ? atTime(endDay, a.all_day_event ? "23:59" : a.end_time || a.start_time) : a.end_time ? atTime(startDay, a.end_time) : undefined;
-      const slots = expandDaily(start, end && end > start ? end : undefined, { from: ctx.now, horizonDays: 30 });
+      // all_day_event is the source saying there is no clock time; a range of days is a run (publishedSlots).
+      const slots = publishedSlots(
+        { startDay, endDay: endDay && /^\d{4}-\d{2}-\d{2}$/.test(endDay) ? endDay : undefined, startTime: a.all_day_event ? undefined : a.start_time, endTime: a.all_day_event ? undefined : a.end_time },
+        { from: ctx.now },
+      );
       if (slots.length === 0) continue;
 
       const terms = (p._embedded?.["wp:term"] ?? []).flat();
@@ -101,6 +102,7 @@ export async function* fetchKopavogur(ctx: AdapterContext): AsyncGenerator<Inges
       const occurrences: IngestOccurrence[] = slots.map((s) => ({
         startsAt: s.startsAt,
         endsAt: s.endsAt,
+        ...(s.allDay ? { allDay: true } : {}),
         ticketUrl,
         priceMin: price?.[0],
         priceMax: price?.[1],

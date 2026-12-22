@@ -1,4 +1,5 @@
 import "server-only";
+import { safeLinkHref } from "@/lib/safe-url";
 import { festivals, getDb, type Festival } from "@midar/db";
 import { asc, eq, getTableColumns, sql } from "drizzle-orm";
 import { pictureFrom, type Picture } from "@/lib/images";
@@ -22,6 +23,8 @@ export type ScheduleSlot = {
   occurrenceId: string;
   startsAt: Date;
   endsAt: Date | null;
+  /** A date with no clock time. */
+  allDay: boolean;
   eventId: string;
   slug: string;
   title: string;
@@ -46,12 +49,13 @@ export async function getFestival(slug: string) {
   const db = getDb();
   const [row] = await db.select({ ...getTableColumns(festivals), picture: heroPicture }).from(festivals).where(eq(festivals.slug, slug)).limit(1);
   if (!row) return null;
-  const f = { ...row, picture: pictureFrom(row.picture as never) };
+  const f = { ...row, url: safeLinkHref(row.url), picture: pictureFrom(row.picture as never) };
   const seed = hideSeedEvents() ? sql`and not e.is_seed` : sql``;
   const r = await db.execute<{
     occurrence_id: string;
     starts_at: string;
     ends_at: string | null;
+    all_day: boolean;
     event_id: string;
     slug: string;
     title: string;
@@ -67,7 +71,7 @@ export async function getFestival(slug: string) {
     price_max: number | null;
     is_free: boolean;
   }>(sql`
-    select o.id as occurrence_id, o.starts_at::text, o.ends_at::text, e.id as event_id, e.slug, e.title, e.title_en, e.image_url,
+    select o.id as occurrence_id, o.starts_at::text, o.ends_at::text, o.all_day, e.id as event_id, e.slug, e.title, e.title_en, e.image_url,
       case when v.is_placeholder then coalesce(v.address, v.city) else v.name end as venue_name,
       case when v.is_placeholder then null else v.slug end as venue_slug, v.is_placeholder as placeholder,
       fe.off_venue, o.sold_out, o.ticket_url, coalesce(o.price_min, e.price_min) as price_min, coalesce(o.price_max, e.price_max) as price_max, e.is_free
@@ -86,6 +90,7 @@ export async function getFestival(slug: string) {
       occurrenceId: x.occurrence_id,
       startsAt: new Date(x.starts_at),
       endsAt: x.ends_at ? new Date(x.ends_at) : null,
+      allDay: x.all_day === true,
       eventId: x.event_id,
       slug: x.slug,
       title: x.title,
@@ -95,7 +100,7 @@ export async function getFestival(slug: string) {
       venueSlug: x.venue_slug,
       offVenue: x.off_venue,
       soldOut: x.sold_out,
-      ticketUrl: x.ticket_url,
+      ticketUrl: safeLinkHref(x.ticket_url),
       priceMin: x.price_min,
       priceMax: x.price_max,
       isFree: x.is_free,

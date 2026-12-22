@@ -1,30 +1,38 @@
-import { readFile, writeFile } from "node:fs/promises";
 import type { NextRequest } from "next/server";
+import bookingSnapshot from "@/data/booking-restaurants.json";
 import { cronGuard } from "@/server/cron";
+import { lastChecked, probeLink, recordCheck } from "@/server/link-check";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-const FILE = new URL("../../../../data/booking-restaurants.json", import.meta.url);
+/** Stop starting new checks after this, so the response is out well inside maxDuration. */
+const BUDGET_MS = 240_000;
+/** Politeness between requests. */
+const PAUSE_MS = 1000;
 
-/** Weekly recheck. A booking URL that does not return 200 or a redirect is dropped from the snapshot. */
+/**
+ * Weekly recheck of the restaurant booking links. Each answer is stored in link_checks (the deployed
+ * filesystem is read-only, so the snapshot file is never written). Links are checked oldest first
+ * while the budget lasts; the rest are checked on the next run.
+ */
 export async function GET(req: NextRequest) {
   const denied = cronGuard(req);
   if (denied) return denied;
-  const snapshot = JSON.parse(await readFile(FILE, "utf8")) as { extracted: string; places: { bookingUrl: string }[] };
-  const kept = [];
-  const dropped: string[] = [];
-  for (const place of snapshot.places) {
-    const res = await fetch(place.bookingUrl, { method: "GET", redirect: "manual", headers: { "user-agent": "midar-quality/1.0" } }).catch(() => null);
-    const status = res?.status ?? 0;
-    if (status >= 200 && status < 400) kept.push(place);
-    else dropped.push(place.bookingUrl);
-    await new Promise((r) => setTimeout(r, 1000));
+  const started = Date.now();
+  const checked = await lastChecked("booking");
+  const urls = [...new Set((bookingSnapshot as { places: { bookingUrl: string }[] }).places.map((p) => p.bookingUrl).filter(Boolean))].sort(
+    (a, b) => (checked.get(a) ?? 0) - (checked.get(b) ?? 0),
+  );
+  const dead: string[] = [];
+  let done = 0;
+  for (const url of urls) {
+    if (Date.now() - started > BUDGET_MS) break;
+    const probe = await probeLink(url, { redirect: "manual" });
+    await recordCheck("booking", url, probe);
+    if (!probe.ok) dead.push(url);
+    done++;
+    await new Promise((r) => setTimeout(r, PAUSE_MS));
   }
-  try {
-    await writeFile(FILE, JSON.stringify({ extracted: new Date().toISOString().slice(0, 10), places: kept }, null, 2));
-  } catch {
-    // The deployment filesystem may be read-only. The response still names the dead links.
-  }
-  return Response.json({ ok: true, kept: kept.length, dropped });
+  return Response.json({ ok: true, checked: done, remaining: urls.length - done, dead }, { headers: { "cache-control": "no-store" } });
 }

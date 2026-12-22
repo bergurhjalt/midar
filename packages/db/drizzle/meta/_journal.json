@@ -71,6 +71,13 @@
       "when": 1793846213403,
       "tag": "0009_image_credit",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797965234691,
+      "tag": "0010_occurrence_sources_all_day",
+      "breakpoints": true
     }
   ]
 }

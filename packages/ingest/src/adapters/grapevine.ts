@@ -1,5 +1,5 @@
 import { mapCategories } from "../categories";
-import { decodeEntities, expandDaily, FREE_RE, stripHtml, truncate } from "../text";
+import { clockTime, decodeEntities, FREE_RE, isoDate, parseReykjavikIso, publishedSlots, stripHtml, truncate, type PublishedSlot } from "../text";
 import type { IngestEvent, IngestOccurrence, IngestStatus, IngestVenue } from "../types";
 import type { Adapter, AdapterContext } from "./types";
 
@@ -10,6 +10,10 @@ import type { Adapter, AdapterContext } from "./types";
  * and coordinates. The list page gives ids; detail pages are fetched only for new events or
  * ones whose list entry changed, capped per run, 1 request per second. Unchanged events are
  * re-emitted from the JSON-LD stored on their source row.
+ *
+ * Showings come from the list page, which has one row per showing ("Friday, January 8 · 20:00–22:00").
+ * The JSON-LD only gives the first start and the last end of a series, so it is never expanded into
+ * daily showings: a row with a date range and no single day is a run (see publishedSlots).
  */
 
 const BASE = "https://grapevine.is";
@@ -31,28 +35,93 @@ type LdEvent = {
   isAccessibleForFree?: boolean;
 };
 
-type ListEntry = { id: string; href: string; title: string; meta: string; location: string };
+/** One event on the list page; `metas` holds the date line of every row (one per showing). */
+type ListEntry = { id: string; href: string; title: string; meta: string; metas: string[]; location: string };
 type Raw = { meta: string; ld: LdEvent };
 
-function parseList(html: string): ListEntry[] {
-  const out: ListEntry[] = [];
-  const seen = new Set<string>();
+export function parseList(html: string): ListEntry[] {
+  const byId = new Map<string, ListEntry>();
   for (const m of html.matchAll(/<article class="infl-events-list__row"[^>]*data-event-id="(\d+)"[^>]*>([\s\S]*?)<\/article>/g)) {
     const id = m[1]!;
-    if (seen.has(id)) continue;
     const body = m[2]!;
+    const meta = stripHtml(/class="infl-events-list__meta">([\s\S]*?)<\/div>/.exec(body)?.[1] ?? "");
+    const known = byId.get(id);
+    if (known) {
+      if (meta && !known.metas.includes(meta)) {
+        known.metas.push(meta);
+        known.meta = known.metas.join(" | ");
+      }
+      continue;
+    }
     const link = /class="infl-events-list__title">\s*<a href="([^"]+)">([\s\S]*?)<\/a>/.exec(body);
     if (!link) continue;
-    seen.add(id);
-    out.push({
+    byId.set(id, {
       id,
       href: link[1]!,
       title: decodeEntities(stripHtml(link[2]!)),
-      meta: stripHtml(/class="infl-events-list__meta">([\s\S]*?)<\/div>/.exec(body)?.[1] ?? ""),
+      meta,
+      metas: meta ? [meta] : [],
       location: stripHtml(/class="infl-events-list__location">([\s\S]*?)<\/div>/.exec(body)?.[1] ?? ""),
     });
   }
-  return out;
+  return [...byId.values()];
+}
+
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const META_RE = /^(?:[a-z]+,\s*)?([a-z]+)\s+(\d{1,2})(?:\s*[–—-]\s*(?:[a-z]+,\s*)?([a-z]+)\s+(\d{1,2}))?(?:\s*(?:·|&middot;)\s*(\d{1,2}:\d{2})(?:\s*[–—-]\s*(\d{1,2}:\d{2}))?)?$/i;
+
+/**
+ * The list's date line carries no year. The year is the one that puts the day inside the JSON-LD's
+ * first-to-last range when there is one, otherwise the one nearest to now, no more than two days back.
+ */
+function dayWithYear(month: number, day: number, now: Date, range?: { from: Date; to: Date }): string {
+  const y = now.getUTCFullYear();
+  const options = [y - 1, y, y + 1].map((year) => new Date(Date.UTC(year, month, day)));
+  const slack = 2 * 86_400_000;
+  const inRange = range ? options.find((d) => d.getTime() >= range.from.getTime() - slack && d.getTime() <= range.to.getTime() + slack) : undefined;
+  const ahead = options.find((d) => d.getTime() >= now.getTime() - slack);
+  return isoDate(inRange ?? ahead ?? options[1]!);
+}
+
+/** The showings one list row publishes: a day with or without a time, or a run of days. */
+export function metaSlots(meta: string, now: Date, range?: { from: Date; to: Date }): PublishedSlot[] {
+  const m = META_RE.exec(meta.replace(/\s+/g, " ").trim());
+  if (!m) return [];
+  const month = MONTHS.indexOf(m[1]!.toLowerCase());
+  if (month < 0) return [];
+  const startDay = dayWithYear(month, Number(m[2]), now, range);
+  let endDay: string | undefined;
+  if (m[3]) {
+    const endMonth = MONTHS.indexOf(m[3].toLowerCase());
+    if (endMonth < 0) return [];
+    // The end is the first such day on or after the start.
+    const start = new Date(`${startDay}T00:00:00Z`);
+    const sameYear = new Date(Date.UTC(start.getUTCFullYear(), endMonth, Number(m[4])));
+    endDay = isoDate(sameYear >= start ? sameYear : new Date(Date.UTC(start.getUTCFullYear() + 1, endMonth, Number(m[4]))));
+  }
+  return publishedSlots({ startDay, endDay, startTime: m[5], endTime: m[6] }, { from: now });
+}
+
+/**
+ * Showings for one event: every list row's date line, or, when the list gave none we can read, the
+ * JSON-LD's single day. A multi-day JSON-LD range becomes a run, never daily clock times.
+ */
+export function grapevineSlots(metas: string[], ld: Pick<LdEvent, "startDate" | "endDate">, now: Date): PublishedSlot[] {
+  const start = parseReykjavikIso(ld.startDate);
+  const endRaw = parseReykjavikIso(ld.endDate);
+  const end = endRaw && start && endRaw >= start ? endRaw : start;
+  const range = start && end ? { from: new Date(`${isoDate(start)}T00:00:00Z`), to: end } : undefined;
+  const fromList = new Map<number, PublishedSlot>();
+  for (const meta of metas) for (const slot of metaSlots(meta, now, range)) if (!fromList.has(slot.startsAt.getTime())) fromList.set(slot.startsAt.getTime(), slot);
+  if (fromList.size) return [...fromList.values()].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  if (!start || !end) return [];
+  // Grapevine writes T00:00 for a listing without a time (its list row then shows no time either).
+  const timeOf = (d: Date) => clockTime(d.toISOString().slice(11, 16));
+  const untimed = timeOf(start) === "00:00" && timeOf(end) === "00:00";
+  return publishedSlots(
+    { startDay: isoDate(start), endDay: isoDate(end), startTime: untimed ? undefined : timeOf(start), endTime: untimed || end.getTime() === start.getTime() ? undefined : timeOf(end) },
+    { from: now },
+  );
 }
 
 function findEventLd(html: string): LdEvent | undefined {
@@ -87,11 +156,8 @@ function num(v: unknown): number | undefined {
   return undefined;
 }
 
-function toEvent(entry: ListEntry, ld: LdEvent, now: Date): IngestEvent | undefined {
-  const start = ld.startDate ? new Date(ld.startDate) : undefined;
-  if (!start || Number.isNaN(start.getTime())) return undefined;
-  const end = ld.endDate ? new Date(ld.endDate) : undefined;
-  const slots = expandDaily(start, end && !Number.isNaN(end.getTime()) && end > start ? end : undefined, { from: now, horizonDays: 30 });
+export function toEvent(entry: ListEntry, ld: LdEvent, now: Date): IngestEvent | undefined {
+  const slots = grapevineSlots(entry.metas, ld, now).filter((s) => (s.endsAt ?? s.startsAt).getTime() >= now.getTime() - 86_400_000);
   if (slots.length === 0) return undefined;
   const place = Array.isArray(ld.location) ? ld.location[0] : ld.location;
   let venue: IngestVenue | undefined;
@@ -123,7 +189,7 @@ function toEvent(entry: ListEntry, ld: LdEvent, now: Date): IngestEvent | undefi
   let status: IngestStatus | undefined;
   if (/EventCancelled/.test(ld.eventStatus ?? "")) status = "cancelled";
   else if (/EventPostponed|EventRescheduled/.test(ld.eventStatus ?? "")) status = "postponed";
-  const occurrences: IngestOccurrence[] = slots.map((s) => ({ startsAt: s.startsAt, endsAt: s.endsAt, status, priceMin, priceMax, ticketUrl: offer?.url || undefined }));
+  const occurrences: IngestOccurrence[] = slots.map((s) => ({ startsAt: s.startsAt, endsAt: s.endsAt, ...(s.allDay ? { allDay: true } : {}), status, priceMin, priceMax, ticketUrl: offer?.url || undefined }));
   return {
     source: grapevine.name,
     externalId: entry.id,

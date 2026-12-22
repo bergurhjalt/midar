@@ -14,7 +14,7 @@ import { eventTitle, localize, t, toLang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
 import { alternates } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
-import { formatDate, formatTime, formatWeekdayDate, isAllDay } from "@/lib/time";
+import { formatDate, formatTime, formatWeekdayDate } from "@/lib/time";
 import { getFestival, scheduleByDay } from "@/server/data/festivals";
 
 export const revalidate = 300;
@@ -142,7 +142,7 @@ export default async function FestivalPage({ params }: Props) {
                     {v.items.map((x) => (
                       <li key={x.occurrenceId} className="flex gap-3 py-2.5">
                         <span className="eyebrow w-16 shrink-0 tabular-nums" style={{ color: ink }}>
-                          {isAllDay(x.startsAt) ? (en ? "All day" : "Allan d.") : formatTime(x.startsAt, lang)}
+                          {x.allDay ? (en ? "All day" : "Allan d.") : formatTime(x.startsAt, lang)}
                         </span>
                         <span className="min-w-0">
                           <Link href={`/vidburdir/${x.slug}`} className="font-semibold leading-snug hover:underline">

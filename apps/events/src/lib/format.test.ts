@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatGenreList, formatPrice } from "./format";
+import { formatGenreList, formatNumericDate, formatPrice } from "./format";
 import { formatDateHeading, formatRange, formatWeekdayDate } from "./time";
 import { displayName, formatAddress, placeName, rankAreas } from "./place-name";
 
@@ -72,5 +72,12 @@ describe("place names", () => {
     assert.equal(placeName("grindavík"), "Grindavík");
     assert.deepEqual(rankAreas(["Kópavogur", "Egilsstöðum", "Reykjavík", "Egilsstaðir"]), ["Reykjavík", "Kópavogur", "Egilsstaðir"]);
     assert.equal(displayName("Höllin Í Vestmannaeyjum"), "Höllin í Vestmannaeyjum");
+  });
+});
+
+describe("formatNumericDate", () => {
+  it("writes a day as 21.12.2026", () => {
+    assert.equal(formatNumericDate("2026-12-21"), "21.12.2026");
+    assert.equal(formatNumericDate("2026-01-05"), "05.01.2026");
   });
 });

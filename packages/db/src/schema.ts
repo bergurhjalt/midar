@@ -71,6 +71,24 @@ export const images = pgTable(
   (t) => [uniqueIndex("images_source_url_uq").on(t.sourceUrl), index("images_status_idx").on(t.status)],
 );
 
+/**
+ * The last answer an outside link gave the weekly checks (restaurant booking pages, source pictures).
+ * The crons work oldest-checked first inside their time budget and carry on next run from here.
+ */
+export const linkChecks = pgTable(
+  "link_checks",
+  {
+    url: text("url").primaryKey(),
+    /** booking or image. */
+    kind: text("kind").notNull(),
+    /** HTTP status, 0 when there was no answer in time. */
+    status: integer("status").notNull(),
+    ok: boolean("ok").notNull(),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("link_checks_kind_checked_idx").on(t.kind, t.checkedAt)],
+);
+
 /** Nominatim answers, so the same address is never asked twice. */
 export const geocodeCache = pgTable("geocode_cache", {
   query: text("query").primaryKey(),
@@ -237,6 +255,12 @@ export const eventOccurrences = pgTable(
       .references(() => events.id, { onDelete: "cascade" }),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }),
+    /**
+     * The source gave a date and no clock time (an exhibition day, one day of a run). Set by ingest
+     * only when the source says so; starts_at is then that day at 00:00 and no time is shown. A real
+     * 00:00 start has all_day = false and shows "00:00".
+     */
+    allDay: boolean("all_day").notNull().default(false),
     /** Ef null gildir events.venue_id. */
     venueId: uuid("venue_id").references(() => venues.id, { onDelete: "set null" }),
     status: eventStatus("status").notNull().default("scheduled"),
@@ -259,6 +283,23 @@ export const eventOccurrences = pgTable(
     index("event_occurrences_on_sale_at_idx").on(t.onSaleAt),
     check("event_occurrences_ends_after_start", sql`${t.endsAt} is null or ${t.endsAt} >= ${t.startsAt}`),
   ],
+);
+
+/**
+ * Which sources list an occurrence. A merged event hears from several sources (tix and Hvirfill for
+ * one concert), and a source's run may cancel only the showings it stopped listing itself: an
+ * occurrence is cancelled when its last source drops it. last_seen_at is per source.
+ */
+export const occurrenceSources = pgTable(
+  "occurrence_sources",
+  {
+    occurrenceId: uuid("occurrence_id")
+      .notNull()
+      .references(() => eventOccurrences.id, { onDelete: "cascade" }),
+    sourceName: text("source_name").notNull(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.occurrenceId, t.sourceName] }), index("occurrence_sources_source_idx").on(t.sourceName, t.lastSeenAt)],
 );
 
 /** Structured fixture data for events of kind "match". One row per match event. */
@@ -413,7 +454,11 @@ export const ingestRuns = pgTable(
     /** Last N log lines. */
     log: jsonb("log").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   },
-  (t) => [index("ingest_runs_source_started_idx").on(t.sourceName, t.startedAt)],
+  (t) => [
+    index("ingest_runs_source_started_idx").on(t.sourceName, t.startedAt),
+    // One running run per source, so a manual run and the cron cannot overlap (runner.ts claimRun).
+    uniqueIndex("ingest_runs_one_running_uq").on(t.sourceName).where(sql`${t.status} = 'running'`),
+  ],
 );
 
 export const duplicateStatus = pgEnum("duplicate_status", ["pending", "merged", "dismissed"]);

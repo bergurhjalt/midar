@@ -148,7 +148,8 @@ const is = {
   tomorrowShort: "Á morgun",
   until: "til",
   opens: "Opnar",
-  openToday: "Opið í dag",
+  runsNow: "Stendur yfir",
+  runsUntil: (d: string) => `Stendur yfir til ${d}`,
   lastDayToday: "Lokadagur í dag",
   weekly: "Vikulega",
   priceFrom: (p: string) => `Frá ${p}`,
@@ -267,6 +268,7 @@ const is = {
   },
   generated: { poster: "Plakat" },
   notFound: { title: "Síðan fannst ekki", sub: "Hlekkurinn er úreltur eða rangt skrifaður.", home: "Á forsíðu" },
+  serverError: { title: "Eitthvað fór úrskeiðis", sub: "Síðan opnaðist ekki í þetta sinn. Reyndu aftur eftir smástund.", retry: "Reyna aftur", home: "Á forsíðu" },
 };
 
 type Dict = typeof is;
@@ -363,7 +365,8 @@ const en: Dict = {
   tomorrowShort: "Tomorrow",
   until: "until",
   opens: "Opens",
-  openToday: "Open today",
+  runsNow: "On now",
+  runsUntil: (d: string) => `Runs until ${d}`,
   lastDayToday: "Last day today",
   weekly: "Weekly",
   priceFrom: (p: string) => `From ${p}`,
@@ -482,6 +485,7 @@ const en: Dict = {
   },
   generated: { poster: "Poster" },
   notFound: { title: "Page not found", sub: "The link is out of date or mistyped.", home: "Home" },
+  serverError: { title: "Something went wrong", sub: "The page did not open this time. Try again in a moment.", retry: "Try again", home: "Home" },
 };
 
 const DICTS: Record<Lang, Dict> = { is, en };

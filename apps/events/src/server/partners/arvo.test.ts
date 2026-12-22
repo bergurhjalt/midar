@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { arvoConciergeEnabled, arvoStatus, hasTestMarker, holdArvoTable, requestArvoBooking, searchArvo } from "./arvo";
+import { arvoConciergeEnabled, arvoStatus, hasTestMarker, holdArvoTable, requestArvoBooking, searchArvo } from "./arvo-core";
 
 const production = { VERCEL_ENV: "production", ARVO_API_BASE: "https://partner.example", ARVO_API_KEY: "partner-key" };
 
@@ -68,6 +68,40 @@ describe("arvo partner", () => {
         hits.map((hit) => hit.key),
         ["real-hall", "contest-house"],
       );
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("treats NODE_ENV=production without VERCEL_ENV as production: no staging default, no staging URL", () => {
+    assert.equal(arvoStatus({ NODE_ENV: "production" }).configured, false);
+    assert.equal(arvoStatus({ NODE_ENV: "production" }).base, null);
+    assert.equal(arvoStatus({ NODE_ENV: "production", ARVO_API_BASE: "https://arvo-staging.fly.dev", ARVO_API_KEY: "k" }).reason, "blocked-staging");
+    assert.equal(arvoStatus({ NODE_ENV: "production", ARVO_API_BASE: "https://partner.example", ARVO_API_KEY: "k" }).reason, "ready");
+  });
+
+  it("keeps the staging default for a Vercel preview build", () => {
+    assert.equal(arvoStatus({ NODE_ENV: "production", VERCEL_ENV: "preview" }).base, "https://arvo-staging.fly.dev");
+  });
+
+  it("refuses an http base in production", () => {
+    assert.equal(arvoStatus({ NODE_ENV: "production", ARVO_API_BASE: "http://partner.example", ARVO_API_KEY: "k" }).configured, false);
+  });
+
+  it("drops a profile URL that is not https in production", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({ result: { structuredContent: { results: [
+          { key: "a", name: "Salurinn", profileUrl: "javascript:alert(1)" },
+          { key: "b", name: "Harpa", profileUrl: "http://partner.example/harpa" },
+          { key: "c", name: "Hof", profileUrl: "https://partner.example/hof" },
+        ] } } }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )) as typeof fetch;
+    try {
+      const hits = await searchArvo({}, { NODE_ENV: "production", ARVO_API_BASE: "https://partner.example", ARVO_API_KEY: "k" });
+      assert.deepEqual(hits.map((h) => [h.key, h.profileUrl]), [["a", null], ["b", null], ["c", "https://partner.example/hof"]]);
     } finally {
       globalThis.fetch = original;
     }

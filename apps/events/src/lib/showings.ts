@@ -1,12 +1,17 @@
 import { t, type Lang } from "./i18n";
 import { listingDay, showingDay } from "./time";
 
-type Showable = { starts: Date[]; occurrenceCount: number };
+type Showable = { starts: Date[]; occurrenceCount: number; untimed?: number[] };
+
+/** The start is an all-day listing (a date with no clock time), so no time is shown for it. */
+export function isUntimed(event: { untimed?: number[] }, d: Date): boolean {
+  return event.untimed?.includes(d.getTime()) ?? false;
+}
 
 /** The showings on `day` (ISO), by the same rule as the SQL grouping (listingDay); with no day, every start. */
 export function timesForDay(event: Showable, day?: string): Date[] {
   if (!day) return event.starts;
-  return event.starts.filter((d) => listingDay(d) === day);
+  return event.starts.filter((d) => listingDay(d, isUntimed(event, d)) === day);
 }
 
 /**

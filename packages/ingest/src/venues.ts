@@ -64,6 +64,10 @@ const ALIASES: [string, string][] = [
   ["heimur islenskrar tonlistar", "harpa"],
   ["the world of icelandic music", "harpa"],
   ["world of icelandic music", "harpa"],
+  // Grapevine's English name for Dómkirkjan (Kirkjustræti 16), so its listings join the Icelandic venue.
+  ["reykjavik s lutheran cathedral", "domkirkjan i reykjavik"],
+  ["reykjavik lutheran cathedral", "domkirkjan i reykjavik"],
+  ["reykjavik cathedral", "domkirkjan i reykjavik"],
   ["the national theatre", "thjodleikhusid"],
   ["reykjavik city theatre", "borgarleikhusid"],
 ];

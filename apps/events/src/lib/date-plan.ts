@@ -1,4 +1,5 @@
 import { bookingAction, bookingUrl, type BookingAction } from "./booking";
+import { isEnglishOnly } from "./text-lang";
 import { filePicture, type Picture } from "./images";
 import { sittingFits } from "./opening-hours";
 import type { Restaurant } from "./restaurants";
@@ -41,6 +42,9 @@ export type EveningPlan = {
   id: string;
   titleIs: string;
   titleEn: string;
+  /** The place named after the colon in titleIs, and "en" when the source only has an English name for it. */
+  placeIs: string | null;
+  placeIsLang: "en" | null;
   picture: Picture | null;
   eventTitle: string;
   categorySlug: string | null;
@@ -297,6 +301,8 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
       id: `${pair.place.website}-${pair.event.slug}-${index}`,
       titleIs: planTitle(pair.place, pair.event, "is"),
       titleEn: planTitle(pair.place, pair.event, "en"),
+      placeIs: pair.event.venueName || pair.place.name || null,
+      placeIsLang: isEnglishOnly(pair.event.venueName || pair.place.name) ? "en" : null,
       picture: filePicture(pair.place.image, `${pair.place.name} / ${pair.place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`) ?? pair.event.picture,
       eventTitle: pair.event.title,
       categorySlug: pair.event.categorySlug,

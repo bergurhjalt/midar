@@ -1,3 +1,4 @@
+import { safeLinkHref } from "./safe-url";
 import type { ImageVariant } from "@midar/db";
 import { GENERIC_RESTAURANT_IMAGES } from "./generic-restaurant-images";
 
@@ -121,7 +122,7 @@ export function pictureFrom(row: PictureRow | null | undefined): Picture | null 
     origin: row.origin ?? null,
     license,
     credit: sourceCredit(row.credit) ?? sourceCredit(license),
-    creditUrl: row.creditUrl ?? row.credit_url ?? null,
+    creditUrl: safeLinkHref(row.creditUrl ?? row.credit_url),
   };
 }
 

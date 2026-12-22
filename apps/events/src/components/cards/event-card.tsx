@@ -6,8 +6,8 @@ import { formatPlace } from "@/lib/place-name";
 import { eventTitle, t, type Lang } from "@/lib/i18n";
 import { creditLabel, type Picture } from "@/lib/images";
 import { groupListings } from "@/lib/group-listings";
-import { showingsLabel, timesForDay } from "@/lib/showings";
-import { formatDayLabel, formatRange, formatTime, formatWhen, isAllDay } from "@/lib/time";
+import { isUntimed, showingsLabel, timesForDay } from "@/lib/showings";
+import { formatDayLabel, formatRange, formatTime, formatWhen } from "@/lib/time";
 import type { EventSummary } from "@/server/data/events";
 import { Link } from "../lang";
 import { SaveButton } from "../saved";
@@ -66,7 +66,13 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
   const price = formatPrice(event.priceMin, event.priceMax, event.isFree, lang);
   const times = timesForDay(event, day);
   const first = times[0] ?? event.nextStart;
-  const when = day ? (isAllDay(first) ? formatDayLabel(first, now, lang) : `${formatDayLabel(first, now, lang)} ${s.at} ${times.slice(0, 3).map((d) => formatTime(d, lang)).join(", ")}`) : formatWhen(first, now, lang);
+  const untimed = times[0] ? isUntimed(event, first) : event.allDay;
+  const clock = times.filter((d) => !isUntimed(event, d));
+  const when = day
+    ? clock.length === 0
+      ? formatDayLabel(first, now, lang, untimed)
+      : `${formatDayLabel(first, now, lang, untimed)} ${s.at} ${clock.slice(0, 3).map((d) => formatTime(d, lang)).join(", ")}`
+    : formatWhen(first, now, lang, untimed);
   const showingLine = showingsLabel(event, lang, day, now);
   const place = placeLine(event);
   return (
@@ -167,7 +173,7 @@ export function FilmCard({ event, lang, priority = false, className, sizes = "(m
             {title}
           </Link>
         </h3>
-        {!day ? <p className="text-xs font-semibold tabular-nums text-ink">{formatDayLabel(first, now, lang)}</p> : null}
+        {!day ? <p className="text-xs font-semibold tabular-nums text-ink">{formatDayLabel(first, now, lang, times[0] ? isUntimed(event, first) : event.allDay)}</p> : null}
         {placeLine(event) ? <p className="text-xs break-words text-ink-2">{placeLine(event)}</p> : null}
         {showingLine ? <p className="text-xs text-ink-2">{showingLine}</p> : null}
         {shown.length ? (
@@ -206,7 +212,9 @@ export function MatchCard({ event, lang, className, day, now }: CardProps) {
   const s = t(lang);
   const m = event.match;
   const title = eventTitle(event, lang);
-  const first = timesForDay(event, day)[0] ?? event.nextStart;
+  const firstOfDay = timesForDay(event, day)[0];
+  const first = firstOfDay ?? event.nextStart;
+  const untimed = firstOfDay ? isUntimed(event, first) : event.allDay;
   const played = m?.result === "finished" && m.homeScore != null && m.awayScore != null;
   const sportLabel = m ? s.sports.sports[m.sport] ?? m.sport : "";
   const ticket = event.priceMin != null || !event.isFree;
@@ -226,8 +234,8 @@ export function MatchCard({ event, lang, className, day, now }: CardProps) {
               </span>
             ) : (
               <>
-                <span className="eyebrow text-ink-2">{formatDayLabel(first, now, lang)}</span>
-                <span className="plakat text-3xl tabular-nums sm:text-4xl">{isAllDay(first) ? "–" : formatTime(first, lang)}</span>
+                <span className="eyebrow text-ink-2">{formatDayLabel(first, now, lang, untimed)}</span>
+                <span className="plakat text-3xl tabular-nums sm:text-4xl">{untimed ? "–" : formatTime(first, lang)}</span>
               </>
             )}
             {played ? <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">{s.sports.finished}</span> : null}

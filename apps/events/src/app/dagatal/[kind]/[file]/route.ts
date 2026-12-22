@@ -33,6 +33,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
       uid: `${r.occurrence_id}@midar`,
       start: new Date(r.starts_at),
       end: r.ends_at ? new Date(r.ends_at) : null,
+      allDay: r.all_day,
       title: r.title,
       location: [r.venue, r.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(", ") || undefined,
       url: absoluteUrl(`/vidburdir/${r.slug}`),

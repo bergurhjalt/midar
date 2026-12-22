@@ -7,6 +7,8 @@ export type IcalEvent = {
   uid: string;
   start: Date;
   end?: Date | null;
+  /** A date with no clock time: written as a whole day. */
+  allDay?: boolean;
   title: string;
   description?: string;
   location?: string;
@@ -56,7 +58,7 @@ export function buildCalendar(opts: { name: string; description?: string; url?: 
   if (opts.url) lines.push(`URL:${opts.url}`);
   const stamp = utc(new Date());
   for (const e of opts.events) {
-    const allDay = e.start.getUTCHours() === 0 && e.start.getUTCMinutes() === 0;
+    const allDay = e.allDay === true;
     lines.push("BEGIN:VEVENT", `UID:${e.uid}`, `DTSTAMP:${stamp}`);
     if (allDay) {
       lines.push(`DTSTART;VALUE=DATE:${day(e.start)}`, `DTEND;VALUE=DATE:${day(new Date(e.start.getTime() + 86_400_000))}`);

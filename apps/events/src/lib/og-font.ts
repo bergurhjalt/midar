@@ -9,17 +9,23 @@ const CSS_URL = "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,
 // A legacy user agent makes Google return TTF or WOFF 1, both of which satori can parse (it cannot read woff2).
 const LEGACY_UA = "Mozilla/5.0 (Windows NT 6.1; WOW64; rv:35.0) Gecko/20100101 Firefox/35.0";
 
+/** Each Google request gets this long; a slow answer must not hold up an OG image. */
+const FETCH_TIMEOUT_MS = 5000;
+
 let cached: Promise<ArrayBuffer | null> | undefined;
 
-function ogDisplayFont(): Promise<ArrayBuffer | null> {
+/** Fetches the font once per server. A failure is not remembered, so the next image tries again. */
+export function ogDisplayFont(fetcher: typeof fetch = fetch): Promise<ArrayBuffer | null> {
   cached ??= (async () => {
     try {
-      const css = await fetch(CSS_URL, { headers: { "user-agent": LEGACY_UA } }).then((r) => (r.ok ? r.text() : ""));
+      const css = await fetcher(CSS_URL, { headers: { "user-agent": LEGACY_UA }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }).then((r) => (r.ok ? r.text() : ""));
       const url = /src: url\(([^)]+\.(?:ttf|otf|woff))\)/.exec(css)?.[1];
-      if (!url) return null;
-      const res = await fetch(url);
-      return res.ok ? res.arrayBuffer() : null;
+      if (!url) throw new Error("no font url in the stylesheet");
+      const res = await fetcher(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      if (!res.ok) throw new Error(`font fetch ${res.status}`);
+      return await res.arrayBuffer();
     } catch {
+      cached = undefined;
       return null;
     }
   })();

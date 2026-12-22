@@ -5,7 +5,7 @@ import { dedupeEvents } from "./dedupe";
 import { cleanupVenues } from "./venue-cleanup";
 import { recomputeImportance } from "./importance";
 import { autoLinkFestivals } from "./festivals";
-import { classifyEvents, detectAccessibility, detectAges } from "./classify";
+import { classifyEvents, detectAccessibility, detectAges, retireRunDays } from "./classify";
 import { fillFilmAges, fillFilmPosters } from "./films";
 import { geocodeVenues } from "./geocode";
 import { enrichImages } from "./images/pipeline";
@@ -51,6 +51,37 @@ export type RunReport = {
 
 const LOG_KEEP = 300;
 
+/** A run still "running" after this long died (function timeout, killed CLI); its claim lapses. */
+export const RUN_LEASE_MINUTES = 20;
+
+/** Postgres unique_violation on the one-running-run index, through either driver's error shape. */
+function isRunClash(err: unknown): boolean {
+  for (let e: unknown = err, i = 0; e && i < 4; e = (e as { cause?: unknown }).cause, i++) {
+    const x = e as { code?: string; message?: string; constraint?: string };
+    if (x.code === "23505" || x.constraint === "ingest_runs_one_running_uq" || /ingest_runs_one_running_uq/.test(x.message ?? "")) return true;
+  }
+  return false;
+}
+
+/**
+ * Claims the source for one run: inserts its "running" row, which a partial unique index allows once
+ * per source. A manual run and the cron for the same source therefore never overlap; the second one
+ * gets null and stops. A session advisory lock would not hold here: Neon over HTTP runs every query in
+ * its own session (see DECISIONS.md). A claim older than RUN_LEASE_MINUTES is closed as failed first.
+ */
+export async function claimRun(db: Database, source: string, trigger: IngestTrigger): Promise<string | null> {
+  await db.execute(sql`
+    update ingest_runs set status = 'failed', finished_at = now(), error = coalesce(error, 'Keyrslan stöðvaðist án niðurstöðu')
+    where source_name = ${source} and status = 'running' and started_at < now() - make_interval(mins => ${RUN_LEASE_MINUTES})`);
+  try {
+    const [row] = await db.insert(ingestRuns).values({ sourceName: source, trigger, status: "running" }).returning({ id: ingestRuns.id });
+    return row!.id;
+  } catch (err) {
+    if (isRunClash(err)) return null;
+    throw err;
+  }
+}
+
 function validate(ev: IngestEvent, now: Date): string | null {
   if (!ev.title?.trim()) return "missing title";
   if (!ev.externalId) return "missing externalId";
@@ -89,8 +120,12 @@ export async function runSource(adapterOrName: Adapter | string, opts: RunOption
   }
 
   if (!opts.dryRun) {
-    const [row] = await db.insert(ingestRuns).values({ sourceName: adapter.name, trigger: opts.trigger, status: "running" }).returning({ id: ingestRuns.id });
-    report.runId = row!.id;
+    const runId = await claimRun(db, adapter.name, opts.trigger);
+    if (!runId) {
+      emit(`${adapter.name} is already running (another run holds it); skipped`);
+      return finishReport({ runId: null, source: adapter.name, status: "failed", error: "skipped: another run of this source is in progress" }, startedMs, log);
+    }
+    report.runId = runId;
   }
 
   const known = new Map<string, KnownSource>();
@@ -173,6 +208,8 @@ export async function runSource(adapterOrName: Adapter | string, opts: RunOption
         report.queued = d.queued;
         if (d.queued) emit(`${d.queued} possible duplicate(s) queued for review`);
       }
+      const retired = await retireRunDays(db);
+      if (retired.cancelled) emit(`${retired.cancelled} run day(s) dropped where another source lists the real showings`);
       const linked = await autoLinkFestivals(db);
       if (linked) emit(`linked ${linked} event(s) to festivals`);
       // Kinds, ages and access from the data just written, then pictures and coordinates within what is left of the budget.

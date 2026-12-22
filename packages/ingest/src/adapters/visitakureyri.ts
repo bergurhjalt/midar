@@ -1,5 +1,5 @@
 import { mapCategories } from "../categories";
-import { DAY_MS, decodeEntities, expandDaily, normalize, stripHtml, truncate } from "../text";
+import { DAY_MS, decodeEntities, isoDate, normalize, publishedSlots, stripHtml, truncate } from "../text";
 import type { IngestEvent, IngestOccurrence } from "../types";
 import type { Adapter, AdapterContext } from "./types";
 
@@ -86,14 +86,7 @@ export async function* fetchVisitAkureyri(ctx: AdapterContext): AsyncGenerator<I
     }
     const [startTime, endTime] = parseTimes(field(block, "time"));
     const [startDay, endDay] = range;
-    const at = (day: Date, time: string | undefined) => {
-      const [h, m] = (time ?? "00:00").split(":").map(Number);
-      return new Date(day.getTime() + (h ?? 0) * 3_600_000 + (m ?? 0) * 60_000);
-    };
-    const start = at(startDay, startTime);
-    let end: Date | undefined = endTime || endDay > startDay ? at(endDay, endTime ?? startTime) : undefined;
-    if (end && end <= start) end = endTime ? new Date(end.getTime() + DAY_MS) : undefined;
-    const slots = expandDaily(start, end, { from: ctx.now, horizonDays: 30 });
+    const slots = publishedSlots({ startDay: isoDate(startDay), endDay: isoDate(endDay), startTime, endTime }, { from: ctx.now });
     if (slots.length === 0) continue;
 
     const location = field(block, "location");
@@ -101,7 +94,7 @@ export async function* fetchVisitAkureyri(ctx: AdapterContext): AsyncGenerator<I
     const categories = [...block.matchAll(/class="event__category">\s*([\s\S]*?)\s*<\/span>/g)].map((m) => decodeEntities(m[1]!.trim()));
     const image = /background-image:url\('([^']+)'\)/.exec(block)?.[1];
     const free = /no-charge/.test(block.slice(0, 400)) || categories.some((c) => /ókeypis/i.test(c));
-    const occurrences: IngestOccurrence[] = slots.map((s) => ({ startsAt: s.startsAt, endsAt: s.endsAt, priceMin: free ? 0 : undefined, priceMax: free ? 0 : undefined }));
+    const occurrences: IngestOccurrence[] = slots.map((s) => ({ startsAt: s.startsAt, endsAt: s.endsAt, ...(s.allDay ? { allDay: true } : {}), priceMin: free ? 0 : undefined, priceMax: free ? 0 : undefined }));
     const ev: IngestEvent = {
       source: visitakureyri.name,
       externalId: href.replace(/^\/is\/vidburdadagatal\//, "").replace(/\/$/, ""),

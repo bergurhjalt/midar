@@ -21,6 +21,7 @@ type Row = {
   image_url: string | null;
   venue: string | null;
   next_start: string;
+  next_all_day: boolean | null;
   price_min: number | null;
   price_max: number | null;
   is_free: boolean;
@@ -39,7 +40,7 @@ export async function sendAlerts(now = new Date()): Promise<AlertReport> {
   const r = await db.execute<Row>(sql`
     with sale as (
       -- Sale opened at on_sale_at, or when we first saw it if it was already on sale; a future on_sale_at waits.
-      select e.id, greatest(min(o.on_sale_at), max(e.created_at)) as opened, min(o.starts_at) as next_start,
+      select e.id, greatest(min(o.on_sale_at), max(e.created_at)) as opened, min(o.starts_at) as next_start, (array_agg(o.all_day order by o.starts_at))[1] as next_all_day,
         min(coalesce(o.price_min, e.price_min)) as price_min, max(coalesce(o.price_max, e.price_max)) as price_max
       from events e join event_occurrences o on o.event_id = e.id and o.status <> 'cancelled' and o.starts_at >= ${now}
       where e.status <> 'cancelled' and not e.is_seed
@@ -47,7 +48,7 @@ export async function sendAlerts(now = new Date()): Promise<AlertReport> {
     )
     select f.id as follow_id, c.id as contact_id, c.email, c.locale,
       coalesce(v.name, cat.name, org.name) as target_name,
-      e.id as event_id, e.slug, e.title, e.title_en, e.image_url, ev.name as venue, s.next_start::text, s.price_min, s.price_max, e.is_free
+      e.id as event_id, e.slug, e.title, e.title_en, e.image_url, ev.name as venue, s.next_start::text, s.next_all_day, s.price_min, s.price_max, e.is_free
     from follows f
     join email_contacts c on c.id = f.contact_id and c.unsubscribed_at is null and c.confirmed_at is not null
     left join venues v on f.kind = 'venue' and v.id = f.target_id
@@ -80,7 +81,7 @@ export async function sendAlerts(now = new Date()): Promise<AlertReport> {
       events: [...evs.values()].slice(0, 6).map((e) => ({
         title: lang === "en" && e.title_en ? e.title_en : e.title,
         url: absoluteUrl(localize(`/vidburdir/${e.slug}`, lang)),
-        when: formatWhen(new Date(e.next_start), now, lang),
+        when: formatWhen(new Date(e.next_start), now, lang, e.next_all_day === true),
         place: e.venue,
         price: formatPrice(e.price_min, e.price_max, e.is_free, lang),
         imageUrl: e.image_url,

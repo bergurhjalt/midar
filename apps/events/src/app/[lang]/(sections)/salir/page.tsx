@@ -10,7 +10,7 @@ import { alternates } from "@/lib/seo";
 import { listVenues } from "@/server/data/places";
 import { arvoConciergeEnabled, searchArvo } from "@/server/partners/arvo";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 

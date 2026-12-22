@@ -8,6 +8,7 @@ const NAMED_ENTITIES: Record<string, string> = {
   apos: "'",
   nbsp: " ",
   hellip: "…",
+  middot: "·",
   ndash: "–",
   mdash: "—",
   laquo: "«",
@@ -145,35 +146,73 @@ export function atTime(day: string, time: string | undefined | null): Date | und
   return Number.isNaN(d.getTime()) ? undefined : d;
 }
 
-export type DailySlot = { startsAt: Date; endsAt?: Date };
+/** "HH:MM" (or "H:MM", "HH:MM:SS") when the text holds a clock time, else undefined. */
+export function clockTime(s: string | undefined | null): string | undefined {
+  const m = /^(\d{1,2})[:.](\d{2})/.exec(s?.trim() ?? "");
+  if (!m) return undefined;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h <= 23 && min <= 59 ? `${String(h).padStart(2, "0")}:${m[2]}` : undefined;
+}
 
 /**
- * A multi-day listing (an exhibition, a festival) becomes one slot per day inside
- * [from, from + horizonDays), each at the listing's daily time window. Single-day input is
- * returned as is. Slots are capped so a year-long exhibition cannot flood the site.
+ * An ISO date-time as Reykjavík time. Iceland is UTC+0 all year with no daylight saving, so a string
+ * without a zone ("2026-12-21T20:00:00", "2026-12-21 20:00") is read as UTC, never in the zone of the
+ * server that happens to run the ingest. A string with Z or an offset keeps it. A bare date is that
+ * day at 00:00. Anything else is undefined.
  */
-export function expandDaily(start: Date, end: Date | undefined, opts: { from: Date; horizonDays?: number; maxSlots?: number }): DailySlot[] {
-  const horizonDays = opts.horizonDays ?? 30;
-  const maxSlots = opts.maxSlots ?? horizonDays;
-  const startDay = startOfUtcDay(start);
-  const endDay = end ? startOfUtcDay(end) : startDay;
-  // Same day, or an end time on the following day before the start time (a night out): one slot.
-  if (endDay.getTime() <= startDay.getTime() || (endDay.getTime() - startDay.getTime() === DAY_MS && end && end.getTime() - start.getTime() < DAY_MS)) {
-    return [{ startsAt: start, endsAt: end && end > start ? end : undefined }];
+export function parseReykjavikIso(s: string | undefined | null): Date | undefined {
+  const t = s?.trim();
+  if (!t) return undefined;
+  let iso: string;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) iso = `${t}T00:00:00Z`;
+  else if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(t)) iso = `${t.replace(" ", "T")}Z`;
+  else if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/i.test(t)) iso = t.replace(" ", "T");
+  else return undefined;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
+/** One showing as a source published it. allDay: a date with no clock time. */
+export type PublishedSlot = { startsAt: Date; endsAt?: Date; allDay?: boolean };
+
+const RUN_HORIZON_DAYS = 30;
+
+/**
+ * The showings a listing really publishes, never more. A clock time is only ever one the source gave.
+ *   - one day with a start time: one showing at that time (an end on the same night is kept, an end
+ *     before the start means it runs past midnight)
+ *   - one day without a time: one all-day showing on that day
+ *   - several days (a run, an exhibition, "18. sep - 19. des"): a run. No clock time is invented for
+ *     it, not even the first day's: one all-day marker per day inside [from, from + 30 days], each
+ *     carrying the run's last day as endsAt, so the site can say "Stendur yfir til 17. jan." and keep
+ *     it among exhibitions instead of in the evening's listings.
+ * Days are ISO "YYYY-MM-DD" in Reykjavík time.
+ */
+export function publishedSlots(input: { startDay: string; endDay?: string; startTime?: string; endTime?: string }, opts: { from: Date; horizonDays?: number }): PublishedSlot[] {
+  const start = atTime(input.startDay, "00:00");
+  if (!start) return [];
+  const endDayDate = input.endDay ? atTime(input.endDay, "00:00") : undefined;
+  const lastDay = endDayDate && endDayDate > start ? endDayDate : start;
+  const startTime = clockTime(input.startTime);
+  const endTime = clockTime(input.endTime);
+  const nights = Math.round((lastDay.getTime() - start.getTime()) / DAY_MS);
+  // A night out ("fös. 21:00 til lau. 02:00") is one showing, not a two-day run.
+  const overnight = nights === 1 && startTime && endTime && endTime < startTime;
+  if (nights === 0 || overnight) {
+    if (!startTime) return [{ startsAt: start, allDay: true }];
+    const startsAt = atTime(input.startDay, startTime)!;
+    let endsAt = endTime ? atTime(isoDate(lastDay), endTime) : undefined;
+    // "20:00–20:00" names no end; "21:00–00:00" ends after midnight.
+    if (endsAt && endsAt <= startsAt) endsAt = nights === 0 && endTime !== startTime ? new Date(endsAt.getTime() + DAY_MS) : undefined;
+    return [{ startsAt, ...(endsAt && endsAt > startsAt ? { endsAt } : {}) }];
   }
-  const timeOfDay = start.getTime() - startDay.getTime();
-  let endTimeOfDay = end ? end.getTime() - startOfUtcDay(end).getTime() : 0;
-  if (endTimeOfDay <= timeOfDay) endTimeOfDay = 0; // no usable daily closing time
-  const first = Math.max(startDay.getTime(), startOfUtcDay(opts.from).getTime());
-  const last = Math.min(endDay.getTime(), startOfUtcDay(opts.from).getTime() + horizonDays * DAY_MS);
-  const slots: DailySlot[] = [];
-  for (let day = first; day <= last && slots.length < maxSlots; day += DAY_MS) {
-    const startsAt = new Date(day + timeOfDay);
-    slots.push({ startsAt, endsAt: endTimeOfDay ? new Date(day + endTimeOfDay) : undefined });
-  }
-  if (slots.length === 0 && endDay.getTime() >= startOfUtcDay(opts.from).getTime()) {
-    slots.push({ startsAt: new Date(first + timeOfDay) });
-  }
+  const horizonDays = opts.horizonDays ?? RUN_HORIZON_DAYS;
+  const today = startOfUtcDay(opts.from).getTime();
+  const first = Math.max(start.getTime(), today);
+  const last = Math.min(lastDay.getTime(), today + horizonDays * DAY_MS);
+  const slots: PublishedSlot[] = [];
+  for (let day = first; day <= last; day += DAY_MS) slots.push({ startsAt: new Date(day), endsAt: lastDay, allDay: true });
   return slots;
 }
 

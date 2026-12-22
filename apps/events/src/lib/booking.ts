@@ -23,21 +23,32 @@ export function bookingUrl(website: string): string | null {
   }
 }
 
+/** Host of a URL without "www.", or null when the URL does not parse (it must never throw while rendering). */
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Primary restaurant action. Never a dead button.
+ * Primary restaurant action. Never a dead button. A booking URL that does not parse is ignored and
+ * the phone or the website is offered instead.
  * ARVO is used only when the caller already has a real ARVO booking URL for that vendor.
  */
 export function bookingAction(place: Pick<Restaurant, "website" | "phone" | "bookingUrl" | "bookingProvider">, arvoBookingUrl?: string | null): BookingAction | null {
   const stored = place.bookingUrl?.startsWith("https://") ? place.bookingUrl : null;
-  const book = arvoBookingUrl?.startsWith("https://") ? arvoBookingUrl : stored ?? bookingUrl(place.website);
-  if (book) {
-    const host = new URL(book).hostname.replace(/^www\./, "");
+  // ARVO first, then the stored booking page, then a website that is itself a booking page; the first that parses wins.
+  const book = [arvoBookingUrl?.startsWith("https://") ? arvoBookingUrl : null, stored, bookingUrl(place.website)].find((u): u is string => Boolean(u && hostOf(u)));
+  const host = book ? hostOf(book) : null;
+  if (book && host) {
     const provider = place.bookingProvider ?? (host === "dineout.is" || host.endsWith(".dineout.is") ? "dineout" : host === "noona.is" || host.endsWith(".noona.is") ? "noona" : null);
     const label = provider === "dineout" ? { labelIs: "Bóka borð hjá Dineout", labelEn: "Book a table with Dineout" } : provider === "noona" ? { labelIs: "Bóka borð hjá Noona", labelEn: "Book a table with Noona" } : { labelIs: "Bóka borð", labelEn: "Book a table" };
     return { kind: "book", href: book, ...label };
   }
   const phone = place.phone?.trim();
   if (phone) return { kind: "call", href: `tel:${phone.replace(/\s+/g, "")}`, labelIs: "Hringja", labelEn: "Call" };
-  if (place.website?.startsWith("http")) return { kind: "website", href: place.website, labelIs: "Vefsíða", labelEn: "Website" };
+  if (place.website && hostOf(place.website) && /^https?:\/\//i.test(place.website)) return { kind: "website", href: place.website, labelIs: "Vefsíða", labelEn: "Website" };
   return null;
 }

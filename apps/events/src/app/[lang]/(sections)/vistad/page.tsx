@@ -55,7 +55,7 @@ export default async function SavedPage({ params, searchParams }: Props) {
         <>
           <h2 className="sr-only">{en ? "Saved events" : "Vistaðir viðburðir"}</h2>
           <EventGrid events={items} lang={lang} priorityCount={4} now={now} />
-          {upcoming.length ? <PlanBuilder events={upcoming.map((e) => ({ id: e.id, title: eventTitle(e, lang), when: formatWhen(e.nextStart, now, lang) }))} /> : null}
+          {upcoming.length ? <PlanBuilder events={upcoming.map((e) => ({ id: e.id, title: eventTitle(e, lang), when: formatWhen(e.nextStart, now, lang, e.allDay) }))} /> : null}
         </>
       )}
     </Container>

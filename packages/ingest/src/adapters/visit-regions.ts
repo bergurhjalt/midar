@@ -1,5 +1,5 @@
 import { mapCategories } from "../categories";
-import { DAY_MS, decodeEntities, expandDaily, parsePriceIsk, stripHtml } from "../text";
+import { decodeEntities, isoDate, parsePriceIsk, publishedSlots, stripHtml } from "../text";
 import type { IngestEvent, IngestOccurrence } from "../types";
 import type { Adapter, AdapterContext } from "./types";
 import { parseIcelandicDateRange, parseTimes } from "./visitakureyri";
@@ -41,14 +41,11 @@ function slots(dateText: string, now: Date): IngestOccurrence[] {
   const range = parseIcelandicDateRange((datePart ?? "").replace(/\s+/g, " ").trim(), now);
   if (!range) return [];
   const [startTime, endTime] = parseTimes(timePart ?? "");
-  const at = (day: Date, time: string | undefined) => {
-    const [h, m] = (time ?? "00:00").split(":").map(Number);
-    return new Date(day.getTime() + (h ?? 0) * 3_600_000 + (m ?? 0) * 60_000);
-  };
-  const start = at(range[0], startTime);
-  let end: Date | undefined = endTime || range[1] > range[0] ? at(range[1], endTime ?? startTime) : undefined;
-  if (end && end <= start) end = endTime ? new Date(end.getTime() + DAY_MS) : undefined;
-  return expandDaily(start, end, { from: now, horizonDays: 30 }).map((s) => ({ startsAt: s.startsAt, endsAt: s.endsAt }));
+  return publishedSlots({ startDay: isoDate(range[0]), endDay: isoDate(range[1]), startTime, endTime }, { from: now }).map((s) => ({
+    startsAt: s.startsAt,
+    endsAt: s.endsAt,
+    ...(s.allDay ? { allDay: true } : {}),
+  }));
 }
 
 function makeAdapter(r: Region): Adapter {

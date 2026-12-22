@@ -4,6 +4,7 @@ import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { Link } from "@/components/lang";
 import { bookingAction } from "@/lib/booking";
 import { hasBookingLink } from "@/lib/date-plan";
+import { formatNumericDate } from "@/lib/format";
 import { formatOpeningHours } from "@/lib/opening-hours";
 import { committedRestaurant } from "@/lib/image-manifest";
 import { filePicture } from "@/lib/images";
@@ -105,7 +106,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
         <a className="underline" href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">
           OpenStreetMap contributors
         </a>
-        , ODbL. {restaurantSnapshot.extracted}. {en ? "Hours appear only when the map data states them. No prices are listed." : "Opnunartími sést aðeins þegar kortagögnin nefna hann. Ekkert verð er birt."}
+        , ODbL. {formatNumericDate(restaurantSnapshot.extracted)}. {en ? "Hours appear only when the map data states them. No prices are listed." : "Opnunartími sést aðeins þegar kortagögnin nefna hann. Ekkert verð er birt."}
       </p>
     </section>
   );

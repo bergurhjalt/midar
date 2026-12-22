@@ -9,6 +9,7 @@ type Row = {
   occurrence_id: string;
   starts_at: Date | string;
   ends_at: Date | string | null;
+  all_day: boolean;
   status: string;
   slug: string;
   title: string;
@@ -54,7 +55,7 @@ export async function loadFeed(kind: FeedKind, slug: string): Promise<Feed | nul
   };
   const seed = hideSeedEvents() ? sql`and not e.is_seed` : sql``;
   const r = await getDb().execute<Row>(sql`
-    select o.id as occurrence_id, o.starts_at, o.ends_at, o.status, e.slug, e.title, e.title_en,
+    select o.id as occurrence_id, o.starts_at, o.ends_at, o.all_day, o.status, e.slug, e.title, e.title_en,
       case when v.is_placeholder then v.address else v.name end as venue, v.address, v.city, o.ticket_url, greatest(e.updated_at, o.updated_at) as updated_at
     from event_occurrences o
     join events e on e.id = o.event_id

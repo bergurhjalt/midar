@@ -1,4 +1,5 @@
 import "server-only";
+import { safeLinkHref } from "@/lib/safe-url";
 import { getDb } from "@midar/db";
 import { sql } from "drizzle-orm";
 import { committedImage } from "@/lib/image-manifest";
@@ -118,7 +119,7 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
       cinema = { venueId: r.venue_id, venueName: r.venue_name, venueSlug: r.venue_slug, city: r.city, eventSlug: r.event_slug, times: [] };
       film.cinemas.push(cinema);
     }
-    cinema.times.push({ startsAt: new Date(r.starts_at), ticketUrl: r.ticket_url, soldOut: r.sold_out, eventSlug: r.event_slug, eventId: r.event_id });
+    cinema.times.push({ startsAt: new Date(r.starts_at), ticketUrl: safeLinkHref(r.ticket_url), soldOut: r.sold_out, eventSlug: r.event_slug, eventId: r.event_id });
     film.showings++;
   }
   // Most showings first, then title: the big releases lead the wall.

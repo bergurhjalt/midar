@@ -31,3 +31,12 @@ export function resolveSiteUrl(env: Record<string, string | undefined> = process
 export function isProductionBuild(env: Record<string, string | undefined> = process.env): boolean {
   return env.VERCEL_ENV === "production" || env.MIDAR_PRODUCTION_BUILD === "1";
 }
+
+/**
+ * True when this server is the public site: a production build (isProductionBuild), or any server
+ * started with NODE_ENV=production that is not a Vercel preview (next start on another host). Code that
+ * must never fall back to staging or to a development secret checks this, not VERCEL_ENV alone.
+ */
+export function isProductionRuntime(env: Record<string, string | undefined> = process.env): boolean {
+  return isProductionBuild(env) || (env.NODE_ENV === "production" && env.VERCEL_ENV !== "preview");
+}

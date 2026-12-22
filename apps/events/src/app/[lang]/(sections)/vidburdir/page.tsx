@@ -106,7 +106,7 @@ function groupByVenue(items: EventSummary[], lang: Lang): MapPoint[] {
   const byVenue = new Map<string, MapPoint>();
   for (const e of items) {
     if (e.lat == null || e.lng == null || !e.venueSlug) continue;
-    const line = `${eventTitle(e, lang)} · ${formatWhen(e.nextStart, undefined, lang)}`;
+    const line = `${eventTitle(e, lang)} · ${formatWhen(e.nextStart, undefined, lang, e.allDay)}`;
     const p = byVenue.get(e.venueSlug);
     if (p) {
       if (p.lines && p.lines.length < 5) p.lines.push(line);
