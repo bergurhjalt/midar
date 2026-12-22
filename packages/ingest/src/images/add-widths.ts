@@ -39,6 +39,18 @@ export function missingWidths(variants: ImageVariant[], originalWidth: number | 
   return widths.filter((w) => !have.has(w) && w < (originalWidth ?? largest) && w < largest);
 }
 
+/**
+ * Why this run must not write, or null. Pictures already in Blob (absolute URLs) need the Blob store,
+ * resolved by imageStore() exactly as upload-local does; a dry run writes nothing and always may run.
+ */
+export function storeProblem(rows: ImageVariant[][], store: Pick<ImageStore, "kind" | "reason">, dryRun: boolean): string | null {
+  if (dryRun) return null;
+  if (store.kind === "none") return `the image store is off${store.reason ? ` (${store.reason})` : ""}`;
+  const inBlob = rows.some((variants) => variants.some((v) => /^https?:\/\//.test(v.url)));
+  if (inBlob && store.kind !== "blob") return `the image store is "${store.kind}"; set BLOB_STORE_ID and VERCEL_OIDC_TOKEN (vercel env pull) before adding widths`;
+  return null;
+}
+
 async function readVariant(url: string): Promise<Buffer> {
   if (url.startsWith("/media/")) return readFile(join(localDir(), url.slice("/media/".length)));
   const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
@@ -55,7 +67,6 @@ export async function addImageWidths(
   const store = opts.store ?? imageStore();
   const widths = opts.widths ?? ADD_WIDTHS;
   const report: AddWidthsReport = { rows: 0, updated: 0, files: 0, bytes: 0, skipped: 0, failed: 0, dryRun, store: store.kind };
-  if (!dryRun && store.kind === "none") throw new Error(`the image store is off${store.reason ? ` (${store.reason})` : ""}`);
 
   const rows = await db
     .select({ id: images.id, sourceUrl: images.sourceUrl, origin: images.origin, width: images.width, variants: images.variants, bytes: images.bytes })
@@ -64,7 +75,11 @@ export async function addImageWidths(
     .orderBy(asc(images.fetchedAt))
     .limit(opts.limit ?? 100_000);
   report.rows = rows.length;
-  log(`images-widths: ${rows.length} stored picture(s) to check${dryRun ? " (dry run)" : ""}`);
+  // Same store resolution and refusal as upload-local: pictures that live in Blob get their new widths in Blob,
+  // through imageStore() (BLOB_STORE_ID + VERCEL_OIDC_TOKEN from .env.local), never in a local folder.
+  const problem = storeProblem(rows.map((r) => r.variants ?? []), store, dryRun);
+  if (problem) throw new Error(problem);
+  log(`images-widths: ${rows.length} stored picture(s) to check${dryRun ? " (dry run)" : ""}, store ${store.kind}`);
   const sharp = (await import("sharp")).default;
 
   for (const row of rows) {
@@ -73,6 +88,11 @@ export async function addImageWidths(
     const source = [...variants].filter(isWebp).sort((a, b) => b.w - a.w)[0];
     const key = source ? variantKey(source.url) : null;
     if (!missing.length || !source || !key) {
+      report.skipped++;
+      continue;
+    }
+    // A row still on /media URLs is upload-local's job; writing its widths to Blob would mix hosts in one row.
+    if (store.kind === "blob" && variants.some((v) => v.url.startsWith("/media/"))) {
       report.skipped++;
       continue;
     }

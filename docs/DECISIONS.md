@@ -338,7 +338,7 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Afturkallanlegt:** Já.
 
 ### 2026-12-22: Myndabreiddir 320, 480, 640, 960 og 1600
-- **Ákvörðun:** `STORE_WIDTHS` er nú 320, 480, 640, 960, 1600. Eldri myndir fá 320 og 640 með `pnpm ingest -- images-widths` (minnkað úr stærstu WebP-skránni, engin ný sókn). Myndir sem fylgja kóðanum fá sömu breiddir með `apps/events/scripts/add-committed-widths.mjs`: 480 px afrit veitingastaðamynda, 320/640 fyrir myndaskrá og staðarmyndir.
+- **Ákvörðun:** `STORE_WIDTHS` er nú 320, 480, 640, 960, 1600. Eldri myndir fá 320 og 640 með `pnpm ingest -- images-widths` (minnkað úr stærstu WebP-skránni, engin ný sókn), í sömu Blob-geymslu og `upload-local` (`BLOB_STORE_ID` og `VERCEL_OIDC_TOKEN` úr `.env.local`). Án þeirra neitar skipunin að skrifa myndir sem eru í Blob, og línum með `/media`-slóðum er sleppt. Myndir sem fylgja kóðanum fá sömu breiddir með `apps/events/scripts/add-committed-widths.mjs`: 480 px afrit veitingastaðamynda, 320/640 fyrir myndaskrá og staðarmyndir.
 - **Ástæða:** 390 px sími tók 960 px skrá á forsíðu. Prófað á staðbundnu afriti: 1.733 skrár, um 24 MB.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já. Gömlu breiddirnar eru óbreyttar.

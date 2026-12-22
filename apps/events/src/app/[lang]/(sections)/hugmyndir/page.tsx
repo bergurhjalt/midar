@@ -105,7 +105,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
                   titleNode={<PlanTitle plan={plan} en={en} />}
                   lines={[line, [walkLabel(plan.walkMin, lang), price(plan)].filter(Boolean).join(" · ")]}
                   picture={plan.picture}
-                  credit={plan.picture ? (plan.picture.origin === "restaurant" ? plan.picture.credit : (plan.picture.license ?? plan.picture.credit)) : null}
+                  credit={plan.picture?.origin === "restaurant" ? plan.picture.credit : undefined}
                   aspect="aspect-[4/3]"
                   poster={{ category: plan.categorySlug, line: query.area }}
                   sizes="(min-width: 1024px) 380px, 100vw"

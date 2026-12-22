@@ -140,7 +140,10 @@ export function imgAttrs(p: Picture, targetWidth = 480): { src: string; srcSet: 
 /** The credit to print under or on a picture: the named source, else the licence line or the host. */
 export function pictureCredit(p: Pick<Picture, "credit" | "license"> | null | undefined): string | null {
   if (!p) return null;
-  return p.credit?.trim() || creditLabel(p.license) || null;
+  const credit = p.credit?.trim();
+  // Some sources store the picture URL as its credit: show the source's name or host, never a raw URL.
+  if (credit) return /^https?:\/\//i.test(credit) ? sourceCredit(credit) ?? (creditLabel(credit) || null) : credit;
+  return creditLabel(p.license) || null;
 }
 
 /** Wider than tall: a 16:9 still, not a 2:3 poster. Such a picture is shown whole (object-contain) in a poster frame. */

@@ -9,6 +9,9 @@ describe("pictureCredit", () => {
     assert.equal(pictureCredit(pic("/a.webp", { credit: "Harpa" })), "Harpa");
     assert.equal(pictureCredit(null), null);
     assert.ok(pictureCredit(pic("/a.webp", { license: "CC BY-SA 4.0" })));
+    // A URL stored as the credit becomes the source name or host, never the raw URL.
+    assert.equal(pictureCredit(pic("/a.webp", { credit: "https://images.markus.live/x/poster.jpg?width=700" })), "Sambíóin");
+    assert.equal(pictureCredit(pic("/a.webp", { credit: "https://www.example.is/myndir/a.jpg" })), "example.is");
   });
 });
 
