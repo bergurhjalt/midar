@@ -45,7 +45,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="min-h-dvh font-sans antialiased">
         {/*
           No explicit <head> here: with one, React now and then hydrated the first element of <body>
-          against <head>'s children (#418, DECISIONS.md 2026-12-22). The theme script runs first in
+          against <head>'s children (#418, docs/DECISIONS.md 2026-12-22). The theme script runs first in
           <body> instead, still before anything paints. (next/script beforeInteractive only queues it
           for the Next runtime in the App Router, which would flash the light theme.)
         */}
