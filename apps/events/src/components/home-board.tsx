@@ -55,7 +55,7 @@ export function BleedCard({
       ) : (
         <GeneratedPoster title={title} line={place} category={event.categorySlug} lang={lang} size="hero" />
       )}
-      {event.picture && !event.picture.fromVenue ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" /> : null}
+      {event.picture && !event.picture.fromVenue ? <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/80 to-transparent" /> : null}
       <div className="absolute right-2 top-2 z-20">
         <SaveButton eventId={event.id} title={title} variant="overlay" />
       </div>

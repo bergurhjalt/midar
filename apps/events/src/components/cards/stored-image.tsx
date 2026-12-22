@@ -31,7 +31,7 @@ export function StoredImage({
   const a = imgAttrs({ ...picture, variants: webp.length ? webp : picture.variants }, targetWidth);
   const avifSet = avif.map((variant) => `${variant.url} ${variant.w}w`).join(", ");
   return (
-    <picture>
+    <picture className="absolute inset-0">
       {avifSet ? <source type="image/avif" srcSet={avifSet} sizes={sizes} /> : null}
       <img
         src={a.src}
@@ -44,8 +44,8 @@ export function StoredImage({
         fetchPriority={priority ? "high" : "low"}
         decoding="async"
         data-own={mark}
-        className={cn(priority ? "block w-full object-cover" : "h-full w-full object-cover", className)}
-        style={{ background: picture.dominant ?? "var(--paper-3)", aspectRatio: `${a.width} / ${a.height}`, ...style }}
+        className={cn("h-full w-full object-cover", className)}
+        style={{ background: picture.dominant ?? "var(--paper-3)", ...style }}
       />
     </picture>
   );
