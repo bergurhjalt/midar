@@ -376,6 +376,15 @@ export async function listEvents(partial: Partial<EventFilters>, limit = 8, rang
   return r.items;
 }
 
+/**
+ * SQL twin of listingDay() (lib/time.ts): the day a start is listed under, in Reykjavík time (UTC all
+ * year, as listingDay assumes). A midnight start is an all-day listing and keeps its own date.
+ */
+function listingDaySql(startsAt: typeof o.startsAt): SQL {
+  const local = sql`(${startsAt} at time zone 'Atlantic/Reykjavik')`;
+  return sql`(case when ${local}::time = '00:00' then ${local}::date else (${local} - interval '4 hours')::date end)`;
+}
+
 /** Í kvöld: starts from now (15 min grace) until 04:00, plus shows whose published end is still ahead. */
 export async function listTonight(partial: Partial<EventFilters>, now = new Date(), limit = 8): Promise<EventSummary[]> {
   const r = await searchEvents({ sort: "dags", page: 1, ...partial, when: undefined, day: undefined, limit }, now, undefined, { stillOn: true });
@@ -399,8 +408,8 @@ export async function listByDay(f: Omit<EventFilters, "sort" | "page" | "limit">
   const filters: EventFilters = { ...f, sort: "mikilvaegt", page: 1, limit: perDay };
   const where = whereFor(filters);
   const having = havingFor(filters);
-  // Night showings until 04:00 belong to the day before.
-  const dayOf = sql`((${o.startsAt} - interval '4 hours')::date)`;
+  // Night showings until 04:00 belong to the day before; a midnight (all-day) start keeps its date. Same as listingDay().
+  const dayOf = listingDaySql(o.startsAt);
   const rows = await db
     .select({ ...summaryColumns(), day: sql<string>`${dayOf}::text`, windowDays: sql<number>`(count(*) over (partition by ${e.id}))::int` })
     .from(e)
@@ -426,7 +435,9 @@ export async function listByDay(f: Omit<EventFilters, "sort" | "page" | "limit">
     list.push(shape(r as Raw));
     groups.set(day, list);
   }
-  return { groups: [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, items]) => ({ day, items, total: totals.get(day) ?? items.length })), total };
+  // The window reads to 04:00 past its end for night showings; an all-day start that late belongs to the next window.
+  const end = to.toISOString().slice(0, 10);
+  return { groups: [...groups.entries()].filter(([day]) => day < end).sort(([a], [b]) => a.localeCompare(b)).map(([day, items]) => ({ day, items, total: totals.get(day) ?? items.length })), total };
 }
 
 /** "Í gangi núna": exhibitions and programmes open today or soon, most important first. */
@@ -444,7 +455,7 @@ export async function daysWithEvents(f: Omit<EventFilters, "sort" | "page" | "li
   const filters: EventFilters = { ...f, day: undefined, when: undefined, sort: "dags", page: 1, limit: 1 };
   const where = whereFor(filters);
   const rows = await db
-    .selectDistinct({ day: sql<string>`((${o.startsAt} - interval '4 hours')::date)::text` })
+    .selectDistinct({ day: sql<string>`${listingDaySql(o.startsAt)}::text` })
     .from(e)
     .innerJoin(o, and(eq(o.eventId, e.id), ne(o.status, "cancelled"), gte(o.startsAt, from), lt(o.startsAt, to)))
     .leftJoin(v, eq(v.id, e.venueId))

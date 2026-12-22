@@ -1,4 +1,5 @@
 import type { EventSummary } from "@/server/data/events";
+import { listingDay as dayOf } from "./time";
 
 /** Which spoken language a cinema listing is: an Icelandic dub or the English original. */
 export type LanguageCut = "is" | "en" | "orig";
@@ -49,7 +50,7 @@ export function normalizeTitle(title: string): string {
 
 export function listingDay(event: Pick<EventSummary, "nextStart">, day?: string): string {
   if (day) return day;
-  return new Date(event.nextStart.getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
+  return dayOf(event.nextStart);
 }
 
 export function listingKey(event: Pick<EventSummary, "title" | "nextStart">, day?: string): string {

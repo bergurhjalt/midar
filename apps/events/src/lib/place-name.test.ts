@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatPlace } from "./place-name";
+import { formatPlace, townSuffix } from "./place-name";
 import { placedPhrase } from "./venue-case";
 
 describe("card place line", () => {
@@ -39,5 +39,17 @@ describe("photo credit", () => {
     assert.equal(creditLabel("https://images.markus.live/mcswebsites.blob width=700&height=400"), "images.markus.live");
     assert.equal(creditLabel("Tix"), "Tix");
     assert.equal(creditLabel(null), "");
+  });
+});
+
+describe("town after a linked venue name", () => {
+  it("is left out when the venue name carries the town", () => {
+    assert.equal(townSuffix("Sambíóin Akureyri", "Akureyri"), null);
+    assert.equal(townSuffix("Ráðhústorg, Akureyri", "Akureyri"), null);
+  });
+  it("is added when no name says it", () => {
+    assert.equal(townSuffix("Sambíóin Kringlunni", "Reykjavík"), "Reykjavík");
+    assert.equal(townSuffix("Græni hatturinn", "Akureyri"), "Akureyri");
+    assert.equal(townSuffix("Græni hatturinn", null), null);
   });
 });

@@ -62,7 +62,7 @@ function mergeBookings(places: Restaurant[]): Restaurant[] {
     if (hits.length !== 1) return place;
     used.add(hits[0]!.id);
     const booking = hits[0]!;
-    return { ...place, bookingUrl: booking.bookingUrl, bookingProvider: booking.provider, kind: booking.kind ?? place.kind ?? null, postcode: place.postcode ?? booking.postcode ?? null, image: booking.image ?? null, imageSource: booking.imageSource ?? null, lat: place.lat ?? booking.lat, lon: place.lon ?? booking.lon };
+    return { ...place, id: place.id || booking.id, bookingUrl: booking.bookingUrl, bookingProvider: booking.provider, kind: booking.kind ?? place.kind ?? null, postcode: place.postcode ?? booking.postcode ?? null, image: booking.image ?? null, imageSource: booking.imageSource ?? null, lat: place.lat ?? booking.lat, lon: place.lon ?? booking.lon };
   });
   for (const booking of bookings) {
     if (used.has(booking.id)) continue;
@@ -86,7 +86,22 @@ function mergeBookings(places: Restaurant[]): Restaurant[] {
       lon: booking.lon,
     });
   }
-  return merged;
+  return withIds(merged);
+}
+
+/**
+ * The OpenStreetMap extract has no ids (every `id` is ""), and lists keyed by id then repeat the
+ * key "" (React warns, and reconciliation can drop or duplicate cards). Give each place a stable,
+ * unique id: its own, else one built from name, town and position.
+ */
+function withIds(places: Restaurant[]): Restaurant[] {
+  const seen = new Set<string>();
+  return places.map((place) => {
+    let id = place.id || `osm:${foldName(place.name)}:${foldName(place.city ?? "")}:${place.lat ?? ""},${place.lon ?? ""}`;
+    for (let n = 2; seen.has(id); n++) id = `${place.id || id.replace(/#\d+$/, "")}#${n}`;
+    seen.add(id);
+    return id === place.id ? place : { ...place, id };
+  });
 }
 
 const osmSnapshot = snapshot as {

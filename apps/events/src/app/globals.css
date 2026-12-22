@@ -239,6 +239,12 @@ body::before {
   }
 }
 
+/* One search on the home: the page renders <span data-home>, and the header field steps aside.
+   Outside any layer, so it beats the md:block utility. */
+body:has([data-home]) .header-search {
+  display: none;
+}
+
 /* Poster print texture on generated fallbacks. */
 .print {
   background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 9px);

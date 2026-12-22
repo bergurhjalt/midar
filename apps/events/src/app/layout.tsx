@@ -40,11 +40,18 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const lang = (await headers()).get("x-midar-lang") === "en" ? "en" : "is";
   return (
+    // suppressHydrationWarning: the theme script sets data-theme on <html> before React hydrates.
     <html lang={lang} className={`${display.variable} ${text.variable} ${serif.variable}`} suppressHydrationWarning>
-      <head>
+      <body className="min-h-dvh font-sans antialiased">
+        {/*
+          No explicit <head> here: with one, React now and then hydrated the first element of <body>
+          against <head>'s children (#418, DECISIONS.md 2026-12-22). The theme script runs first in
+          <body> instead, still before anything paints. (next/script beforeInteractive only queues it
+          for the Next runtime in the App Router, which would flash the light theme.)
+        */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
-      <body className="min-h-dvh font-sans antialiased">{children}</body>
+        {children}
+      </body>
     </html>
   );
 }

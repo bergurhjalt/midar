@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** Fade only the edge that still hides a chip. The fade ignores taps, and wrapping rows have no fade. */
-export function ScrollFade({ className, children, wrapFrom = 820, label, arrows = false, prevLabel = "Fyrri", nextLabel = "Næsta", id }: { className?: string; children: ReactNode; wrapFrom?: number; label?: string; arrows?: boolean; prevLabel?: string; nextLabel?: string; /** For RailArrows in a section header. */ id?: string }) {
+export function ScrollFade({ className, frameClassName, children, wrapFrom = 820, label, arrows = false, prevLabel = "Fyrri", nextLabel = "Næsta", id }: { className?: string; /** Classes for the outer positioned frame (for example a height). */ frameClassName?: string; children: ReactNode; wrapFrom?: number; label?: string; arrows?: boolean; prevLabel?: string; nextLabel?: string; /** For RailArrows in a section header. */ id?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
 
@@ -38,7 +38,7 @@ export function ScrollFade({ className, children, wrapFrom = 820, label, arrows 
   };
   const arrow = "absolute top-1/2 z-20 hidden size-12 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-paper text-ink shadow-sm min-[820px]:grid";
   return (
-    <div className="relative">
+    <div className={frameClassName ? `relative ${frameClassName}` : "relative"}>
       {arrows ? (
         <button type="button" className={cnArrow(arrow, "left-1")} onClick={() => move(-1)} aria-label={prevLabel}>
           ‹

@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { committedImage } from "@/lib/image-manifest";
 import { filmSlug } from "@/lib/legacy-redirect";
 import { languageCut, mergeCuts, workKey, type LanguageCut } from "@/lib/group-listings";
+import { borrowVariantPosters } from "@/lib/film-format";
 import { pictureFrom, type Picture } from "@/lib/images";
 import { hideSeedEvents } from "@/lib/seed";
 import { addDays, parseDay, startOfDay } from "@/lib/time";
@@ -26,6 +27,8 @@ export type FilmCard = {
   dubbed: boolean;
   subtitles: string | null;
   poster: Picture | null;
+  /** Screening format from the title ("Infinity Vision", "IMAX", "3D"), shown as a badge. */
+  format?: string | null;
   /** Language cuts shown together on this card ("is" = Icelandic dub). */
   cuts: LanguageCut[];
   /** Other film keys that are the same title in another language cut. */
@@ -119,7 +122,7 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
     film.showings++;
   }
   // Most showings first, then title: the big releases lead the wall.
-  return mergeLanguageCuts([...films.values()]).sort((a, b) => b.showings - a.showings || a.title.localeCompare(b.title, "is"));
+  return borrowVariantPosters(mergeLanguageCuts([...films.values()])).sort((a, b) => b.showings - a.showings || a.title.localeCompare(b.title, "is"));
 }
 
 /** The work behind a cinema title: language cut and subtitle notes removed. */

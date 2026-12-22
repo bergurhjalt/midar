@@ -2,7 +2,6 @@ import { CalendarDays, Heart, House, Search } from "lucide-react";
 import { localize, t, type Lang } from "@/lib/i18n";
 import { SITE_NAME } from "@/lib/site";
 import { CategoryBar } from "./category-bar";
-import { HeaderSearch } from "./header-search";
 import { Link } from "./lang";
 import { LanguageSwitch, NavLink } from "./nav-link";
 import { ThemeToggle } from "./theme-toggle";
@@ -59,9 +58,9 @@ export function Header({ lang }: { lang: Lang }) {
     <header className="sticky top-0 z-40 border-b border-line bg-paper/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <Container className="flex h-14 items-center gap-4">
         <Logo lang={lang} />
-        <HeaderSearch>
-          <SearchForm lang={lang} className="hidden flex-1 md:block md:max-w-sm" />
-        </HeaderSearch>
+        {/* The home has its own search, so this one hides there by CSS (body:has([data-home]) in globals.css).
+            Decided on the server markup, not by usePathname, so the header hydrates the same on every page. */}
+        <SearchForm lang={lang} id="header-search" className="header-search hidden flex-1 md:block md:max-w-sm" />
         <nav aria-label={s.mainMenu} className="ml-auto hidden items-center gap-1 md:flex">
           <NavLink href="/vidburdir" className="inline-flex h-12 items-center rounded-sm px-3 text-sm font-semibold text-ink-2 hover:text-ink aria-[current=page]:bg-paper-3 aria-[current=page]:text-ink">
             {s.nav.events}

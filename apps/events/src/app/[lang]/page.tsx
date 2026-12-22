@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { List, Map as MapIcon } from "lucide-react";
 import { BookingButton } from "@/components/booking-button";
 import { ScrollFade } from "@/components/scroll-fade";
@@ -161,9 +162,15 @@ export default async function HomePage({ params, searchParams }: Props) {
   const bySlug = new Map<string, EventSummary>();
   for (const event of [...featured, ...today, ...tonight, ...tomorrow, ...weekend, ...music, ...films, ...kids, ...theatre, ...comedy]) bySlug.set(event.slug, event);
 
+  // Each part of the home is its own Suspense boundary. Nothing inside suspends (the data is awaited
+  // above), so the HTML streams inline and visible; the boundaries only matter at hydration: a
+  // mismatch re-renders that part on the client instead of the whole page (and with it the hero picture).
   return (
     <>
+      {/* Marks the home for CSS: the header search hides itself here (globals.css), decided on the server. */}
+      <span data-home hidden />
       <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: absoluteUrl(localize("/", lang)), inLanguage: lang }} />
+      <Suspense fallback={null}>
       <Container className="pt-3 pb-2">
         <div className="flex flex-col gap-2 min-[1440px]:flex-row min-[1440px]:items-center">
           <div className="flex items-center justify-between gap-2">
@@ -207,10 +214,12 @@ export default async function HomePage({ params, searchParams }: Props) {
           </p>
         ) : null}
       </Container>
+      </Suspense>
 
       <p className="sr-only" aria-live="polite">
         {parsed.filters.q || filters.region || filters.price || filters.kids ? (en ? `${featured.length} events` : `${featured.length} viðburðir`) : ""}
       </p>
+      <Suspense fallback={null}>
       <Container>
         {parsed.view === "kort" && !dinner ? (
           <div className="mt-4 h-[60vh] min-h-80 overflow-hidden rounded-[16px] border border-line">
@@ -221,29 +230,16 @@ export default async function HomePage({ params, searchParams }: Props) {
             <BleedCard event={hero} lang={lang} now={now} priority large heading="h2" sizes="(min-width: 1440px) 720px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)" className="aspect-[4/3] min-[820px]:aspect-[16/9] min-[1440px]:aspect-auto min-[1440px]:h-full min-[1440px]:min-h-[440px]" />
             {rest.length ? (
               <div className="min-[1440px]:h-full">
-                <ScrollFade className="flex snap-x snap-mandatory gap-2 overflow-x-auto min-[820px]:hidden">
-                  <ul className="flex gap-2">
-                  {rest.map((event) => (
-                    <li key={event.id} className="w-[72vw] shrink-0 snap-start">
-                      <BleedCard event={event} lang={lang} now={now} heading="h2" sizes="72vw" className="aspect-[4/3]" />
-                    </li>
-                  ))}
+                {/* One list for every width (unique heading ids): a swipe row under 820 px, two cards at 820, a 2 × 2 grid from 1440. */}
+                <ScrollFade frameClassName="min-[1440px]:h-full" className="snap-x snap-mandatory overflow-x-auto min-[820px]:overflow-visible min-[1440px]:h-full">
+                  <ul className="flex gap-2 min-[820px]:grid min-[820px]:grid-cols-2 min-[1440px]:h-full min-[1440px]:grid-rows-2">
+                    {rest.map((event, i) => (
+                      <li key={event.id} className={i < 2 ? "w-[72vw] shrink-0 snap-start min-[820px]:w-auto min-[1440px]:min-h-0" : "w-[72vw] shrink-0 snap-start min-[820px]:hidden min-[1440px]:block min-[1440px]:w-auto min-[1440px]:min-h-0"}>
+                        <BleedCard event={event} lang={lang} now={now} heading="h2" sizes="(min-width: 1440px) 240px, (min-width: 820px) calc(50vw - 32px), 72vw" className="aspect-[4/3] min-[820px]:aspect-[16/10] min-[1440px]:aspect-auto min-[1440px]:h-full min-[1440px]:min-h-[200px]" />
+                      </li>
+                    ))}
                   </ul>
                 </ScrollFade>
-                <ul className="hidden gap-2 min-[820px]:grid min-[820px]:grid-cols-2 min-[1440px]:hidden">
-                  {rest.slice(0, 2).map((event) => (
-                    <li key={event.id}>
-                      <BleedCard event={event} lang={lang} now={now} heading="h2" sizes="calc(50vw - 32px)" className="aspect-[16/10]" />
-                    </li>
-                  ))}
-                </ul>
-                <ul className="hidden h-full gap-2 min-[1440px]:grid min-[1440px]:grid-cols-2 min-[1440px]:grid-rows-2">
-                  {rest.map((event) => (
-                    <li key={event.id} className="min-h-0">
-                      <BleedCard event={event} lang={lang} now={now} heading="h2" sizes="240px" className="h-full min-h-[200px]" />
-                    </li>
-                  ))}
-                </ul>
               </div>
             ) : null}
           </div>
@@ -254,7 +250,11 @@ export default async function HomePage({ params, searchParams }: Props) {
             </Link>
           </EmptyState>
         )}
+      </Container>
+      </Suspense>
 
+      <Suspense fallback={null}>
+      <Container>
         {columns.length ? (
           <section className="mt-10" aria-labelledby="haegt-ad-gera">
             <h2 id="haegt-ad-gera" className="plakat mb-4 text-2xl sm:text-3xl">
@@ -390,6 +390,7 @@ export default async function HomePage({ params, searchParams }: Props) {
           </section>
         ) : null}
       </Container>
+      </Suspense>
     </>
   );
 }

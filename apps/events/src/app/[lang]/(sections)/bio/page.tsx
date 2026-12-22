@@ -68,6 +68,7 @@ function FilmWallCard({ f, lang, day, later, priority }: { f: FilmCard; lang: "i
         <div className="absolute bottom-2 left-2 flex flex-wrap gap-1">
           {f.cuts.length ? <CutBadges cuts={f.cuts} lang={lang} /> : f.dubbed ? <span className="rounded-xs bg-ink px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-paper">{s.dubbed}</span> : null}
           {f.subtitles ? <span className="rounded-xs bg-paper px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink">{f.subtitles.split(",")[0]}</span> : null}
+          {f.format ? <span data-format className="rounded-xs bg-ink px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-paper">{f.format}</span> : null}
         </div>
       </div>
       <div className="mt-0 flex min-w-0 flex-1 flex-col gap-1 min-[820px]:mt-2.5">

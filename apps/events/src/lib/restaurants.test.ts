@@ -4,6 +4,12 @@ import { cuisineLabel, restaurantLine, restaurantSnapshot } from "./restaurants"
 import { placeName } from "./place-name";
 
 describe("restaurants", () => {
+  it("gives every place a non-empty, unique id (list keys)", () => {
+    const ids = restaurantSnapshot.places.map((place) => place.id);
+    assert.ok(ids.every(Boolean), "empty id");
+    assert.equal(new Set(ids).size, ids.length, "duplicate id");
+  });
+
   it("writes a line only from stored facts", () => {
     const line = restaurantLine(
       {

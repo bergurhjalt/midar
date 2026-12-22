@@ -42,7 +42,8 @@ export function StoredImage({
         alt={alt}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "low"}
-        decoding="async"
+        // The LCP picture decodes with the frame it arrives in; async let the first paint go out without it.
+        decoding={priority ? "sync" : "async"}
         data-own={mark}
         className={cn("h-full w-full object-cover", className)}
         style={{ background: picture.dominant ?? "var(--paper-3)", ...style }}

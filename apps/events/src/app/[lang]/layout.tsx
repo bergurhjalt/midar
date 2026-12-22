@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { LangProvider } from "@/components/lang";
 import { SavedProvider } from "@/components/saved";
 import { BottomNav, Footer, Header } from "@/components/site-chrome";
@@ -25,10 +25,15 @@ export default async function SiteLayout({ children, params }: { children: React
           >
             {s.skip}
           </a>
-          <Header lang={lang} />
+          {/* Header and bottom nav read the pathname on the client; their own boundaries keep a mismatch there out of the page. */}
+          <Suspense fallback={null}>
+            <Header lang={lang} />
+          </Suspense>
           <main id="efni" className="pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
           <Footer lang={lang} />
-          <BottomNav lang={lang} />
+          <Suspense fallback={null}>
+            <BottomNav lang={lang} />
+          </Suspense>
         </div>
       </SavedProvider>
     </LangProvider>

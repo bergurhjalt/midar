@@ -86,3 +86,11 @@ export function formatPlace(names: string | readonly (string | null | undefined)
   if (town && !kept.some((name) => parts(name).includes(placeFold(town)) || placeFold(name).includes(placeFold(town)))) kept.push(town);
   return kept.join(" · ");
 }
+
+/** The town to print after a linked venue name, by formatPlace's rules; null when the name already says it. */
+export function townSuffix(venueName: string | null | undefined, city: string | null | undefined): string | null {
+  if (!venueName) return placeName(city) ?? null;
+  const line = formatPlace(venueName, city);
+  const prefix = `${venueName.trim()} · `;
+  return line.startsWith(prefix) ? line.slice(prefix.length) || null : null;
+}

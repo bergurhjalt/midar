@@ -12,6 +12,7 @@ import { categoryDef } from "@/lib/categories";
 import { formatGenreList } from "@/lib/format";
 import { t, toLang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
+import { townSuffix } from "@/lib/place-name";
 import { alternates } from "@/lib/seo";
 import { formatShowDay, formatTime, parseDay } from "@/lib/time";
 import { filmSlug, getFilm } from "@/server/data/films";
@@ -67,6 +68,7 @@ export default async function FilmPage({ params }: Props) {
       <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,300px)_1fr]">
         <div className="poster relative mx-auto aspect-[2/3] w-full max-w-[220px] overflow-hidden rounded-sm border border-line bg-paper-2 sm:max-w-[300px]" style={{ background: f.poster?.dominant ?? undefined }}>
           {f.poster ? <StoredImage picture={f.poster} sizes="300px" priority targetWidth={960} mark="film" /> : <GeneratedPoster title={f.title} line={f.runtimeMinutes ? s.film.runtime(f.runtimeMinutes) : null} category="kvikmyndir" lang={lang} size="hero" />}
+          {f.format ? <span data-format className="absolute bottom-2 left-2 rounded-xs bg-ink px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-paper">{f.format}</span> : null}
         </div>
         <div>
           <h1 className="plakat text-4xl sm:text-5xl">{f.title}</h1>
@@ -109,7 +111,7 @@ export default async function FilmPage({ params }: Props) {
                       ) : (
                         c.venueName
                       )}
-                      {c.city ? <span className="font-normal"> · {c.city}</span> : null}
+                      {townSuffix(c.venueName, c.city) ? <span className="font-normal"> · {townSuffix(c.venueName, c.city)}</span> : null}
                     </p>
                     <ul className="mt-1 flex flex-wrap gap-2">
                       {c.times.map((tm) =>

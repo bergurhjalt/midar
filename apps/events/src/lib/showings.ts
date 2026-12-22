@@ -1,0 +1,22 @@
+import { t, type Lang } from "./i18n";
+import { listingDay, showingDay } from "./time";
+
+type Showable = { starts: Date[]; occurrenceCount: number };
+
+/** The showings on `day` (ISO), by the same rule as the SQL grouping (listingDay); with no day, every start. */
+export function timesForDay(event: Showable, day?: string): Date[] {
+  if (!day) return event.starts;
+  return event.starts.filter((d) => listingDay(d) === day);
+}
+
+/**
+ * The count line under a card: "3 sýningar í dag" only when the card is shown under today,
+ * "3 sýningar" under any other day and in Stendur yfir (no day). Null for a single showing.
+ */
+export function showingsLabel(event: Showable, lang: Lang, day?: string, now: Date = new Date()): string | null {
+  const count = day ? timesForDay(event, day).length : event.occurrenceCount;
+  if (count <= 1) return null;
+  const base = t(lang).showings(count);
+  if (!day || day !== showingDay(now)) return base;
+  return lang === "en" ? `${base} today` : `${base} í dag`;
+}
