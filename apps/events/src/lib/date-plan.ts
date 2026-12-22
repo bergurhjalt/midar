@@ -212,7 +212,7 @@ function eventWord(category: string | null, lang: "is" | "en"): string {
 
 function areaPhrase(place: Restaurant, lang: "is" | "en"): string {
   if (place.postcode === "101") return lang === "en" ? "in the city centre" : "í miðbænum";
-  if (place.city) return lang === "en" ? `in ${place.city}` : `í ${place.city}`;
+  if (place.city) return lang === "en" ? `in ${place.city}` : `: ${place.city}`;
   return "";
 }
 
@@ -222,7 +222,9 @@ function planTitle(place: Restaurant, event: PlanEvent, lang: "is" | "en"): stri
   const area = areaPhrase(place, lang);
   const joiner = lang === "en" ? "and" : "og";
   const where = event.venueName || place.name;
-  return where ? `${food} ${joiner} ${show}: ${where}` : [food, joiner, show, area].filter(Boolean).join(" ");
+  // A colon before a name needs no declension ("Matur og bíó: Grasagarðurinn í Reykjavík"); "í miðbænum" is already dative.
+  if (where) return `${food} ${joiner} ${show}: ${where}`;
+  return `${[food, joiner, show].join(" ")}${area.startsWith(":") || !area ? area : ` ${area}`}`;
 }
 
 /** Build up to three plans from real restaurants and real events. */

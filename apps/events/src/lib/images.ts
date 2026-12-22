@@ -186,3 +186,14 @@ export function imageProps(url: string): { src: string; unoptimized?: boolean } 
     return { src: url, unoptimized: true };
   }
 }
+
+/** A credit for display: a stored URL becomes its host ("images.markus.live"), so a card never shows a raw link. */
+export function creditLabel(credit: string | null | undefined): string {
+  const text = credit?.trim() ?? "";
+  if (!/^https?:\/\//i.test(text)) return text;
+  try {
+    return new URL(text.split(/\s/)[0]!).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}

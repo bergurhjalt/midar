@@ -15,8 +15,27 @@ function isTitleCase(value: string): boolean {
  * English keeps title case only when the source wrote every genre that way.
  */
 const GENRE_EN: Record<string, string> = {
-  hasar: "Thriller",
-  hasarmynd: "Thriller",
+  hasar: "Action",
+  hasarmynd: "Action",
+  fantasía: "Fantasy",
+  ævisaga: "Biography",
+  ráðgáta: "Mystery",
+  ópera: "Opera",
+  gullmolar: "Classics",
+  bíótónar: "Music",
+  // English genres a source already sends.
+  action: "Action",
+  adventure: "Adventure",
+  animation: "Animation",
+  comedy: "Comedy",
+  crime: "Crime",
+  documentary: "Documentary",
+  family: "Family",
+  horror: "Horror",
+  mystery: "Mystery",
+  romance: "Romance",
+  thriller: "Thriller",
+  "science fiction": "Science Fiction",
   spenna: "Thriller",
   spennumynd: "Thriller",
   vísindaskáldskapur: "Science Fiction",
@@ -51,11 +70,12 @@ export function formatGenreList(genres: string[], lang: Lang = "is"): string {
   if (clean.length === 0) return "";
   const locale = lang === "en" ? "en-GB" : "is";
   const words = lang === "en"
-    ? clean.flatMap((genre) => {
+    ? [...new Set(clean.flatMap((genre) => {
         const mapped = GENRE_EN[genre.toLocaleLowerCase("is")];
         if (mapped) return [mapped];
-        return /[ðþæöáéíóúý]/i.test(genre) ? [] : [genre];
-      })
+        // Only a genre we can name in English; an Icelandic word or a series name ("Skvísubíó") is left out.
+        return [];
+      }))]
     : clean;
   if (words.length === 0) return "";
   if (lang === "en" && words.every(isTitleCase)) return words.join(", ");

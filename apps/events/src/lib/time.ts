@@ -106,6 +106,15 @@ export function showingDay(d: Date): string {
   return new Date(d.getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
 }
 
+/**
+ * The day a listing is shown under. Night showings until 04:00 belong to the evening before
+ * (showingDay), but a midnight start means "all day, no clock time" (isAllDay) and keeps its own
+ * date. The SQL twin is LISTING_DAY_SQL in server/data/events.ts; the two must agree.
+ */
+export function listingDay(d: Date): string {
+  return isAllDay(d) ? isoDay(d) : showingDay(d);
+}
+
 /** Date heading: "21. des." in Icelandic and "21 Dec" in English. */
 export function formatDateHeading(d: Date, lang: Lang = "is"): string {
   const day = formatDayNumber(d, lang).replace(/\.$/, "");

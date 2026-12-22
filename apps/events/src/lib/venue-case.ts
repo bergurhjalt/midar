@@ -30,3 +30,14 @@ export function venueInPhrase(name: string | null | undefined, lang: "is" | "en"
   const dative = venueDative(name);
   return dative.known ? `í ${dative.text}` : name;
 }
+
+/**
+ * "Viðburðir í Hörpu" when the dative is known, otherwise "Viðburðir: Grasagarðurinn í Reykjavík".
+ * The colon needs no declension, so an unknown name is never left in the nominative after "í".
+ */
+export function placedPhrase(prefix: string, name: string | null | undefined, lang: "is" | "en"): string {
+  if (!name) return prefix;
+  if (lang === "en") return `${prefix} at ${name}`;
+  const dative = venueDative(name);
+  return dative.known ? `${prefix} í ${dative.text}` : `${prefix}: ${name}`;
+}

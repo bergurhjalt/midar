@@ -62,7 +62,7 @@ function mergeBookings(places: Restaurant[]): Restaurant[] {
     if (hits.length !== 1) return place;
     used.add(hits[0]!.id);
     const booking = hits[0]!;
-    return { ...place, bookingUrl: booking.bookingUrl, bookingProvider: booking.provider, kind: booking.kind ?? place.kind ?? null, postcode: place.postcode ?? booking.postcode ?? null, image: booking.image ?? null, imageSource: booking.imageSource ?? null, lat: place.lat ?? booking.lat, lon: place.lon ?? booking.lon };
+    return { ...place, id: place.id || booking.id, bookingUrl: booking.bookingUrl, bookingProvider: booking.provider, kind: booking.kind ?? place.kind ?? null, postcode: place.postcode ?? booking.postcode ?? null, image: booking.image ?? null, imageSource: booking.imageSource ?? null, lat: place.lat ?? booking.lat, lon: place.lon ?? booking.lon };
   });
   for (const booking of bookings) {
     if (used.has(booking.id)) continue;
@@ -86,7 +86,22 @@ function mergeBookings(places: Restaurant[]): Restaurant[] {
       lon: booking.lon,
     });
   }
-  return merged;
+  return withIds(merged);
+}
+
+/**
+ * The OpenStreetMap extract has no ids (every `id` is ""), and lists keyed by id then repeat the
+ * key "" (React warns, and reconciliation can drop or duplicate cards). Give each place a stable,
+ * unique id: its own, else one built from name, town and position.
+ */
+function withIds(places: Restaurant[]): Restaurant[] {
+  const seen = new Set<string>();
+  return places.map((place) => {
+    let id = place.id || `osm:${foldName(place.name)}:${foldName(place.city ?? "")}:${place.lat ?? ""},${place.lon ?? ""}`;
+    for (let n = 2; seen.has(id); n++) id = `${place.id || id.replace(/#\d+$/, "")}#${n}`;
+    seen.add(id);
+    return id === place.id ? place : { ...place, id };
+  });
 }
 
 const osmSnapshot = snapshot as {
@@ -196,8 +211,9 @@ export function cuisinePhrase(raw: string, lang: Lang): string {
           .slice(0, -1)
           .map((part) => part.text)
           .join(", ")} ${lang === "en" ? "and" : "og"} ${parts.at(-1)!.text}`;
-  if (parts.every((part) => part.adjective)) return lang === "en" ? `${joined} food` : `${joined} matur`;
-  return joined;
+  const phrase = parts.every((part) => part.adjective) ? (lang === "en" ? `${joined} food` : `${joined} matur`) : joined;
+  // A label starts with a capital in both languages: "Borgari", "Burger".
+  return phrase.charAt(0).toLocaleUpperCase(lang === "en" ? "en-GB" : "is") + phrase.slice(1);
 }
 
 function kindLabel(place: Restaurant, lang: Lang): string {

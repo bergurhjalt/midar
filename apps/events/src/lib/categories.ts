@@ -60,3 +60,5 @@ export const categoryByPath = (path: string): CategoryDef | undefined => BY_PATH
 export const categoryLabel = (c: CategoryDef, lang: Lang) => (lang === "en" ? c.nameEn : c.name);
 /** The ink for a category slug, with a neutral fallback. */
 export const inkFor = (slug: string | null | undefined): string => categoryDef(slug)?.ink ?? "var(--cat-default)";
+/** Text colour on a category ink, per theme (globals.css --on-cat): white on the deep light inks, near-black on the bright dark inks and on Uppistand yellow. */
+export const onInkFor = (slug: string | null | undefined): string => (slug === "uppistand" ? "var(--on-cat-uppistand)" : "var(--on-cat)");

@@ -24,10 +24,13 @@ describe("formatGenreList", () => {
     assert.equal(formatGenreList(["Hasar", "Vísindaskáldskapur"], "is"), "Hasar, vísindaskáldskapur");
   });
 
-  it("keeps English title case only when the source wrote it", () => {
+  it("names genres in English on English pages, and leaves out the ones it cannot name", () => {
     assert.equal(formatGenreList(["Action", "Science Fiction"], "en"), "Action, Science Fiction");
-    assert.equal(formatGenreList(["action", "science fiction"], "en"), "Action, science fiction");
-    assert.equal(formatGenreList(["Hasar", "Vísindaskáldskapur"], "en"), "Thriller, Science Fiction");
+    assert.equal(formatGenreList(["action", "science fiction"], "en"), "Action, Science Fiction");
+    assert.equal(formatGenreList(["Hasar", "Vísindaskáldskapur"], "en"), "Action, Science Fiction");
+    assert.equal(formatGenreList(["Gullmolar", "Fantasía", "Skvísubíó"], "en"), "Classics, Fantasy");
+    assert.equal(formatGenreList(["Spenna", "Spennumynd"], "en"), "Thriller");
+    assert.equal(formatGenreList(["Skvísubíó"], "en"), "");
   });
 });
 

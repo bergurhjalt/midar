@@ -2,7 +2,7 @@
 
 import { Check, SlidersHorizontal, X } from "lucide-react";
 import { useRef } from "react";
-import { AGE_KEYS, hasActiveFilters, PRICE_BANDS, SORT_KEYS, toPageParams, type EventFilters, type PageView } from "@/lib/filters";
+import { AGE_KEYS, hasActiveFilters, PRICE_BANDS, SORT_KEYS, toPageParams, type EventFilters, type PageView } from "@/lib/filter-params";
 import { localize, t } from "@/lib/i18n";
 import { useLang } from "./lang";
 import { Link } from "./lang";

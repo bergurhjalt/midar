@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { t, type Lang } from "@/lib/i18n";
-import { groupListings } from "@/lib/group-listings";
+import { groupWorks } from "@/lib/group-listings";
 import type { EventSummary } from "@/server/data/events";
 import { EventCard } from "./cards/event-card";
 import { Rail, SectionHeader, cn } from "./ui";
@@ -30,7 +30,7 @@ export function EventRail({
   now?: Date;
   className?: string;
 }) {
-  const grouped = groupListings(events);
+  const grouped = groupWorks(events);
   if (grouped.length === 0 && !empty) return null;
   const id = `rail-${title.toLowerCase().replace(/[^a-z0-9áðéíóúýþæö]+/g, "-")}`;
   return (

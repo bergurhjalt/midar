@@ -39,6 +39,8 @@ export function placeHomeItems<T extends HomeItem>(input: {
   /** Cards with their own picture. Posters stay in the columns and out of the mosaic. */
   mosaic?: T[];
   mosaicLimit?: number;
+  /** What counts as the same item. Default: the id. The home passes the work key, so two sources for one show are one slot. */
+  keyOf?: (item: T) => string;
   columnLimit?: number;
 }): {
   wide: { mosaic: T[]; tonight: T[]; tomorrow: T[]; weekend: T[]; rails: T[][] };
@@ -47,11 +49,13 @@ export function placeHomeItems<T extends HomeItem>(input: {
   const mosaicLimit = input.mosaicLimit ?? 5;
   const columnLimit = input.columnLimit ?? 5;
   const mosaicPool = input.mosaic ?? input.tonight;
+  const keyOf = input.keyOf ?? ((item: T) => item.id);
   const take = (used: Set<string>, items: T[], n: number) => {
     const out: T[] = [];
     for (const item of items) {
-      if (used.has(item.id)) continue;
-      used.add(item.id);
+      const key = keyOf(item);
+      if (used.has(key)) continue;
+      used.add(key);
       out.push(item);
       if (out.length >= n) break;
     }

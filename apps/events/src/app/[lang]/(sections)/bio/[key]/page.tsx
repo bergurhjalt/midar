@@ -1,0 +1,144 @@
+import { Ticket } from "lucide-react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { StoredImage } from "@/components/cards/stored-image";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { JsonLd } from "@/components/json-ld";
+import { Link } from "@/components/lang";
+import { TicketLink } from "@/components/signals";
+import { Badge, Container } from "@/components/ui";
+import { categoryDef } from "@/lib/categories";
+import { formatGenreList } from "@/lib/format";
+import { t, toLang } from "@/lib/i18n";
+import { largestUrl } from "@/lib/images";
+import { townSuffix } from "@/lib/place-name";
+import { alternates } from "@/lib/seo";
+import { formatShowDay, formatTime, parseDay } from "@/lib/time";
+import { filmSlug, getFilm } from "@/server/data/films";
+
+export const revalidate = 300;
+
+type Props = { params: Promise<{ lang: string; key: string }> };
+const load = cache((key: string) => getFilm(decodeURIComponent(key)));
+const film = categoryDef("kvikmyndir")!;
+
+/** Drop a trailing line that only repeats the genre and age tags. */
+function filmDescription(description: string | null, facts: Array<string | null>): string | null {
+  if (!description) return null;
+  const lines = description.trim().split(/\n+/);
+  const last = lines.at(-1)?.trim() ?? "";
+  const repeats = facts.filter(Boolean).some((fact) => last.includes(String(fact)));
+  if (lines.length > 1 && repeats && last.length < 80) lines.pop();
+  return lines.join("\n\n").trim() || null;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { key, lang: l } = await params;
+  const lang = toLang(l);
+  const f = await load(key);
+  if (!f) return { title: lang === "en" ? "Film not found" : "Mynd fannst ekki" };
+  const img = largestUrl(f.poster);
+  return {
+    title: f.title,
+    description: lang === "is" && f.description ? f.description.slice(0, 200) : `${f.title}: ${t(lang).film.showtimes}.`,
+    alternates: alternates(`/bio/${filmSlug(f.key)}`, lang),
+    openGraph: img ? { images: [img] } : undefined,
+  };
+}
+
+export default async function FilmPage({ params }: Props) {
+  const { key, lang: l } = await params;
+  const lang = toLang(l);
+  const s = t(lang);
+  const f = await load(key);
+  if (!f) notFound();
+  const facts = [formatGenreList(f.genres, lang), f.runtimeMinutes ? s.film.runtime(f.runtimeMinutes) : null, f.ageRating, f.dubbed ? s.film.dubbed : null, f.subtitles ? `${s.film.subtitles}: ${f.subtitles}` : null].filter(Boolean);
+
+  return (
+    <Container className="pt-6 sm:pt-10">
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "Movie", name: f.title, alternateName: f.originalTitle ?? undefined, image: largestUrl(f.poster), description: lang === "is" ? f.description ?? undefined : undefined, duration: f.runtimeMinutes ? `PT${f.runtimeMinutes}M` : undefined }} />
+      <nav aria-label={lang === "en" ? "Breadcrumb" : "Slóð"} className="text-sm text-ink-2">
+        <Link href="/bio" className="inline-flex min-h-12 items-center hover:underline">
+          {s.film.title}
+        </Link>
+        {" / "}
+        <span>{f.title}</span>
+      </nav>
+      <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,300px)_1fr]">
+        <div className="poster relative mx-auto aspect-[2/3] w-full max-w-[220px] overflow-hidden rounded-sm border border-line bg-paper-2 sm:max-w-[300px]" style={{ background: f.poster?.dominant ?? undefined }}>
+          {f.poster ? <StoredImage picture={f.poster} sizes="300px" priority targetWidth={960} mark="film" /> : <GeneratedPoster title={f.title} line={f.runtimeMinutes ? s.film.runtime(f.runtimeMinutes) : null} category="kvikmyndir" lang={lang} size="hero" />}
+          {f.format ? <span data-format className="absolute bottom-2 left-2 rounded-xs bg-ink px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-paper">{f.format}</span> : null}
+        </div>
+        <div>
+          <h1 className="plakat text-4xl sm:text-5xl">{f.title}</h1>
+          {f.originalTitle && f.originalTitle !== f.title ? <p className="mt-1 text-ink-2">{f.originalTitle}</p> : null}
+          {facts.length ? (
+            <ul className="mt-4 flex flex-wrap gap-1.5">
+              {facts.map((x) => (
+                <li key={x}>
+                  <Badge>{x}</Badge>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {lang === "is" && filmDescription(f.description, facts) ? (
+            <p className="mt-6 max-w-prose text-lg leading-relaxed" lang="is">
+              {filmDescription(f.description, facts)}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <section aria-labelledby="synt" className="mt-12">
+        <h2 id="synt" className="plakat border-b-2 pb-2 text-2xl sm:text-3xl" style={{ borderColor: film.ink }}>
+          {s.film.showtimes}
+        </h2>
+        <div className="mt-4 flex flex-col">
+          {f.days.map((d) => (
+            <section key={d.day} aria-labelledby={`d-${d.day}`} className="border-b border-line py-4">
+              <h3 id={`d-${d.day}`} className="text-sm font-semibold">
+                {formatShowDay(parseDay(d.day), lang)}
+              </h3>
+              <ul className="mt-2 flex flex-col gap-3">
+                {d.cinemas.map((c) => (
+                  <li key={c.venueId} id={`d-${d.day}-${c.venueSlug ?? c.venueId}`}>
+                    <p className="text-sm font-semibold text-ink-2">
+                      {c.venueSlug ? (
+                        <Link href={`/stadir/${c.venueSlug}`} className="hover:underline">
+                          {c.venueName}
+                        </Link>
+                      ) : (
+                        c.venueName
+                      )}
+                      {townSuffix(c.venueName, c.city) ? <span className="font-normal"> · {townSuffix(c.venueName, c.city)}</span> : null}
+                    </p>
+                    <ul className="mt-1 flex flex-wrap gap-2">
+                      {c.times.map((tm) =>
+                        tm.ticketUrl && !tm.soldOut ? (
+                          <li key={tm.startsAt.toISOString()}>
+                            <TicketLink eventId={tm.eventId} href={tm.ticketUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-1 rounded-xs border border-ink bg-paper px-3 text-sm font-semibold tabular-nums hover:bg-ink hover:text-paper">
+                              <Ticket aria-hidden className="size-3.5" /> {formatTime(tm.startsAt, lang)}
+                              <span className="sr-only">
+                                , {s.tickets}, {s.opensNewTab}
+                              </span>
+                            </TicketLink>
+                          </li>
+                        ) : (
+                          <li key={tm.startsAt.toISOString()} className="inline-flex min-h-12 items-center rounded-xs border border-line-strong px-3 text-sm font-semibold tabular-nums">
+                            {formatTime(tm.startsAt, lang)}
+                            {tm.soldOut ? <span className="ml-1 text-xs uppercase text-ink-2">{s.soldOut}</span> : null}
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </section>
+    </Container>
+  );
+}
