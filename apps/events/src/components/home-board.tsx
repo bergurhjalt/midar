@@ -50,18 +50,18 @@ export function BleedCard({
   const place = event.venueName;
   return (
     <article data-card="event" className={cn("group relative overflow-hidden rounded-[16px] bg-ink", className)}>
-      {event.picture ? (
-        <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} alt="" mark={event.picture.fromVenue ? "venue" : "event"} />
+      {event.picture && !event.picture.fromVenue ? (
+        <StoredImage picture={event.picture} sizes={sizes} priority={priority} targetWidth={480} alt="" mark="event" />
       ) : (
         <GeneratedPoster title={title} line={place} category={event.categorySlug} lang={lang} size="hero" />
       )}
-      {event.picture ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" /> : null}
+      {event.picture && !event.picture.fromVenue ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" /> : null}
       <div className="absolute right-2 top-2 z-20">
         <SaveButton eventId={event.id} title={title} variant="overlay" />
       </div>
       <Link href={`/vidburdir/${event.slug}`} className="absolute inset-0 z-10" aria-labelledby={`card-${event.id}`} />
-      <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 z-10 p-3", event.picture ? "text-white" : "sr-only")}>
-        {event.picture && label ? (
+      <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 z-10 p-3", event.picture && !event.picture.fromVenue ? "text-white" : "sr-only")}>
+        {event.picture && !event.picture.fromVenue && label ? (
           <span className="mb-1 inline-flex max-w-full break-words rounded-full bg-paper px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink">
             {label}
           </span>
@@ -92,8 +92,8 @@ export function CompactRow({ event, lang, now }: { event: EventSummary; lang: La
   return (
     <article data-card="event" className="relative flex items-start gap-2 border-b border-line py-2 last:border-0">
       <div className="relative size-[72px] shrink-0 overflow-hidden rounded-[16px] bg-paper-3">
-        {event.picture ? (
-          <StoredImage picture={event.picture} sizes="72px" targetWidth={160} alt="" mark={event.picture.fromVenue ? "venue" : "event"} />
+        {event.picture && !event.picture.fromVenue ? (
+          <StoredImage picture={event.picture} sizes="72px" targetWidth={160} alt="" mark="event" />
         ) : (
           <GeneratedPoster title={title} category={event.categorySlug} lang={lang} size="tile" />
         )}
@@ -155,8 +155,8 @@ export function PosterTile({ event, lang, now }: { event: EventSummary; lang: La
     <li className="w-[148px] shrink-0 snap-start">
       <article data-card="event" className="relative">
         <div className="relative aspect-[2/3] overflow-hidden rounded-[16px] bg-paper-3">
-          {event.picture ? (
-            <StoredImage picture={event.picture} sizes="148px" targetWidth={320} alt="" mark={event.picture.fromVenue ? "venue" : "event"} />
+          {event.picture && !event.picture.fromVenue ? (
+            <StoredImage picture={event.picture} sizes="148px" targetWidth={320} alt="" mark="event" />
           ) : (
             <GeneratedPoster title={title} line={event.venueName} category="kvikmyndir" lang={lang} />
           )}
