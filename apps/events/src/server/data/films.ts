@@ -2,6 +2,8 @@ import "server-only";
 import { getDb } from "@midar/db";
 import { sql } from "drizzle-orm";
 import { committedImage } from "@/lib/image-manifest";
+import { filmSlug } from "@/lib/legacy-redirect";
+import { languageCut, mergeCuts, workKey, type LanguageCut } from "@/lib/group-listings";
 import { pictureFrom, type Picture } from "@/lib/images";
 import { hideSeedEvents } from "@/lib/seed";
 import { addDays, parseDay, startOfDay } from "@/lib/time";
@@ -24,6 +26,8 @@ export type FilmCard = {
   dubbed: boolean;
   subtitles: string | null;
   poster: Picture | null;
+  /** Language cuts shown together on this card ("is" = Icelandic dub). */
+  cuts: LanguageCut[];
   /** Other film keys that are the same title in another language cut. */
   aliases: string[];
   /** First event slug, for the link. */
@@ -97,6 +101,7 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
         subtitles: r.subtitles,
         poster: pictureFrom(r.poster as never) ?? committedImage({ filmKey: r.key, title: r.title }),
         aliases: [],
+        cuts: languageCut(r.title).cut ? [languageCut(r.title).cut!] : r.dubbed ? ["is"] : [],
         eventSlug: r.event_slug,
         importance: r.importance,
         cinemas: [],
@@ -117,21 +122,19 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
   return mergeLanguageCuts([...films.values()]).sort((a, b) => b.showings - a.showings || a.title.localeCompare(b.title, "is"));
 }
 
+/** The work behind a cinema title: language cut and subtitle notes removed. */
 function filmBase(title: string): string {
-  return title
-    .replace(/\s*\([^)]*(?:tal|sub|dub|texti)[^)]*\)/gi, "")
-    .replace(/\s*[-–:]\s*(?:íslenskt tal|ísl\.?\s*tal|enskt tal).*/i, "")
-    .trim()
-    .toLocaleLowerCase("is");
+  return workKey(title.replace(/\s*\([^)]*(?:sub|texti)[^)]*\)/gi, ""));
 }
 
+/** Language cuts of one film are one card: one title, every cinema, and a badge per cut. */
 function mergeLanguageCuts(films: FilmCard[]): FilmCard[] {
   const grouped = new Map<string, FilmCard>();
   for (const film of films) {
     const base = filmBase(film.title);
     const prev = grouped.get(base);
     if (!prev) {
-      grouped.set(base, film);
+      grouped.set(base, { ...film, title: languageCut(film.title).base });
       continue;
     }
     prev.aliases.push(film.key);
@@ -147,7 +150,8 @@ function mergeLanguageCuts(films: FilmCard[]): FilmCard[] {
     }
     prev.showings += film.showings;
     if (!prev.poster) prev.poster = film.poster;
-    prev.dubbed = prev.dubbed || film.dubbed || /tal/i.test(film.title);
+    prev.cuts = mergeCuts(prev, film);
+    prev.dubbed = prev.dubbed || film.dubbed || prev.cuts.includes("is");
   }
   return [...grouped.values()];
 }
@@ -155,9 +159,7 @@ function mergeLanguageCuts(films: FilmCard[]): FilmCard[] {
 export type FilmDetail = FilmCard & { description: string | null; days: { day: string; cinemas: CinemaTimes[] }[] };
 
 /** One film with its showtimes per day per cinema for the next 14 days. */
-export function filmSlug(key: string): string {
-  return key.toLowerCase().replace(/[^a-z0-9ðþæöáéíóúý]+/gi, "-").replace(/^-|-$/g, "");
-}
+export { filmSlug };
 
 export async function getFilm(key: string, now = new Date()): Promise<FilmDetail | null> {
   const all = await listFilms({}, now);

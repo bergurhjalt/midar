@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** Fade only the edge that still hides a chip. The fade ignores taps, and wrapping rows have no fade. */
-export function ScrollFade({ className, children, wrapFrom = 820, label, arrows = false, prevLabel = "Fyrri", nextLabel = "Næsta" }: { className?: string; children: ReactNode; wrapFrom?: number; label?: string; arrows?: boolean; prevLabel?: string; nextLabel?: string }) {
+export function ScrollFade({ className, children, wrapFrom = 820, label, arrows = false, prevLabel = "Fyrri", nextLabel = "Næsta", id }: { className?: string; children: ReactNode; wrapFrom?: number; label?: string; arrows?: boolean; prevLabel?: string; nextLabel?: string; /** For RailArrows in a section header. */ id?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
 
@@ -44,7 +44,7 @@ export function ScrollFade({ className, children, wrapFrom = 820, label, arrows 
           ‹
         </button>
       ) : null}
-      <div ref={ref} className={className} role={label ? "region" : undefined} aria-label={label}>
+      <div ref={ref} id={id} className={className} role={label ? "region" : undefined} aria-label={label}>
         {children}
       </div>
       {arrows ? (

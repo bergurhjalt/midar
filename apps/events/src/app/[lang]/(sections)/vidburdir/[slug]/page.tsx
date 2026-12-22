@@ -1,3 +1,4 @@
+import { filmSlug } from "@/lib/legacy-redirect";
 import { CalendarDays, CalendarPlus, ExternalLink, MapPin, PartyPopper, Ticket, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -13,7 +14,7 @@ import { SaveButton } from "@/components/saved";
 import { ShareButton } from "@/components/share-button";
 import { TicketLink, ViewBeacon } from "@/components/signals";
 import { Badge, Chip, Container, EmptyState, buttonClass } from "@/components/ui";
-import { categoryDef, inkFor } from "@/lib/categories";
+import { categoryDef, inkFor, onInkFor } from "@/lib/categories";
 import { formatGenreList, formatPrice } from "@/lib/format";
 import { categoryName, eventTitle, localize, t, toLang, type Lang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
@@ -209,7 +210,7 @@ export default async function EventPage({ params }: Props) {
   const s = t(lang);
   const ev = await getEvent(slug);
   if (!ev) {
-    // A merged duplicate: the proxy normally 301s these; this covers the minute before its cache refreshes.
+    // A merged duplicate: the proxy normally 308s these; this covers the minute before its cache refreshes.
     const to = await resolveRedirect(slug);
     if (to) permanentRedirect(localize(`/vidburdir/${to}`, lang));
     notFound();
@@ -233,6 +234,7 @@ export default async function EventPage({ params }: Props) {
   const def = categoryDef(primary);
   const ink = inkFor(primary);
   const ongoing = event.kind === "exhibition" || event.kind === "programme";
+  const shownDescription = lang === "en" && event.kind === "film" ? null : event.description;
   const whenLine = ongoing ? formatRange({ rangeStart: event.rangeStart, rangeEnd: event.rangeEnd, recurrence: event.recurrence, kind: event.kind }, ev.now, lang) : next ? formatWhen(next.startsAt, ev.now, lang) : null;
   const picture = ev.picture ?? (event.kind !== "match" ? ev.venuePicture : null);
   const usingVenuePhoto = !ev.picture && Boolean(ev.venuePicture);
@@ -275,7 +277,7 @@ export default async function EventPage({ params }: Props) {
             <MatchHero ev={ev} lang={lang} />
           ) : (
             <div className="poster relative mx-auto max-w-[420px] overflow-hidden rounded-sm border border-line bg-paper-2 lg:mx-0">
-              <div className={`flex h-7 items-center gap-1.5 px-3 text-xs font-semibold uppercase tracking-wider ${def?.onInk === "dark" ? "text-ink" : "text-white"}`} style={{ background: ink }}>
+              <div className="flex h-7 items-center gap-1.5 px-3 text-xs font-semibold uppercase tracking-wider" style={{ background: ink, color: onInkFor(def?.slug) }}>
                 {def ? <def.icon aria-hidden className="size-3.5" strokeWidth={2.25} /> : null}
                 {def ? (lang === "en" ? def.nameEn : def.name) : s.kinds[event.kind]}
                 {event.kind === "programme" ? ` · ${s.kinds.programme}` : ""}
@@ -425,22 +427,23 @@ export default async function EventPage({ params }: Props) {
           {organizer && event.kind !== "match" ? <FollowForm kind="organizer" targetId={organizer.id} name={organizer.name} className="mt-3" /> : null}
           {ev.film ? (
             <p className="mt-4 text-sm">
-              <Link href={`/bio/${encodeURIComponent(ev.film.key)}`} className="font-semibold underline underline-offset-4">
+              <Link href={`/bio/${filmSlug(ev.film.key)}`} className="font-semibold underline underline-offset-4">
                 {s.film.allShowings}: {ev.film.title}
               </Link>
             </p>
           ) : null}
 
+          {/* An English film page has no Icelandic synopsis; the English facts line stands in. */}
           <section aria-labelledby="um" className="mt-10">
             <h2 id="um" className="plakat border-b-2 pb-2 text-2xl" style={{ borderColor: ink }}>
               {s.about}
             </h2>
-            <p className="mt-4 max-w-prose whitespace-pre-line break-words text-lg leading-relaxed" lang={event.description ? "is" : undefined}>
-              {event.description ?? summaryOf(ev, lang)}
+            <p className="mt-4 max-w-prose whitespace-pre-line break-words text-lg leading-relaxed" lang={shownDescription ? "is" : undefined}>
+              {shownDescription ?? summaryOf(ev, lang)}
             </p>
             {attribution.length ? (
               <p className="mt-4 text-sm text-ink-2">
-                {event.description ? s.source : s.moreInfo}:{" "}
+                {shownDescription ? s.source : s.moreInfo}:{" "}
                 {attribution.map((a, i) => (
                   <span key={a.label + i}>
                     {i ? ", " : ""}

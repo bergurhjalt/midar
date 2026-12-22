@@ -6,9 +6,10 @@ import { EventRail } from "@/components/event-rail";
 import { FilterBar } from "@/components/filters";
 import { Link } from "@/components/lang";
 import { ButtonLink, Container, EmptyState, InkRule, SectionHeader } from "@/components/ui";
-import { categoryDef, categoryLabel, type CategoryDef } from "@/lib/categories";
+import { categoryDef, categoryLabel, onInkFor, type CategoryDef } from "@/lib/categories";
 import { parsePageParams, toPageParams, type EventFilters } from "@/lib/filters";
 import { formatCount, t, type Lang } from "@/lib/i18n";
+import { groupWorks, longRunningKeys, workKey } from "@/lib/group-listings";
 import { isoDay, startOfDay, type WhenKey } from "@/lib/time";
 import { daysWithEvents, listByDay, listOngoing, searchEvents, type DayGroup } from "@/server/data/events";
 import { listRegions, listVenues } from "@/server/data/places";
@@ -58,6 +59,9 @@ export async function VerticalPage({
   // The default view only looks 14 days ahead. If that window is empty, show the next dated events instead of an empty day.
   const later = !f.day && !f.when && windowResult.groups.length === 0 && total > 0;
   const dayResult = later ? await listByDay(f, { from: startOfDay(now), days: 400, perDay: 16, now }) : windowResult;
+  // One slot per work on the page: a long run is under Stendur yfir, so it leaves the Í gangi rail too.
+  const running = longRunningKeys(dayResult.groups);
+  const ongoingRail = ongoing.filter((event) => !running.has(workKey(event.title)));
   const base = category.path;
   const href = (patch: Partial<EventFilters>) => {
     const p = toPageParams({ ...f, category: undefined, page: undefined, view, ...patch });
@@ -73,7 +77,7 @@ export async function VerticalPage({
       <section className="border-b border-line" aria-labelledby="cat-title">
         <Container className="pt-8 sm:pt-12">
           <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-sm text-white" style={{ background: category.ink, color: category.onInk === "dark" ? "var(--ink)" : "#fff" }}>
+            <span className="grid size-11 place-items-center rounded-sm" style={{ background: category.ink, color: onInkFor(category.slug) }}>
               <category.icon aria-hidden className="size-6" strokeWidth={2} />
             </span>
             <p className="eyebrow text-ink-2">{s.vertical.count(total)}</p>
@@ -95,7 +99,7 @@ export async function VerticalPage({
           </h2>
           {later && dayResult.groups.length ? <p className="mb-6 text-ink-2">{s.vertical.later}</p> : null}
           <LongRunning groups={dayResult.groups} lang={lang} now={now} />
-          <DayList groups={withoutLongRunning(dayResult.groups)} lang={lang} ink={category.ink} now={now} emptyTitle={f.day || f.when || longRunningIds(dayResult.groups).size ? undefined : s.dayList.noneSoon} dayHref={(day) => href({ day, when: undefined })} />
+          <DayList groups={withoutLongRunning(dayResult.groups)} lang={lang} ink={category.ink} now={now} emptyTitle={f.day || f.when || running.size ? undefined : s.dayList.noneSoon} dayHref={(day) => href({ day, when: undefined })} />
           {!f.day && !f.when ? (
             <div className="mt-10 flex justify-center">
               <ButtonLink variant="secondary" href={`/vidburdir?${toPageParams({ category: category.slug, when: "manudur", kinds: f.kinds }).toString()}`}>
@@ -104,7 +108,7 @@ export async function VerticalPage({
             </div>
           ) : null}
         </section>
-        {ongoing.length ? <EventRail title={s.rails.ongoing} href={`/vidburdir?${toPageParams({ category: category.slug, kinds: ["exhibition", "programme"] }).toString()}`} events={ongoing} lang={lang} ink={category.ink} now={now} /> : null}
+        {ongoingRail.length ? <EventRail title={s.rails.ongoing} href={`/vidburdir?${toPageParams({ category: category.slug, kinds: ["exhibition", "programme"] }).toString()}`} events={ongoingRail} lang={lang} ink={category.ink} now={now} /> : null}
         {catVenues.length ? (
           <section aria-labelledby="cat-venues" className="mt-14">
             <SectionHeader id="cat-venues" title={s.vertical.venues} href="/stadir" linkLabel={s.seeAll} ink={category.ink} />
@@ -117,7 +121,7 @@ export async function VerticalPage({
             </Rail>
           </section>
         ) : null}
-        {dayResult.groups.length === 0 && ongoing.length === 0 ? (
+        {dayResult.groups.length === 0 && ongoingRail.length === 0 ? (
           <div className="mt-8">
             <EmptyState title={s.dayList.none}>
               <Link href={base} className="font-semibold underline underline-offset-4">
@@ -131,36 +135,20 @@ export async function VerticalPage({
   );
 }
 
-function longRunningIds(groups: DayGroup[]): Set<string> {
-  const days = new Map<string, { count: number; start: string | null; end: string | null }>();
-  for (const group of groups) {
-    for (const event of group.items) {
-      const prev = days.get(event.id);
-      days.set(event.id, { count: (prev?.count ?? 0) + 1, start: event.rangeStart, end: event.rangeEnd });
-    }
-  }
-  const ids = new Set<string>();
-  for (const [id, item] of days) {
-    const span = item.start && item.end ? (Date.parse(item.end) - Date.parse(item.start)) / 86_400_000 : 0;
-    if (item.count >= 7 || span >= 14) ids.add(id);
-  }
-  return ids;
-}
-
 function withoutLongRunning(groups: DayGroup[]): DayGroup[] {
-  const running = longRunningIds(groups);
+  const running = longRunningKeys(groups);
   return groups
     .map((group) => {
-      const items = group.items.filter((event) => !running.has(event.id));
+      const items = group.items.filter((event) => !running.has(workKey(event.title)));
       return { ...group, items, total: items.length };
     })
     .filter((group) => group.items.length > 0);
 }
 
+/** A series or a run on many days (Tíbrá, VÍSUR SVANTES) is listed once here, not under every day. */
 function LongRunning({ groups, lang, now }: { groups: DayGroup[]; lang: Lang; now: Date }) {
-  const running = longRunningIds(groups);
-  const seen = new Set<string>();
-  const items = groups.flatMap((group) => group.items).filter((event) => running.has(event.id) && !seen.has(event.id) && seen.add(event.id));
+  const running = longRunningKeys(groups);
+  const items = groupWorks(groups.flatMap((group) => group.items).filter((event) => running.has(workKey(event.title))));
   if (items.length === 0) return null;
   return (
     <section className="mb-12" aria-labelledby="stendur-yfir">

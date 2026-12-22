@@ -1,52 +1,27 @@
-"use client";
+import { Children, type ReactNode } from "react";
 
-import { Children, useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import { cn } from "./ui";
-
-/** Tonight / tomorrow / weekend. Tabs on a phone, three columns from 820 px. */
-export function DoColumns({ labels, children }: { labels: string[]; children: ReactNode }) {
+/**
+ * Tonight / tomorrow / weekend. Tabs on a phone, three columns from 820 px.
+ * A server component: native radio buttons pick the panel (arrow keys move between them) and CSS
+ * shows it (.do-cols in globals.css), so the home ships no client code for this. A browser without
+ * :has() shows all three panels one under the other.
+ */
+export function DoColumns({ labels, label, children }: { labels: string[]; label: string; children: ReactNode }) {
   const items = Children.toArray(children);
-  const [active, setActive] = useState(0);
-  const base = useId();
-  const onKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const next = event.key === "ArrowRight" ? (index + 1) % labels.length : event.key === "ArrowLeft" ? (index - 1 + labels.length) % labels.length : null;
-    if (next == null) return;
-    event.preventDefault();
-    setActive(next);
-    document.getElementById(`${base}-tab-${next}`)?.focus();
-  };
   return (
-    <div>
-      <div role="tablist" className="mb-2 grid gap-2 rounded-[16px] bg-paper-2 p-1 min-[820px]:hidden" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
-        {labels.map((label, i) => (
-          <button
-            key={label}
-            id={`${base}-tab-${i}`}
-            type="button"
-            role="tab"
-            aria-selected={active === i}
-            aria-controls={`${base}-panel-${i}`}
-            tabIndex={active === i ? 0 : -1}
-            onClick={() => setActive(i)}
-            onKeyDown={(event) => onKey(event, i)}
-            className={cn(
-              "inline-flex h-12 items-center justify-center rounded-[12px] px-2 text-sm font-semibold",
-              active === i ? "bg-ink text-paper" : "text-ink",
-            )}
-          >
-            {label}
-          </button>
+    <div className="do-cols">
+      <fieldset className="do-cols-tabs mb-2 grid gap-2 rounded-[16px] bg-paper-2 p-1 min-[820px]:hidden" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
+        <legend className="sr-only">{label}</legend>
+        {labels.map((text, i) => (
+          <label key={text} className="relative inline-flex h-12 cursor-pointer items-center justify-center rounded-[12px] px-2 text-sm font-semibold text-ink has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink">
+            <input type="radio" name="do-cols" value={i} defaultChecked={i === 0} data-col={i} className="sr-only" />
+            {text}
+          </label>
         ))}
-      </div>
-      <div className={cn("grid gap-8", labels.length > 2 ? "min-[820px]:grid-cols-3" : "min-[820px]:grid-cols-2")}>
+      </fieldset>
+      <div className={labels.length > 2 ? "grid gap-8 min-[820px]:grid-cols-3" : "grid gap-8 min-[820px]:grid-cols-2"}>
         {items.map((child, i) => (
-          <div
-            key={labels[i] ?? i}
-            id={`${base}-panel-${i}`}
-            role="tabpanel"
-            aria-labelledby={`${base}-tab-${i}`}
-            className={i === active ? "block" : "hidden min-[820px]:block"}
-          >
+          <div key={labels[i] ?? i} data-panel={i}>
             {child}
           </div>
         ))}

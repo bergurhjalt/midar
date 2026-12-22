@@ -2,7 +2,7 @@ import { events, getDb, slugRedirects } from "@midar/db";
 import { eq } from "drizzle-orm";
 
 /**
- * Old event slugs from merged duplicates. The proxy answers them with a 301; the table is small,
+ * Old event slugs from merged duplicates. The proxy answers them with a 308; the table is small,
  * so the whole map is held in memory and refreshed once a minute. A slug merged within the last
  * minute falls through to the page, which redirects permanently itself (see resolveRedirect).
  */

@@ -1,0 +1,45 @@
+import { oldEnglishPath, toIcelandicPath } from "./en-path";
+import { localize, type Lang } from "./i18n";
+
+/** A film path segment: lowercase, Icelandic letters kept, every other run of characters one hyphen. */
+export function filmSlug(key: string): string {
+  return key.toLowerCase().replace(/[^a-z0-9ðþæöáéíóúý]+/gi, "-").replace(/^-|-$/g, "");
+}
+
+function decode(segment: string): string | null {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return null;
+  }
+}
+
+/** Icelandic paths (no /en prefix) that moved. */
+const MOVED_IS: Record<string, string> = { "/ideas": "/hugmyndir", "/deit": "/hugmyndir", "/skipuleggja": "/hugmyndir" };
+/** English paths, after the /en prefix, that moved. Checked before the old-slug rule, so each is one hop. */
+const MOVED_EN: Record<string, string> = { "/deit": "/ideas", "/date": "/ideas", "/hugmyndir": "/ideas", "/plan": "/ideas" };
+
+/**
+ * Where an old URL now lives, or null when the path is current. Every answer is a 308, so the
+ * method and body survive and search engines move the page for good. One hop, never a chain:
+ * /en/bio/Avengers%20Doomsday goes straight to /en/cinema/avengers-doomsday.
+ * `pathname` is as the browser sent it (percent-encoded); the query string is kept by the caller.
+ */
+export function legacyRedirect(pathname: string): string | null {
+  const en = pathname === "/en" || pathname.startsWith("/en/");
+  const lang: Lang = en ? "en" : "is";
+  const rest = en ? pathname.slice(3) || "/" : pathname;
+  const moved = (en ? MOVED_EN : MOVED_IS)[rest.replace(/\/$/, "") || "/"];
+  if (moved) return localize(moved, lang);
+
+  const english = en ? oldEnglishPath(pathname) : null;
+  const internal = en ? toIcelandicPath(english ? english.slice(3) : rest) : rest;
+  const film = internal.match(/^\/bio\/([^/]+)(\/.*)?$/);
+  if (film) {
+    const raw = decode(film[1]!);
+    if (raw == null) return english;
+    const slug = filmSlug(raw);
+    if (slug && slug !== raw) return localize(`/bio/${slug}${film[2] ?? ""}`, lang);
+  }
+  return english;
+}

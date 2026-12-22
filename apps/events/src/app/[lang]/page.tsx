@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { preload } from "react-dom";
 import { List, Map as MapIcon } from "lucide-react";
 import { BookingButton } from "@/components/booking-button";
 import { ScrollFade } from "@/components/scroll-fade";
@@ -17,8 +16,9 @@ import { Container, EmptyState } from "@/components/ui";
 import { bookingAction } from "@/lib/booking";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
 import { walkLabel, type EveningPlan } from "@/lib/date-plan";
+import { creditLabel } from "@/lib/images";
 import { parsePageParams, toPageParams, type EventFilters, type PageView } from "@/lib/filters";
-import { groupListings } from "@/lib/group-listings";
+import { groupListings, groupWorks, isStage, workKey } from "@/lib/group-listings";
 import { applyIntent, parseIntent } from "@/lib/intent";
 import { eventTitle, t, toLang, type Lang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
@@ -28,7 +28,6 @@ import { placeName } from "@/lib/place-name";
 import { committedRestaurant } from "@/lib/image-manifest";
 import { cuisineLabel, restaurantSnapshot } from "@/lib/restaurants";
 import { placeHomeItems } from "@/lib/tonight";
-import { imgAttrs } from "@/lib/images";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
 import { loadEveningPlans } from "@/server/date-plan";
 import { listEvents, listTonight, type EventSummary } from "@/server/data/events";
@@ -39,6 +38,8 @@ export const revalidate = 300;
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const WHEN: WhenKey[] = ["idag", "ikvold", "helgin"];
+/** Candidates per rail. The mosaic and the columns take their works first, so a rail needs more than the 12 it shows. */
+const RAIL_POOL = 36;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
@@ -78,12 +79,7 @@ function hasOwnPicture(event: EventSummary): boolean {
 
 function pickMosaic(items: EventSummary[]): EventSummary[] {
   const show = (e: EventSummary) => (["tonlist", "leikhus", "uppistand", "naeturlif"].includes(e.categorySlug ?? "") ? 1 : 0);
-  return [...groupListings(items)].filter(hasOwnPicture).sort((a, b) => show(b) - show(a) || b.importance - a.importance).slice(0, 5);
-}
-
-function enough(items: EventSummary[], min = 3): EventSummary[] {
-  const grouped = groupListings(items);
-  return grouped.length >= min ? grouped : [];
+  return [...groupWorks(items)].filter(hasOwnPicture).sort((a, b) => show(b) - show(a) || b.importance - a.importance).slice(0, 5);
 }
 
 export default async function HomePage({ params, searchParams }: Props) {
@@ -114,11 +110,11 @@ export default async function HomePage({ params, searchParams }: Props) {
     dinner ? Promise.resolve([] as EventSummary[]) : listTonight({ ...shared, sort: "dags" }, now, 24),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "amorgun", sort: "mikilvaegt" }, 8, undefined, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "helgin", sort: "mikilvaegt" }, 24, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "tonlist", when: "vikan", sort: "mikilvaegt" }, 12, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kinds: ["film"], when: "vikan", sort: "mikilvaegt" }, 12, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kids: true, when: "vikan", sort: "mikilvaegt" }, 12, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "leikhus", when: "vikan", sort: "mikilvaegt" }, 12, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "uppistand", when: "vikan", sort: "mikilvaegt" }, 12, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "tonlist", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kinds: ["film"], when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kids: true, when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "leikhus", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "uppistand", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     loadEveningPlans({ when: "ikvold", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }, now),
     loadEveningPlans({ when: "helgin", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }, now),
   ]);
@@ -127,19 +123,19 @@ export default async function HomePage({ params, searchParams }: Props) {
   const when: WhenKey = explicitWhen ?? (WHEN.find((key) => countFor(key) > 0) ?? "idag");
   filters.when = when;
   const featured = when === "ikvold" ? tonight : when === "helgin" ? weekend : today;
-  const stage = [...theatre, ...comedy].filter((event) => event.categorySlug === "leikhus" || event.categorySlug === "uppistand").sort((a, b) => a.nextStart.getTime() - b.nextStart.getTime());
+  const stage = [...theatre, ...comedy].filter(isStage).sort((a, b) => a.nextStart.getTime() - b.nextStart.getTime());
   const placed = placeHomeItems({
+    keyOf: (event) => workKey(event.title),
     tonight: groupListings(tonight),
-    tomorrow: groupListings(tomorrow),
-    weekend: groupListings(weekend),
+    tomorrow: groupWorks(tomorrow),
+    weekend: groupWorks(weekend),
     mosaic: pickMosaic(when === "ikvold" ? tonight : featured),
-    rails: [groupListings(music), groupListings(films), groupListings(kids), groupListings(stage)].map((rail) => rail.filter(hasOwnPicture)),
+    rails: [groupWorks(music), groupWorks(films), groupWorks(kids), groupWorks(stage)].map((rail) => rail.filter(hasOwnPicture)),
   });
   const layout = placed.wide;
   const narrow = placed.narrow;
   const mosaic = layout.mosaic;
   const [hero, ...rest] = mosaic;
-  if (hero?.picture && !hero.picture.fromVenue) preload(imgAttrs(hero.picture, 480).src, { as: "image", fetchPriority: "high" });
   const columns = [
     { key: "ikvold", title: en ? "Tonight" : "Í kvöld", href: "/vidburdir?hvenaer=ikvold", items: layout.tonight, extra: [] as EventSummary[], narrowItems: narrow.tonight, narrowExtra: narrow.tonightExtra },
     { key: "amorgun", title: en ? "Tomorrow" : "Á morgun", href: "/vidburdir?hvenaer=amorgun", items: layout.tomorrow, extra: [] as EventSummary[], narrowItems: narrow.tomorrow, narrowExtra: [] as EventSummary[] },
@@ -222,7 +218,7 @@ export default async function HomePage({ params, searchParams }: Props) {
           </div>
         ) : hero ? (
           <div className="mt-2 flex flex-col gap-2 min-[1440px]:grid min-[1440px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <BleedCard event={hero} lang={lang} now={now} priority heading="h2" sizes="(max-width: 900px) 50vw, 60vw" className="aspect-[4/3] min-[820px]:aspect-[16/9] min-[1440px]:aspect-auto min-[1440px]:h-full min-[1440px]:min-h-[440px]" />
+            <BleedCard event={hero} lang={lang} now={now} priority large heading="h2" sizes="(min-width: 1440px) 720px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)" className="aspect-[4/3] min-[820px]:aspect-[16/9] min-[1440px]:aspect-auto min-[1440px]:h-full min-[1440px]:min-h-[440px]" />
             {rest.length ? (
               <div className="min-[1440px]:h-full">
                 <ScrollFade className="flex snap-x snap-mandatory gap-2 overflow-x-auto min-[820px]:hidden">
@@ -237,14 +233,14 @@ export default async function HomePage({ params, searchParams }: Props) {
                 <ul className="hidden gap-2 min-[820px]:grid min-[820px]:grid-cols-2 min-[1440px]:hidden">
                   {rest.slice(0, 2).map((event) => (
                     <li key={event.id}>
-                      <BleedCard event={event} lang={lang} now={now} heading="h2" sizes="40vw" className="aspect-[16/10]" />
+                      <BleedCard event={event} lang={lang} now={now} heading="h2" sizes="calc(50vw - 32px)" className="aspect-[16/10]" />
                     </li>
                   ))}
                 </ul>
                 <ul className="hidden h-full gap-2 min-[1440px]:grid min-[1440px]:grid-cols-2 min-[1440px]:grid-rows-2">
                   {rest.map((event) => (
                     <li key={event.id} className="min-h-0">
-                      <BleedCard event={event} lang={lang} now={now} heading="h2" sizes="20vw" className="h-full min-h-[200px]" />
+                      <BleedCard event={event} lang={lang} now={now} heading="h2" sizes="240px" className="h-full min-h-[200px]" />
                     </li>
                   ))}
                 </ul>
@@ -264,7 +260,7 @@ export default async function HomePage({ params, searchParams }: Props) {
             <h2 id="haegt-ad-gera" className="plakat mb-4 text-2xl sm:text-3xl">
               {en ? "What you can do" : "Hvað er hægt að gera"}
             </h2>
-            <DoColumns labels={columns.map((col) => col.title)}>
+            <DoColumns labels={columns.map((col) => col.title)} label={en ? "When" : "Hvenær"}>
               {columns.map((col) => (
                 <div key={col.key}>
                   <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-2">{col.title}</h3>
@@ -315,7 +311,7 @@ export default async function HomePage({ params, searchParams }: Props) {
           <HomeRail title={en ? "Concerts" : "Tónleikar"} href="/tonlist" label="rail-tonleikar" seeAll={s.seeAll} lang={lang}>
             {musicRail.slice(0, 12).map((event) => (
               <li key={event.id} className="w-[240px] shrink-0 snap-start sm:w-[280px]">
-                <BleedCard event={event} lang={lang} now={now} sizes="280px" className="aspect-[4/3]" />
+                <BleedCard event={event} lang={lang} now={now} sizes="(min-width: 640px) 280px, 240px" className="aspect-[4/3]" />
               </li>
             ))}
           </HomeRail>
@@ -343,8 +339,8 @@ export default async function HomePage({ params, searchParams }: Props) {
                     </div>
                     <div className="p-3">
                       <h3 className="break-words text-base font-semibold leading-snug">{place.name}</h3>
-                      <p className="break-words text-sm text-ink-2">{[place.city, place.cuisine ? cuisineLabel(place.cuisine.split(";")[0]!, lang).replace(/^./, (letter) => letter.toLocaleUpperCase(en ? "en-GB" : "is")) : null].filter(Boolean).join(" · ")}</p>
-                      {picture?.credit ? <p className="mt-1 text-[10px] text-ink-3">{en ? "Photo: " : "Mynd: "}{picture.credit}</p> : null}
+                      <p className="break-words text-sm text-ink-2">{[place.city, place.cuisine ? cuisineLabel(place.cuisine.split(";")[0]!, lang) : null].filter(Boolean).join(" · ")}</p>
+                      {picture?.credit ? <p className="mt-1 text-[10px] text-ink-3">{en ? "Photo: " : "Mynd: "}{creditLabel(picture.credit)}</p> : null}
                       <div className="relative z-10 mt-2">
                         <BookingButton action={action} lang={lang} className="w-full" />
                       </div>
@@ -414,10 +410,10 @@ function PlanCard({ plan, lang, bySlug }: { plan: EveningPlan; lang: Lang; bySlu
     <li className="overflow-hidden rounded-[16px] border border-line bg-paper">
       <div className="grid grid-cols-2">
         <div className="relative aspect-[4/3] bg-paper-3">
-          {restaurantPicture ? <StoredImage picture={restaurantPicture} sizes="30vw" alt="" mark="restaurant" /> : <GeneratedPoster title={restaurant?.title ?? (en ? plan.titleEn : plan.titleIs)} category="matur-og-drykkur" lang={lang} />}
+          {restaurantPicture ? <StoredImage picture={restaurantPicture} sizes="(min-width: 820px) 190px, 50vw" alt="" mark="restaurant" /> : <GeneratedPoster title={restaurant?.title ?? (en ? plan.titleEn : plan.titleIs)} category="matur-og-drykkur" lang={lang} />}
         </div>
         <div className="relative aspect-[4/3] bg-paper-3">
-          {eventPicture && !eventPicture.fromVenue ? <StoredImage picture={eventPicture} sizes="30vw" alt="" mark="event" /> : <GeneratedPoster title={event?.title ?? (en ? plan.titleEn : plan.titleIs)} category={plan.categorySlug} lang={lang} />}
+          {eventPicture && !eventPicture.fromVenue ? <StoredImage picture={eventPicture} sizes="(min-width: 820px) 190px, 50vw" alt="" mark="event" /> : <GeneratedPoster title={event?.title ?? (en ? plan.titleEn : plan.titleIs)} category={plan.categorySlug} lang={lang} />}
         </div>
       </div>
       <div className="p-4">
@@ -426,7 +422,7 @@ function PlanCard({ plan, lang, bySlug }: { plan: EveningPlan; lang: Lang; bySlu
           {[dinner && restaurant ? `${dinner} ${restaurant.title}` : restaurant?.title, show && event ? `${show} ${event.title}` : event?.title].filter(Boolean).join(" · ")}
         </p>
         {walk || price ? <p className="mt-1 break-words text-sm text-ink-2">{[walk, price].filter(Boolean).join(" · ")}</p> : null}
-        {plan.picture?.credit ? <p className="mt-1 text-[10px] text-ink-3">{en ? "Photo: " : "Mynd: "}{plan.picture.credit}</p> : null}
+        {plan.picture?.credit ? <p className="mt-1 text-[10px] text-ink-3">{en ? "Photo: " : "Mynd: "}{creditLabel(plan.picture.credit)}</p> : null}
         <div className="mt-3">
           {book ? <BookingButton action={book} lang={lang} /> : null}
         </div>

@@ -227,3 +227,52 @@ The preview database does not point event rows at the shipped `/media` files, so
 ## 2026-12-21: Stored pictures ship with the site, and a logo is not a photo
 
 A published image URL is not shown. The preview had no `/media` files because that folder was gitignored, so the cards drew the poster while a local server still had the files. The stored WebP variants are part of the deployment. A file under 600 px, a banner wider than 2.5:1, a provider logo, or a blank placeholder is treated as no image and the card uses the typographic poster. The poster states the category once, on the spine, so it does not repeat the title. The wide home does not pad Í kvöld from tomorrow, because Á morgun is beside it. A phone tab may. A film with two language cuts is one card. A long-running listing appears once under Stendur yfir. An evening plan title uses a colon before the place name so the sentence does not need a dative. English film pages map genres and leave out an Icelandic-only description. Old film paths with a space answer 308 to the slug.
+
+## 2026-12-22: Gæðaumferð 32 (PR #32)
+
+Ábyrgðaraðili allra liða hér: Claude lagði til, Bergur samþykkir eða hafnar í PR #32.
+
+### Ein færsla á síðu, talin eftir verki
+- **Ákvörðun:** Forsíðan raðar mósaík, dálkum og rásum eftir „verki“: titli án tungumálsmerkis („ÍSL. TAL“, „(enskt tal)“, „ÍSL.TAL - …“). Verk sem birtist ofar kemur ekki aftur neðar, og rás sýnir verk einu sinni þótt það sé á mörgum dögum. Rás sækir 36 kandídata svo hún fyllist eftir útilokun; rás með færri en 3 er falin.
+- **Ástæða:** Sama sýning kemur frá fleiri en einni veitu (Tix og Hvirfill) með ólík auðkenni, svo útilokun eftir auðkenni dugði ekki („Jóladraumar“).
+- **Afturkallanlegt:** Já, `keyOf` í `placeHomeItems` og `RAIL_POOL` í forsíðunni.
+
+### Tungumálsútgáfur kvikmyndar eru eitt spjald
+- **Ákvörðun:** Útgáfur sömu myndar sameinast í eitt spjald með merki: „Ísl. tal“, „Enskt tal“, og „Upprunalegt tal“ þegar ómerkt útgáfa sameinast merktri. Ómerkt útgáfa er ekki kölluð ensk, því tungumálið er ekki gefið upp.
+- **Ástæða:** Ekki má búa til gögn; „Upprunalegt tal“ er satt um ómerkta skráningu.
+- **Afturkallanlegt:** Já, `languageCut` og `mergeCuts` í `lib/group-listings.ts`.
+
+### Stendur yfir á flokkasíðum
+- **Ákvörðun:** Verk sem er á 4 eða fleiri dögum í 14 daga glugganum (talið í gagnagrunni áður en dögum er skorið við 16 færslur), eða með birt tímabil í 14 daga eða lengur, fer í „Stendur yfir“ og hverfur úr daglistanum og úr „Í gangi núna“.
+- **Ástæða:** Útkall, VÍSUR SVANTES og vikulegir tónleikar voru undir hverjum degi. Þriggja kvölda tónleikaröð á áfram heima í daglistanum.
+- **Afturkallanlegt:** Já, `LONG_RUN_DAYS`.
+
+### Leikhús og uppistand: aldrei tónleikar, en söngleikir mega vera
+- **Ákvörðun:** Rásin tekur aðeins viðburði í leikhúsi eða uppistandi. Viðburður sem er líka merktur tónlist er útilokaður, nema titillinn segi söngleikur eða musical.
+- **Ástæða:** Í gögnunum eru söngleikir (Moulin Rouge!, Urinetown) merktir bæði tónlist og leikhús; strangt bann hefði tekið þá út.
+- **Afturkallanlegt:** Já, `isStage`.
+
+### Allar gamlar slóðir svara 308
+- **Ákvörðun:** Allar tilvísanir í proxy (hugmyndir, gamlar enskar slóðir, kvikmyndir með bili, sameinaðir viðburðir) og í API svara 308 í einu skrefi. Reglurnar eru í einu falli, `legacyRedirect`, með prófum.
+- **Ástæða:** Reglan „gamlar slóðir fá 308“. /en/hugmyndir fer beint á /en/ideas.
+- **Afturkallanlegt:** Já.
+
+### Forsíðan er utan hleðslumarka
+- **Ákvörðun:** Allar síður nema forsíðan eru færðar í leiðarhópinn `app/[lang]/(sections)` sem á `loading.tsx`. Slóðir breytast ekki. Forsíðan er því ekki innan Suspense og myndin birtist strax.
+- **Ástæða:** Í Lighthouse beið aðalmyndin í um 775 ms falin í Suspense áður en React birti hana (LCP 5,2 s, einkunn 80). Án marka: LCP 1,7 s, einkunn 99 til 100.
+- **Afturkallanlegt:** Já, en þá kemur töfin aftur.
+
+### Aðeins latin-hluti leturgerða
+- **Ákvörðun:** Leturgerðirnar þrjár hlaða aðeins `latin`; allir íslenskir stafir eru á bilinu U+00C0 til 00FF. Síur í biðlara lesa `lib/filter-params.ts` svo zod fer ekki í JavaScript vafrans.
+- **Ástæða:** Þrjár leturskrár og um 34 KB af JavaScript færri fyrir fyrstu mynd.
+- **Afturkallanlegt:** Já.
+
+### Texti
+- **Ákvörðun:** Matargerð byrjar á hástaf á báðum málum („Borgari“, „Burger“). Í stað „í“ + nafn sem þyrfti þágufall kemur tvípunktur („Matur og bíó: Grasagarðurinn í Reykjavík“, „Viðburðir: …“), nema þágufallið sé þekkt („Viðburðir í Hörpu“). Á ensku eru aðeins kortlagðar kvikmyndategundir sýndar (Hasar er Action, ekki Thriller), og íslensk lýsing kvikmyndar er falin á ensku viðburðasíðunni. Ljósmyndaþökk sem er slóð sýnir aðeins lén.
+- **Ástæða:** Engin beyging á óþekktu nafni, ekkert ómeðhöndlað íslenskt orð á enskri síðu, engin hrá slóð á spjaldi.
+- **Afturkallanlegt:** Já.
+
+### Litur texta á flokkalit fer eftir þema
+- **Ákvörðun:** Texti á flokkalit (veggspjald, borði, tákn) notar `--on-cat`: hvítur á dökku litunum í ljósu þema, nær svartur á björtu litunum í dökku þema og á gulu uppistandi.
+- **Ástæða:** Lighthouse fann 1,69:1 og 2,19:1 á veggspjöldum í dökku þema. Nær svartur nær að minnsta kosti 4,5:1 á öllum dökku litunum.
+- **Afturkallanlegt:** Já.

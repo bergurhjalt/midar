@@ -196,8 +196,9 @@ export function cuisinePhrase(raw: string, lang: Lang): string {
           .slice(0, -1)
           .map((part) => part.text)
           .join(", ")} ${lang === "en" ? "and" : "og"} ${parts.at(-1)!.text}`;
-  if (parts.every((part) => part.adjective)) return lang === "en" ? `${joined} food` : `${joined} matur`;
-  return joined;
+  const phrase = parts.every((part) => part.adjective) ? (lang === "en" ? `${joined} food` : `${joined} matur`) : joined;
+  // A label starts with a capital in both languages: "Borgari", "Burger".
+  return phrase.charAt(0).toLocaleUpperCase(lang === "en" ? "en-GB" : "is") + phrase.slice(1);
 }
 
 function kindLabel(place: Restaurant, lang: Lang): string {

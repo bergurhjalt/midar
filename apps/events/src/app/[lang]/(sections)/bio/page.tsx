@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Ticket } from "lucide-react";
 import { StoredImage } from "@/components/cards/stored-image";
+import { CutBadges } from "@/components/cards/cut-badges";
 import { TicketLink } from "@/components/signals";
 import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { DateStrip } from "@/components/date-strip";
@@ -64,8 +65,8 @@ function FilmWallCard({ f, lang, day, later, priority }: { f: FilmCard; lang: "i
             {/^\D*(\d+)/.exec(f.ageRating)?.[1] ?? "L"}
           </div>
         ) : null}
-        <div className="absolute bottom-2 left-2 flex gap-1">
-          {f.dubbed ? <span className="rounded-xs bg-ink px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-paper">{s.dubbed}</span> : null}
+        <div className="absolute bottom-2 left-2 flex flex-wrap gap-1">
+          {f.cuts.length ? <CutBadges cuts={f.cuts} lang={lang} /> : f.dubbed ? <span className="rounded-xs bg-ink px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-paper">{s.dubbed}</span> : null}
           {f.subtitles ? <span className="rounded-xs bg-paper px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink">{f.subtitles.split(",")[0]}</span> : null}
         </div>
       </div>

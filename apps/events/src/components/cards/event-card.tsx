@@ -1,9 +1,10 @@
 import { Ticket } from "lucide-react";
 import type { CSSProperties } from "react";
-import { categoryDef, inkFor } from "@/lib/categories";
+import { categoryDef, inkFor, onInkFor } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
+import { formatPlace } from "@/lib/place-name";
 import { eventTitle, t, type Lang } from "@/lib/i18n";
-import type { Picture } from "@/lib/images";
+import { creditLabel, type Picture } from "@/lib/images";
 import { groupListings } from "@/lib/group-listings";
 import { formatDayLabel, formatRange, formatTime, formatWhen, isAllDay } from "@/lib/time";
 import type { EventSummary } from "@/server/data/events";
@@ -12,6 +13,7 @@ import { SaveButton } from "../saved";
 import { Badge, cn } from "../ui";
 import { GeneratedPoster } from "./generated-poster";
 import { StoredImage } from "./stored-image";
+import { CutBadges } from "./cut-badges";
 
 /**
  * The four card variants (DESIGN.md §6), chosen from events.kind. Every card is one stretched link
@@ -44,18 +46,16 @@ export function EventCard(props: CardProps) {
 
 function Band({ category, lang, label }: { category: string | null; lang: Lang; label?: string }) {
   const def = categoryDef(category);
-  const dark = def?.onInk === "dark";
   return (
-    <div className={cn("flex min-h-6 items-center gap-1.5 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider", dark ? "text-ink" : "text-white")} style={{ background: inkFor(category) }}>
+    <div className="flex min-h-6 items-center gap-1.5 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider" style={{ background: inkFor(category), color: onInkFor(category) }}>
       {def ? <def.icon aria-hidden className="size-3.5 shrink-0" strokeWidth={2.25} /> : null}
       <span className="min-w-0 break-words">{label ?? (def ? (lang === "en" ? def.nameEn : def.name) : "")}</span>
     </div>
   );
 }
 
-function placeLine(name: string | null, city: string | null): string {
-  if (name && city && name.toLocaleLowerCase("is").includes(city.toLocaleLowerCase("is"))) return name;
-  return [name, city].filter(Boolean).join(" · ");
+function placeLine(event: Pick<EventSummary, "venueName" | "venueNames" | "venueCity">): string {
+  return formatPlace(event.venueNames?.length ? event.venueNames : event.venueName, event.venueCity);
 }
 
 function timesForDay(event: EventSummary, day?: string): Date[] {
@@ -72,7 +72,7 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
   const first = times[0] ?? event.nextStart;
   const when = day ? (isAllDay(first) ? formatDayLabel(first, now, lang) : `${formatDayLabel(first, now, lang)} ${s.at} ${times.slice(0, 3).map((d) => formatTime(d, lang)).join(", ")}`) : formatWhen(first, now, lang);
   const showingLine = event.occurrenceCount > 1 ? (lang === "en" ? `${event.occurrenceCount} showings today` : `${event.occurrenceCount} sýningar í dag`) : null;
-  const place = placeLine(event.venueName, event.venueCity);
+  const place = placeLine(event);
   return (
     <article data-card="event" className={cn("lift group relative flex flex-col", className)}>
       <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
@@ -84,7 +84,7 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
             <GeneratedPoster title={title} line={[place, when].filter(Boolean).join(" · ")} category={event.categorySlug} lang={lang} />
           )}
           {event.picture && !event.picture.fromVenue ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/20" /> : null}
-          {event.picture && !event.picture.fromVenue && event.picture.credit ? <p className="absolute inset-x-1 bottom-1 z-10 text-[10px] leading-tight text-white">{lang === "en" ? "Photo: " : "Mynd: "}{event.picture.credit}</p> : null}
+          {event.picture && !event.picture.fromVenue && event.picture.credit ? <p className="absolute inset-x-1 bottom-1 z-10 text-[10px] leading-tight text-white">{lang === "en" ? "Photo: " : "Mynd: "}{creditLabel(event.picture.credit)}</p> : null}
           {event.allSoldOut ? <div className="ribbon">{s.soldOut}</div> : null}
           {!event.allSoldOut && event.onSaleAt ? (
             <div className="absolute left-2 top-2">
@@ -137,13 +137,17 @@ export function FilmCard({ event, lang, priority = false, className, sizes = "(m
           <GeneratedPoster title={title} line={event.venueName} category="kvikmyndir" lang={lang} />
         )}
         {event.picture && !event.picture.fromVenue ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/15" /> : null}
-        {event.picture && !event.picture.fromVenue && event.picture.credit ? <p className="absolute inset-x-1 bottom-1 z-10 text-[10px] leading-tight text-white">{lang === "en" ? "Photo: " : "Mynd: "}{event.picture.credit}</p> : null}
+        {event.picture && !event.picture.fromVenue && event.picture.credit ? <p className="absolute inset-x-1 bottom-1 z-10 text-[10px] leading-tight text-white">{lang === "en" ? "Photo: " : "Mynd: "}{creditLabel(event.picture.credit)}</p> : null}
         {event.ageRating ? (
           <div className="absolute left-2 top-2 grid h-7 min-w-7 place-items-center rounded-xs bg-paper px-1.5 text-xs font-bold text-ink" title={s.film.ageRating}>
             {/^\d/.test(event.ageRating) ? event.ageRating.replace(/\D.*$/, "") : "L"}
           </div>
         ) : null}
-        {event.dubbed ? (
+        {event.cuts?.length ? (
+          <div className="absolute bottom-2 left-2">
+            <CutBadges cuts={event.cuts} lang={lang} />
+          </div>
+        ) : event.dubbed ? (
           <div className="absolute bottom-2 left-2">
             <Badge tone="solid">{s.film.dubbed}</Badge>
           </div>
@@ -158,10 +162,8 @@ export function FilmCard({ event, lang, priority = false, className, sizes = "(m
             {title}
           </Link>
         </h3>
-        <p className="text-xs break-words text-ink-2">
-          {event.venueName}
-          {!day ? ` · ${formatDayLabel(first, now, lang)}` : ""}
-        </p>
+        {!day ? <p className="text-xs font-semibold tabular-nums text-ink">{formatDayLabel(first, now, lang)}</p> : null}
+        {placeLine(event) ? <p className="text-xs break-words text-ink-2">{placeLine(event)}</p> : null}
         {event.occurrenceCount > 1 ? <p className="text-xs text-ink-2">{lang === "en" ? `${event.occurrenceCount} showings today` : `${event.occurrenceCount} sýningar í dag`}</p> : null}
         {shown.length ? (
           <ul className="flex flex-wrap gap-1" aria-label={s.film.showtimes}>
@@ -231,7 +233,7 @@ export function MatchCard({ event, lang, className, day, now }: CardProps) {
           </div>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2 text-xs text-ink-2">
-          <span className="min-w-0 break-words">{placeLine(event.venueName, event.venueCity)}</span>
+          <span className="min-w-0 break-words">{placeLine(event)}</span>
           {!played && ticket ? (
             <span className="inline-flex items-center gap-1 font-semibold text-ink">
               <Ticket aria-hidden className="size-3.5" /> {s.tickets}
@@ -255,7 +257,7 @@ export function MatchCard({ event, lang, className, day, now }: CardProps) {
 export function ExhibitionCard({ event, lang, priority = false, className, sizes = "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw", now }: CardProps) {
   const title = eventTitle(event, lang);
   const range = formatRange({ rangeStart: event.rangeStart, rangeEnd: event.rangeEnd, recurrence: event.recurrence, kind: event.kind }, now, lang);
-  const place = placeLine(event.venueName, event.venueCity);
+  const place = placeLine(event);
   const price = formatPrice(event.priceMin, event.priceMax, event.isFree, lang);
   return (
     <article data-card="event" className={cn("lift group relative flex flex-col", className)}>
@@ -268,7 +270,7 @@ export function ExhibitionCard({ event, lang, priority = false, className, sizes
             <GeneratedPoster title={title} line={[place, range].filter(Boolean).join(" · ")} category={event.categorySlug} lang={lang} />
           )}
           {event.picture && !event.picture.fromVenue ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/15" /> : null}
-          {event.picture && !event.picture.fromVenue && event.picture.credit ? <p className="absolute inset-x-1 bottom-1 z-10 text-[10px] leading-tight text-white">{lang === "en" ? "Photo: " : "Mynd: "}{event.picture.credit}</p> : null}
+          {event.picture && !event.picture.fromVenue && event.picture.credit ? <p className="absolute inset-x-1 bottom-1 z-10 text-[10px] leading-tight text-white">{lang === "en" ? "Photo: " : "Mynd: "}{creditLabel(event.picture.credit)}</p> : null}
         </div>
         <div className="absolute right-2 top-8 z-10">
           <SaveButton eventId={event.id} title={title} variant="overlay" />

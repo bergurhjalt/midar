@@ -10,7 +10,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   const ev = await getEventBySlug(slug.data);
   if (!ev) {
     const to = await resolveRedirect(slug.data);
-    if (to) return new Response(null, { status: 301, headers: { location: `/api/v1/events/${encodeURIComponent(to)}`, "cache-control": PUBLIC_CACHE } });
+    if (to) return new Response(null, { status: 308, headers: { location: `/api/v1/events/${encodeURIComponent(to)}`, "cache-control": PUBLIC_CACHE } });
     return fail(404, "not_found", "Viðburður fannst ekki.");
   }
   const similar = await getSimilarEvents(

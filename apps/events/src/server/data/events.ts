@@ -70,6 +70,12 @@ export type EventSummary = {
   isNew: boolean;
   /** First category by taxonomy order; picks the ink. */
   categorySlug: string | null;
+  /** Every category the event carries, so a rail can leave out a concert that is also tagged theatre. */
+  categorySlugs?: string[];
+  /** Language cuts merged onto one cinema card. */
+  cuts?: ("is" | "en" | "orig")[];
+  /** Days in the listed window on which the event plays (day-grouped lists only, counted before the per-day cap). */
+  windowDays?: number;
   /** Popularity over the last 7 days from real signals (saves, detail views, ticket clicks). */
   score: number;
   /** Editorial weight for date rails (events.importance). */
@@ -107,6 +113,7 @@ const seedFilter = (): SQL | undefined => (hideSeedEvents() ? eq(e.isSeed, false
 /** A placeholder venue ("Óþekktur staður") shows its street address instead of a name, and has no page. */
 const venueNameSql = sql<string | null>`case when ${v.isPlaceholder} then ${v.address} else ${v.name} end`;
 const venueSlugSql = sql<string | null>`case when ${v.isPlaceholder} then null else ${v.slug} end`;
+const categorySlugsSql = sql<string[] | null>`(select array_agg(c.slug order by c.sort_order) from event_categories ec join categories c on c.id = ec.category_id where ec.event_id = ${e.id})`;
 const primaryCategorySql = sql<string | null>`(select c.slug from event_categories ec join categories c on c.id = ec.category_id
   where ec.event_id = ${e.id} order by c.sort_order limit 1)`;
 /** The stored picture as one JSON object (variants, size, dominant colour), or null. */
@@ -155,6 +162,8 @@ type Raw = {
   latestOnSaleAt: Date | null;
   isNew: boolean;
   categorySlug: string | null;
+  categorySlugs?: string[] | null;
+  windowDays?: number;
   score: number;
   importance: number;
   ageMin: number | null;
@@ -218,6 +227,8 @@ function shape(r: Raw): EventSummary {
     latestOnSaleAt: r.latestOnSaleAt,
     isNew: r.isNew,
     categorySlug: r.categorySlug,
+    categorySlugs: r.categorySlugs ?? (r.categorySlug ? [r.categorySlug] : []),
+    ...(typeof r.windowDays === "number" ? { windowDays: r.windowDays } : {}),
     score: r.score,
     importance: r.importance,
     ageMin: r.ageMin,
@@ -260,6 +271,7 @@ const summaryColumns = () => ({
   venueSlug: venueSlugSql,
   venueCity: v.city,
   categorySlug: primaryCategorySql,
+  categorySlugs: categorySlugsSql,
   lat: v.lat,
   lng: v.lng,
   nextStart: sql`min(${o.startsAt})`.mapWith(o.startsAt),
@@ -390,7 +402,7 @@ export async function listByDay(f: Omit<EventFilters, "sort" | "page" | "limit">
   // Night showings until 04:00 belong to the day before.
   const dayOf = sql`((${o.startsAt} - interval '4 hours')::date)`;
   const rows = await db
-    .select({ ...summaryColumns(), day: sql<string>`${dayOf}::text` })
+    .select({ ...summaryColumns(), day: sql<string>`${dayOf}::text`, windowDays: sql<number>`(count(*) over (partition by ${e.id}))::int` })
     .from(e)
     .innerJoin(o, and(eq(o.eventId, e.id), ne(o.status, "cancelled"), gte(o.startsAt, from < now ? now : from), lt(o.startsAt, new Date(to.getTime() + 4 * 3_600_000))))
     .leftJoin(v, eq(v.id, e.venueId))

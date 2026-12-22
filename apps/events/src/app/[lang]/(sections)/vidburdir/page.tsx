@@ -27,7 +27,7 @@ const COPY = {
     free: "Viðburðir án miðasölu",
     fresh: "Nýtt í sölu",
     events: "Dagskrá",
-    inCity: (c: string) => `í ${c}`,
+    inCity: (c: string) => `: ${c}`,
     desc: (title: string) => `${title} á Íslandi. Síaðu eftir degi, flokki, svæði og verði.`,
     view: "Sýn",
     list: "Listi",
@@ -76,8 +76,9 @@ function titleFor(f: EventFilters, lang: Lang, category?: { slug: string; name: 
   else if (f.newOnSale) parts.push(c.fresh);
   else parts.push(c.events);
   if (f.when) parts.push(c.when[f.when].toLowerCase());
-  if (f.city) parts.push(c.inCity(f.city));
-  return parts.join(" ");
+  const title = parts.join(" ");
+  // Icelandic: a colon before the town, so the name needs no dative ("Dagskrá: Hafnarfjörður").
+  return f.city ? `${title}${lang === "en" ? " " : ""}${c.inCity(f.city)}` : title;
 }
 
 /** `?dagur=today` is a stable link target; resolve it to the actual day. */

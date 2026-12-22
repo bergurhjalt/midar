@@ -36,6 +36,9 @@
   --cat-hatidir: #c81e52;
   --cat-truarlegt: #7d5f12;
   --cat-default: #55504a;
+  /* Text on a category ink: white on the deep light-theme inks, near-black on Uppistand yellow. */
+  --on-cat: #ffffff;
+  --on-cat-uppistand: #121110;
   color-scheme: light;
 }
 
@@ -69,6 +72,9 @@
     --cat-hatidir: #ff7497;
     --cat-truarlegt: #d9b24a;
     --cat-default: #b5ac9f;
+    /* The dark-theme inks are bright: near-black text is at least 4.5:1 on every one. */
+    --on-cat: #121110;
+    --on-cat-uppistand: #121110;
     color-scheme: dark;
   }
 }
@@ -102,6 +108,8 @@
   --cat-hatidir: #ff7497;
   --cat-truarlegt: #d9b24a;
   --cat-default: #b5ac9f;
+  --on-cat: #121110;
+  --on-cat-uppistand: #121110;
   color-scheme: dark;
 }
 
@@ -209,6 +217,26 @@ body::before {
   font-style: italic;
   font-size: 1.125rem;
   line-height: 1.2;
+}
+
+/* Text over a photo: near-black under every line (white text stays above 7:1 on a white photo),
+   fading out only in the top padding, above the category tag. */
+.scrim {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.86) 0%, rgb(0 0 0 / 0.74) calc(100% - 3rem), rgb(0 0 0 / 0) 100%);
+}
+
+/* Home columns as tabs on a phone (components/home-tabs.tsx). Without :has() every panel shows. */
+@supports selector(:has(*)) {
+  @media (max-width: 819.98px) {
+    .do-cols [data-panel] {
+      display: none;
+    }
+    .do-cols:has([data-col="0"]:checked) [data-panel="0"],
+    .do-cols:has([data-col="1"]:checked) [data-panel="1"],
+    .do-cols:has([data-col="2"]:checked) [data-panel="2"] {
+      display: block;
+    }
+  }
 }
 
 /* Poster print texture on generated fallbacks. */

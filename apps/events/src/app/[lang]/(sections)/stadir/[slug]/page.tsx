@@ -1,3 +1,4 @@
+import { placedPhrase } from "@/lib/venue-case";
 import { ExternalLink, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const img = largestUrl(v.picture);
   return {
     title: v.name,
-    description: lang === "en" ? `Events at ${v.name}${v.city ? `, ${v.city}` : ""}.` : (v.description ?? `Viðburðir í ${v.name}${v.city ? `, ${v.city}` : ""}.`),
+    description: lang === "en" ? `Events at ${v.name}${v.city ? `, ${v.city}` : ""}.` : (v.description ?? `${placedPhrase("Viðburðir", v.name, "is")}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.`),
     alternates: alternates(`/stadir/${slug}`, lang),
     openGraph: img ? { images: [img] } : undefined,
   };
@@ -140,7 +141,7 @@ export default async function VenuePage({ params }: Props) {
         {all.hasMore || all.total > days.total ? (
           <div className="mt-10 flex justify-center">
             <ButtonLink variant="secondary" href={`/vidburdir?stadur=${venue.slug}&igangi=1`}>
-              {en ? `See everything at ${venue.name}` : `Sjá allt í ${venue.name}`}
+              {en ? `See everything at ${venue.name}` : placedPhrase("Sjá allt", venue.name, "is")}
             </ButtonLink>
           </div>
         ) : null}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { restaurantLine, restaurantSnapshot } from "./restaurants";
+import { cuisineLabel, restaurantLine, restaurantSnapshot } from "./restaurants";
 import { placeName } from "./place-name";
 
 describe("restaurants", () => {
@@ -22,7 +22,7 @@ describe("restaurants", () => {
       },
       "is",
     );
-    assert.equal(line, "Veitingastaður · Laugavegur 1, 101 Reykjavík · fiskur og franskar");
+    assert.equal(line, "Veitingastaður · Laugavegur 1, 101 Reykjavík · Fiskur og franskar");
     assert.equal(restaurantLine({ ...{
       id: "node/1",
       name: "Neó",
@@ -36,7 +36,7 @@ describe("restaurants", () => {
       openingHours: null,
       lat: null,
       lon: null,
-    } }, "en"), "Restaurant · Laugavegur 1, 101 Reykjavík · fish and chips");
+    } }, "en"), "Restaurant · Laugavegur 1, 101 Reykjavík · Fish and chips");
     assert.equal(line.includes("kr."), false);
     assert.equal(
       restaurantLine(
@@ -87,5 +87,15 @@ describe("restaurants", () => {
     assert.match(restaurantLine(ambrosial!, "is"), /Katrínartún 4, 105 Reykjavík/);
     assert.match(restaurantLine(brikk!, "is"), /Norðurbakki 1, 220 Hafnarfjörður/);
     assert.equal(restaurantLine(brikk!, "is").startsWith("Bakarí"), true);
+  });
+});
+
+describe("cuisine labels", () => {
+  it("translates and capitalises in both languages", () => {
+    assert.equal(cuisineLabel("burger", "is"), "Borgari");
+    assert.equal(cuisineLabel("burger", "en"), "Burger");
+    assert.equal(cuisineLabel("pizza", "is"), "Pítsa");
+    assert.equal(cuisineLabel("italian;turkish", "is"), "Ítalskur og tyrkneskur matur");
+    assert.equal(cuisineLabel("fish_and_chips", "en"), "Fish and chips");
   });
 });

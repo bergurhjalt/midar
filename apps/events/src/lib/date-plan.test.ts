@@ -39,7 +39,7 @@ describe("date plans", () => {
   it("writes a descriptive title, a dinner time before the film, and a walk", () => {
     const plans = buildEveningPlans([restaurant], [event], parseDateQuery({ hvenaer: "ikvold", svaedi: "Reykjavík" }));
     assert.equal(plans.length, 1);
-    assert.equal(plans[0]?.titleIs, "Pasta og bíó í miðbænum");
+    assert.equal(plans[0]?.titleIs, "Pasta og bíó: Bíó Paradís");
     assert.equal(plans[0]?.steps[0]?.when, "2026-12-21T19:00:00.000Z");
     assert.equal(plans[0]?.steps[1]?.when, event.nextStart);
     assert.match(walkLabel(plans[0]?.walkMin ?? null, "is") ?? "", /ganga/);

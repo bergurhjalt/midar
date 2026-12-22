@@ -7,16 +7,18 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Plakat type (DESIGN.md §1): Archivo on the width axis for posters, Instrument Sans for text,
-// Instrument Serif italic for dates and accents. latin-ext carries ð, þ, æ and ö.
+// Instrument Serif italic for dates and accents. Every Icelandic letter (á ð é í ó ú ý þ æ ö) is in
+// the latin subset (U+00C0-00FF), so latin-ext is not loaded: three fewer font files before the first picture.
+// All three faces are above the fold on the home (dateline, search and tabs, mosaic titles), so all three stay preloaded.
 const display = Archivo({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   variable: "--ff-display",
   display: "swap",
   weight: "variable",
   axes: ["wdth"],
 });
-const text = Instrument_Sans({ subsets: ["latin", "latin-ext"], variable: "--ff-text", display: "swap", weight: "variable" });
-const serif = Instrument_Serif({ subsets: ["latin", "latin-ext"], variable: "--ff-serif", display: "swap", weight: "400", style: "italic" });
+const text = Instrument_Sans({ subsets: ["latin"], variable: "--ff-text", display: "swap", weight: "variable" });
+const serif = Instrument_Serif({ subsets: ["latin"], variable: "--ff-serif", display: "swap", weight: "400", style: "italic" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
