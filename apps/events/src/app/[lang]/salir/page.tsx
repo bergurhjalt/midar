@@ -4,6 +4,7 @@ import { StoredImage } from "@/components/cards/stored-image";
 import { ButtonLink, Container, PageTitle } from "@/components/ui";
 import { Link } from "@/components/lang";
 import { toLang } from "@/lib/i18n";
+import { ChipRow } from "@/components/chip-row";
 import { displayName, placeName, rankAreas } from "@/lib/place-name";
 import { alternates } from "@/lib/seo";
 import { listVenues } from "@/server/data/places";
@@ -46,12 +47,12 @@ export default async function HallsPage({ params, searchParams }: Props) {
       <PageTitle sub={en ? "Published halls and venues. A price appears only when the source states one. Availability is not shown." : "Birtir salir og hallir. Verð sést aðeins þegar heimildin nefnir það. Framboð er ekki birt."}>
         {en ? "Halls and venues" : "Salir og hallir"}
       </PageTitle>
-      <nav aria-label={en ? "Area" : "Svæði"} className="mt-4 flex flex-wrap gap-2">
+      <ChipRow label={en ? "Area" : "Svæði"}>
         {cities.map((city) => (
           <Link key={city} href={`/salir?svaedi=${encodeURIComponent(city)}`} className={`inline-flex h-12 items-center rounded-sm border px-3 text-sm font-semibold ${placeName(area) === city ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{city}          </Link>
         ))}
-        <Link href="/salir" className={`inline-flex h-12 items-center rounded-sm border px-3 text-sm font-semibold ${!area ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All areas" : "Öll svæði"}</Link>
-      </nav>
+        <Link href="/salir" className={`inline-flex h-12 shrink-0 items-center rounded-sm border px-3 text-sm font-semibold ${!area ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All areas" : "Öll svæði"}</Link>
+      </ChipRow>
       {halls.length === 0 && partner.length === 0 ? (
         <div className="mt-6">
           <p>{en ? "No hall is listed for that area." : "Enginn salur er skráður á því svæði."}</p>

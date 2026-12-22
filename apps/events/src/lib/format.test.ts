@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatPrice } from "./format";
+import { formatGenreList, formatPrice } from "./format";
 import { formatDateHeading, formatRange, formatWeekdayDate } from "./time";
 import { displayName, formatAddress, placeName, rankAreas } from "./place-name";
 
@@ -16,6 +16,18 @@ describe("formatPrice", () => {
 
   it("shows a real range", () => {
     assert.equal(formatPrice(4900, 7900, false, "is"), "Frá 4.900 kr.");
+  });
+});
+
+describe("formatGenreList", () => {
+  it("uses sentence case in Icelandic", () => {
+    assert.equal(formatGenreList(["Hasar", "Vísindaskáldskapur"], "is"), "Hasar, vísindaskáldskapur");
+  });
+
+  it("keeps English title case only when the source wrote it", () => {
+    assert.equal(formatGenreList(["Action", "Science Fiction"], "en"), "Action, Science Fiction");
+    assert.equal(formatGenreList(["action", "science fiction"], "en"), "Action, science fiction");
+    assert.equal(formatGenreList(["Hasar", "Vísindaskáldskapur"], "en"), "Thriller, Science Fiction");
   });
 });
 

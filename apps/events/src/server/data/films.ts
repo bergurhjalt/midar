@@ -1,6 +1,7 @@
 import "server-only";
 import { getDb } from "@midar/db";
 import { sql } from "drizzle-orm";
+import { committedImage } from "@/lib/image-manifest";
 import { pictureFrom, type Picture } from "@/lib/images";
 import { hideSeedEvents } from "@/lib/seed";
 import { addDays, parseDay, startOfDay } from "@/lib/time";
@@ -10,7 +11,7 @@ import { addDays, parseDay, startOfDay } from "@/lib/time";
  * event of kind film pointing at it, with the showtimes as occurrences. For a day we return the
  * films with a showing that day and, per cinema, the times and booking links.
  */
-export type Showtime = { startsAt: Date; ticketUrl: string | null; soldOut: boolean; eventSlug: string };
+export type Showtime = { startsAt: Date; ticketUrl: string | null; soldOut: boolean; eventSlug: string; eventId: string };
 export type CinemaTimes = { venueId: string; venueName: string; venueSlug: string | null; city: string | null; eventSlug: string; times: Showtime[] };
 export type FilmCard = {
   id: string;
@@ -23,6 +24,8 @@ export type FilmCard = {
   dubbed: boolean;
   subtitles: string | null;
   poster: Picture | null;
+  /** Other film keys that are the same title in another language cut. */
+  aliases: string[];
   /** First event slug, for the link. */
   eventSlug: string;
   importance: number;
@@ -42,12 +45,14 @@ type Row = {
   dubbed: boolean;
   subtitles: string | null;
   poster: Record<string, unknown> | null;
+  image_url: string | null;
   importance: number;
   venue_id: string;
   venue_name: string;
   venue_slug: string | null;
   city: string | null;
   event_slug: string;
+  event_id: string;
   starts_at: string;
   ticket_url: string | null;
   sold_out: boolean;
@@ -64,7 +69,8 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
   const rows = await db.execute<Row>(sql`
     select f.id as film_id, f.key, f.title, f.original_title, f.runtime_minutes, f.age_rating, f.genres, f.dubbed, f.subtitles,
       (select jsonb_build_object('variants', i.variants, 'width', i.width, 'height', i.height, 'dominant', i.dominant, 'sourceUrl', i.source_url, 'origin', i.origin, 'credit', i.credit, 'creditUrl', i.credit_url) from images i where i.id = coalesce(f.poster_image_id, e.image_id) and i.status = 'ok') as poster,
-      e.importance, v.id as venue_id, v.name as venue_name, case when v.is_placeholder then null else v.slug end as venue_slug, v.city, e.slug as event_slug,
+      e.image_url,
+      e.importance, v.id as venue_id, v.name as venue_name, case when v.is_placeholder then null else v.slug end as venue_slug, v.city, e.slug as event_slug, e.id as event_id,
       o.starts_at::text as starts_at, o.ticket_url, o.sold_out
     from events e
     join films f on f.id = e.film_id
@@ -89,7 +95,8 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
         genres: r.genres ?? [],
         dubbed: r.dubbed,
         subtitles: r.subtitles,
-        poster: pictureFrom(r.poster as never),
+        poster: pictureFrom(r.poster as never) ?? committedImage({ filmKey: r.key, title: r.title }),
+        aliases: [],
         eventSlug: r.event_slug,
         importance: r.importance,
         cinemas: [],
@@ -97,25 +104,64 @@ export async function listFilms(f: FilmFilters = {}, now = new Date()): Promise<
       };
       films.set(r.film_id, film);
     }
-    if (!film.poster && r.poster) film.poster = pictureFrom(r.poster as never);
+    if (!film.poster) film.poster = pictureFrom(r.poster as never) ?? committedImage({ filmKey: r.key, title: r.title });
     let cinema = film.cinemas.find((c) => c.venueId === r.venue_id);
     if (!cinema) {
       cinema = { venueId: r.venue_id, venueName: r.venue_name, venueSlug: r.venue_slug, city: r.city, eventSlug: r.event_slug, times: [] };
       film.cinemas.push(cinema);
     }
-    cinema.times.push({ startsAt: new Date(r.starts_at), ticketUrl: r.ticket_url, soldOut: r.sold_out, eventSlug: r.event_slug });
+    cinema.times.push({ startsAt: new Date(r.starts_at), ticketUrl: r.ticket_url, soldOut: r.sold_out, eventSlug: r.event_slug, eventId: r.event_id });
     film.showings++;
   }
   // Most showings first, then title: the big releases lead the wall.
-  return [...films.values()].sort((a, b) => b.showings - a.showings || a.title.localeCompare(b.title, "is"));
+  return mergeLanguageCuts([...films.values()]).sort((a, b) => b.showings - a.showings || a.title.localeCompare(b.title, "is"));
+}
+
+function filmBase(title: string): string {
+  return title
+    .replace(/\s*\([^)]*(?:tal|sub|dub|texti)[^)]*\)/gi, "")
+    .replace(/\s*[-–:]\s*(?:íslenskt tal|ísl\.?\s*tal|enskt tal).*/i, "")
+    .trim()
+    .toLocaleLowerCase("is");
+}
+
+function mergeLanguageCuts(films: FilmCard[]): FilmCard[] {
+  const grouped = new Map<string, FilmCard>();
+  for (const film of films) {
+    const base = filmBase(film.title);
+    const prev = grouped.get(base);
+    if (!prev) {
+      grouped.set(base, film);
+      continue;
+    }
+    prev.aliases.push(film.key);
+    for (const cinema of film.cinemas) {
+      const hit = prev.cinemas.find((item) => item.venueId === cinema.venueId);
+      if (!hit) {
+        prev.cinemas.push(cinema);
+        continue;
+      }
+      for (const time of cinema.times) {
+        if (!hit.times.some((item) => item.startsAt.getTime() === time.startsAt.getTime())) hit.times.push(time);
+      }
+    }
+    prev.showings += film.showings;
+    if (!prev.poster) prev.poster = film.poster;
+    prev.dubbed = prev.dubbed || film.dubbed || /tal/i.test(film.title);
+  }
+  return [...grouped.values()];
 }
 
 export type FilmDetail = FilmCard & { description: string | null; days: { day: string; cinemas: CinemaTimes[] }[] };
 
 /** One film with its showtimes per day per cinema for the next 14 days. */
+export function filmSlug(key: string): string {
+  return key.toLowerCase().replace(/[^a-z0-9ðþæöáéíóúý]+/gi, "-").replace(/^-|-$/g, "");
+}
+
 export async function getFilm(key: string, now = new Date()): Promise<FilmDetail | null> {
   const all = await listFilms({}, now);
-  const film = all.find((f) => f.key === key);
+  const film = all.find((f) => f.key === key || filmSlug(f.key) === key || f.aliases.some((alias) => alias === key || filmSlug(alias) === key));
   if (!film) return null;
   const desc = await getDb().execute<{ description: string | null }>(sql`select e.description from events e where e.film_id = ${film.id} and e.description is not null order by length(e.description) desc limit 1`);
   const byDay = new Map<string, Map<string, CinemaTimes>>();

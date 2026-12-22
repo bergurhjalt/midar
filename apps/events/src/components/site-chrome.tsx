@@ -2,6 +2,7 @@ import { CalendarDays, Heart, House, Search } from "lucide-react";
 import { localize, t, type Lang } from "@/lib/i18n";
 import { SITE_NAME } from "@/lib/site";
 import { CategoryBar } from "./category-bar";
+import { HeaderSearch } from "./header-search";
 import { Link } from "./lang";
 import { LanguageSwitch, NavLink } from "./nav-link";
 import { ThemeToggle } from "./theme-toggle";
@@ -25,27 +26,31 @@ export function Logo({ lang, className = "text-2xl" }: { lang: Lang; className?:
   );
 }
 
-export function SearchForm({ lang, defaultValue, className, autoFocus, action = "/vidburdir", placeholder }: { lang: Lang; defaultValue?: string; className?: string; autoFocus?: boolean; action?: string; placeholder?: string }) {
+export function SearchForm({ lang, defaultValue, className, autoFocus, action = "/vidburdir", placeholder, id = "site-search", inputClassName }: { lang: Lang; defaultValue?: string; className?: string; autoFocus?: boolean; action?: string; placeholder?: string; id?: string; inputClassName?: string }) {
   const s = t(lang);
   return (
     <form action={localize(action, lang)} role="search" className={className}>
-      <label htmlFor="site-search" className="sr-only">
+      <label htmlFor={id} className="sr-only">
         {s.searchLabel}
       </label>
       <div className="relative">
         <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
         <input
-          id="site-search"
+          id={id}
           name="q"
           type="search"
           defaultValue={defaultValue}
           autoFocus={autoFocus}
           placeholder={placeholder ?? s.searchPlaceholder}
-          className="h-12 w-full rounded-sm border border-line-strong bg-paper-2 pl-9 pr-3 text-sm placeholder:text-ink-3 focus:border-ink focus:outline-none"
+          className={cnSearch(inputClassName)}
         />
       </div>
     </form>
   );
+}
+
+function cnSearch(extra?: string) {
+  return ["h-12 w-full rounded-[16px] border border-line-strong bg-paper-2 pl-9 pr-3 text-sm placeholder:text-ink-3 focus:border-ink focus:outline-none", extra].filter(Boolean).join(" ");
 }
 
 export function Header({ lang }: { lang: Lang }) {
@@ -54,7 +59,9 @@ export function Header({ lang }: { lang: Lang }) {
     <header className="sticky top-0 z-40 border-b border-line bg-paper/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <Container className="flex h-14 items-center gap-4">
         <Logo lang={lang} />
-        <SearchForm lang={lang} className="hidden flex-1 md:block md:max-w-sm" />
+        <HeaderSearch>
+          <SearchForm lang={lang} className="hidden flex-1 md:block md:max-w-sm" />
+        </HeaderSearch>
         <nav aria-label={s.mainMenu} className="ml-auto hidden items-center gap-1 md:flex">
           <NavLink href="/vidburdir" className="inline-flex h-12 items-center rounded-sm px-3 text-sm font-semibold text-ink-2 hover:text-ink aria-[current=page]:bg-paper-3 aria-[current=page]:text-ink">
             {s.nav.events}

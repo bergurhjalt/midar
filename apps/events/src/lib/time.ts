@@ -93,6 +93,19 @@ export function formatWeekdayDate(d: Date, lang: Lang = "is"): string {
   return `${titled} ${formatDateHeading(d, lang)}`;
 }
 
+/** Short show day: "Mið. 23. des." in Icelandic and "Wed 23 Dec" in English. */
+export function formatShowDay(d: Date, lang: Lang = "is"): string {
+  const raw = formatWeekday(d, lang).replace(/\.$/, "");
+  const titled = raw.charAt(0).toLocaleUpperCase(lang === "is" ? "is-IS" : "en-GB") + raw.slice(1);
+  const weekday = lang === "is" ? `${titled}.` : titled;
+  return `${weekday} ${formatDateHeading(d, lang)}`;
+}
+
+/** A showing after midnight and before 04:00 belongs to the previous calendar day. */
+export function showingDay(d: Date): string {
+  return new Date(d.getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
+}
+
 /** Date heading: "21. des." in Icelandic and "21 Dec" in English. */
 export function formatDateHeading(d: Date, lang: Lang = "is"): string {
   const day = formatDayNumber(d, lang).replace(/\.$/, "");

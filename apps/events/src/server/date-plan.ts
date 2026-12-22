@@ -2,7 +2,7 @@ import { buildEveningPlans, type DateQuery, type EveningPlan, type PlanEvent } f
 import { restaurantSnapshot } from "@/lib/restaurants";
 import { searchEvents } from "@/server/data/events";
 
-export async function loadEveningPlans(query: DateQuery): Promise<EveningPlan[]> {
+export async function loadEveningPlans(query: DateQuery, now = new Date()): Promise<EveningPlan[]> {
   try {
     const result = await searchEvents({
       when: query.when === "dagur" ? undefined : query.when,
@@ -11,7 +11,7 @@ export async function loadEveningPlans(query: DateQuery): Promise<EveningPlan[]>
       sort: "dags",
       page: 1,
       limit: 40,
-    });
+    }, now, undefined, query.when === "ikvold" ? { stillOn: true } : undefined);
     const events: PlanEvent[] = result.items.map((item) => ({
       slug: item.slug,
       title: item.title,

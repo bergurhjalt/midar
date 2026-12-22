@@ -102,6 +102,35 @@ test("internal links on the main routes do not 404", async ({ page, request }) =
   expect(bad).toEqual([]);
 });
 
+test("listing cards show a picture or the designed poster", async ({ page }) => {
+  for (const route of ["/", "/bio", "/tonlist", "/hugmyndir"]) {
+    await page.goto(route);
+    const missing = await page.locator("main article").evaluateAll((cards) =>
+      cards.filter((card) => !card.querySelector("img") && !card.querySelector(".print")).map((card) => (card.textContent ?? "").trim().slice(0, 40)),
+    );
+    expect(missing, route).toEqual([]);
+  }
+});
+
+test("old English URLs redirect to the English slug", async ({ request }) => {
+  const pairs: [string, string][] = [
+    ["/en/matur-og-drykkur", "/en/food-and-drink"],
+    ["/en/tonlist", "/en/music"],
+    ["/en/bio", "/en/cinema"],
+    ["/en/gisting", "/en/stays"],
+    ["/en/stadir", "/en/venues"],
+    ["/en/gjafabref", "/en/gift-cards"],
+    ["/en/leit", "/en/search"],
+    ["/en/spjall", "/en/chat"],
+    ["/en/vidburdir", "/en/events"],
+  ];
+  for (const [from, to] of pairs) {
+    const response = await request.get(from, { maxRedirects: 0 });
+    expect(response.status(), from).toBe(308);
+    expect(response.headers().location ?? "", from).toContain(to ?? "");
+  }
+});
+
 test("English food cards credit photos in English", async ({ page }) => {
   await page.goto("/en/matur-og-drykkur");
   const text = await page.locator("main").innerText();

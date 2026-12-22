@@ -1,13 +1,10 @@
-"use client";
-
-import Image from "next/image";
-import { useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { imgAttrs, type Picture } from "@/lib/images";
 import { cn } from "../ui";
 
 /**
- * A stored picture. Committed venue photos are local files, so next/image serves them.
- * Other stored variants are already resized, and stay on <img srcset>.
+ * A stored picture as a plain <img>. Server-rendered, so the home board does not ship a client
+ * component per card. The first mosaic image is the only one with fetchpriority=high.
  */
 export function StoredImage({
   picture,
@@ -17,6 +14,7 @@ export function StoredImage({
   targetWidth = 480,
   className,
   style,
+  mark,
 }: {
   picture: Picture;
   alt?: string;
@@ -25,44 +23,30 @@ export function StoredImage({
   targetWidth?: number;
   className?: string;
   style?: CSSProperties;
+  /** Whose picture this is. A venue photo is not the card's own image. */
+  mark?: "event" | "film" | "venue" | "restaurant";
 }) {
-  const [loaded, setLoaded] = useState(false);
-  const src0 = picture.variants[0]?.url ?? "";
-  const committed = src0.startsWith("/venue-photos/") || src0.startsWith("/restaurant-photos/");
-  if (committed) {
-    const src = picture.variants.at(-1)!.url;
-    return (
-      <Image
-        src={src}
-        alt={alt}
-        fill
+  const webp = picture.variants.filter((variant) => variant.url.endsWith(".webp"));
+  const avif = picture.variants.filter((variant) => variant.url.endsWith(".avif"));
+  const a = imgAttrs({ ...picture, variants: webp.length ? webp : picture.variants }, targetWidth);
+  const avifSet = avif.map((variant) => `${variant.url} ${variant.w}w`).join(", ");
+  return (
+    <picture className="absolute inset-0">
+      {avifSet ? <source type="image/avif" srcSet={avifSet} sizes={sizes} /> : null}
+      <img
+        src={a.src}
+        srcSet={a.srcSet}
         sizes={sizes}
-        priority={priority}
-        className={cn("object-cover", className)}
+        width={a.width}
+        height={a.height}
+        alt={alt}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "low"}
+        decoding="async"
+        data-own={mark}
+        className={cn("h-full w-full object-cover", className)}
         style={{ background: picture.dominant ?? "var(--paper-3)", ...style }}
       />
-    );
-  }
-  const a = imgAttrs(picture, targetWidth);
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- variants are already resized and stored; next/image would add a hop
-    <img
-      src={a.src}
-      srcSet={a.srcSet}
-      sizes={sizes}
-      width={a.width}
-      height={a.height}
-      alt={alt}
-      loading={priority ? "eager" : "lazy"}
-      fetchPriority={priority ? "high" : undefined}
-      decoding="async"
-      onLoad={() => setLoaded(true)}
-      ref={(el) => {
-        if (el?.complete && !loaded) setLoaded(true);
-      }}
-      data-fade=""
-      className={cn("img-fade h-full w-full object-cover", loaded && "is-loaded", className)}
-      style={{ background: picture.dominant ?? "var(--paper-3)", ...style }}
-    />
+    </picture>
   );
 }

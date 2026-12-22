@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { oldEnglishPath, toIcelandicPath } from "@/lib/en-path";
 import { localize, type Lang } from "@/lib/i18n";
 import { adminConfigured, checkBasicAuth, UNAUTHORIZED_HEADERS } from "@/server/admin/auth";
 import { redirectMap } from "@/server/redirects";
@@ -21,9 +22,15 @@ export async function proxy(request: NextRequest) {
     if (rest === "/deit" || rest === "/date" || rest === "/hugmyndir" || rest.startsWith("/deit?") || rest.startsWith("/date?")) {
       const url = request.nextUrl.clone();
       url.pathname = "/en/ideas";
-      return NextResponse.redirect(url, 301);
+      return NextResponse.redirect(url, 308);
     }
-    if (rest === "/ideas" || rest.startsWith("/ideas/")) rest = `/hugmyndir${rest.slice("/ideas".length)}`;
+    const old = oldEnglishPath(pathname);
+    if (old) {
+      const url = request.nextUrl.clone();
+      url.pathname = old;
+      return NextResponse.redirect(url, 308);
+    }
+    rest = toIcelandicPath(rest);
   } else if (pathname === "/is" || pathname.startsWith("/is/")) {
     // Already internal form (generated metadata image URLs use it); serve as is.
     return NextResponse.next();
@@ -45,6 +52,16 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 301);
   }
 
+  if (rest.startsWith("/bio/")) {
+    const raw = decodeURIComponent(rest.slice("/bio/".length).split("/")[0] ?? "");
+    const slug = raw.toLowerCase().replace(/[^a-z0-9ðþæöáéíóúý]+/gi, "-").replace(/^-|-$/g, "");
+    if (raw && slug && raw !== slug) {
+      const url = request.nextUrl.clone();
+      url.pathname = localize(`/bio/${slug}`, lang);
+      return NextResponse.redirect(url, 308);
+    }
+  }
+
   if (rest.startsWith("/vidburdir/")) {
     const slug = rest.slice("/vidburdir/".length).split("/")[0];
     if (slug && process.env.DATABASE_URL) {
@@ -60,12 +77,9 @@ export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-midar-lang", lang);
   if (lang === "en") {
-    if (rest === "/hugmyndir" || rest.startsWith("/hugmyndir/")) {
-      const url = request.nextUrl.clone();
-      url.pathname = `/en${rest}`;
-      return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
-    }
-    return NextResponse.next({ request: { headers: requestHeaders } });
+    const url = request.nextUrl.clone();
+    url.pathname = `/en${rest === "/" ? "" : rest}`;
+    return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
   }
   const url = request.nextUrl.clone();
   url.pathname = `/is${rest === "/" ? "" : rest}`;

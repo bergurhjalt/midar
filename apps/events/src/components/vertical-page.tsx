@@ -10,7 +10,7 @@ import { categoryDef, categoryLabel, type CategoryDef } from "@/lib/categories";
 import { parsePageParams, toPageParams, type EventFilters } from "@/lib/filters";
 import { formatCount, t, type Lang } from "@/lib/i18n";
 import { isoDay, startOfDay, type WhenKey } from "@/lib/time";
-import { daysWithEvents, listByDay, listOngoing, searchEvents } from "@/server/data/events";
+import { daysWithEvents, listByDay, listOngoing, searchEvents, type DayGroup } from "@/server/data/events";
 import { listRegions, listVenues } from "@/server/data/places";
 import { VenueTile } from "./tiles";
 import { Rail } from "./ui";
@@ -94,7 +94,8 @@ export async function VerticalPage({
             {s.vertical.onToday}
           </h2>
           {later && dayResult.groups.length ? <p className="mb-6 text-ink-2">{s.vertical.later}</p> : null}
-          <DayList groups={dayResult.groups} lang={lang} ink={category.ink} now={now} emptyTitle={f.day || f.when ? undefined : s.dayList.noneSoon} dayHref={(day) => href({ day, when: undefined })} />
+          <LongRunning groups={dayResult.groups} lang={lang} now={now} />
+          <DayList groups={withoutLongRunning(dayResult.groups)} lang={lang} ink={category.ink} now={now} emptyTitle={f.day || f.when || longRunningIds(dayResult.groups).size ? undefined : s.dayList.noneSoon} dayHref={(day) => href({ day, when: undefined })} />
           {!f.day && !f.when ? (
             <div className="mt-10 flex justify-center">
               <ButtonLink variant="secondary" href={`/vidburdir?${toPageParams({ category: category.slug, when: "manudur", kinds: f.kinds }).toString()}`}>
@@ -127,6 +128,45 @@ export async function VerticalPage({
         ) : null}
       </Container>
     </>
+  );
+}
+
+function longRunningIds(groups: DayGroup[]): Set<string> {
+  const days = new Map<string, { count: number; start: string | null; end: string | null }>();
+  for (const group of groups) {
+    for (const event of group.items) {
+      const prev = days.get(event.id);
+      days.set(event.id, { count: (prev?.count ?? 0) + 1, start: event.rangeStart, end: event.rangeEnd });
+    }
+  }
+  const ids = new Set<string>();
+  for (const [id, item] of days) {
+    const span = item.start && item.end ? (Date.parse(item.end) - Date.parse(item.start)) / 86_400_000 : 0;
+    if (item.count >= 7 || span >= 14) ids.add(id);
+  }
+  return ids;
+}
+
+function withoutLongRunning(groups: DayGroup[]): DayGroup[] {
+  const running = longRunningIds(groups);
+  return groups
+    .map((group) => {
+      const items = group.items.filter((event) => !running.has(event.id));
+      return { ...group, items, total: items.length };
+    })
+    .filter((group) => group.items.length > 0);
+}
+
+function LongRunning({ groups, lang, now }: { groups: DayGroup[]; lang: Lang; now: Date }) {
+  const running = longRunningIds(groups);
+  const seen = new Set<string>();
+  const items = groups.flatMap((group) => group.items).filter((event) => running.has(event.id) && !seen.has(event.id) && seen.add(event.id));
+  if (items.length === 0) return null;
+  return (
+    <section className="mb-12" aria-labelledby="stendur-yfir">
+      <h2 id="stendur-yfir" className="plakat mb-4 text-2xl">{lang === "en" ? "Still on" : "Stendur yfir"}</h2>
+      <EventGrid events={items} lang={lang} now={now} />
+    </section>
   );
 }
 

@@ -1,11 +1,14 @@
 import Image from "next/image";
 import { BookingButton } from "@/components/booking-button";
-import { PatternFallback } from "@/components/cards/pattern-fallback";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { Link } from "@/components/lang";
 import { bookingAction } from "@/lib/booking";
 import { hasBookingLink } from "@/lib/date-plan";
 import { formatOpeningHours } from "@/lib/opening-hours";
+import { committedRestaurant } from "@/lib/image-manifest";
+import { filePicture } from "@/lib/images";
 import { cuisineLabel, restaurantLine, restaurantSnapshot, restaurantsByCity } from "@/lib/restaurants";
+import { ChipRow } from "@/components/chip-row";
 import { placeName, rankAreas } from "@/lib/place-name";
 import { slugForRestaurant } from "@/lib/restaurant-slug";
 import type { Lang } from "@/lib/i18n";
@@ -15,7 +18,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
   const places = restaurantSnapshot.places
     .filter((place) => !area || placeName(place.city) === placeName(area))
     .filter((place) => !cuisine || (place.cuisine ?? "").split(";").some((part) => part.trim().toLowerCase() === cuisine))
-    .sort((a, b) => Number(hasBookingLink(b)) - Number(hasBookingLink(a)) || a.name.localeCompare(b.name, "is"));
+    .sort((a, b) => Number(Boolean(filePicture(b.image ?? committedRestaurant(b.id), b.name))) - Number(Boolean(filePicture(a.image ?? committedRestaurant(a.id), a.name))) || Number(hasBookingLink(b)) - Number(hasBookingLink(a)) || a.name.localeCompare(b.name, "is"));
   const shown = all ? places : places.slice(0, 24);
   const groups = restaurantsByCity(shown);
   const cities = rankAreas(restaurantSnapshot.places.map((place) => place.city));
@@ -38,13 +41,13 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
         </Link>
       </p>
       <p className="mt-3 text-sm text-ink-2">{en ? "Places that take bookings online are listed first. Available tables are on the place's booking page." : "Staðir sem taka við bókunum á netinu eru fyrstir. Laus borð sérðu á bókunarsíðu staðarins."}</p>
-      <nav aria-label={en ? "Area" : "Svæði"} className="mt-4 flex flex-wrap gap-2">
+      <ChipRow label={en ? "Area" : "Svæði"} className="mt-4">
         {cities.map((city) => (
           <Link key={city} href={href({ svaedi: city })} className={`inline-flex h-12 shrink-0 items-center rounded-sm border px-3 text-sm font-semibold ${placeName(area) === city ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{city}</Link>
         ))}
         <Link href={href({ svaedi: "allt" })} className={`inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-sm border px-3 text-sm font-semibold ${!area ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All areas" : "Öll svæði"}</Link>
-      </nav>
-      <nav aria-label={en ? "Cuisine" : "Eldhús"} className="mt-2 flex flex-wrap gap-2">
+      </ChipRow>
+      <ChipRow label={en ? "Cuisine" : "Eldhús"} className="mt-2">
         <Link href={href({ eldhus: undefined })} className={`inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-sm border px-3 text-sm font-semibold ${!cuisine ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All food" : "Allur matur"}</Link>
         {cuisines.map((key) => {
           const label = cuisineLabel(key, lang);
@@ -53,7 +56,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
             <Link key={key} href={href({ eldhus: key })} className={`inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-sm border px-3 text-sm font-semibold ${cuisine === key ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{titled}</Link>
           );
         })}
-      </nav>
+      </ChipRow>
       {places.length === 0 ? (
         <p className="mt-6">
           {en ? "No restaurant matches that area and cooking. " : "Enginn staður passar við það svæði og eldhús. "}
@@ -73,11 +76,11 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
             <h3 className="text-sm font-semibold text-ink-2">{group.city || (en ? "Town not stated" : "Staður ekki skráður")}</h3>
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">
               {group.places.map((place) => (
-                <li key={place.website} className="border border-line p-4">
+                <li key={place.website} data-card="restaurant" className="border border-line p-4">
                   <div className="relative mb-3 aspect-[16/9] overflow-hidden bg-paper-3">
-                    {place.image ? <Image src={place.image} alt="" fill className="object-cover" sizes="(min-width: 640px) 50vw, 100vw" /> : <PatternFallback category="matur-og-drykkur" />}
+                    {filePicture(place.image ?? committedRestaurant(place.id), place.name) ? <Image src={(place.image ?? committedRestaurant(place.id))!} alt="" fill className="object-cover" sizes="(min-width: 640px) 50vw, 100vw" data-own="restaurant" /> : <GeneratedPoster title={place.name} line={place.city} category="matur-og-drykkur" lang={lang} />}
                   </div>
-                  {place.image && place.bookingProvider ? <p className="mb-2 text-xs text-ink-3">{en ? "Photo: " : "Mynd: "}{place.name} / {place.bookingProvider === "dineout" ? "dineout.is" : "noona.is"}</p> : null}
+                  {filePicture(place.image ?? committedRestaurant(place.id), place.name) && place.bookingProvider ? <p className="mb-2 text-xs text-ink-3">{en ? "Photo: " : "Mynd: "}{place.name} / {place.bookingProvider === "dineout" ? "dineout.is" : "noona.is"}</p> : null}
                   <p className="font-semibold">{place.name}</p>
                   <p className="mt-1 text-sm text-ink-2">{restaurantLine(place, lang)}</p>
                   {formatOpeningHours(place.openingHours, lang) ? (

@@ -43,12 +43,11 @@ export function GeneratedPoster({
       <div className="flex w-7 shrink-0 items-end justify-center border-r border-white/25 pb-3 sm:w-8">
         <span className="spine font-sans text-[10px] font-semibold uppercase tracking-[0.2em]">{def ? (lang === "en" ? def.nameEn : def.name) : ""}</span>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-between p-3 sm:p-4">
-        <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em]">{def ? (lang === "en" ? def.nameEn : def.name) : ""}</span>
-        <p className="plakat line-clamp-4 hyphens-none text-balance pt-1 [overflow-wrap:normal] [word-break:normal]" style={{ fontSize, lineHeight: 1.08 }} lang={lang}>
+      <div className="flex min-w-0 flex-1 flex-col justify-end gap-2 p-3 sm:p-4">
+        <p className="plakat line-clamp-3 hyphens-none text-balance [overflow-wrap:normal] [word-break:normal]" style={{ fontSize, lineHeight: 1.08 }} lang={lang}>
           {title}
         </p>
-        {line ? <p className="eyebrow mt-3 line-clamp-2 text-[0.95rem]">{line}</p> : <span />}
+        {line ? <p className="eyebrow text-[0.95rem]">{line}</p> : null}
       </div>
     </div>
   );

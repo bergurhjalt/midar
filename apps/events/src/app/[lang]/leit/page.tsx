@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CategoryTile } from "@/components/tiles";
 import { SearchForm } from "@/components/site-chrome";
+import { ChipRow } from "@/components/chip-row";
 import { Chip, Container, PageTitle } from "@/components/ui";
 import { t, toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
@@ -31,13 +32,13 @@ export default async function SearchPage({ params }: Props) {
     <Container>
       <PageTitle>{s.nav.search}</PageTitle>
       <SearchForm lang={lang} autoFocus className="max-w-xl" />
-      <nav aria-label={s.quickLinks} className="mt-4 flex flex-wrap gap-1.5">
+      <ChipRow label={s.quickLinks}>
         {quick.map((q) => (
           <Chip key={q.href} href={q.href}>
             {q.label}
           </Chip>
         ))}
-      </nav>
+      </ChipRow>
       <h2 className="plakat mt-10 border-b-2 border-ink pb-2 text-2xl">{s.nav.categories}</h2>
       <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {categories.map((c) => (

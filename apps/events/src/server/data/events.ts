@@ -14,10 +14,12 @@ import {
 } from "@midar/db";
 import { and, asc, desc, eq, gte, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { HAPPENING_KINDS, priceBounds, resolveRange, type EventFilters } from "@/lib/filters";
+import { committedImage } from "@/lib/image-manifest";
 import { pictureFrom, type Picture } from "@/lib/images";
 import { committedPhoto } from "@/lib/venue-photos";
 import { hideSeedEvents } from "@/lib/seed";
-import { addDays, isoDay, startOfDay } from "@/lib/time";
+import { tonightBounds } from "@/lib/tonight";
+import { addDays, isoDay, startOfDay, type Range } from "@/lib/time";
 
 export const KIDS_CATEGORY = "fjolskyldan";
 const NEW_ON_SALE_DAYS = 7;
@@ -162,7 +164,30 @@ type Raw = {
   filmId: string | null;
   film: { ageRating: string | null; dubbed: boolean } | null;
   match: Record<string, unknown> | null;
+  imageUrl: string | null;
+  pageUrl: string | null;
+  sourceUrl: string | null;
+  filmKey: string | null;
 };
+
+function ownPicture(r: Raw): Picture | null {
+  return (
+    pictureFrom(r.picture as never) ??
+    committedImage({
+      slug: r.slug,
+      title: r.title,
+      sourceUrl: r.sourceUrl,
+      pageUrl: r.pageUrl,
+      imageUrl: r.imageUrl,
+      filmKey: r.filmKey,
+    })
+  );
+}
+
+function venueFallback(r: Raw): Picture | null {
+  const photo = committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never);
+  return photo ? { ...photo, fromVenue: true } : null;
+}
 
 function shape(r: Raw): EventSummary {
   const m = r.match as (Omit<MatchSummary, "home" | "away"> & { home: { name: string; slug: string | null; crest: Record<string, unknown> | null }; away: { name: string; slug: string | null; crest: Record<string, unknown> | null } }) | null;
@@ -175,8 +200,8 @@ function shape(r: Raw): EventSummary {
     title: r.title,
     titleEn: r.titleEn,
     kind: r.kind,
-    picture: pictureFrom(r.picture as never) ?? committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never),
-    venuePicture: committedPhoto(r.venueName) ?? pictureFrom(r.venuePicture as never),
+    picture: ownPicture(r) ?? venueFallback(r),
+    venuePicture: venueFallback(r),
     isFree: r.isFree,
     venueName: r.venueName,
     venueSlug: r.venueSlug,
@@ -225,6 +250,10 @@ const summaryColumns = () => ({
   titleEn: e.titleEn,
   kind: e.kind,
   picture: pictureSql,
+  imageUrl: e.imageUrl,
+  pageUrl: e.url,
+  sourceUrl: sql<string | null>`(select s.url from sources s where s.event_id = ${e.id} and s.url is not null order by s.last_seen_at desc nulls last limit 1)`,
+  filmKey: sql<string | null>`(select f.key from films f where f.id = ${e.filmId})`,
   venuePicture: venuePictureSql,
   isFree: e.isFree,
   venueName: venueNameSql,
@@ -292,15 +321,17 @@ function havingFor(f: EventFilters): SQL | undefined {
   return parts.length ? sql.join(parts, sql` and `) : undefined;
 }
 
-export async function searchEvents(f: EventFilters, now = new Date()): Promise<SearchResult> {
+export async function searchEvents(f: EventFilters, now = new Date(), rangeOverride?: Range, opts?: { stillOn?: boolean }): Promise<SearchResult> {
   const db = getDb();
-  const range = resolveRange(f, now);
+  const range = rangeOverride ?? resolveRange(f, now);
+  const bounds = opts?.stillOn ? tonightBounds(now) : null;
 
   const occJoin = and(
     eq(o.eventId, e.id),
     ne(o.status, "cancelled"),
-    gte(o.startsAt, range.from),
-    range.to ? lt(o.startsAt, range.to) : undefined,
+    gte(o.startsAt, bounds ? bounds.from : range.from),
+    (bounds ? bounds.to : range.to) ? lt(o.startsAt, (bounds ? bounds.to : range.to)!) : undefined,
+    bounds ? or(gte(o.startsAt, bounds.grace), sql`${o.endsAt} is not null and ${o.endsAt} > ${now}`) : undefined,
   );
   const where = whereFor(f);
   const having = havingFor(f);
@@ -328,8 +359,14 @@ export async function searchEvents(f: EventFilters, now = new Date()): Promise<S
 }
 
 /** Convenience for rails: first N matching events. */
-export async function listEvents(partial: Partial<EventFilters>, limit = 8): Promise<EventSummary[]> {
-  const r = await searchEvents({ sort: "dags", page: 1, ...partial, limit });
+export async function listEvents(partial: Partial<EventFilters>, limit = 8, range?: Range, now = new Date()): Promise<EventSummary[]> {
+  const r = await searchEvents({ sort: "dags", page: 1, ...partial, limit }, now, range);
+  return r.items;
+}
+
+/** Í kvöld: starts from now (15 min grace) until 04:00, plus shows whose published end is still ahead. */
+export async function listTonight(partial: Partial<EventFilters>, now = new Date(), limit = 8): Promise<EventSummary[]> {
+  const r = await searchEvents({ sort: "dags", page: 1, ...partial, when: undefined, day: undefined, limit }, now, undefined, { stillOn: true });
   return r.items;
 }
 

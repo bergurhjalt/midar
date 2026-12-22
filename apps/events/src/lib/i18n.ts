@@ -4,6 +4,8 @@
  * paths to /is/... internally, so every page lives under app/[lang] and stays statically cached
  * per language. No cookie: the language is in the URL, so links can be shared.
  */
+import { toEnglishPath, toIcelandicPath } from "./en-path";
+
 export const LANGS = ["is", "en"] as const;
 export type Lang = (typeof LANGS)[number];
 export const DEFAULT_LANG: Lang = "is";
@@ -18,15 +20,15 @@ export function localize(href: string, lang: Lang): string {
   const qIndex = href.indexOf("?");
   const path = qIndex === -1 ? href : href.slice(0, qIndex);
   const query = qIndex === -1 ? "" : href.slice(qIndex);
-  if (path === "/hugmyndir" || path.startsWith("/hugmyndir/")) return `/en/ideas${path.slice("/hugmyndir".length)}${query}`;
   if (path === "/deit" || path.startsWith("/deit/")) return `/en/ideas${query}`;
-  return href === "/" ? "/en" : `/en${href}`;
+  const english = toEnglishPath(path);
+  return english === "/" ? "/en" : `/en${english}${query}`;
 }
 
 /** The same page in the other language. `pathname` is what the browser shows. */
 export function switchLanguage(pathname: string, to: Lang): string {
   let bare = pathname === "/en" ? "/" : pathname.startsWith("/en/") ? pathname.slice(3) : pathname;
-  if (bare === "/ideas" || bare.startsWith("/ideas/")) bare = `/hugmyndir${bare.slice("/ideas".length)}`;
+  bare = toIcelandicPath(bare);
   return localize(bare, to);
 }
 
@@ -221,6 +223,7 @@ const is = {
     showtimes: "Sýningartímar",
     noFilms: "Engar sýningar þennan dag",
     moreTimes: (n: number) => `+${n}`,
+    moreDays: "+ fleiri dagar",
     buy: "Kaupa",
     allShowings: "Allar sýningar",
     inCinemas: (n: number) => `${n} ${plural(n, "bíó", "bíó")}`,
@@ -434,6 +437,7 @@ const en: Dict = {
     showtimes: "Showtimes",
     noFilms: "No showings on this day",
     moreTimes: (n: number) => `+${n}`,
+    moreDays: "+ more days",
     buy: "Buy",
     allShowings: "All showings",
     inCinemas: (n: number) => `${n} ${n === 1 ? "cinema" : "cinemas"}`,

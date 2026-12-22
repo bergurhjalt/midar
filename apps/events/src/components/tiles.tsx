@@ -5,6 +5,7 @@ import type { CategorySummary, VenueSummary } from "@/server/data/places";
 import { PatternFallback } from "./cards/pattern-fallback";
 import { StoredImage } from "./cards/stored-image";
 import { Link } from "./lang";
+import { cn } from "./ui";
 
 function Tile({ href, title, sub, picture, sizes, category, kind }: { href: string; title: string; sub: string; picture: Picture | null; sizes: string; category?: string | null; kind: "category" | "venue" }) {
   const def = categoryDef(category);
@@ -14,7 +15,7 @@ function Tile({ href, title, sub, picture, sizes, category, kind }: { href: stri
         {picture ? (
           <StoredImage picture={picture} sizes={sizes} targetWidth={480} />
         ) : kind === "category" ? (
-          <div aria-hidden className="print absolute inset-0 flex flex-col justify-between p-4 text-white" style={{ background: inkFor(category) }}>
+          <div aria-hidden className={cn("print absolute inset-0 flex flex-col justify-between p-4", def?.onInk === "dark" ? "text-ink" : "text-white")} style={{ background: inkFor(category) }}>
             {def ? <def.icon className="size-10 opacity-90" strokeWidth={1.5} /> : null}
             <p className="plakat text-2xl leading-tight break-words">{title}</p>
           </div>

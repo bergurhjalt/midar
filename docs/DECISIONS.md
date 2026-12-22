@@ -191,3 +191,39 @@ A plan title is built from the restaurant's cuisine tag, the event category and 
 ## 2026-12-21: Booking addresses keep the published postcode
 
 A Dineout page publishes zipCode, and that postcode is stored. Noona publishes the street and town without a postcode, so the postcode is taken from an OpenStreetMap address point with the same street and house number in the Geofabrik extract, and only when that match is unique. A town name is never turned into a postcode. If the postcode stays unknown, the address leaves it out. The food page says the places take bookings online, card photos use a 16:9 frame, and the area and cuisine chips wrap so none is cut off. A bakery, cafe or bar keeps that label when Dineout, a Noona listing, or the matching OpenStreetMap tag states it.
+
+## 2026-12-21: Phone filters scroll, and English pages use English slugs
+
+On a phone each filter group is one horizontal row. The fade sits on the edge and does not take taps, and the last chip can scroll fully into view. From 820 px the chips wrap. The category bar scrolls with the same fade, and at 1440 px a Meira or More button holds any item that does not fit. Evening plans prefer a Dineout or Noona restaurant and show that restaurant's photo with its credit. English pages use English slugs such as /en/food-and-drink. The old /en paths answer 308 to the new slug.
+
+## 2026-12-21: Every card uses a source image or a designed poster
+
+Bergur decided that every card shows a real image, using the picture the source itself publishes. That extends the Dineout and Noona share-image rule to cinemas, ticket pages and venue sites. The stored row keeps the source URL and the page in the credit link. The credit reads Mynd or Photo and the publisher. A request to remove an image goes in docs/image-removals.txt. The weekly image cron drops a picture whose source no longer answers. When no picture is stored, the card draws a typographic poster in the category colour, with the title, venue and date, and no skeleton bars.
+
+## 2026-12-21: The home leads with columns, not a headline
+
+Bergur rejected the home headline "Hvað er að gerast í dag". The page now opens with a one-line dateline (the weekday and date, then Reykjavík, or the town in the URL when the visitor has chosen one). It does not ask for the device location. Under that sit the search field and Í dag / Í kvöld / Um helgina. A mosaic of real pictures follows, then three columns (tonight, tomorrow, the weekend) that become tabs on a phone, then image rails for concerts, cinema, table booking, kids, and theatre. A rail with fewer than three real items is left out. Filters sit behind Síur. The list and map stay as icons. Evening ideas are wide cards, and a walking time is shown only when both coordinates are known.
+
+## 2026-12-21: A published image URL is shown when it answers
+
+Upcoming events that had no stored file still published an image URL on the feed (Hvirfill, Sambíó, Smárabíó, Laugásbíó). Each of those URLs answered. The card shows that URL through next/image, with the host as the credit, and draws the typographic poster only when neither a stored file nor a live URL exists. The ingest still prefers the feed URL, then og:image or twitter:image, then JSON-LD Event.image, then a large image in the page, then the ticket page, then the venue's own page.
+
+## 2026-12-21: Cinema times stay on one day, and the time tabs match
+
+A fallback cinema list was mixing several days into one row of clocks. Each cinema now shows the first upcoming day, labelled, and a link to the other days. The film page gives every day its own row. Genre lists in Icelandic are sentence case. Í dag, Á morgun and Um helgina use the same segmented control on the cinema page and every category page. A category tag on a photo uses ink on paper in both themes. The home column Í kvöld lists a start from now, with 15 minutes of grace, until 04:00, and a show whose published end is still ahead. A start with no end that is already over is left out. When fewer than five remain, tomorrow's rows follow under Á morgun. An empty evening stays on the page with links to the cinema and table booking.
+
+## 2026-12-21: Ten UX fixes on the quality round
+
+Bergur accepted all ten. Targets that people tap are 48 px, with 8 px between them. An active coloured chip uses ink text in the dark theme. A photo card is one link across the whole picture, and the save button stays above it. The time control is a navigation of links, not tabs. The home has one search field. Showtimes with a ticket open that ticket, and the others jump to that day on the film page. The five mosaic items are not repeated in the columns. Rails can be scrolled with 48 px buttons from 820 px. The cinema date tabs show the day number, and an empty today is not marked current. Loading skeletons respect reduced motion, and an error offers a 48 px retry.
+
+## 2026-12-21: An event picture has to be the event's own, and at least 600 px
+
+A venue photo is a display fallback, not the event's stored image, and ingest no longer copies it onto the event. og:image is downloaded when the event is created and again by the image cron, rejected under 600 px or wider than 2.5:1, and stored as WebP and AVIF. The card reads that stored picture first, then the committed manifest. A card with neither stays on the typographic poster and out of the mosaic and the rail heads.
+
+## 2026-12-21: A committed manifest resolves card images
+
+The preview database does not point event rows at the shipped `/media` files, so cards there fell back to the venue photo. `src/data/image-manifest.json` maps a source URL, a page URL, a published image URL, a film key, a slug and a title to those files. A stored database picture still wins when it is a real file. A Dineout or Noona id maps to the shipped restaurant photo. A venue photo is only used when neither the database nor the manifest has the card's own picture.
+
+## 2026-12-21: Stored pictures ship with the site, and a logo is not a photo
+
+A published image URL is not shown. The preview had no `/media` files because that folder was gitignored, so the cards drew the poster while a local server still had the files. The stored WebP variants are part of the deployment. A file under 600 px, a banner wider than 2.5:1, a provider logo, or a blank placeholder is treated as no image and the card uses the typographic poster. The poster states the category once, on the spine, so it does not repeat the title. The wide home does not pad Í kvöld from tomorrow, because Á morgun is beside it. A phone tab may. A film with two language cuts is one card. A long-running listing appears once under Stendur yfir. An evening plan title uses a colon before the place name so the sentence does not need a dative. English film pages map genres and leave out an Icelandic-only description. Old film paths with a space answer 308 to the slug.

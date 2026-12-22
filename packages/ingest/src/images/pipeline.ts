@@ -75,16 +75,64 @@ export async function ogImageOf(pageUrl: string): Promise<string | undefined> {
     const m = re.exec(html);
     return m?.[1] || m?.[2];
   };
-  const raw =
-    pick(/<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i) ??
-    pick(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::secure_url)?["']/i) ??
-    pick(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
-  if (!raw) return undefined;
-  const url = raw.replace(/&amp;/g, "&").trim();
-  const abs = new URL(url, res.url).toString();
-  // Generic site logos, share images and placeholders are not pictures of the event or the place.
-  if (GENERIC_IMAGE.test(abs)) return undefined;
-  return abs;
+  const candidates: string[] = [];
+  const push = (value: string | undefined) => {
+    if (!value) return;
+    try {
+      const abs = new URL(value.replace(/&amp;/g, "&").trim(), res.url).toString();
+      if (!GENERIC_IMAGE.test(abs)) candidates.push(abs);
+    } catch {
+      /* ignore a relative path that does not resolve */
+    }
+  };
+  push(pick(/<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i));
+  push(pick(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::secure_url)?["']/i));
+  push(pick(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i));
+  for (const block of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    push(jsonLdImage(block[1] ?? ""));
+  }
+  const main = /<main\b[\s\S]*?<\/main>/i.exec(html)?.[0] ?? html;
+  for (const tag of main.matchAll(/<img\b[^>]*>/gi)) {
+    const src = /(?:src|data-src)=["']([^"']+)["']/i.exec(tag[0])?.[1];
+    const width = Number(/width=["'](\d+)/i.exec(tag[0])?.[1] ?? 0);
+    if (src && (width === 0 || width >= 400)) push(src);
+  }
+  return candidates[0];
+}
+
+/** Event.image from a JSON-LD block, when the page publishes one. */
+function jsonLdImage(raw: string): string | undefined {
+  try {
+    const data = JSON.parse(raw) as unknown;
+    const nodes = Array.isArray(data) ? data : [data];
+    for (const node of nodes) {
+      const found = imageField(node);
+      if (found) return found;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+function imageField(node: unknown): string | undefined {
+  if (!node || typeof node !== "object") return undefined;
+  const record = node as { image?: unknown; "@graph"?: unknown };
+  const image = record.image;
+  if (typeof image === "string") return image;
+  if (Array.isArray(image)) {
+    const first = image.find((item) => typeof item === "string" || (item && typeof item === "object" && "url" in item));
+    if (typeof first === "string") return first;
+    if (first && typeof first === "object" && "url" in first && typeof first.url === "string") return first.url;
+  }
+  if (image && typeof image === "object" && "url" in image && typeof image.url === "string") return image.url;
+  if (Array.isArray(record["@graph"])) {
+    for (const child of record["@graph"]) {
+      const found = imageField(child);
+      if (found) return found;
+    }
+  }
+  return undefined;
 }
 
 const hex = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
@@ -189,8 +237,9 @@ export async function storeImage(db: Database, sourceUrl: string, origin: string
     const height = meta.height ?? 0;
     if (!width || !height) throw new Error("no dimensions");
     // Crests are drawn at 40–96 px and federations publish them small (HSÍ: 100×100); pictures must be real.
-    const minSide = origin === "crest" ? 48 : 120;
+    const minSide = origin === "crest" ? 48 : 600;
     if (width < minSide || height < minSide) throw new Error(`too small (${width}×${height})`);
+    if (origin !== "crest" && width / height > 2.5) throw new Error(`banner (${width}×${height})`);
     const stats = await base.clone().resize(32, 32, { fit: "cover" }).stats();
     const dominant = `#${hex(stats.channels[0]?.mean ?? 0)}${hex(stats.channels[1]?.mean ?? 0)}${hex(stats.channels[2]?.mean ?? 0)}`;
     const key = createHash("sha1").update(sourceUrl).digest("hex").slice(0, 20);
@@ -199,10 +248,17 @@ export async function storeImage(db: Database, sourceUrl: string, origin: string
     for (const w of STORE_WIDTHS) {
       if (w > width && variants.length) break; // never upscale; keep at least one size
       const target = Math.min(w, width);
-      const out = await base.clone().resize({ width: target, withoutEnlargement: true }).webp({ quality: 78, effort: 4 }).toBuffer({ resolveWithObject: true });
-      const url = await store.put(`${key}/${target}.webp`, out.data, "image/webp");
+      const resized = base.clone().resize({ width: target, withoutEnlargement: true });
+      const out = await resized.clone().webp({ quality: 78, effort: 4 }).toBuffer({ resolveWithObject: true });
+      const url = await store.put(`${key}/${out.info.width}.webp`, out.data, "image/webp");
       variants.push({ w: out.info.width, h: out.info.height, url });
       bytes += out.data.length;
+      if (origin !== "crest") {
+        const avif = await resized.clone().avif({ quality: 50, effort: 4 }).toBuffer({ resolveWithObject: true });
+        const avifUrl = await store.put(`${key}/${avif.info.width}.avif`, avif.data, "image/avif");
+        variants.push({ w: avif.info.width, h: avif.info.height, url: avifUrl });
+        bytes += avif.data.length;
+      }
     }
     const row = { origin, status: "ok", width, height, dominant, variants, bytes, contentType: contentType.split(";")[0] || null, error: null, attempts, fetchedAt: new Date(), credit: credit?.credit ?? null, creditUrl: credit?.creditUrl ?? null };
     const [saved] = await db
@@ -337,7 +393,7 @@ export async function enrichImages(db: Database = getDb(), opts: { limit?: numbe
       imgId = await storeImage(db, ev.imageUrl, "source");
       if (imgId) how = "fromFeed";
     }
-    if (!imgId && ev.fullSource) {
+    if (!imgId) {
       // The event's own page (organizer) or its ticket page. Never an aggregator.
       for (const page of [ev.url, ev.ticketUrl]) {
         if (!page || !mayReadOg(page) || outOfTime()) continue;
@@ -355,10 +411,6 @@ export async function enrichImages(db: Database = getDb(), opts: { limit?: numbe
         }
       }
     }
-    if (!imgId && ev.venueImageId) {
-      imgId = ev.venueImageId;
-      how = "fromVenue";
-    }
     if (imgId) {
       await db.update(events).set({ imageId: imgId }).where(eq(events.id, ev.id));
       if (how) report[how]++;
@@ -371,11 +423,6 @@ export async function enrichImages(db: Database = getDb(), opts: { limit?: numbe
       report.failed++;
     }
   }
-  // Events that got nothing earlier pick up a venue photo stored since.
-  const fallback = await db.execute(sql`
-    update events e set image_id = v.image_id
-    from venues v where v.id = e.venue_id and e.image_id is null and v.image_id is not null and e.kind <> 'match'`);
-  report.fromVenue += fallback.rowCount ?? 0;
   log(`images: ${report.checked} events checked, ${report.fromFeed} from feed, ${report.fromOg} from og:image, ${report.fromVenue} venue photo, ${report.venues} venues (${report.venuesWikimedia} from Wikimedia), ${report.crests} crests, ${report.failed} without`);
   return report;
 }

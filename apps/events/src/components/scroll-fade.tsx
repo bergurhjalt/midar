@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** Horizontal fade only on the side that still has hidden chips. Wide screens wrap, so no fade. */
-export function ScrollFade({ className, children }: { className?: string; children: ReactNode }) {
+/** Fade only the edge that still hides a chip. The fade ignores taps, and wrapping rows have no fade. */
+export function ScrollFade({ className, children, wrapFrom = 820, label, arrows = false, prevLabel = "Fyrri", nextLabel = "Næsta" }: { className?: string; children: ReactNode; wrapFrom?: number; label?: string; arrows?: boolean; prevLabel?: string; nextLabel?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
 
@@ -11,7 +11,8 @@ export function ScrollFade({ className, children }: { className?: string; childr
     const el = ref.current;
     if (!el) return;
     const update = () => {
-      if (window.matchMedia("(min-width: 1024px)").matches) {
+      const wraps = window.matchMedia(`(min-width: ${wrapFrom}px)`).matches && getComputedStyle(el).flexWrap === "wrap";
+      if (wraps) {
         setEdges({ left: false, right: false });
         return;
       }
@@ -27,20 +28,57 @@ export function ScrollFade({ className, children }: { className?: string; childr
       el.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
     };
-  }, []);
+  }, [wrapFrom]);
 
-  const mask =
-    edges.left && edges.right
-      ? "linear-gradient(to right, transparent, black 16px, black calc(100% - 24px), transparent)"
-      : edges.left
-        ? "linear-gradient(to right, transparent, black 16px)"
-        : edges.right
-          ? "linear-gradient(to right, black calc(100% - 24px), transparent)"
-          : undefined;
-
+  const move = (dir: number) => {
+    const el = ref.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.8, 160), behavior: reduce ? "auto" : "smooth" });
+  };
+  const arrow = "absolute top-1/2 z-20 hidden size-12 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-paper text-ink shadow-sm min-[820px]:grid";
   return (
-    <div ref={ref} className={className} style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}>
-      {children}
+    <div className="relative">
+      {arrows ? (
+        <button type="button" className={cnArrow(arrow, "left-1")} onClick={() => move(-1)} aria-label={prevLabel}>
+          ‹
+        </button>
+      ) : null}
+      <div ref={ref} className={className} role={label ? "region" : undefined} aria-label={label}>
+        {children}
+      </div>
+      {arrows ? (
+        <button type="button" className={cnArrow(arrow, "right-1")} onClick={() => move(1)} aria-label={nextLabel}>
+          ›
+        </button>
+      ) : null}
+      {edges.left ? <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-paper to-transparent" /> : null}
+      {edges.right ? <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-paper to-transparent" /> : null}
     </div>
+  );
+}
+
+function cnArrow(base: string, side: string) {
+  return `${base} ${side}`;
+}
+
+/** 48 px rail controls that sit in the section header, not on top of the cards. */
+export function RailArrows({ targetId, prevLabel, nextLabel }: { targetId: string; prevLabel: string; nextLabel: string }) {
+  const move = (dir: number) => {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * Math.max(el.clientWidth * 0.8, 160), behavior: reduce ? "auto" : "smooth" });
+  };
+  const button = "inline-flex size-12 items-center justify-center rounded-full border border-line-strong bg-paper text-lg text-ink";
+  return (
+    <span className="hidden gap-2 min-[820px]:inline-flex">
+      <button type="button" className={button} onClick={() => move(-1)} aria-label={prevLabel}>
+        ‹
+      </button>
+      <button type="button" className={button} onClick={() => move(1)} aria-label={nextLabel}>
+        ›
+      </button>
+    </span>
   );
 }
