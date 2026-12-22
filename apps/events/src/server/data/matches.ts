@@ -1,4 +1,5 @@
 import "server-only";
+import { safeLinkHref } from "@/lib/safe-url";
 import { getDb } from "@midar/db";
 import { sql } from "drizzle-orm";
 import { pictureFrom, type Picture } from "@/lib/images";
@@ -68,7 +69,7 @@ function shape(r: Row): MatchRow {
     venueName: r.venue_name,
     venueSlug: r.venue_slug,
     city: r.city,
-    ticketUrl: r.ticket_url,
+    ticketUrl: safeLinkHref(r.ticket_url),
     home: { name: r.home_name, slug: r.home_slug, crest: pictureFrom(r.home_crest as never) },
     away: { name: r.away_name, slug: r.away_slug, crest: pictureFrom(r.away_crest as never) },
     homeScore: r.home_score,

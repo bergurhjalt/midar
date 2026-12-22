@@ -21,4 +21,11 @@ describe("booking action", () => {
     assert.equal(action?.kind, "book");
     assert.equal(action?.href, "https://partner.example/book");
   });
+
+  it("never throws on a booking or website URL that does not parse", () => {
+    assert.equal(bookingAction({ website: "not a url", phone: null, bookingUrl: "https://" }), null);
+    assert.equal(bookingAction({ website: "javascript:alert(1)", phone: null }), null);
+    assert.equal(bookingAction({ website: "https://stadur.is/", phone: null, bookingUrl: "https://" })?.kind, "website");
+    assert.equal(bookingAction({ website: "https://stadur.is/", phone: null }, "https://")?.kind, "website");
+  });
 });

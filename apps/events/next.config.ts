@@ -18,7 +18,46 @@ if (isProductionBuild() && isLocalOrigin(siteUrl)) {
   throw new Error(`Production build would emit ${siteUrl} as the site origin. Set SITE_URL to the public origin.`);
 }
 
+/**
+ * Security headers on every response. The CSP keeps what the site really loads: its own scripts
+ * plus inline ones (the theme script in app/layout.tsx and Next's streamed payloads, which have no
+ * nonce without making every page dynamic), images from any https host (source pictures that
+ * next/image does not optimise load straight from the source), OpenStreetMap tiles for the map and
+ * the map worker from /maplibre-worker.js. Nothing may frame the site. Development adds eval and the
+ * websocket that hot reload needs.
+ */
+const dev = process.env.NODE_ENV !== "production";
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  `connect-src 'self' https://tile.openstreetmap.org${dev ? " ws: wss:" : ""}`,
+  "worker-src 'self' blob:",
+  "frame-src 'self'",
+  "manifest-src 'self'",
+  "media-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(dev ? [] : ["upgrade-insecure-requests"]),
+].join("; ");
+
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "DENY" },
+  // Geolocation stays for "Nálægt mér"; nothing else here is used.
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), serial=(), bluetooth=(), magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=()" },
+];
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+  },
   transpilePackages: ["@midar/db", "@midar/ingest"],
   // The worker route reads this file at runtime; keep it in traced deployments (Vercel/standalone).
   outputFileTracingIncludes: { "/maplibre-worker.js": ["./node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs"] },

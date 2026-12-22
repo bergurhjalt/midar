@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/lang";
 import { Container, PageTitle } from "@/components/ui";
+import { formatNumericDate } from "@/lib/format";
 import { toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
 import { slugForStay } from "@/lib/stay-slug";
@@ -50,7 +51,7 @@ export default async function StaysPage({ params, searchParams }: Props) {
         <a className="underline" href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">
           OpenStreetMap contributors
         </a>
-        , ODbL. {staySnapshot.extracted}.
+        , ODbL. {formatNumericDate(staySnapshot.extracted)}.
       </p>
       <ChipRow label={en ? "Area" : "Svæði"}>
         {cities.map((city) => (

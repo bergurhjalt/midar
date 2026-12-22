@@ -48,12 +48,12 @@ export function normalizeTitle(title: string): string {
     .replace(/\s+/g, " ");
 }
 
-export function listingDay(event: Pick<EventSummary, "nextStart">, day?: string): string {
+export function listingDay(event: Pick<EventSummary, "nextStart"> & { allDay?: boolean }, day?: string): string {
   if (day) return day;
-  return dayOf(event.nextStart);
+  return dayOf(event.nextStart, event.allDay ?? false);
 }
 
-export function listingKey(event: Pick<EventSummary, "title" | "nextStart">, day?: string): string {
+export function listingKey(event: Pick<EventSummary, "title" | "nextStart"> & { allDay?: boolean }, day?: string): string {
   return `${workKey(event.title)}|${listingDay(event, day)}`;
 }
 
@@ -89,6 +89,7 @@ function mergeBy(events: EventSummary[], keyOf: (event: EventSummary) => string)
       groups.set(key, {
         ...event,
         starts: [...event.starts],
+        untimed: [...(event.untimed ?? [])],
         venueNames: event.venueNames?.length ? [...event.venueNames] : event.venueName ? [event.venueName] : [],
       });
       continue;
@@ -103,8 +104,10 @@ function mergeBy(events: EventSummary[], keyOf: (event: EventSummary) => string)
       windowDays: Math.max(current.windowDays ?? 0, event.windowDays ?? 0),
       picture: current.picture ?? event.picture,
       starts: uniqueStarts.slice(0, 12),
+      untimed: [...new Set([...(current.untimed ?? []), ...(event.untimed ?? [])])],
       occurrenceCount: current.occurrenceCount + event.occurrenceCount,
       nextStart: current.nextStart < event.nextStart ? current.nextStart : event.nextStart,
+      allDay: current.nextStart < event.nextStart ? current.allDay : event.nextStart < current.nextStart ? event.allDay : current.allDay && event.allDay,
       venueName: [...new Set(venueNames)].join(" · "),
       venueNames: [...new Set(venueNames)],
       priceMin: [current.priceMin, event.priceMin].filter((n): n is number => typeof n === "number" && n > 0).sort((a, b) => a - b)[0] ?? current.priceMin,

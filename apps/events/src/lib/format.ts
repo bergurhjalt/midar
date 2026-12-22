@@ -83,6 +83,12 @@ export function formatGenreList(genres: string[], lang: Lang = "is"): string {
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
 
+/** An ISO day ("2026-12-21") as "21.12.2026", for both languages (never a US date). Anything else is returned as is. */
+export function formatNumericDate(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
+}
+
 export function formatKr(n: number, lang: Lang = "is"): string {
   return t(lang).kr(isk.format(n));
 }

@@ -50,20 +50,24 @@ describe("showings label", () => {
 });
 
 describe("listing day (card time matches the day it is listed under)", () => {
-  // Aðventuævintýri: all-day listings stored at midnight, one per day.
-  const advent = { occurrenceCount: 2, starts: [new Date("2026-12-22T00:00:00Z"), new Date("2026-12-23T00:00:00Z")] };
+  // Aðventuævintýri: all-day listings (the source gave dates, no time), one per day, flagged as untimed.
+  const days = [new Date("2026-12-22T00:00:00Z"), new Date("2026-12-23T00:00:00Z")];
+  const advent = { occurrenceCount: 2, starts: days, untimed: days.map((d) => d.getTime()) };
 
-  it("a midnight (all-day) start keeps its own date, not the evening before", () => {
-    assert.equal(listingDay(new Date("2026-12-23T00:00:00Z")), "2026-12-23");
+  it("an all-day listing keeps its own date; a real 00:00 or 01:30 showing belongs to the evening before", () => {
+    assert.equal(listingDay(new Date("2026-12-23T00:00:00Z"), true), "2026-12-23");
+    assert.equal(listingDay(new Date("2026-12-23T00:00:00Z")), "2026-12-22");
     assert.equal(listingDay(new Date("2026-12-23T01:30:00Z")), "2026-12-22");
     assert.deepEqual(timesForDay(advent, "2026-12-22").map((d) => d.toISOString()), ["2026-12-22T00:00:00.000Z"]);
     assert.deepEqual(timesForDay(advent, "2026-12-23").map((d) => d.toISOString()), ["2026-12-23T00:00:00.000Z"]);
+    const midnightGig = { occurrenceCount: 1, starts: [new Date("2026-12-23T00:00:00Z")] };
+    assert.deepEqual(timesForDay(midnightGig, "2026-12-22").length, 1);
   });
 
   it("the card under today says today, the one under tomorrow says tomorrow", () => {
     const today = timesForDay(advent, "2026-12-22")[0]!;
     const tomorrow = timesForDay(advent, "2026-12-23")[0]!;
-    assert.equal(formatDayLabel(today, now, "is"), "Í dag");
-    assert.equal(formatDayLabel(tomorrow, now, "is"), "Á morgun");
+    assert.equal(formatDayLabel(today, now, "is", true), "Í dag");
+    assert.equal(formatDayLabel(tomorrow, now, "is", true), "Á morgun");
   });
 });

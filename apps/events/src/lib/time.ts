@@ -18,21 +18,43 @@ export function addDays(d: Date, days: number): Date {
 
 export type WhenKey = "idag" | "ikvold" | "amorgun" | "helgin" | "vikan" | "manudur";
 
-export type Range = { from: Date; to?: Date };
+/**
+ * [from, to) for showings with a clock time. allDay, when set, is the window for all-day listings
+ * (a date with no time, stored at 00:00), which belong to their own date and not to a night: without
+ * it they use [from, to) too.
+ */
+export type Range = { from: Date; to?: Date; allDay?: { from: Date; to: Date } };
+
+/**
+ * The listing day a moment belongs to, as its 00:00. The night runs until 04:00, so between 00:00 and
+ * 03:59 it is still the evening before. Same rule as tonightBounds() and showingDay().
+ */
+export function listingDayStart(now: Date): Date {
+  const today = startOfDay(now);
+  return now.getTime() < today.getTime() + 4 * HOUR ? addDays(today, -1) : today;
+}
 
 /** Resolve a named window to [from, to). Night events until 04:00 count as "tonight". */
 export function rangeFor(when: WhenKey, now = new Date()): Range {
   const today = startOfDay(now);
+  // After midnight and before 04:00, "today" and "tonight" are still the evening that began yesterday.
+  const day = listingDayStart(now);
+  const night = (d: Date) => new Date(addDays(d, 1).getTime() + 4 * HOUR);
   switch (when) {
     case "idag":
-      return { from: now, to: new Date(addDays(today, 1).getTime() + 4 * HOUR) };
+      return { from: now, to: night(day), allDay: { from: day, to: addDays(day, 1) } };
     case "ikvold": {
       // Evening starts at 17:00. Before that, "Í kvöld" still means the coming evening, not the afternoon.
-      const evening = new Date(today.getTime() + 17 * HOUR);
-      return { from: evening > now ? evening : now, to: new Date(addDays(today, 1).getTime() + 4 * HOUR) };
+      const evening = new Date(day.getTime() + 17 * HOUR);
+      const to = night(day);
+      // An all-day listing has no evening, so none of them is "tonight".
+      return { from: evening > now ? evening : now, to, allDay: { from: to, to } };
     }
-    case "amorgun":
-      return { from: addDays(today, 1), to: addDays(today, 2) };
+    case "amorgun": {
+      // Tomorrow's day and night: from 04:00 (earlier belongs to tonight) to 04:00 the day after.
+      const tomorrow = addDays(day, 1);
+      return { from: new Date(tomorrow.getTime() + 4 * HOUR), to: night(tomorrow), allDay: { from: tomorrow, to: addDays(tomorrow, 1) } };
+    }
     case "helgin": {
       const dow = now.getUTCDay(); // 0 = Sunday
       // Friday 17:00 to Monday 00:00 of the current or coming weekend.
@@ -108,12 +130,19 @@ export function showingDay(d: Date): string {
 
 /**
  * The day a listing is shown under. Night showings until 04:00 belong to the evening before
- * (showingDay), but a midnight start means "all day, no clock time" (isAllDay) and keeps its own
- * date. The SQL twin is LISTING_DAY_SQL in server/data/events.ts; the two must agree.
+ * (showingDay); an all-day listing (allDay: the source gave a date and no time) keeps its own date.
+ * A real 00:00 start is a night showing like any other. The SQL twin is listingDaySql() in
+ * server/data/events.ts; the two must agree.
  */
-export function listingDay(d: Date): string {
-  return isAllDay(d) ? isoDay(d) : showingDay(d);
+export function listingDay(d: Date, allDay = false): string {
+  return allDay ? isoDay(d) : showingDay(d);
 }
+
+/** Whole days from listing day `b` to listing day `a` (ISO dates). */
+const dayDiff = (a: string, b: string) => Math.round((parseDay(a).getTime() - parseDay(b).getTime()) / DAY);
+
+/** 17:00 until 04:00 is the evening. */
+const isEvening = (d: Date) => d.getUTCHours() >= 17 || d.getUTCHours() < 4;
 
 /** Date heading: "21. des." in Icelandic and "21 Dec" in English. */
 export function formatDateHeading(d: Date, lang: Lang = "is"): string {
@@ -123,31 +152,34 @@ export function formatDateHeading(d: Date, lang: Lang = "is"): string {
   return `${day}. ${month.endsWith(".") ? month : `${month}.`}`;
 }
 
-/** Midnight means "no start time given" (all-day listings such as exhibitions), so no clock time is shown. */
-export const isAllDay = (d: Date) => d.getUTCHours() === 0 && d.getUTCMinutes() === 0;
-
-/** "Í kvöld kl. 21:00", "Á morgun kl. 19:30", "fös. 6. nóv. kl. 20:00"; all-day: "Í dag", "fös. 6. nóv.". English likewise. */
-export function formatWhen(d: Date, now = new Date(), lang: Lang = "is"): string {
+/**
+ * "Í kvöld kl. 21:00", "Á morgun kl. 19:30", "fös. 6. nóv. kl. 20:00"; all-day: "Í dag", "fös. 6. nóv.".
+ * English likewise. Today and tomorrow are listing days (the night runs to 04:00), the same days the
+ * lists group by: at 21:00 a 00:30 showing is "Í kvöld kl. 00:30", and so is a 01:00 showing at 00:30.
+ * A clock time is shown unless allDay, including a real "00:00".
+ */
+export function formatWhen(d: Date, now = new Date(), lang: Lang = "is", allDay = false): string {
   const s = t(lang);
-  const diff = Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / DAY);
-  const time = isAllDay(d) ? "" : ` ${s.at} ${formatTime(d, lang)}`;
-  if (diff === 0) return `${d.getUTCHours() >= 17 ? s.tonightShort : s.today}${time}`;
+  const diff = dayDiff(listingDay(d, allDay), showingDay(now));
+  const time = allDay ? "" : ` ${s.at} ${formatTime(d, lang)}`;
+  if (diff === 0) return `${!allDay && isEvening(d) ? s.tonightShort : s.today}${time}`;
   if (diff === 1) return `${s.tomorrowShort}${time}`;
   return `${formatDay(d, lang)}${time}`;
 }
 
-/** Relative day label without the time: "Í dag", "Á morgun", "fös. 6. nóv.". */
-export function formatDayLabel(d: Date, now = new Date(), lang: Lang = "is"): string {
+/** Relative day label without the time: "Í dag", "Á morgun", "fös. 6. nóv."; by listing day, like formatWhen. */
+export function formatDayLabel(d: Date, now = new Date(), lang: Lang = "is", allDay = false): string {
   const s = t(lang);
-  const diff = Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / DAY);
+  const diff = dayDiff(listingDay(d, allDay), showingDay(now));
   if (diff === 0) return s.today;
   if (diff === 1) return s.tomorrowShort;
   return formatDay(d, lang);
 }
 
 /**
- * The line an exhibition or programme shows instead of a clock time: "Opið í dag · til 14. des.",
- * "Opnar 21. nóv.", "Lokadagur í dag". Programmes get their cadence.
+ * The line an exhibition, a run or a programme shows instead of a clock time: "Stendur yfir til
+ * 14. des.", "Opnar 21. nóv.", "Lokadagur í dag". Programmes get their cadence. It never says the
+ * place is open today: a run's source gives dates, not opening days.
  */
 export function formatRange(input: { rangeStart: string | null; rangeEnd: string | null; recurrence?: string | null; kind: string }, now = new Date(), lang: Lang = "is"): string {
   const s = t(lang);
@@ -161,10 +193,12 @@ export function formatRange(input: { rangeStart: string | null; rangeEnd: string
   if (start && start > today) return `${s.opens} ${formatShortDate(start, lang)}`;
   if (end && end.getTime() === today.getTime()) return s.lastDayToday;
   if (end) {
-    const stamp = end.getUTCFullYear() === today.getUTCFullYear() ? formatShortDate(end, lang) : `${formatDate(end, lang)} ${end.getUTCFullYear()}`;
-    return `${s.openToday} · ${s.until} ${stamp}`;
+    // "17. jan." while the date cannot be mistaken for another year; past ~10 months ahead it carries the year.
+    const near = end.getTime() - today.getTime() < 300 * DAY;
+    const stamp = near ? formatShortDate(end, lang) : `${formatShortDate(end, lang)} ${end.getUTCFullYear()}`;
+    return s.runsUntil(stamp);
   }
-  return s.openToday;
+  return s.runsNow;
 }
 
 /** The next `count` days starting today, as ISO day strings, for the date strip. */

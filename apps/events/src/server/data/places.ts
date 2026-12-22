@@ -1,4 +1,5 @@
 import "server-only";
+import { safeLinkHref } from "@/lib/safe-url";
 import { categories, eventCategories, eventOccurrences as o, events as e, getDb, images, venues } from "@midar/db";
 import { and, asc, desc, eq, gte, ne, sql } from "drizzle-orm";
 import { pictureFrom, type Picture } from "@/lib/images";
@@ -59,7 +60,7 @@ export async function getVenueBySlug(slug: string) {
     .limit(1);
   if (!row) return null;
   const picture = committedPhoto(row.venue.name) ?? pictureFrom(row.picture);
-  return { ...row.venue, name: displayName(row.venue.name), city: placeName(row.venue.city), picture, credit: picture?.credit ?? null, creditUrl: picture?.creditUrl ?? null };
+  return { ...row.venue, url: safeLinkHref(row.venue.url), name: displayName(row.venue.name), city: placeName(row.venue.city), picture, credit: picture?.credit ?? null, creditUrl: safeLinkHref(picture?.creditUrl) };
 }
 
 export type CategorySummary = {

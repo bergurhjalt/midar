@@ -1,4 +1,5 @@
 import "server-only";
+import { safeLinkHref } from "@/lib/safe-url";
 import {
   categories,
   eventCategories,
@@ -56,8 +57,12 @@ export type EventSummary = {
   lat: number | null;
   lng: number | null;
   nextStart: Date;
+  /** nextStart is a date with no clock time (the source gave none). */
+  allDay: boolean;
   /** Every start inside the window, ascending (for showtime chips). Capped at 12. */
   starts: Date[];
+  /** The starts above that are all-day (epoch ms); see isUntimed() in lib/showings.ts. */
+  untimed: number[];
   occurrenceCount: number;
   priceMin: number | null;
   priceMax: number | null;
@@ -153,7 +158,9 @@ type Raw = {
   lat: number | null;
   lng: number | null;
   nextStart: Date;
+  allDay: boolean | null;
   starts: unknown;
+  untimed: unknown;
   occurrenceCount: number;
   priceMin: number | null;
   priceMax: number | null;
@@ -203,6 +210,7 @@ function shape(r: Raw): EventSummary {
   const starts = Array.isArray(r.starts)
     ? [...new Map((r.starts as string[]).map((s) => new Date(s)).filter((d) => !Number.isNaN(d.getTime())).map((d) => [d.toISOString(), d])).values()]
     : [];
+  const untimed = Array.isArray(r.untimed) ? (r.untimed as string[]).map((s) => new Date(s).getTime()).filter((n) => !Number.isNaN(n)) : [];
   return {
     id: r.id,
     slug: r.slug,
@@ -218,7 +226,9 @@ function shape(r: Raw): EventSummary {
     lat: r.lat,
     lng: r.lng,
     nextStart: r.nextStart,
+    allDay: r.allDay === true,
     starts,
+    untimed,
     occurrenceCount: r.occurrenceCount,
     priceMin: r.priceMin,
     priceMax: r.priceMax,
@@ -275,7 +285,9 @@ const summaryColumns = () => ({
   lat: v.lat,
   lng: v.lng,
   nextStart: sql`min(${o.startsAt})`.mapWith(o.startsAt),
+  allDay: sql<boolean | null>`(array_agg(${o.allDay} order by ${o.startsAt}, ${o.allDay}))[1]`,
   starts: sql<string[]>`(array_agg(${o.startsAt}::text order by ${o.startsAt}))[1:12]`,
+  untimed: sql<string[] | null>`(array_agg(${o.startsAt}::text order by ${o.startsAt}) filter (where ${o.allDay}))[1:12]`,
   occurrenceCount: sql<number>`count(${o.id})::int`,
   priceMin: sql<number | null>`min(coalesce(${o.priceMin}, ${e.priceMin}))`,
   priceMax: sql<number | null>`max(coalesce(${o.priceMax}, ${e.priceMax}))`,
@@ -320,6 +332,13 @@ function whereFor(f: EventFilters): (SQL | undefined)[] {
   return where;
 }
 
+/** An occurrence inside the window: timed starts in [from, to), all-day ones in range.allDay when given. */
+function windowSql(range: Range): SQL | undefined {
+  const timed = and(gte(o.startsAt, range.from), range.to ? lt(o.startsAt, range.to) : undefined);
+  if (!range.allDay) return timed;
+  return or(and(eq(o.allDay, false), timed), and(eq(o.allDay, true), gte(o.startsAt, range.allDay.from), lt(o.startsAt, range.allDay.to)));
+}
+
 /** HAVING for the price band, on the aggregated price. */
 function havingFor(f: EventFilters): SQL | undefined {
   const parts: SQL[] = [];
@@ -341,9 +360,15 @@ export async function searchEvents(f: EventFilters, now = new Date(), rangeOverr
   const occJoin = and(
     eq(o.eventId, e.id),
     ne(o.status, "cancelled"),
-    gte(o.startsAt, bounds ? bounds.from : range.from),
-    (bounds ? bounds.to : range.to) ? lt(o.startsAt, (bounds ? bounds.to : range.to)!) : undefined,
-    bounds ? or(gte(o.startsAt, bounds.grace), sql`${o.endsAt} is not null and ${o.endsAt} > ${now}`) : undefined,
+    bounds
+      ? and(
+          // An all-day listing has no evening, so it is never "still on tonight".
+          eq(o.allDay, false),
+          gte(o.startsAt, bounds.from),
+          lt(o.startsAt, bounds.to),
+          or(gte(o.startsAt, bounds.grace), sql`${o.endsAt} is not null and ${o.endsAt} > ${now}`),
+        )
+      : windowSql(range),
   );
   const where = whereFor(f);
   const having = havingFor(f);
@@ -378,11 +403,12 @@ export async function listEvents(partial: Partial<EventFilters>, limit = 8, rang
 
 /**
  * SQL twin of listingDay() (lib/time.ts): the day a start is listed under, in Reykjavík time (UTC all
- * year, as listingDay assumes). A midnight start is an all-day listing and keeps its own date.
+ * year, as listingDay assumes). An all-day listing keeps its own date; every timed start, a real 00:00
+ * included, belongs to the evening before until 04:00.
  */
-function listingDaySql(startsAt: typeof o.startsAt): SQL {
-  const local = sql`(${startsAt} at time zone 'Atlantic/Reykjavik')`;
-  return sql`(case when ${local}::time = '00:00' then ${local}::date else (${local} - interval '4 hours')::date end)`;
+function listingDaySql(): SQL {
+  const local = sql`(${o.startsAt} at time zone 'Atlantic/Reykjavik')`;
+  return sql`(case when ${o.allDay} then ${local}::date else (${local} - interval '4 hours')::date end)`;
 }
 
 /** Í kvöld: starts from now (15 min grace) until 04:00, plus shows whose published end is still ahead. */
@@ -408,12 +434,21 @@ export async function listByDay(f: Omit<EventFilters, "sort" | "page" | "limit">
   const filters: EventFilters = { ...f, sort: "mikilvaegt", page: 1, limit: perDay };
   const where = whereFor(filters);
   const having = havingFor(filters);
-  // Night showings until 04:00 belong to the day before; a midnight (all-day) start keeps its date. Same as listingDay().
-  const dayOf = listingDaySql(o.startsAt);
+  // Night showings until 04:00 belong to the day before; an all-day listing keeps its date. Same as listingDay().
+  const dayOf = listingDaySql();
+  // Today's all-day listings started at 00:00, before now, and still belong to today.
+  const firstDay = startOfDay(from < now ? now : from);
   const rows = await db
     .select({ ...summaryColumns(), day: sql<string>`${dayOf}::text`, windowDays: sql<number>`(count(*) over (partition by ${e.id}))::int` })
     .from(e)
-    .innerJoin(o, and(eq(o.eventId, e.id), ne(o.status, "cancelled"), gte(o.startsAt, from < now ? now : from), lt(o.startsAt, new Date(to.getTime() + 4 * 3_600_000))))
+    .innerJoin(
+      o,
+      and(
+        eq(o.eventId, e.id),
+        ne(o.status, "cancelled"),
+        or(and(eq(o.allDay, false), gte(o.startsAt, from < now ? now : from), lt(o.startsAt, new Date(to.getTime() + 4 * 3_600_000))), and(eq(o.allDay, true), gte(o.startsAt, firstDay), lt(o.startsAt, to))),
+      ),
+    )
     .leftJoin(v, eq(v.id, e.venueId))
     .where(and(...where))
     .groupBy(e.id, v.id, dayOf)
@@ -423,8 +458,12 @@ export async function listByDay(f: Omit<EventFilters, "sort" | "page" | "limit">
   const totals = new Map<string, number>();
   let total = 0;
   const seen = new Set<string>();
+  // The window reads to 04:00 past its end for night showings; those belong to the last day, but a row
+  // grouped under the day after the window is outside it and must not count.
+  const end = to.toISOString().slice(0, 10);
   for (const r of rows) {
     const day = (r as Raw & { day: string }).day;
+    if (day >= end) continue;
     totals.set(day, (totals.get(day) ?? 0) + 1);
     if (!seen.has(r.id)) {
       seen.add(r.id);
@@ -435,9 +474,7 @@ export async function listByDay(f: Omit<EventFilters, "sort" | "page" | "limit">
     list.push(shape(r as Raw));
     groups.set(day, list);
   }
-  // The window reads to 04:00 past its end for night showings; an all-day start that late belongs to the next window.
-  const end = to.toISOString().slice(0, 10);
-  return { groups: [...groups.entries()].filter(([day]) => day < end).sort(([a], [b]) => a.localeCompare(b)).map(([day, items]) => ({ day, items, total: totals.get(day) ?? items.length })), total };
+  return { groups: [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, items]) => ({ day, items, total: totals.get(day) ?? items.length })), total };
 }
 
 /** "Í gangi núna": exhibitions and programmes open today or soon, most important first. */
@@ -454,19 +491,30 @@ export async function daysWithEvents(f: Omit<EventFilters, "sort" | "page" | "li
   const to = addDays(startOfDay(now), days);
   const filters: EventFilters = { ...f, day: undefined, when: undefined, sort: "dags", page: 1, limit: 1 };
   const where = whereFor(filters);
+  // The last day's night runs to 04:00 past the window; rows that group under the day after it are left out.
   const rows = await db
-    .selectDistinct({ day: sql<string>`${listingDaySql(o.startsAt)}::text` })
+    .selectDistinct({ day: sql<string>`${listingDaySql()}::text` })
     .from(e)
-    .innerJoin(o, and(eq(o.eventId, e.id), ne(o.status, "cancelled"), gte(o.startsAt, from), lt(o.startsAt, to)))
+    .innerJoin(
+      o,
+      and(
+        eq(o.eventId, e.id),
+        ne(o.status, "cancelled"),
+        or(and(eq(o.allDay, false), gte(o.startsAt, from), lt(o.startsAt, new Date(to.getTime() + 4 * 3_600_000))), and(eq(o.allDay, true), gte(o.startsAt, startOfDay(now)), lt(o.startsAt, to))),
+      ),
+    )
     .leftJoin(v, eq(v.id, e.venueId))
     .where(and(...where));
-  return new Set(rows.map((r) => r.day));
+  const end = isoDay(to);
+  return new Set(rows.map((r) => r.day).filter((day) => day < end));
 }
 
 export type Occurrence = {
   id: string;
   startsAt: Date;
   endsAt: Date | null;
+  /** A date with no clock time. */
+  allDay: boolean;
   status: "scheduled" | "cancelled" | "postponed" | "sold_out";
   priceMin: number | null;
   priceMax: number | null;
@@ -496,6 +544,7 @@ export async function getEventBySlug(slug: string, now = new Date()) {
         id: o.id,
         startsAt: o.startsAt,
         endsAt: o.endsAt,
+        allDay: o.allDay,
         status: o.status,
         priceMin: sql<number | null>`coalesce(${o.priceMin}, ${e.priceMin})`,
         priceMax: sql<number | null>`coalesce(${o.priceMax}, ${e.priceMax})`,
@@ -509,7 +558,8 @@ export async function getEventBySlug(slug: string, now = new Date()) {
       .from(o)
       .innerJoin(e, eq(e.id, o.eventId))
       .leftJoin(v, eq(v.id, occVenue))
-      .where(and(eq(o.eventId, row.event.id), ne(o.status, "cancelled"), gte(o.startsAt, now)))
+      // Today's all-day listing began at 00:00 and is still on today.
+      .where(and(eq(o.eventId, row.event.id), ne(o.status, "cancelled"), or(gte(o.startsAt, now), and(eq(o.allDay, true), gte(o.startsAt, startOfDay(now))))))
       .orderBy(asc(o.startsAt)),
     db
       .select({ slug: categories.slug, name: categories.name })
@@ -534,13 +584,16 @@ export async function getEventBySlug(slug: string, now = new Date()) {
   const shapedMatch = match ? shape({ match } as Raw).match : null;
   return {
     ...row,
+    event: { ...row.event, url: safeLinkHref(row.event.url) },
+    venue: row.venue ? { ...row.venue, url: safeLinkHref(row.venue.url) } : null,
+    organizer: row.organizer ? { ...row.organizer, url: safeLinkHref(row.organizer.url) } : null,
     picture: pictureFrom(row.picture),
     venuePicture: committedPhoto(row.venue?.name) ?? pictureFrom(venuePicture),
-    occurrences: occurrences as Occurrence[],
+    occurrences: occurrences.map((x) => ({ ...x, ticketUrl: safeLinkHref(x.ticketUrl) })) as Occurrence[],
     categories: cats,
     saveCount: saves[0]?.n ?? 0,
     /** Where the listing came from, for attribution links. Seed rows are left out. */
-    sources: srcs.filter((s) => !s.name.startsWith("seed-")),
+    sources: srcs.filter((s) => !s.name.startsWith("seed-")).map((s) => ({ ...s, url: safeLinkHref(s.url) })),
     film,
     match: shapedMatch,
     /** The clock the query ran against, so renderers never read the clock themselves. */
@@ -589,7 +642,9 @@ export async function getEventsByIds(ids: string[], now = new Date()): Promise<E
     .select({
       ...summaryColumns(),
       nextStart: sql`coalesce(min(${o.startsAt}) filter (where ${o.startsAt} >= ${now}), max(${o.startsAt}))`.mapWith(o.startsAt),
+      allDay: sql<boolean | null>`coalesce((array_agg(${o.allDay} order by ${o.startsAt}) filter (where ${o.startsAt} >= ${now}))[1], (array_agg(${o.allDay} order by ${o.startsAt} desc))[1])`,
       starts: sql<string[]>`(array_agg(${o.startsAt}::text order by ${o.startsAt}) filter (where ${o.startsAt} >= ${now}))[1:12]`,
+      untimed: sql<string[] | null>`(array_agg(${o.startsAt}::text order by ${o.startsAt}) filter (where ${o.startsAt} >= ${now} and ${o.allDay}))[1:12]`,
       occurrenceCount: sql<number>`(count(${o.id}) filter (where ${o.startsAt} >= ${now}))::int`,
     })
     .from(e)

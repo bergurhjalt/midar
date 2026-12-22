@@ -43,7 +43,7 @@ async function picksFor(message: string, lang: Lang): Promise<ConciergePick[]> {
     const ticket = occurrence?.ticketUrl ?? detail?.event.url ?? null;
     picks.push({
       title: eventTitle(item, lang),
-      when: formatWhen(item.nextStart, new Date(), lang),
+      when: formatWhen(item.nextStart, new Date(), lang, item.allDay),
       place: [item.venueName, item.venueCity].filter(Boolean).join(", ") || null,
       price: item.priceMin != null && item.priceMin > 0 ? formatPrice(item.priceMin, item.priceMax, false, lang) : null,
       href: ticket ?? localize(`/vidburdir/${item.slug}`, lang),

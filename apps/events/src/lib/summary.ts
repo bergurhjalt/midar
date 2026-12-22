@@ -1,7 +1,7 @@
 import { getAdapter } from "@midar/ingest";
 import { formatPrice } from "./format";
 import { t, type Lang } from "./i18n";
-import { formatLongDay, formatTime, isAllDay } from "./time";
+import { formatLongDay, formatTime } from "./time";
 
 /**
  * Our own one-line summary, written from structured facts only. Used for events whose only
@@ -11,6 +11,8 @@ export function factSummary(
   input: {
     categoryName?: string | null;
     startsAt?: Date | null;
+    /** startsAt is a date with no clock time. */
+    allDay?: boolean;
     occurrenceCount: number;
     venueName?: string | null;
     city?: string | null;
@@ -24,7 +26,7 @@ export function factSummary(
   if (input.categoryName) parts.push(input.categoryName);
   if (input.startsAt) {
     const day = formatLongDay(input.startsAt, lang);
-    const when = isAllDay(input.startsAt) ? day : `${day} ${t(lang).at} ${formatTime(input.startsAt, lang)}`;
+    const when = input.allDay ? day : `${day} ${t(lang).at} ${formatTime(input.startsAt, lang)}`;
     const more = input.occurrenceCount - 1;
     const tail = lang === "en" ? ` and ${more} more ${more === 1 ? "date" : "dates"}` : ` og ${more} fleiri dagsetningar`;
     parts.push(more > 0 ? `${when}${tail}` : when);

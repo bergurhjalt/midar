@@ -41,7 +41,7 @@ function toEmail(e: EventSummary, lang: Lang, now: Date): EmailEvent {
   return {
     title: eventTitle(e, lang),
     url: absoluteUrl(localize(`/vidburdir/${e.slug}`, lang)),
-    when: formatWhen(e.nextStart, now, lang),
+    when: formatWhen(e.nextStart, now, lang, e.allDay),
     place: [e.venueName, e.venueCity].filter(Boolean).join(", ") || null,
     price: formatPrice(e.priceMin, e.priceMax, e.isFree, lang),
     imageUrl: (() => { const u = largestUrl(e.picture); return u ? (u.startsWith("/") ? absoluteUrl(u) : u) : null; })(),

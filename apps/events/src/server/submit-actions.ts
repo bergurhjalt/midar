@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { toLang } from "@/lib/i18n";
-import { parseDay } from "@/lib/time";
+import { CLOCK_RE, isCalendarDay, submittedTimes } from "@/lib/submit-time";
 import { createSubmission, MAX_UPLOAD, rateLimited, sniffImage, storeUpload } from "./data/submissions";
 import { readDeviceId } from "./device";
 import { hmac } from "./secret";
@@ -17,9 +17,9 @@ const kr = z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undef
 const schema = z.object({
   title: text(160).min(3),
   description: optional(4000),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  time: z.string().regex(/^\d{2}:\d{2}$/),
-  endTime: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^\d{2}:\d{2}$/).optional()),
+  date: z.string().refine(isCalendarDay),
+  time: z.string().regex(CLOCK_RE),
+  endTime: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(CLOCK_RE).optional()),
   venueName: text(160).min(2),
   venueAddress: optional(200),
   city: optional(80),
@@ -32,9 +32,6 @@ const schema = z.object({
   contactEmail: z.email().max(254),
 });
 
-/** Iceland is UTC all year, so a local date and time is a UTC instant. */
-const instant = (date: string, time: string) => new Date(parseDay(date).getTime() + (Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))) * 60_000);
-
 export async function submitEventAction(_prev: SubmitState, form: FormData): Promise<SubmitState> {
   const en = toLang(form.get("lang")) === "en";
   if (String(form.get("website") ?? "").trim()) return { status: "ok" }; // honeypot
@@ -43,9 +40,10 @@ export async function submitEventAction(_prev: SubmitState, form: FormData): Pro
     return { status: "error", errors: parsed.error.issues.map((i) => String(i.path[0] ?? "")).filter((v, i, a) => a.indexOf(v) === i) };
   }
   const d = parsed.data;
-  const startsAt = instant(d.date, d.time);
+  const times = submittedTimes(d.date, d.time, d.endTime);
+  if (!times) return { status: "error", errors: ["date"] };
+  const { startsAt, endsAt } = times;
   if (startsAt.getTime() < Date.now() - 3_600_000 || startsAt.getTime() > Date.now() + 2 * 365 * 86_400_000) return { status: "error", errors: ["date"] };
-  const endsAt = d.endTime ? instant(d.date, d.endTime) : undefined;
 
   const h = await headers();
   const day = new Date().toISOString().slice(0, 10);
@@ -67,7 +65,7 @@ export async function submitEventAction(_prev: SubmitState, form: FormData): Pro
     title: d.title,
     description: d.description ?? null,
     startsAt,
-    endsAt: endsAt && endsAt > startsAt ? endsAt : null,
+    endsAt,
     venueName: d.venueName,
     venueAddress: d.venueAddress ?? null,
     city: d.city ?? null,

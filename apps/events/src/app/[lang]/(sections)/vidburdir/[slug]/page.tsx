@@ -1,3 +1,4 @@
+import { safeLinkHref } from "@/lib/safe-url";
 import { filmSlug } from "@/lib/legacy-redirect";
 import { CalendarDays, CalendarPlus, ExternalLink, MapPin, PartyPopper, Ticket, Users } from "lucide-react";
 import type { Metadata } from "next";
@@ -21,7 +22,7 @@ import { largestUrl } from "@/lib/images";
 import { alternates } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 import { factSummary, sourceInfo } from "@/lib/summary";
-import { formatDate, formatLongDay, formatRange, formatTime, formatWeekdayDate, formatWhen, isAllDay } from "@/lib/time";
+import { formatDate, formatLongDay, formatRange, formatTime, formatWeekdayDate, formatWhen } from "@/lib/time";
 import { getEventBySlug, getEventFestivals, getSimilarEvents, type EventDetail, type Occurrence } from "@/server/data/events";
 import { resolveRedirect } from "@/server/redirects";
 
@@ -47,6 +48,7 @@ function summaryOf(ev: EventDetail, lang: Lang) {
     {
       categoryName: ev.categories[0] ? categoryName(ev.categories[0], lang) : null,
       startsAt: next?.startsAt,
+      allDay: next?.allDay,
       occurrenceCount: ev.occurrences.length,
       venueName: p?.name,
       city: p?.city,
@@ -90,7 +92,7 @@ function OccurrenceRow({ o, eventId, mainVenue, now, lang }: { o: Occurrence; ev
           <time dateTime={o.startsAt.toISOString()}>
             {formatWeekdayDate(o.startsAt, lang)}
           </time>
-          {isAllDay(o.startsAt) ? null : (
+          {o.allDay ? null : (
             <span className="eyebrow ml-2 text-ink-2">
               {s.at} {formatTime(o.startsAt, lang)}
             </span>
@@ -191,7 +193,7 @@ function MatchHero({ ev, lang }: { ev: EventDetail; lang: Lang }) {
           ) : next ? (
             <>
               <span className="eyebrow text-white/85">{formatLongDay(next.startsAt, lang)}</span>
-              <span className="plakat text-5xl tabular-nums @xl:text-7xl">{isAllDay(next.startsAt) ? "–" : formatTime(next.startsAt, lang)}</span>
+              <span className="plakat text-5xl tabular-nums @xl:text-7xl">{next.allDay ? "–" : formatTime(next.startsAt, lang)}</span>
             </>
           ) : null}
         </div>
@@ -235,7 +237,7 @@ export default async function EventPage({ params }: Props) {
   const ink = inkFor(primary);
   const ongoing = event.kind === "exhibition" || event.kind === "programme";
   const shownDescription = lang === "en" && event.kind === "film" ? null : event.description;
-  const whenLine = ongoing ? formatRange({ rangeStart: event.rangeStart, rangeEnd: event.rangeEnd, recurrence: event.recurrence, kind: event.kind }, ev.now, lang) : next ? formatWhen(next.startsAt, ev.now, lang) : null;
+  const whenLine = ongoing ? formatRange({ rangeStart: event.rangeStart, rangeEnd: event.rangeEnd, recurrence: event.recurrence, kind: event.kind }, ev.now, lang) : next ? formatWhen(next.startsAt, ev.now, lang, next.allDay) : null;
   const picture = ev.picture ?? (event.kind !== "match" ? ev.venuePicture : null);
   const usingVenuePhoto = !ev.picture && Boolean(ev.venuePicture);
   const credit = ev.picture ? null : ev.venuePicture?.credit ? { text: ev.venuePicture.license ?? ev.venuePicture.credit, url: ev.venuePicture.creditUrl } : await creditFor(ev);
@@ -353,7 +355,7 @@ export default async function EventPage({ params }: Props) {
                 <CalendarDays aria-hidden className="size-5 shrink-0" style={{ color: ink }} />
                 <dt className="sr-only">{s.when}</dt>
                 <dd className="font-semibold">
-                  {formatWhen(next.startsAt, ev.now, lang)}
+                  {formatWhen(next.startsAt, ev.now, lang, next.allDay)}
                   {occurrences.length > 1 ? <span className="font-normal text-ink-2"> · {event.kind === "film" ? s.showings(occurrences.length) : s.dates(occurrences.length)}</span> : null}
                 </dd>
               </div>
@@ -531,5 +533,5 @@ async function creditFor(ev: EventDetail): Promise<{ text: string; url: string |
   const { getDb, images } = await import("@midar/db");
   const { eq } = await import("drizzle-orm");
   const [row] = await getDb().select({ credit: images.credit, creditUrl: images.creditUrl }).from(images).where(eq(images.id, ev.venue.imageId)).limit(1);
-  return row?.credit ? { text: row.credit, url: row.creditUrl } : null;
+  return row?.credit ? { text: row.credit, url: safeLinkHref(row.creditUrl) } : null;
 }

@@ -1,3 +1,4 @@
+import { safeLinkHref } from "@/lib/safe-url";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
@@ -55,7 +56,7 @@ export default async function RestaurantPage({ params }: Props) {
   const action = bookingAction(place);
   const en = lang === "en";
   const hours = formatOpeningHours(place.openingHours, lang);
-  const photo = place.image ? { variants: [{ url: place.image, w: 960, h: 540 }], width: 960, height: 540, dominant: null, sourceUrl: place.imageSource ?? place.bookingUrl ?? place.website, origin: "restaurant", license: null, credit: `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`, creditUrl: place.imageSource ?? null } : committedPhoto(place.name);
+  const photo = place.image ? { variants: [{ url: place.image, w: 960, h: 540 }], width: 960, height: 540, dominant: null, sourceUrl: place.imageSource ?? place.bookingUrl ?? place.website, origin: "restaurant", license: null, credit: `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`, creditUrl: safeLinkHref(place.imageSource) } : committedPhoto(place.name);
   const nearbyPlaces = restaurantSnapshot.places
     .filter((other) => other.website !== place.website && other.lat != null && other.lon != null && place.lat != null && place.lon != null)
     .map((other) => ({ other, distance: km(place.lat!, place.lon!, other.lat!, other.lon!) }))

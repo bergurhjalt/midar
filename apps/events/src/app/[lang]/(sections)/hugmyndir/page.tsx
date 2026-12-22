@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PlanTitle } from "@/components/plan-title";
 import { AreaLocate } from "@/components/area-locate";
 import { BookingButton } from "@/components/booking-button";
 import { PatternFallback } from "@/components/cards/pattern-fallback";
@@ -101,7 +102,9 @@ export default async function IdeasPage({ params, searchParams }: Props) {
                   )}
                 </div>
                 <div className="p-4">
-                  <h2 className="text-xl font-semibold">{en ? plan.titleEn : plan.titleIs}</h2>
+                  <h2 className="text-xl font-semibold">
+                    <PlanTitle plan={plan} en={en} />
+                  </h2>
                   <p className="mt-2 text-sm text-ink-2">{line}</p>
                   <p className="mt-1 text-sm text-ink-2">
                     {[walkLabel(plan.walkMin, lang), price(plan)].filter(Boolean).join(" · ")}

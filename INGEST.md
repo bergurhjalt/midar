@@ -200,7 +200,7 @@ pnpm ingest -- cleanup-venues          # placeholders, merges and approvals for 
 
 Admin: `/admin/innlestur` (per-source status, last run, counts, "Keyra núna", recent runs with logs) and `/admin/yfirferd` (new venues, possible duplicates).
 
-Cron: `GET /api/cron/ingest` with `Authorization: Bearer $CRON_SECRET` (or `?secret=`). `?source=tix` runs that one adapter with a 270 s budget; the full name (`tix.is`) or any part of it before the TLD works (`hvirfill`, `kopavogur`, `westfjords`); an unknown name answers 400. Without `source` it falls back to running adapters longest-waiting first within 280 s. Vercel sends the bearer header itself when `CRON_SECRET` is set in the project.
+Cron: `GET /api/cron/ingest` with `Authorization: Bearer $CRON_SECRET` (the header only; `?secret=` is refused so the secret never lands in logs). `?source=tix` runs that one adapter with a 270 s budget; the full name (`tix.is`) or any part of it before the TLD works (`hvirfill`, `kopavogur`, `westfjords`); an unknown name answers 400. Without `source` it falls back to running adapters longest-waiting first within 280 s. Vercel sends the bearer header itself when `CRON_SECRET` is set in the project.
 
 `apps/events/vercel.json` has one schedule per source, each every six hours, staggered so no two overlap (slowest runs in the last round: grapevine 205 s, Kópavogur 171 s, tix 153 s):
 

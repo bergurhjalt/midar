@@ -1,12 +1,16 @@
 /**
- * ARVO partner adapter. The base URL and key come from env only.
- * When ARVO_API_BASE is unset, preview and development use the staging default.
- * Production never falls back to staging. With no ARVO_API_BASE, ARVO is off.
+ * ARVO partner adapter (logic only; import it through ./arvo, which is server-only). The base URL
+ * and key come from env only. When ARVO_API_BASE is unset, preview and development use the staging
+ * default. Production (isProductionRuntime: a Vercel production deployment, MIDAR_PRODUCTION_BUILD=1,
+ * or NODE_ENV=production outside a Vercel preview) never falls back to staging, needs https: and an
+ * ARVO_API_KEY; without them ARVO is off and its sections are hidden.
  * A failed, slow or invalid response returns no ARVO data.
  * Holds and booking requests are never called.
  */
+import { safeExternalUrl } from "../../lib/safe-url";
+import { isProductionRuntime } from "../../lib/site-url";
 
-/** Staging default used only when ARVO_API_BASE is unset and VERCEL_ENV is not production. */
+/** Staging default used only when ARVO_API_BASE is unset outside production. */
 const STAGING_DEFAULT = "https://arvo-staging.fly.dev";
 const TIMEOUT_MS = 4000;
 
@@ -27,7 +31,7 @@ export type ArvoVendorHit = {
 };
 
 function production(env: Record<string, string | undefined>): boolean {
-  return env.VERCEL_ENV === "production";
+  return isProductionRuntime(env);
 }
 
 function stagingUrl(value: string): boolean {
@@ -47,7 +51,8 @@ export function arvoStatus(env: Record<string, string | undefined> = process.env
   if (!base) return { configured: false, reason: "missing-env", base: null };
   try {
     const url = new URL(base);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return { configured: false, reason: "invalid-base", base };
+    // http: only for a local partner during development; production talks to ARVO over https only.
+    if (url.protocol !== "https:" && (url.protocol !== "http:" || production(env))) return { configured: false, reason: "invalid-base", base };
   } catch {
     return { configured: false, reason: "invalid-base", base };
   }
@@ -116,7 +121,8 @@ function vendorHit(row: unknown, env: Record<string, string | undefined>): ArvoV
   const name = typeof item.name === "string" ? item.name.trim() : "";
   if (!key || !name) return null;
   if (production(env) && marked(item)) return null;
-  const profileUrl = typeof item.profileUrl === "string" ? item.profileUrl : null;
+  // Goes straight into an href: only https (http outside production); javascript: and the like become null.
+  const profileUrl = safeExternalUrl(item.profileUrl, env);
   if (production(env) && profileUrl && stagingUrl(profileUrl)) return null;
   return {
     key,
@@ -165,25 +171,6 @@ export async function listArvoCategories(env: Record<string, string | undefined>
     return await mcpCall("list_categories", {}, env);
   } catch {
     return null;
-  }
-}
-
-/** Public ticket feed for one vendor slug. Empty when the call fails or the vendor has no public events. */
-export async function listArvoTickets(slug: string, env: Record<string, string | undefined> = process.env): Promise<unknown[]> {
-  const status = arvoStatus(env);
-  if (!status.configured || !status.base) return [];
-  try {
-    const res = await fetch(`${status.base}/api/tix/vendor-slug/${encodeURIComponent(slug)}/events`, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!res.ok) return [];
-    const data = (await res.json()) as unknown;
-    if (!Array.isArray(data)) return [];
-    if (!production(env)) return data;
-    return data.filter((item) => !marked(item) && !(item && typeof item === "object" && typeof (item as { url?: unknown }).url === "string" && stagingUrl((item as { url: string }).url)));
-  } catch {
-    return [];
   }
 }
 
