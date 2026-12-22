@@ -63,9 +63,10 @@ export default async function IngestPage({ searchParams }: Props) {
                 </div>
                 <div className="font-mono text-xs text-muted">{adapter.name}</div>
                 <div className="mt-1 text-xs text-muted">{adapter.description}</div>
+                {adapter.disabled ? <div className="mt-1 text-xs text-accent">{adapter.disabled}</div> : null}
               </td>
               <td>
-                <Badge tone="neutral">{METHOD[adapter.method] ?? adapter.method}</Badge>
+                {adapter.disabled ? <Badge tone="solid">Óvirk</Badge> : <Badge tone="neutral">{METHOD[adapter.method] ?? adapter.method}</Badge>}
               </td>
               <td className="whitespace-nowrap">
                 {events} viðb.
@@ -103,12 +104,14 @@ export default async function IngestPage({ searchParams }: Props) {
                 )}
               </td>
               <td className="text-right">
-                <form action={runSourceAction}>
-                  <input type="hidden" name="source" value={adapter.name} />
-                  <Button type="submit" size="sm" variant="secondary" disabled={lastRun?.status === "running"}>
-                    Keyra núna
-                  </Button>
-                </form>
+                {adapter.disabled ? null : (
+                  <form action={runSourceAction}>
+                    <input type="hidden" name="source" value={adapter.name} />
+                    <Button type="submit" size="sm" variant="secondary" disabled={lastRun?.status === "running"}>
+                      Keyra núna
+                    </Button>
+                  </form>
+                )}
               </td>
             </tr>
           ))}

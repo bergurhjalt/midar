@@ -4,16 +4,21 @@
  */
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
+// Types only (erased at runtime): the modules themselves load in before(), after DATABASE_URL is set.
+import type { Database } from "@midar/db";
+import type { sql as Sql } from "drizzle-orm";
+import type { mergeEvents as MergeEvents } from "./dedupe";
+import type { startIngestRun as StartIngestRun } from "./run";
 
 const url = process.env.TEST_DATABASE_URL;
 const local = Boolean(url && /@(127\.0\.0\.1|localhost)(:\d+)?\//.test(url));
 if (local) process.env.DATABASE_URL = url;
 
 describe("a merged event from two sources", { skip: local ? false : "TEST_DATABASE_URL (local) not set" }, () => {
-  let db: import("@midar/db").Database;
-  let sql: typeof import("drizzle-orm").sql;
-  let startIngestRun: typeof import("./run").startIngestRun;
-  let mergeEvents: typeof import("./dedupe").mergeEvents;
+  let db: Database;
+  let sql: typeof Sql;
+  let startIngestRun: typeof StartIngestRun;
+  let mergeEvents: typeof MergeEvents;
 
   const t1 = new Date("2031-03-01T20:00:00Z");
   const t2 = new Date("2031-03-02T20:00:00Z");

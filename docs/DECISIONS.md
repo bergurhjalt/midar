@@ -396,3 +396,21 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ástæða:** Engin persónuverndarsíða var til, og ekkert má fullyrða sem ekki er staðfest.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
+
+### 2026-12-22: hsi.is óvirkt meðan robots.txt bannar /api/
+- **Ákvörðun:** `hsi.is` fær `disabled` (nýr reitur á `Adapter`) og cron-raufin er tekin út. Millistykkið er áfram skráð svo merking og efnisregla gilda um leikina sem þegar eru í grunninum. `runAll` og `pnpm ingest -- all` sleppa því, `runSource` hafnar því áður en nokkur beiðni er send eða keyrsla skráð, og stjórnborðið sýnir „Óvirk“ án „Keyra núna“. Engu er aflýst; leikirnir hverfa þegar dagsetningin líður. Bréf til HSÍ um leyfi eða gagnastraum er í INGEST.md.
+- **Ástæða:** robots.txt á hsi.is bannar nú `/api/`. Allar leyfðar síður (`/naestu-leikir`, `/tournament/<id>`, `/leikir-felaga`, forsíðan) eru tómar umgjarðir sem skriftur fylla úr `/api/`, og veftréð telur engar leikjasíður. Við förum ekki fram hjá robots.txt. Merkjaleiðin `/logo/team/<id>` er enn leyfð.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já, með skriflegu leyfi HSÍ eða eigin gagnastraumi þeirra (sjá INGEST.md).
+
+### 2026-12-22: Græni hatturinn lesinn eftir eigindum og reyndur aftur
+- **Ákvörðun:** Listinn er lesinn eftir heitum eiginda á hverju `<a class="events--item">` (óháð röð, gæsalöppum og línuskilum, afstæðir eða algildir tenglar, sýnileg dagsetning ef `data-date` vantar). Tómur listi er lesinn einu sinni enn eftir 15 s og villan segir þá stærð síðunnar, `<title>` og fjölda merkja. Prófun keyrir á sýni úr lifandi merkingunni.
+- **Ástæða:** Keyrslan 22. des. fann enga tónleika þótt merkingin væri óbreytt: sami þáttari les alla 27 af síðunni, og síðan er kyrrstæð skrá sem vefurinn endurskrifar allt að mínútulega (`Last-Modified` 20:52, 20:59, 21:00). Líklegast var lesið meðan skráin var skrifuð.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: `pnpm ingest -- all` mistekst aðeins ef allt mistekst
+- **Ákvörðun:** `all` endar á einni línu (`ingest all: 20 of 21 source(s) ok; failed: …; disabled: …`) og skilar 0 ef a.m.k. ein uppspretta tókst, 1 aðeins ef allar mistókust. Ein nefnd uppspretta skilar áfram 1 ef hún mistekst.
+- **Ástæða:** Ein biluð uppspretta lét alla keyrsluna líta út fyrir að hafa mistekist.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.

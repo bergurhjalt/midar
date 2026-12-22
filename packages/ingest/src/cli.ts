@@ -1,7 +1,7 @@
 /**
  * Run adapters from the command line.
  *
- *   pnpm ingest -- all
+ *   pnpm ingest -- all                 every enabled source; exits 1 only if all fail, ends with a one-line summary
  *   pnpm ingest -- tix.is --limit 20
  *   pnpm ingest -- grapevine.is --dry-run
  *   pnpm ingest -- dedupe [source]      re-run duplicate detection over every event of a source (or all)
@@ -27,7 +27,7 @@ import { purgeSeed, recategorize, stripEditorialContent, uncategorisedShare } fr
 import { cleanupVenues, mergeAliasVenues } from "./venue-cleanup";
 import { recomputeImportance } from "./importance";
 import { autoLinkFestivals, ensureFestivals } from "./festivals";
-import { ADAPTERS } from "./registry";
+import { ADAPTERS, enabledAdapters } from "./registry";
 import { classifyEvents, detectAccessibility, detectAges } from "./classify";
 import { fillFilmAges, fillFilmPosters, linkOrphanFilms } from "./films";
 import { geocodeVenues } from "./geocode";
@@ -35,6 +35,7 @@ import { enrichImages, imageCoverage } from "./images/pipeline";
 import { localMediaCount, uploadLocalMedia } from "./images/upload-local";
 import { addImageWidths } from "./images/add-widths";
 import { runSource } from "./runner";
+import { summaryLine } from "./run-summary";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -44,7 +45,7 @@ const flag = (name: string) => {
 const has = (name: string) => args.includes(name);
 
 if (has("--list") || args.length === 0) {
-  for (const a of ADAPTERS) console.log(`${a.name.padEnd(26)} ${a.method.padEnd(8)} ${a.label} — ${a.description}`);
+  for (const a of ADAPTERS) console.log(`${a.name.padEnd(26)} ${(a.disabled ? "disabled" : a.method).padEnd(8)} ${a.label} — ${a.disabled ?? a.description}`);
   if (args.length === 0) console.log("\nUsage: pnpm ingest -- <source|all> [--limit N] [--dry-run]");
   process.exit(0);
 }
@@ -155,9 +156,10 @@ if (target === "dedupe") {
 const limit = limitFlag;
 const dryRun = has("--dry-run");
 const json = has("--json");
-const names = target === "all" ? ADAPTERS.map((a) => a.name) : [target];
+const names = target === "all" ? enabledAdapters().map((a) => a.name) : [target];
+const disabledNames = target === "all" ? ADAPTERS.filter((a) => a.disabled).map((a) => a.name) : [];
 
-let failed = false;
+const failures: { source: string; error: string }[] = [];
 for (const name of names) {
   const report = await runSource(name, {
     trigger: "cli",
@@ -173,7 +175,12 @@ for (const name of names) {
       console.log(`${ev.externalId}\t${ev.title}\t${first ? first.startsAt.toISOString() : "-"}\t${ev.occurrences.length} occ\t${ev.venue?.name ?? "-"}\t${(ev.categories ?? []).map((c) => c.slug).join(",")}`);
     },
   });
-  if (report.status === "failed") failed = true;
+  if (report.status === "failed") failures.push({ source: report.source, error: report.error ?? "failed" });
   console.log(JSON.stringify({ ...report, log: undefined }, null, 2));
 }
-process.exit(failed ? 1 : 0);
+if (target === "all") {
+  // One broken source must not make the whole run look failed: exit 1 only when every source failed.
+  console.error(summaryLine(names.length, failures, disabledNames));
+  process.exit(names.length > 0 && failures.length === names.length ? 1 : 0);
+}
+process.exit(failures.length ? 1 : 0);
