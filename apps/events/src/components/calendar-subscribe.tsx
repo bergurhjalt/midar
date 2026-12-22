@@ -1,8 +1,10 @@
 "use client";
 
+import { ExternalLink } from "@/components/external-link";
 import { CalendarPlus } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { t, type Lang } from "@/lib/i18n";
+import type { Lang } from "@/lib/locale";
+import { useStrings } from "./lang";
 import { absoluteUrl } from "@/lib/site";
 
 /**
@@ -10,7 +12,7 @@ import { absoluteUrl } from "@/lib/site";
  * `feed` is the path, e.g. "/dagatal/stadur/harpa.ics".
  */
 export function CalendarSubscribe({ feed, lang, className }: { feed: string; lang: Lang; className?: string }) {
-  const s = t(lang);
+  const s = useStrings();
   const https = absoluteUrl(feed);
   const webcal = https.replace(/^https?:/, "webcal:");
   const google = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
@@ -49,9 +51,9 @@ export function CalendarSubscribe({ feed, lang, className }: { feed: string; lan
         </button>
         {open ? (
           <div id={menuId} role="menu" className="absolute left-0 z-30 mt-1 min-w-56 border border-line-strong bg-paper py-1 shadow-sm">
-            <a role="menuitem" href={google} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center px-4 font-semibold text-ink hover:bg-paper-2">
+            <ExternalLink lang={lang} role="menuitem" href={google} className="flex h-12 items-center px-4 font-semibold text-ink hover:bg-paper-2">
               Google Calendar
-            </a>
+            </ExternalLink>
             <a role="menuitem" href={webcal} className="flex h-12 items-center px-4 font-semibold text-ink hover:bg-paper-2">
               {lang === "en" ? "Apple Calendar" : "Apple dagatal"}
             </a>

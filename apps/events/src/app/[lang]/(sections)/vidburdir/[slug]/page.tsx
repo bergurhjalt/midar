@@ -1,24 +1,26 @@
-import { safeLinkHref } from "@/lib/safe-url";
 import { filmSlug } from "@/lib/legacy-redirect";
 import { CalendarDays, CalendarPlus, ExternalLink, MapPin, PartyPopper, Ticket, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
-import { PatternFallback } from "@/components/cards/pattern-fallback";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { ImageCredit } from "@/components/cards/image-credit";
+import { ExternalLink as OutLink } from "@/components/external-link";
+import { MapBar } from "@/components/map-bar";
+import { StickyBookingBar } from "@/components/sticky-booking-bar";
 import { StoredImage } from "@/components/cards/stored-image";
 import { DigestSignup, FollowForm } from "@/components/digest-signup";
 import { EventRail } from "@/components/event-rail";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/lang";
-import { LazyMap } from "@/components/map";
 import { SaveButton } from "@/components/saved";
 import { ShareButton } from "@/components/share-button";
 import { TicketLink, ViewBeacon } from "@/components/signals";
 import { Badge, Chip, Container, EmptyState, buttonClass } from "@/components/ui";
-import { categoryDef, inkFor, onInkFor } from "@/lib/categories";
+import { categoryDef, inkFor } from "@/lib/categories";
 import { formatGenreList, formatPrice } from "@/lib/format";
 import { categoryName, eventTitle, localize, t, toLang, type Lang } from "@/lib/i18n";
-import { largestUrl } from "@/lib/images";
+import { isLandscape, largestUrl, pictureCredit } from "@/lib/images";
 import { alternates } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 import { factSummary, sourceInfo } from "@/lib/summary";
@@ -238,9 +240,10 @@ export default async function EventPage({ params }: Props) {
   const ongoing = event.kind === "exhibition" || event.kind === "programme";
   const shownDescription = lang === "en" && event.kind === "film" ? null : event.description;
   const whenLine = ongoing ? formatRange({ rangeStart: event.rangeStart, rangeEnd: event.rangeEnd, recurrence: event.recurrence, kind: event.kind }, ev.now, lang) : next ? formatWhen(next.startsAt, ev.now, lang, next.allDay) : null;
-  const picture = ev.picture ?? (event.kind !== "match" ? ev.venuePicture : null);
-  const usingVenuePhoto = !ev.picture && Boolean(ev.venuePicture);
-  const credit = ev.picture ? null : ev.venuePicture?.credit ? { text: ev.venuePicture.license ?? ev.venuePicture.credit, url: ev.venuePicture.creditUrl } : await creditFor(ev);
+  // Only the event's own picture. A venue photo is not the event's image: without one the designed poster stands in.
+  const picture = ev.picture && !ev.picture.fromVenue ? ev.picture : null;
+  const ownAspect = picture?.width && picture.height ? Math.min(16 / 9, Math.max(2 / 3, picture.width / picture.height)) : event.kind === "film" ? 2 / 3 : ongoing ? 4 / 3 : 3 / 4;
+  const ticketLabel = price && price !== s.free ? `${s.tickets} · ${price}` : s.tickets;
 
   return (
     <Container className="pt-4 sm:pt-8">
@@ -259,13 +262,13 @@ export default async function EventPage({ params }: Props) {
       />
       <ViewBeacon eventId={event.id} />
       <nav aria-label={lang === "en" ? "Breadcrumb" : "Slóð"} className="text-sm text-ink-2">
-        <Link href="/vidburdir" className="inline-flex min-h-12 items-center hover:underline">
+        <Link href="/vidburdir" className="inline-flex min-h-12 min-w-12 items-center justify-center hover:underline">
           {s.nav.events}
         </Link>
         {def ? (
           <>
             {" / "}
-            <Link href={def.path} className="hover:underline">
+            <Link href={def.path} className="inline-flex min-h-12 min-w-12 items-center justify-center hover:underline">
               {lang === "en" ? def.nameEn : def.name}
             </Link>
           </>
@@ -278,18 +281,13 @@ export default async function EventPage({ params }: Props) {
           {event.kind === "match" && ev.match ? (
             <MatchHero ev={ev} lang={lang} />
           ) : (
-            <div className="poster relative mx-auto max-w-[420px] overflow-hidden rounded-sm border border-line bg-paper-2 lg:mx-0">
-              <div className="flex h-7 items-center gap-1.5 px-3 text-xs font-semibold uppercase tracking-wider" style={{ background: ink, color: onInkFor(def?.slug) }}>
-                {def ? <def.icon aria-hidden className="size-3.5" strokeWidth={2.25} /> : null}
-                {def ? (lang === "en" ? def.nameEn : def.name) : s.kinds[event.kind]}
-                {event.kind === "programme" ? ` · ${s.kinds.programme}` : ""}
-              </div>
-              {/* The picture keeps its own shape (between 2:3 and 16:9) so a landscape poster is never cropped to a portrait box. */}
-              <div className="relative" style={{ background: picture?.dominant ?? undefined, aspectRatio: picture?.width && picture.height ? `${Math.min(16 / 9, Math.max(2 / 3, picture.width / picture.height))}` : event.kind === "film" ? "2 / 3" : ongoing ? "4 / 3" : "3 / 4" }}>
+            <div className="poster relative mx-auto overflow-hidden rounded-sm border border-line bg-paper-2 lg:mx-0 lg:max-w-[420px]">
+              {/* 16:10 on a phone so the ticket button stays above the fold; from 1024 px the picture keeps its own shape (2:3 to 16:9). A portrait poster is shown whole on its colour. */}
+              <div className="relative aspect-[16/10] lg:aspect-[var(--ar)]" style={{ background: picture?.dominant ?? undefined, ["--ar" as string]: String(ownAspect) }}>
                 {picture ? (
-                  <StoredImage picture={picture} sizes="(min-width: 1024px) 420px, 100vw" priority targetWidth={960} />
+                  <StoredImage picture={picture} sizes="(min-width: 1024px) 420px, 100vw" priority targetWidth={960} className={isLandscape(picture) ? undefined : "object-contain lg:object-cover"} />
                 ) : (
-                  <PatternFallback category={primary} />
+                  <GeneratedPoster title={title} category={primary} lang={lang} variant="stamp" date={ongoing ? null : next?.startsAt ?? null} />
                 )}
                 {allSoldOut ? <div className="ribbon">{s.soldOut}</div> : null}
                 {futureSale ? (
@@ -300,26 +298,13 @@ export default async function EventPage({ params }: Props) {
               </div>
             </div>
           )}
-          {credit ? (
-            <p className="mt-2 text-xs text-ink-3">
-              {usingVenuePhoto ? (lang === "en" ? "Venue photo: " : "Mynd af staðnum: ") : (lang === "en" ? "Photo: " : "Mynd: ")}
-              {credit.url ? (
-                <a href={credit.url} target="_blank" rel="noopener noreferrer" className="underline">
-                  {credit.text}
-                </a>
-              ) : (
-                credit.text
-              )}
-            </p>
-          ) : usingVenuePhoto ? (
-            <p className="mt-2 text-xs text-ink-3">{lang === "en" ? "Picture of the venue." : "Mynd af staðnum."}</p>
-          ) : null}
+          {picture ? <ImageCredit text={pictureCredit(picture)} href={picture.creditUrl} lang={lang} variant="caption" /> : null}
         </div>
 
         {/* Facts */}
         <div className="min-w-0">
-          {categories.length || festivals.length ? (
-            <ul className="flex flex-wrap gap-1.5" aria-label={s.nav.categories}>
+          {categories.length > 1 || festivals.length ? (
+            <ul className="flex flex-wrap gap-2" aria-label={s.nav.categories}>
               {festivals.map((f) => (
                 <li key={f.slug}>
                   <Chip href={`/hatidir/${f.slug}`}>
@@ -327,7 +312,8 @@ export default async function EventPage({ params }: Props) {
                   </Chip>
                 </li>
               ))}
-              {categories.map((c) => {
+              {/* The first category is already in the breadcrumb. */}
+              {categories.slice(1).map((c) => {
                 const d = categoryDef(c.slug);
                 return (
                   <li key={c.slug}>
@@ -337,8 +323,8 @@ export default async function EventPage({ params }: Props) {
               })}
             </ul>
           ) : null}
-          {whenLine ? (
-            <p className="eyebrow mt-4 text-xl" style={{ color: ongoing ? "var(--ok)" : ink }}>
+          {whenLine && ongoing ? (
+            <p className="eyebrow mt-4 text-xl text-ok">
               {whenLine}
             </p>
           ) : null}
@@ -366,7 +352,7 @@ export default async function EventPage({ params }: Props) {
                 <dt className="sr-only">{s.where}</dt>
                 <dd>
                   {shownPlace.slug ? (
-                    <Link href={`/stadir/${shownPlace.slug}`} className="font-semibold hover:underline">
+                    <Link href={`/stadir/${shownPlace.slug}`} className="inline-flex min-h-12 items-center font-semibold hover:underline">
                       {shownPlace.name}
                     </Link>
                   ) : (
@@ -382,9 +368,9 @@ export default async function EventPage({ params }: Props) {
                 <dt className="sr-only">{s.organizer}</dt>
                 <dd className="text-ink-2">
                   {organizer.url ? (
-                    <a href={organizer.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                    <OutLink href={organizer.url} lang={lang} className="inline-flex min-h-12 min-w-12 items-center justify-center hover:underline">
                       {organizer.name}
-                    </a>
+                    </OutLink>
                   ) : (
                     organizer.name
                   )}
@@ -393,7 +379,7 @@ export default async function EventPage({ params }: Props) {
             ) : null}
           </dl>
           {ev.film ? (
-            <ul className="mt-4 flex flex-wrap gap-1.5">
+            <ul className="mt-4 flex flex-wrap gap-2">
               {[formatGenreList(ev.film.genres ?? [], lang), ev.film.runtime_minutes ? s.film.runtime(ev.film.runtime_minutes) : null, ev.film.age_rating, ev.film.dubbed ? s.film.dubbed : null, ev.film.subtitles ? `${s.film.subtitles}: ${ev.film.subtitles}` : null].filter(Boolean).map((x) => (
                 <li key={String(x)}>
                   <Badge>{x}</Badge>
@@ -410,7 +396,7 @@ export default async function EventPage({ params }: Props) {
             {buyable ? (
               <TicketLink eventId={event.id} href={buyable.ticketUrl!} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "lg")}>
                 <Ticket aria-hidden className="size-5" />
-                {price && price !== s.free ? `${s.tickets} · ${price}` : s.tickets}
+                {ticketLabel}
                 <ExternalLink aria-hidden className="size-4 opacity-70" />
                 <span className="sr-only">, {s.opensNewTab}</span>
               </TicketLink>
@@ -429,7 +415,7 @@ export default async function EventPage({ params }: Props) {
           {organizer && event.kind !== "match" ? <FollowForm kind="organizer" targetId={organizer.id} name={organizer.name} className="mt-3" /> : null}
           {ev.film ? (
             <p className="mt-4 text-sm">
-              <Link href={`/bio/${filmSlug(ev.film.key)}`} className="font-semibold underline underline-offset-4">
+              <Link href={`/bio/${filmSlug(ev.film.key)}`} className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4">
                 {s.film.allShowings}: {ev.film.title}
               </Link>
             </p>
@@ -450,9 +436,9 @@ export default async function EventPage({ params }: Props) {
                   <span key={a.label + i}>
                     {i ? ", " : ""}
                     {a.url ? (
-                      <a href={a.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold underline underline-offset-4">
+                      <OutLink href={a.url} lang={lang} className={`inline-flex min-h-12 min-w-12 items-center gap-1 font-semibold underline underline-offset-4${i ? " ms-1" : ""}`}>
                         {a.label} <ExternalLink aria-hidden className="size-3.5" />
-                      </a>
+                      </OutLink>
                     ) : (
                       a.label
                     )}
@@ -460,9 +446,9 @@ export default async function EventPage({ params }: Props) {
                 ))}
               </p>
             ) : event.url ? (
-              <a href={event.url} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold underline underline-offset-4">
+              <OutLink href={event.url} lang={lang} className="mt-4 inline-flex min-h-12 items-center gap-1.5 text-sm font-semibold underline underline-offset-4">
                 {s.moreInfo} <ExternalLink aria-hidden className="size-3.5" />
-              </a>
+              </OutLink>
             ) : null}
           </section>
 
@@ -487,32 +473,22 @@ export default async function EventPage({ params }: Props) {
 
           {realVenue ? (
             <section aria-labelledby="stadur" className="mt-10 overflow-hidden rounded-md border border-line bg-paper-2">
-              {realVenue.lat != null && realVenue.lng != null ? (
-                <div className="h-48">
-                  <LazyMap points={[{ id: realVenue.id, lat: realVenue.lat, lng: realVenue.lng, title: realVenue.name, lines: address ? [address] : [] }]} zoom={14} className="h-full w-full" />
-                </div>
-              ) : null}
               <div className="p-5">
                 <h2 id="stadur" className="display text-xl">
-                  <Link href={`/stadir/${realVenue.slug}`} className="hover:underline">
+                  <Link href={`/stadir/${realVenue.slug}`} className="inline-flex min-h-12 min-w-12 items-center justify-center hover:underline">
                     {realVenue.name}
                   </Link>
                 </h2>
-                {address ? <p className="mt-1 text-sm text-ink-2">{address}</p> : null}
+                {realVenue.lat != null && realVenue.lng != null ? <MapBar lat={realVenue.lat} lng={realVenue.lng} address={address} lang={lang} className="mt-2 bg-paper" /> : address ? <p className="mt-1 text-sm text-ink-2">{address}</p> : null}
                 {realVenue.description ? (
                   <p className="mt-3 text-sm" lang="is">
                     {realVenue.description}
                   </p>
                 ) : null}
                 <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold">
-                  <Link href={`/stadir/${realVenue.slug}`} className="underline underline-offset-4">
+                  <Link href={`/stadir/${realVenue.slug}`} className="inline-flex min-h-12 items-center underline underline-offset-4">
                     {s.moreHere}
                   </Link>
-                  {realVenue.lat != null && realVenue.lng != null ? (
-                    <a href={`https://www.openstreetmap.org/?mlat=${realVenue.lat}&mlon=${realVenue.lng}#map=16/${realVenue.lat}/${realVenue.lng}`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
-                      {s.openMap}
-                    </a>
-                  ) : null}
                 </div>
                 <FollowForm kind="venue" targetId={realVenue.id} name={realVenue.name} className="mt-4" />
               </div>
@@ -523,15 +499,7 @@ export default async function EventPage({ params }: Props) {
 
       <EventRail title={s.rails.similar} events={similar.filter((x) => x.id !== event.id)} lang={lang} ink={ink} now={ev.now} />
       <DigestSignup className="mt-14" />
+      {buyable ? <StickyBookingBar eventId={event.id} href={buyable.ticketUrl!} label={s.tickets} price={price && price !== s.free ? price : null} lang={lang} /> : null}
     </Container>
   );
-}
-
-/** Credit line for a venue photo that asks for one (Wikimedia Commons). */
-async function creditFor(ev: EventDetail): Promise<{ text: string; url: string | null } | null> {
-  if (!ev.venue?.imageId || ev.picture) return null;
-  const { getDb, images } = await import("@midar/db");
-  const { eq } = await import("drizzle-orm");
-  const [row] = await getDb().select({ credit: images.credit, creditUrl: images.creditUrl }).from(images).where(eq(images.id, ev.venue.imageId)).limit(1);
-  return row?.credit ? { text: row.credit, url: safeLinkHref(row.creditUrl) } : null;
 }

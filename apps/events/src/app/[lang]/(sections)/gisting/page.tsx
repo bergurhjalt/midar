@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/lang";
 import { Container, PageTitle } from "@/components/ui";
+import { PlaceCard } from "@/components/cards/place-card";
+import { ExternalLink } from "@/components/external-link";
 import { formatNumericDate } from "@/lib/format";
 import { toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
@@ -48,9 +50,9 @@ export default async function StaysPage({ params, searchParams }: Props) {
       </PageTitle>
       <p className="mt-3 text-sm text-ink-2">
         {en ? "Data" : "Gögn"} ©{" "}
-        <a className="underline" href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">
+        <ExternalLink lang={lang} className="underline" href="https://www.openstreetmap.org/copyright">
           OpenStreetMap contributors
-        </a>
+        </ExternalLink>
         , ODbL. {formatNumericDate(staySnapshot.extracted)}.
       </p>
       <ChipRow label={en ? "Area" : "Svæði"}>
@@ -62,19 +64,25 @@ export default async function StaysPage({ params, searchParams }: Props) {
       {places.length === 0 ? (
         <p className="mt-6">{en ? "No stay is listed for that town." : "Engin gisting er skráð á þeim stað."} <Link href="/gisting" className="font-semibold underline">{en ? "Show every stay" : "Sýna alla gistingu"}</Link></p>
       ) : (
-      <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+      <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {places.map((place) => {
           const slug = slugForStay(place);
           return (
-          <li key={place.id} className="border border-line p-4">
-            <p className="font-semibold">{place.name.replaceAll("—", ", ").replaceAll("–", ", ")}</p>
-            <p className="mt-1 text-sm text-ink-2">{stayLine(place, lang)}</p>
-            <div className="mt-2 flex flex-col items-start">
-              {slug ? <Link className="inline-flex h-12 items-center font-semibold underline" href={`/gisting/${slug}`}>{en ? "Stay page" : "Síða gististaðar"}</Link> : null}
-              <a className="inline-flex h-12 items-center font-semibold underline" href={place.website} rel="noopener noreferrer">
-                {en ? "Own website" : "Eigin vefur"}
-              </a>
-            </div>
+          <li key={place.id}>
+            <PlaceCard
+              href={slug ? `/gisting/${slug}` : place.website}
+              external={!slug}
+              lang={lang}
+              title={place.name.replaceAll("—", ", ").replaceAll("–", ", ")}
+              lines={[stayLine(place, lang)]}
+              poster={{ category: "gisting", line: placeName(place.city) }}
+              card="stay"
+              actions={slug ? (
+                <ExternalLink href={place.website} lang={lang} className="inline-flex h-12 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3">
+                  {en ? "Own website" : "Eigin vefur"}
+                </ExternalLink>
+              ) : null}
+            />
           </li>
           );
         })}

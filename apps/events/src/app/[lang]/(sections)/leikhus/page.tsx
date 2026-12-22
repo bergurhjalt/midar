@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { StoredImage } from "@/components/cards/stored-image";
-import { PatternFallback } from "@/components/cards/pattern-fallback";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
+import { ImageCredit } from "@/components/cards/image-credit";
+import { pictureCredit } from "@/lib/images";
 import { Link } from "@/components/lang";
 import { SaveButton } from "@/components/saved";
 import { Chip, Container, EmptyState, InkRule } from "@/components/ui";
@@ -33,7 +35,14 @@ function ProductionCard({ p, lang, priority, now }: { p: Production; lang: Lang;
   return (
     <article className="lift group relative flex flex-col sm:flex-row sm:gap-5">
       <div className="poster relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-sm border border-line bg-paper-2 sm:aspect-[3/4] sm:w-44" style={{ background: p.picture?.dominant ?? undefined }}>
-        {p.picture ? <StoredImage picture={p.picture} sizes="(min-width: 640px) 176px, 100vw" priority={priority} /> : <PatternFallback category="leikhus" />}
+        {p.picture ? (
+          <>
+            <StoredImage picture={p.picture} sizes="(min-width: 640px) 176px, 100vw" priority={priority} />
+            <ImageCredit text={pictureCredit(p.picture)} lang={lang} />
+          </>
+        ) : (
+          <GeneratedPoster title={title} category="leikhus" lang={lang} variant="stamp" date={p.dates[0] ?? null} />
+        )}
         <div className="absolute right-2 top-2 z-10">
           <SaveButton eventId={p.id} title={title} variant="overlay" />
         </div>
@@ -43,8 +52,8 @@ function ProductionCard({ p, lang, priority, now }: { p: Production; lang: Lang;
           {p.venueName}
           {p.city && p.city !== p.venueName ? ` · ${p.city}` : ""}
         </p>
-        <h3 className="display mt-0.5 text-xl leading-tight sm:text-2xl">
-          <Link href={`/vidburdir/${p.slug}`} className="after:absolute after:inset-0 after:content-['']">
+        <h3 className="display mt-0.5 hyphens-auto break-words text-xl leading-tight sm:text-2xl">
+          <Link href={`/vidburdir/${p.slug}`} className="inline-flex min-h-12 items-center after:absolute after:inset-0 after:content-['']">
             {title}
           </Link>
         </h3>
@@ -54,7 +63,7 @@ function ProductionCard({ p, lang, priority, now }: { p: Production; lang: Lang;
           {price ? <span className="text-ink"> · {price}</span> : null}
           {p.soldOutDates ? <span className="text-ink"> · {p.soldOutDates} {lang === "en" ? "sold out" : "uppselt"}</span> : null}
         </p>
-        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={s.datesTitle}>
+        <ul className="mt-3 flex flex-wrap gap-2" aria-label={s.datesTitle}>
           {next.map((d) => (
             <li key={d.toISOString()} className="rounded-xs border border-line-strong px-2 py-1 text-xs font-semibold">
               {formatDay(d, lang)}
@@ -90,7 +99,7 @@ export default async function TheatrePage({ params, searchParams }: Props) {
           </h1>
           <p className="mt-3 max-w-2xl text-ink-2">{s.sub}</p>
           <InkRule ink={theatre.ink} className="mt-5" />
-          <nav aria-label={s.theatre} className="rail -mx-4 mt-6 flex gap-1.5 overflow-x-auto px-4 pb-5 sm:mx-0 sm:flex-wrap sm:px-0">
+          <nav aria-label={s.theatre} className="rail -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-5 sm:mx-0 sm:flex-wrap sm:px-0">
             <Chip href={href()} active={!venue} ink={theatre.ink}>
               {s.allTheatres}
             </Chip>

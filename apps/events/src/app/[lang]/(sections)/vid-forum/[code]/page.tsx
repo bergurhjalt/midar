@@ -51,7 +51,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
       <div className="mb-8 flex flex-wrap gap-3">
         <ShareButton title={title} text={plan.events.map((e) => eventTitle(e, lang)).join(" · ")} />
         {upcoming.length ? (
-          <a href={`/dagatal/plan/${plan.id}.ics`} className="inline-flex h-11 items-center gap-2 rounded-sm border border-line-strong bg-paper-2 px-5 text-sm font-semibold hover:bg-paper-3">
+          <a href={`/dagatal/plan/${plan.id}.ics`} className="inline-flex h-12 items-center gap-2 rounded-sm border border-line-strong bg-paper-2 px-5 text-sm font-semibold hover:bg-paper-3">
             <CalendarPlus aria-hidden className="size-4" />
             {s.plan.addAll}
           </a>

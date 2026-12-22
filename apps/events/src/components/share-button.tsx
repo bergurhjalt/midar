@@ -2,12 +2,11 @@
 
 import { Share2 } from "lucide-react";
 import { useState } from "react";
-import { t } from "@/lib/i18n";
-import { useLang } from "./lang";
+import { useStrings } from "./lang";
 
 export function ShareButton({ title, text }: { title: string; text?: string }) {
   const [copied, setCopied] = useState(false);
-  const s = t(useLang());
+  const s = useStrings();
 
   async function share() {
     const url = window.location.href;
@@ -32,7 +31,7 @@ export function ShareButton({ title, text }: { title: string; text?: string }) {
     <button
       type="button"
       onClick={share}
-      className="inline-flex h-11 items-center gap-2 rounded-sm border border-line-strong bg-paper-2 px-5 text-sm font-semibold hover:bg-paper-3"
+      className="inline-flex h-12 items-center gap-2 rounded-sm border border-line-strong bg-paper-2 px-5 text-sm font-semibold hover:bg-paper-3"
     >
       <Share2 aria-hidden className="size-4" />
       <span aria-live="polite">{copied ? s.linkCopied : s.share}</span>

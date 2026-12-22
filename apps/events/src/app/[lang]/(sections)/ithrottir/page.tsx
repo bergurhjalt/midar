@@ -6,6 +6,7 @@ import { Chip, Container, EmptyState, InkRule } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
 import { t, toLang, type Lang } from "@/lib/i18n";
 import type { Picture } from "@/lib/images";
+import { splitLeagues } from "@/lib/leagues";
 import { alternates } from "@/lib/seo";
 import { formatTime, formatWeekdayDate, parseDay } from "@/lib/time";
 import { listCompetitions, listFixtures, listResults, listSports, type MatchRow } from "@/server/data/matches";
@@ -102,6 +103,12 @@ export default async function SportsPage({ params, searchParams }: Props) {
     return str ? `/ithrottir?${str}` : "/ithrottir";
   };
   const comps = competitions.filter((c) => !sport || c.sport === sport);
+  const leagues = splitLeagues(comps, competition);
+  const leagueChip = (c: (typeof comps)[number]) => (
+    <Chip key={`${c.sport}-${c.key}`} href={href({ grein: c.sport, mot: c.key })} active={competition === c.key} title={c.name} className="max-w-[18rem] py-1.5 text-left leading-tight">
+      {c.name}
+    </Chip>
+  );
   const days = groupByDay(fixtures);
   const resultDays = groupByDay(results);
   const sportTabs = SPORT_ORDER.filter((x) => available.some((a) => a.sport === x) || x === "basketball");
@@ -118,7 +125,7 @@ export default async function SportsPage({ params, searchParams }: Props) {
           </h1>
           <p className="mt-3 max-w-2xl text-ink-2">{s.sub}</p>
           <InkRule ink={sports.ink} className="mt-5" />
-          <nav aria-label={s.allSports} className="rail -mx-4 mt-6 flex gap-1.5 overflow-x-auto px-4 pb-5 sm:mx-0 sm:px-0">
+          <nav aria-label={s.allSports} className="rail -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-5 sm:mx-0 sm:px-0">
             <Chip href={href({ grein: undefined, mot: undefined })} active={!sport} ink={sports.ink}>
               {s.allSports}
             </Chip>
@@ -132,15 +139,22 @@ export default async function SportsPage({ params, searchParams }: Props) {
       </section>
       <Container>
         {comps.length ? (
-          <nav aria-label={s.competition} className="rail -mx-4 mt-5 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-            <Chip href={href({ mot: undefined })} active={!competition}>
-              {s.allCompetitions}
-            </Chip>
-            {comps.map((c) => (
-              <Chip key={`${c.sport}-${c.key}`} href={href({ grein: c.sport, mot: c.key })} active={competition === c.key}>
-                {c.name}
+          <nav aria-label={s.competition} className="mt-5">
+            {/* Top leagues wrap onto lines instead of scrolling out of view; the rest sit behind a native disclosure, no script. */}
+            <div className="flex flex-wrap gap-2">
+              <Chip href={href({ mot: undefined })} active={!competition}>
+                {s.allCompetitions}
               </Chip>
-            ))}
+              {leagues.top.map(leagueChip)}
+            </div>
+            {leagues.rest.length ? (
+              <details className="group mt-2">
+                <summary className="inline-flex min-h-12 cursor-pointer list-none items-center gap-1.5 rounded-sm border border-line-strong bg-paper px-3 text-sm font-semibold hover:bg-paper-3 [&::-webkit-details-marker]:hidden">
+                  {lang === "en" ? "More leagues" : "Fleiri deildir"} <span className="tabular-nums text-ink-2">({leagues.rest.length})</span>
+                </summary>
+                <div className="mt-2 flex flex-wrap gap-2">{leagues.rest.map(leagueChip)}</div>
+              </details>
+            ) : null}
           </nav>
         ) : null}
         {sport === "basketball" && fixtures.length === 0 ? <p className="mt-6 rounded-sm border border-line bg-paper-2 p-4 text-sm text-ink-2">{s.kkiNote}</p> : null}

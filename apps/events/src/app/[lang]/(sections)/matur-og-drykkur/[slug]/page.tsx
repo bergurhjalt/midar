@@ -1,11 +1,12 @@
 import { safeLinkHref } from "@/lib/safe-url";
 import type { Metadata } from "next";
+import { ExternalLink } from "@/components/external-link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { BookingButton } from "@/components/booking-button";
-import { PatternFallback } from "@/components/cards/pattern-fallback";
+import { ImageCredit } from "@/components/cards/image-credit";
 import { StoredImage } from "@/components/cards/stored-image";
-import { LazyMap } from "@/components/map";
+import { MapBar } from "@/components/map-bar";
 import { Link } from "@/components/lang";
 import { Container, PageTitle } from "@/components/ui";
 import { bookingAction } from "@/lib/booking";
@@ -103,20 +104,16 @@ export default async function RestaurantPage({ params }: Props) {
         {" / "}
         <span>{place.name}</span>
       </nav>
-      <div className={`relative mt-2 overflow-hidden bg-paper-3 ${photo ? "aspect-[16/7]" : "h-40 sm:h-[200px]"}`}>
-        {photo ? <StoredImage picture={photo} alt={photo.credit ?? place.name} sizes="(min-width: 1024px) 960px, 100vw" priority targetWidth={960} /> : <PatternFallback category="matur-og-drykkur" />}
-      </div>
-      {photo?.credit ? (
-        <p className="mt-2 text-xs text-ink-3">
-          {en ? "Photo: " : "Mynd: "}
-          {photo.creditUrl ? (
-            <a href={photo.creditUrl} target="_blank" rel="noopener noreferrer" className="underline">
-              {photo.credit}
-            </a>
-          ) : (
-            photo.credit
-          )}
-        </p>
+      {/* No picture, no banner: the page starts with the name. */}
+      {photo ? (
+        <figure className="mt-2">
+          <div className="relative aspect-[16/9] overflow-hidden rounded-md bg-paper-3 sm:aspect-[16/7]">
+            <StoredImage picture={photo} alt="" sizes="(min-width: 1200px) 1136px, 100vw" priority targetWidth={960} />
+          </div>
+          <figcaption>
+            <ImageCredit text={photo.credit} href={photo.creditUrl} lang={lang} variant="caption" />
+          </figcaption>
+        </figure>
       ) : null}
       <PageTitle sub={restaurantLine(place, lang)}>{place.name}</PageTitle>
       {hours ? <p className="mt-3 text-ink-2">{hours}</p> : null}
@@ -127,12 +124,7 @@ export default async function RestaurantPage({ params }: Props) {
       {place.lat != null && place.lon != null ? (
         <section className="mt-8">
           <h2 className="text-lg font-semibold">{en ? "Where it is" : "Hvar staðurinn er"}</h2>
-          <div className="mt-3 h-64 overflow-hidden border border-line">
-            <LazyMap
-              points={[{ id: slug, lat: place.lat, lng: place.lon, title: place.name, lines: [[place.street, place.housenumber].filter(Boolean).join(" ")].filter(Boolean) }]}
-              className="h-full w-full"
-            />
-          </div>
+          <MapBar lat={place.lat} lng={place.lon} address={[[place.street, place.housenumber].filter(Boolean).join(" "), [place.postcode, place.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")} lang={lang} className="mt-3" />
         </section>
       ) : null}
 
@@ -141,7 +133,7 @@ export default async function RestaurantPage({ params }: Props) {
           <h2 className="text-lg font-semibold">{en ? "Nearby tonight" : "Nálægt í kvöld"}</h2>
           <ul className="mt-3 divide-y divide-line border-y border-line">
             {tonight.map((item) => (
-              <li key={item.slug}>
+              <li key={item.slug} className="py-1">
                 <Link href={`/vidburdir/${item.slug}`} className="flex min-h-12 items-center justify-between gap-3 py-3">
                   <span className="font-semibold">{item.title}</span>
                   <span className="text-sm text-ink-2">
@@ -163,16 +155,16 @@ export default async function RestaurantPage({ params }: Props) {
               const otherSlug = slugForRestaurant(other);
               const otherAction = bookingAction(other);
               return (
-                <li key={other.website} className="border border-line p-4">
+                <li key={other.website} className="rounded-md border border-line bg-paper-2 p-4">
                   {otherSlug ? (
-                    <Link href={`/matur-og-drykkur/${otherSlug}`} className="inline-flex min-h-12 items-center font-semibold underline">
+                    <Link href={`/matur-og-drykkur/${otherSlug}`} className="inline-flex min-h-12 min-w-12 items-center font-semibold underline">
                       {other.name}
                     </Link>
                   ) : (
                     <p className="font-semibold">{other.name}</p>
                   )}
                   <div className="mt-3">
-                    <BookingButton action={otherAction?.kind === "book" ? otherAction : otherAction} lang={lang} />
+                    <BookingButton action={otherAction} lang={lang} variant="quiet" />
                   </div>
                 </li>
               );
@@ -183,9 +175,9 @@ export default async function RestaurantPage({ params }: Props) {
 
       <p className="mt-8 text-xs text-ink-2">
         {en ? "Place facts from " : "Staðreyndir um staðinn frá "}
-        <a className="underline" href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">
+        <ExternalLink lang={lang} className="underline" href="https://www.openstreetmap.org/copyright">
           OpenStreetMap
-        </a>
+        </ExternalLink>
         , ODbL.
       </p>
 

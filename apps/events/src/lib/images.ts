@@ -137,6 +137,40 @@ export function imgAttrs(p: Picture, targetWidth = 480): { src: string; srcSet: 
   };
 }
 
+/** The credit to print under or on a picture: the named source, else the licence line or the host. */
+export function pictureCredit(p: Pick<Picture, "credit" | "license"> | null | undefined): string | null {
+  if (!p) return null;
+  return p.credit?.trim() || creditLabel(p.license) || null;
+}
+
+/** Wider than tall: a 16:9 still, not a 2:3 poster. Such a picture is shown whole (object-contain) in a poster frame. */
+export function isLandscape(p: Pick<Picture, "width" | "height"> | null | undefined): boolean {
+  return Boolean(p?.width && p.height && p.width > p.height);
+}
+
+/** Origins the pipeline uses for a building, not for an event. */
+export const VENUE_ORIGINS = new Set(["venue", "venue-og", "wikimedia"]);
+
+/**
+ * A picture that stands on two or more different works in one list is the venue's or the series'
+ * picture (a hall's og:image on every event page), not any one event's own. Those cards get the
+ * designed poster instead: the picture is marked fromVenue, which every card already respects.
+ */
+export function markSharedPictures<T extends { title: string; picture: Picture | null }>(items: T[], keyOf: (item: T) => string = (item) => item.title.trim().toLowerCase()): T[] {
+  const works = new Map<string, Set<string>>();
+  for (const item of items) {
+    const url = item.picture && !item.picture.fromVenue ? item.picture.variants.at(-1)?.url : undefined;
+    if (!url) continue;
+    const set = works.get(url) ?? new Set<string>();
+    set.add(keyOf(item));
+    works.set(url, set);
+  }
+  return items.map((item) => {
+    const url = item.picture && !item.picture.fromVenue ? item.picture.variants.at(-1)?.url : undefined;
+    return url && (works.get(url)?.size ?? 0) > 1 ? { ...item, picture: { ...item.picture!, fromVenue: true } } : item;
+  });
+}
+
 /** The largest stored variant's URL, for Open Graph images and JSON-LD. */
 export const largestUrl = (p: Picture | null | undefined): string | undefined => p?.variants.at(-1)?.url;
 
@@ -167,8 +201,10 @@ export function filePicture(url: string | null | undefined, credit: string): Pic
   if (!url?.startsWith("/") || /logo|placeholder|default|sprite|banner/i.test(url)) return null;
   const file = url.split("/").pop() ?? "";
   if (GENERIC_RESTAURANT_IMAGES.has(file)) return null;
+  // Every shipped restaurant photo has a 480 px copy (scripts/add-committed-widths.mjs), so a phone card loads that one.
+  const small = url.startsWith("/restaurant-photos/") && !url.slice("/restaurant-photos/".length).includes("/") ? [{ url: `/restaurant-photos/480/${file}`, w: 480, h: 270 }] : [];
   return {
-    variants: [{ url, w: 960, h: 540 }],
+    variants: [...small, { url, w: 960, h: 540 }],
     width: 960,
     height: 540,
     dominant: null,

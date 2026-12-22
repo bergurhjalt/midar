@@ -1,4 +1,5 @@
 import { inkFor } from "@/lib/categories";
+import { markSharedPictures } from "@/lib/images";
 import { t, type Lang } from "@/lib/i18n";
 import { formatDateHeading, formatWeekdayLong, parseDay, startOfDay } from "@/lib/time";
 import type { DayGroup } from "@/server/data/events";
@@ -10,8 +11,12 @@ import { EmptyState } from "./ui";
  * Day-grouped listing with sticky day headers (DESIGN.md §5). Each group is sorted by importance
  * already; the header carries the weekday in serif italic and a rule in the page's ink.
  */
-export function DayList({ groups, lang, ink, now = new Date(), emptyTitle, emptySub, dayHref }: { groups: DayGroup[]; lang: Lang; ink?: string; now?: Date; emptyTitle?: string; emptySub?: string; /** Link to the whole day when a group is capped. */ dayHref?: (day: string) => string }) {
+export function DayList({ groups: rawGroups, lang, ink, now = new Date(), emptyTitle, emptySub, dayHref }: { groups: DayGroup[]; lang: Lang; ink?: string; now?: Date; emptyTitle?: string; emptySub?: string; /** Link to the whole day when a group is capped. */ dayHref?: (day: string) => string }) {
   const s = t(lang);
+  // A picture on several different works across the days (a hall's photo on every event) is not any one event's own.
+  const marked = markSharedPictures(rawGroups.flatMap((g) => g.items));
+  let at = 0;
+  const groups = rawGroups.map((g) => ({ ...g, items: g.items.map(() => marked[at++]!) }));
   if (groups.length === 0) return <EmptyState title={emptyTitle ?? s.dayList.none}>{emptySub ?? s.dayList.noneSub}</EmptyState>;
   const today = startOfDay(now).toISOString().slice(0, 10);
   return (
@@ -35,7 +40,7 @@ export function DayList({ groups, lang, ink, now = new Date(), emptyTitle, empty
             <EventGrid events={g.items} lang={lang} day={g.day} now={now} priorityCount={g.day === groups[0]!.day ? 4 : 0} />
             {g.total > g.items.length && dayHref ? (
               <p className="mt-5">
-                <Link href={dayHref(g.day)} className="inline-flex h-10 items-center rounded-sm border border-line-strong bg-paper-2 px-4 text-sm font-semibold hover:bg-paper-3">
+                <Link href={dayHref(g.day)} className="inline-flex h-12 items-center rounded-sm border border-line-strong bg-paper-2 px-4 text-sm font-semibold hover:bg-paper-3">
                   {s.dayList.more(g.total - g.items.length)} · {s.seeAll}
                 </Link>
               </p>

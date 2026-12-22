@@ -1,21 +1,14 @@
-"use client";
+import { headers } from "next/headers";
+import type { Metadata } from "next";
+import { NotFoundPoster, notFoundTitle } from "@/components/not-found-poster";
+import { toLang } from "@/lib/locale";
 
-import { useLang } from "@/components/lang";
-import { ButtonLink, Container } from "@/components/ui";
-import { t } from "@/lib/i18n";
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: notFoundTitle(toLang((await headers()).get("x-midar-lang"))), robots: { index: false } };
+}
 
-export default function NotFound() {
-  const s = t(useLang()).notFound;
-  return (
-    <Container className="pt-16">
-      <div className="print mx-auto max-w-md rounded-sm bg-ink p-8 text-paper" style={{ boxShadow: "var(--shadow-pin)" }}>
-        <p className="eyebrow opacity-80">404</p>
-        <h1 className="plakat mt-2 text-5xl">{s.title}</h1>
-        <p className="mt-4 opacity-85">{s.sub}</p>
-        <ButtonLink href="/" variant="primary" className="mt-6">
-          {s.home}
-        </ButtonLink>
-      </div>
-    </Container>
-  );
+/** notFound() inside the [lang] tree. A not-found file gets no params, so the language comes from the proxy's x-midar-lang header. */
+export default async function NotFound() {
+  const lang = toLang((await headers()).get("x-midar-lang"));
+  return <NotFoundPoster lang={lang} />;
 }

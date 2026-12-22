@@ -2,9 +2,9 @@
 
 import { Users } from "lucide-react";
 import { useState } from "react";
-import { t } from "@/lib/i18n";
+import { fill } from "@/lib/locale";
 import { createPlanAction } from "@/server/plan-actions";
-import { useLang } from "./lang";
+import { useLang, useStrings } from "./lang";
 import { cn } from "./ui";
 
 const MAX = 5;
@@ -12,7 +12,7 @@ const MAX = 5;
 /** Pick 1 to 5 saved events and turn them into a shareable "Við förum" plan. */
 export function PlanBuilder({ events }: { events: { id: string; title: string; when: string }[] }) {
   const lang = useLang();
-  const s = t(lang).plan;
+  const s = useStrings().plan;
   const [picked, setPicked] = useState<string[]>([]);
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= MAX ? p : [...p, id]));
   return (
@@ -44,8 +44,8 @@ export function PlanBuilder({ events }: { events: { id: string; title: string; w
           </ul>
         </fieldset>
         {picked.length >= MAX ? <p className="mt-2 text-sm text-ink-2">{s.max}</p> : null}
-        <button type="submit" disabled={picked.length === 0} className="mt-4 h-11 rounded-sm bg-ink px-5 text-sm font-semibold text-paper disabled:opacity-50">
-          {s.make(picked.length)}
+        <button type="submit" disabled={picked.length === 0} className="mt-4 h-12 rounded-sm bg-ink px-5 text-sm font-semibold text-paper disabled:opacity-50">
+          {fill(s.make, { n: picked.length })}
         </button>
       </form>
     </section>

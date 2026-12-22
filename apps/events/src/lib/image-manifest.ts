@@ -1,5 +1,5 @@
 import manifest from "../data/image-manifest.json";
-import type { Picture } from "./images";
+import { creditLabel, sourceCredit, type Picture } from "./images";
 
 type Entry = { v: number[][]; credit: string; w: number; h: number; avif?: boolean };
 type Manifest = {
@@ -54,6 +54,8 @@ export function committedImage(keys: {
   if (!id) return null;
   const entry = data.images[id];
   if (!entry) return null;
+  // Stock photos from the old seed are not an event's picture (displayLicense refuses Unsplash too).
+  if (/unsplash\.com/i.test(entry.credit)) return null;
   return {
     variants: entry.v.flatMap((pair) => {
       const w = pair[0] ?? 0;
@@ -67,9 +69,10 @@ export function committedImage(keys: {
     sourceUrl: keys.imageUrl ?? keys.sourceUrl ?? null,
     origin: "source",
     license: entry.credit,
-    credit: entry.credit,
+    credit: sourceCredit(entry.credit) ?? (creditLabel(entry.credit) || null),
     creditUrl: null,
-    fromVenue: false,
+    // The pipeline takes Commons photos only for buildings, so a Commons credit means the venue, not the event.
+    fromVenue: /wikimedia commons/i.test(entry.credit),
   };
 }
 

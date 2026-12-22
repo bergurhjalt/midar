@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { submitEventAction, type SubmitState } from "@/server/submit-actions";
 import { useLang } from "./lang";
 import { cn } from "./ui";
@@ -27,6 +27,11 @@ const COPY = {
     pick: "Veldu flokk",
     image: "Mynd (JPG, PNG eða WebP, mest 3 MB)",
     imageHint: "Þú staðfestir að þú megir birta myndina.",
+    chooseImage: "Velja mynd",
+    noImage: "Engin mynd valin",
+    day: "Dagur",
+    month: "Mánuður",
+    year: "Ár",
     you: "Skipuleggjandi",
     organizerName: "Nafn skipuleggjanda",
     contactEmail: "Netfang (birtist ekki)",
@@ -56,6 +61,11 @@ const COPY = {
     pick: "Pick a category",
     image: "Image (JPG, PNG or WebP, up to 3 MB)",
     imageHint: "You confirm you have the right to publish the image.",
+    chooseImage: "Choose image",
+    noImage: "No image chosen",
+    day: "Day",
+    month: "Month",
+    year: "Year",
     you: "Organizer",
     organizerName: "Organizer name",
     contactEmail: "Email (not published)",
@@ -66,7 +76,7 @@ const COPY = {
   },
 };
 
-const field = "h-11 w-full rounded-md border border-line-strong bg-paper px-3 text-sm focus:border-fg focus:outline-none aria-[invalid=true]:border-accent";
+const field = "h-12 w-full rounded-md border border-line-strong bg-paper px-3 text-sm focus:border-fg focus:outline-none aria-[invalid=true]:border-accent";
 const label = "mb-1 block text-sm font-semibold";
 
 function F({ name, text, bad, ...rest }: { name: string; text: string; bad: (n: string) => true | undefined } & React.ComponentPropsWithoutRef<"input">) {
@@ -80,11 +90,63 @@ function F({ name, text, bad, ...rest }: { name: string; text: string; bad: (n: 
   );
 }
 
+const MONTHS = {
+  is: ["janúar", "febrúar", "mars", "apríl", "maí", "júní", "júlí", "ágúst", "september", "október", "nóvember", "desember"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+};
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * Day, month and year as three selects, in the Icelandic order (dd.mm.yyyy), instead of the browser
+ * date picker that follows the device locale. The server still receives one yyyy-mm-dd "date" field.
+ */
+function DateSelects({ c, lang, bad }: { c: (typeof COPY)["is"]; lang: "is" | "en"; bad: true | undefined }) {
+  const [d, setD] = useState("");
+  const [m, setM] = useState("");
+  const [y, setY] = useState("");
+  const year = new Date().getFullYear();
+  const value = d && m && y ? `${y}-${pad(Number(m))}-${pad(Number(d))}` : "";
+  const select = cn(field, "px-2");
+  return (
+    <fieldset className="sm:col-span-1">
+      <legend className={label}>{c.date}</legend>
+      <input type="hidden" name="date" value={value} />
+      <div className="grid grid-cols-[5.75rem_1fr_5.75rem] gap-2">
+        <select aria-label={c.day} required value={d} onChange={(e) => setD(e.target.value)} aria-invalid={bad} className={select}>
+          <option value="">{c.day}</option>
+          {Array.from({ length: 31 }, (_, i) => (
+            <option key={i} value={i + 1}>
+              {i + 1}.
+            </option>
+          ))}
+        </select>
+        <select aria-label={c.month} required value={m} onChange={(e) => setM(e.target.value)} aria-invalid={bad} className={select}>
+          <option value="">{c.month}</option>
+          {MONTHS[lang].map((name, i) => (
+            <option key={name} value={i + 1}>
+              {name}
+            </option>
+          ))}
+        </select>
+        <select aria-label={c.year} required value={y} onChange={(e) => setY(e.target.value)} aria-invalid={bad} className={select}>
+          <option value="">{c.year}</option>
+          {[year, year + 1, year + 2].map((v) => (
+            <option key={v} value={v}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </div>
+    </fieldset>
+  );
+}
+
 /** Organizer submission, no account. Everything lands in the admin review queue. */
 export function SubmitForm({ categories }: { categories: { slug: string; name: string }[] }) {
   const lang = useLang();
   const c = COPY[lang];
   const [state, action, pending] = useActionState<SubmitState, FormData>(submitEventAction, { status: "idle" });
+  const [fileName, setFileName] = useState<string | null>(null);
   if (state.status === "ok") {
     return (
       <p role="status" className="rounded-md bg-paper-3 p-5 text-lg font-semibold text-ink">
@@ -102,7 +164,7 @@ export function SubmitForm({ categories }: { categories: { slug: string; name: s
         </label>
       </div>
       {state.status === "error" ? (
-        <p role="alert" className="font-semibold text-red">
+        <p role="alert" className="font-semibold text-red-text">
           {state.errors?.includes("rate") ? c.rate : c.error}
         </p>
       ) : null}
@@ -118,7 +180,7 @@ export function SubmitForm({ categories }: { categories: { slug: string; name: s
           <p className="mt-1 text-xs text-ink-2">{c.descriptionHint}</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <F bad={bad} name="date" text={c.date} type="date" required />
+          <DateSelects c={c} lang={lang} bad={bad("date")} />
           <F bad={bad} name="time" text={c.time} type="time" required />
           <F bad={bad} name="endTime" text={c.endTime} type="time" />
         </div>
@@ -136,10 +198,17 @@ export function SubmitForm({ categories }: { categories: { slug: string; name: s
           </select>
         </div>
         <div>
-          <label htmlFor="s-image" className={label}>
+          <p id="s-image-label" className={label}>
             {c.image}
-          </label>
-          <input id="s-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-invalid={bad("image")} className="block text-sm" />
+          </p>
+          {/* The native file button speaks the browser's language; this one is ours. The input stays in the tab order (sr-only, not display:none). */}
+          <div className="flex flex-wrap items-center gap-3">
+            <input id="s-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-labelledby="s-image-label s-image-button" aria-invalid={bad("image")} className="peer sr-only" onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)} />
+            <label id="s-image-button" htmlFor="s-image" className="inline-flex min-h-12 cursor-pointer items-center rounded-sm border border-ink bg-paper px-5 text-sm font-semibold hover:bg-ink hover:text-paper peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">
+              {c.chooseImage}
+            </label>
+            <span className="min-w-0 break-all text-sm text-ink-2">{fileName ?? c.noImage}</span>
+          </div>
           <p className="mt-1 text-xs text-ink-2">{c.imageHint}</p>
         </div>
       </fieldset>
@@ -158,8 +227,8 @@ export function SubmitForm({ categories }: { categories: { slug: string; name: s
         </div>
         <F bad={bad} name="priceMin" text={c.priceMin} inputMode="numeric" />
         <F bad={bad} name="priceMax" text={c.priceMax} inputMode="numeric" />
-        <label className="inline-flex items-center gap-2 self-end pb-3 text-sm font-semibold">
-          <input type="checkbox" name="isFree" value="1" className="size-4 accent-[var(--ink)]" /> {c.free}
+        <label className="inline-flex min-h-12 items-center gap-2 self-end text-sm font-semibold">
+          <input type="checkbox" name="isFree" value="1" className="size-5 accent-[var(--ink)]" /> {c.free}
         </label>
       </fieldset>
 

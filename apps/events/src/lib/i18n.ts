@@ -4,33 +4,9 @@
  * paths to /is/... internally, so every page lives under app/[lang] and stays statically cached
  * per language. No cookie: the language is in the URL, so links can be shared.
  */
-import { toEnglishPath, toIcelandicPath } from "./en-path";
+import { DEFAULT_LANG, LANGS, isLang, localize, switchLanguage, toLang, type Lang } from "./locale";
 
-export const LANGS = ["is", "en"] as const;
-export type Lang = (typeof LANGS)[number];
-export const DEFAULT_LANG: Lang = "is";
-
-export const isLang = (v: unknown): v is Lang => v === "is" || v === "en";
-export const toLang = (v: unknown): Lang => (isLang(v) ? v : DEFAULT_LANG);
-
-/** "/vidburdir" → "/en/vidburdir" in English. Leaves absolute URLs, API and admin paths alone. */
-export function localize(href: string, lang: Lang): string {
-  if (lang === DEFAULT_LANG || !href.startsWith("/") || href.startsWith("//")) return href;
-  if (/^\/(api|admin|dagatal|_next|media)(\/|$)/.test(href) || href.startsWith("/en/") || href === "/en") return href;
-  const qIndex = href.indexOf("?");
-  const path = qIndex === -1 ? href : href.slice(0, qIndex);
-  const query = qIndex === -1 ? "" : href.slice(qIndex);
-  if (path === "/deit" || path.startsWith("/deit/")) return `/en/ideas${query}`;
-  const english = toEnglishPath(path);
-  return english === "/" ? "/en" : `/en${english}${query}`;
-}
-
-/** The same page in the other language. `pathname` is what the browser shows. */
-export function switchLanguage(pathname: string, to: Lang): string {
-  let bare = pathname === "/en" ? "/" : pathname.startsWith("/en/") ? pathname.slice(3) : pathname;
-  bare = toIcelandicPath(bare);
-  return localize(bare, to);
-}
+export { DEFAULT_LANG, LANGS, isLang, localize, switchLanguage, toLang, type Lang };
 
 /** Title in the reader's language when the event has one. */
 export function eventTitle(e: { title: string; titleEn?: string | null }, lang: Lang): string {

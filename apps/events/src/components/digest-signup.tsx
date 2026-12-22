@@ -2,20 +2,20 @@
 
 import { Bell, Mail } from "lucide-react";
 import { useActionState, useId, useState } from "react";
-import { t } from "@/lib/i18n";
+import { fill } from "@/lib/locale";
 import { digestAction, followAction, type FormState } from "@/server/email/actions";
-import { useLang } from "./lang";
+import { useLang, useStrings } from "./lang";
 import { cn } from "./ui";
 
-const inputClass = "h-11 w-full rounded-sm border border-line-strong bg-paper px-4 text-sm placeholder:text-ink-2 focus:border-fg focus:outline-none";
-const submitClass = "h-11 shrink-0 rounded-sm bg-ink px-5 text-sm font-semibold text-paper disabled:opacity-60";
+const inputClass = "h-12 w-full rounded-sm border border-line-strong bg-paper px-4 text-sm placeholder:text-ink-2 focus:border-fg focus:outline-none";
+const submitClass = "h-12 shrink-0 rounded-sm bg-ink px-5 text-sm font-semibold text-paper disabled:opacity-60";
 
 function Message({ state, okText }: { state: FormState; okText: string }) {
-  const s = t(useLang());
+  const s = useStrings();
   if (state.status === "idle") return null;
   const text = state.status === "ok" ? okText : state.error === "email" ? s.invalidEmail : s.tryAgain;
   return (
-    <p role="status" className={cn("mt-3 text-sm", state.status === "ok" ? "text-fg" : "text-red")}>
+    <p role="status" className={cn("mt-3 text-sm", state.status === "ok" ? "text-fg" : "text-red-text")}>
       {text}
     </p>
   );
@@ -33,7 +33,7 @@ const Trap = () => (
 /** "Helgin": the Thursday weekend email, with a region choice. Double opt-in. */
 export function DigestSignup({ className }: { className?: string }) {
   const lang = useLang();
-  const s = t(lang);
+  const s = useStrings();
   const id = useId();
   const [state, action, pending] = useActionState(digestAction, { status: "idle" });
   return (
@@ -81,7 +81,7 @@ export function DigestSignup({ className }: { className?: string }) {
 /** Follow a venue, category or organizer by email: a small disclosure with one field. */
 export function FollowForm({ kind, targetId, name, className }: { kind: "venue" | "category" | "organizer"; targetId: string; name: string; className?: string }) {
   const lang = useLang();
-  const s = t(lang);
+  const s = useStrings();
   const id = useId();
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(followAction, { status: "idle" });
@@ -92,14 +92,14 @@ export function FollowForm({ kind, targetId, name, className }: { kind: "venue" 
         aria-expanded={open}
         aria-controls={`${id}-f`}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-11 items-center gap-2 rounded-sm border border-line-strong bg-paper-2 px-5 text-sm font-semibold hover:bg-paper-3"
+        className="inline-flex h-12 items-center gap-2 rounded-sm border border-line-strong bg-paper-2 px-5 text-sm font-semibold hover:bg-paper-3"
       >
         <Bell aria-hidden className="size-4" />
         {s.follow}
         <span className="sr-only">: {name}</span>
       </button>
       <div id={`${id}-f`} hidden={!open} className="mt-3 max-w-md rounded-md border border-line-strong bg-paper-2 p-4">
-        <p className="text-sm">{s.followTitle(name)}</p>
+        <p className="text-sm">{fill(s.followTitle, { name })}</p>
         {state.status === "ok" ? (
           <Message state={state} okText={s.followSent} />
         ) : (

@@ -2,11 +2,22 @@ import { categoryDef, inkFor, onInkFor } from "@/lib/categories";
 import type { Lang } from "@/lib/i18n";
 import { cn } from "../ui";
 
+const DAY = { is: new Intl.DateTimeFormat("is-IS", { day: "numeric", timeZone: "UTC" }), en: new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "UTC" }) };
+const MONTH = { is: new Intl.DateTimeFormat("is-IS", { month: "short", timeZone: "UTC" }), en: new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }) };
+const WEEKDAY = { is: new Intl.DateTimeFormat("is-IS", { weekday: "long", timeZone: "UTC" }), en: new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }) };
+
 /**
- * The poster drawn when no real picture exists (DESIGN.md §6, "Generated poster"): the category
- * ink with a print pattern, the title typeset in plakat type, a serif line for venue and date,
- * and the category word along the left edge. HTML and CSS only, so it costs no request and is
- * never mistaken for a photo. Decorative: the card's text already carries the title.
+ * The poster drawn when no real picture exists (DESIGN.md §6, "Generated poster"): the category ink
+ * with a print pattern. HTML and CSS only, so it costs no request and is never mistaken for a photo.
+ * Decorative (aria-hidden): the card's own text carries the title.
+ *
+ * - `title`: the name in plakat type (Archivo) and a serif italic line (town or venue). For cards whose
+ *   only text is on the picture, and for places (restaurants, stays, halls) where the name is the point.
+ * - `stamp`: the date stamp and the category, no title. For cards that print title, place and time
+ *   under the picture, so the poster does not repeat them.
+ * - `thumb`: under 80 px, the category ink and the day number only, so nothing is clipped.
+ *
+ * The stamp keeps clear of the top right, where cards put the save heart; `clearTop` does the same for a title.
  */
 export function GeneratedPoster({
   title,
@@ -14,18 +25,67 @@ export function GeneratedPoster({
   category,
   lang = "is",
   size = "card",
+  variant = "title",
+  date,
+  clearTop = false,
   className,
 }: {
   title: string;
-  /** Venue and date, in the serif accent. */
+  /** Town, venue or date, in the serif accent (title variant). */
   line?: string | null;
   category: string | null | undefined;
   lang?: Lang;
   size?: "card" | "hero" | "tile";
+  variant?: "title" | "stamp" | "thumb";
+  /** The day the stamp and thumb variants print. */
+  date?: Date | null;
+  /** Keep the title out of the top 4rem, where a save heart sits on the card. */
+  clearTop?: boolean;
   className?: string;
 }) {
   const def = categoryDef(category);
   const ink = inkFor(category);
+  const label = def ? (lang === "en" ? def.nameEn : def.name) : "";
+  const style = { background: ink, color: onInkFor(category) };
+
+  if (variant === "thumb") {
+    return (
+      <div aria-hidden className={cn("print absolute inset-0 grid place-items-center", className)} style={style}>
+        {date ? <span className="plakat text-2xl tabular-nums leading-none">{DAY[lang].format(date)}</span> : def ? <def.icon className="size-6" strokeWidth={1.75} /> : null}
+      </div>
+    );
+  }
+
+  const spine = (
+    <div className="flex w-7 shrink-0 items-end justify-center border-r border-current/25 pb-3 sm:w-8">
+      <span className="spine font-sans text-[10px] font-semibold uppercase tracking-[0.2em]">{label}</span>
+    </div>
+  );
+
+  if (variant === "stamp") {
+    return (
+      <div aria-hidden className={cn("print absolute inset-0 flex overflow-hidden", className)} style={style}>
+        {spine}
+        <div className="flex min-w-0 flex-1 flex-col justify-end gap-1 p-3 pe-14 pt-16 sm:p-4 sm:pe-14 sm:pt-16">
+          {date ? (
+            <>
+              <p className="eyebrow text-base first-letter:uppercase">{WEEKDAY[lang].format(date)}</p>
+              <p className="plakat text-5xl tabular-nums leading-none sm:text-6xl">{DAY[lang].format(date)}</p>
+              <p className="plakat text-xl leading-none">{MONTH[lang].format(date).replace(/\.$/, "")}</p>
+            </>
+          ) : (
+            <>
+              {def ? <def.icon className="size-9" strokeWidth={1.5} /> : null}
+              <p className="plakat text-2xl leading-tight hyphens-auto" lang={lang}>
+                {label}
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   const words = title.trim().split(/\s+/);
   const longest = Math.max(...words.map((w) => w.length), 1);
   // Size the title by its length and its longest word so "Höfuðborgarsvæðið" still fits.
@@ -35,19 +95,13 @@ export function GeneratedPoster({
   // Keep the longest word inside a narrow card. Words are not split unless the browser hyphenates.
   const fontSize = `${Math.min(base, 9.5 / Math.max(longest, 6)) * scale}rem`;
   return (
-    <div
-      aria-hidden
-      className={cn("print absolute inset-0 flex overflow-hidden", className)}
-      style={{ background: ink, color: onInkFor(category) }}
-    >
-      <div className="flex w-7 shrink-0 items-end justify-center border-r border-current/25 pb-3 sm:w-8">
-        <span className="spine font-sans text-[10px] font-semibold uppercase tracking-[0.2em]">{def ? (lang === "en" ? def.nameEn : def.name) : ""}</span>
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-end gap-2 p-3 sm:p-4">
+    <div aria-hidden className={cn("print absolute inset-0 flex overflow-hidden", className)} style={style}>
+      {spine}
+      <div className={cn("flex min-w-0 flex-1 flex-col justify-end gap-2 p-3 sm:p-4", clearTop && "pt-16 sm:pt-16")}>
         <p className="plakat hyphens-none text-balance [overflow-wrap:normal] [word-break:normal]" style={{ fontSize, lineHeight: 1.08 }} lang={lang}>
           {title}
         </p>
-        {line ? <p className="eyebrow text-[0.95rem]">{line}</p> : null}
+        {line ? <p className="eyebrow break-words text-[0.95rem]">{line}</p> : null}
       </div>
     </div>
   );
