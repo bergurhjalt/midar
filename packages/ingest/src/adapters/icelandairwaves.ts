@@ -1,5 +1,5 @@
 import { mapCategories } from "../categories";
-import { DAY_MS, decodeEntities, stripHtml, truncate } from "../text";
+import { DAY_MS, decodeEntities, parseReykjavikIso, stripHtml, truncate } from "../text";
 import type { IngestEvent, IngestOccurrence, IngestVenue } from "../types";
 import type { Adapter, AdapterContext } from "./types";
 
@@ -54,7 +54,7 @@ function parseSchedule(html: string): Set[] {
     const id = /data-event-id="([^"]+)"/.exec(attrs)?.[1];
     const venue = decodeEntities(/data-venue="([^"]+)"/.exec(attrs)?.[1] ?? "");
     const day = /data-festival-day="([^"]+)"/.exec(attrs)?.[1] ?? "";
-    const times = [...body.matchAll(/<time datetime="([^"]+)"/g)].map((t) => new Date(t[1]!));
+    const times = [...body.matchAll(/<time datetime="([^"]+)"/g)].map((t) => parseReykjavikIso(t[1]) ?? new Date(Number.NaN));
     const a = /<h4 class="ia-artist">([\s\S]*?)<\/h4>/.exec(body)?.[1] ?? "";
     const href = /href="([^"]+)"/.exec(a)?.[1];
     const artist = decodeEntities(stripHtml(a)).trim();

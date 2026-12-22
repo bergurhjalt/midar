@@ -1,4 +1,4 @@
-import { atTime } from "../text";
+import { atTime, clockTime } from "../text";
 import type { IngestEvent } from "../types";
 import type { Adapter, AdapterContext } from "./types";
 
@@ -44,7 +44,9 @@ export async function* fetchHsi(ctx: AdapterContext): AsyncGenerator<IngestEvent
       abroad++;
       continue;
     }
-    const startsAt = atTime(m.GAMES_ACTUAL_MATCHDAY, m.GAMES_MATCHDAY_TIME);
+    // No match time yet: a date with no clock time (all day), never a made-up 00:00 start.
+    const time = clockTime(m.GAMES_MATCHDAY_TIME);
+    const startsAt = atTime(m.GAMES_ACTUAL_MATCHDAY, time);
     if (!startsAt || startsAt.getTime() < ctx.now.getTime() - 3 * 3_600_000) continue;
     const competition = (m.TOURNAMENT_SHORT_NAME ?? "").trim();
     const home = m.HOME.trim();
@@ -66,7 +68,7 @@ export async function* fetchHsi(ctx: AdapterContext): AsyncGenerator<IngestEvent
         away: { name: guests, externalId: m.CLUB_GUEST_ID, crestUrl: crestOf(m.CLUB_GUEST_ID) },
         national: /landslið|national/i.test(m.TOURNAMENT_CLASS_NAME ?? "") || /^(Ísland|Iceland)$/i.test(home),
       },
-      occurrences: [{ startsAt, endsAt: new Date(startsAt.getTime() + 105 * 60_000) }],
+      occurrences: [time ? { startsAt, endsAt: new Date(startsAt.getTime() + 105 * 60_000) } : { startsAt, allDay: true }],
       raw: { id: m.MATCH_ID, day: m.GAMES_ACTUAL_MATCHDAY, time: m.GAMES_MATCHDAY_TIME, competition, field, home, guests, cls: m.TOURNAMENT_CLASS_NAME },
     };
     yielded++;

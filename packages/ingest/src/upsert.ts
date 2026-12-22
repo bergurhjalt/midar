@@ -4,13 +4,14 @@ import {
   eventOccurrences,
   events,
   getDb,
+  occurrenceSources,
   organizers,
   sources,
   venues,
   type Database,
   type SourceKind,
 } from "@midar/db";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { upsertFilm } from "./films";
 import { upsertMatch } from "./matches";
 import { regionFor } from "./regions";
@@ -187,6 +188,25 @@ async function upsertCategory(db: Database, c: { slug: string; name?: string }):
   return row!.id;
 }
 
+/**
+ * Bumped when what an occurrence means changes (v2: all_day, per-source occurrence links), so the
+ * next run of every source writes every event again instead of taking the unchanged shortcut.
+ */
+export const INGEST_HASH_VERSION = 2;
+
+/**
+ * Event fields a second source must never blank out. A merged event (tix and Hvirfill for one concert)
+ * keeps the text, picture, link, price and place one source gave when the other source has none.
+ */
+export const KEEP_WHEN_EMPTY = ["description", "imageUrl", "url", "priceMin", "priceMax", "venueId", "organizerId"] as const;
+
+/** Drops the KEEP_WHEN_EMPTY fields that are empty in this update, so an existing value stays. */
+export function withoutEmpty(values: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...values };
+  for (const f of KEEP_WHEN_EMPTY) if (out[f] == null || out[f] === "") delete out[f];
+  return out;
+}
+
 /** Column keys the admin can lock. Must match the keys used in upsertEvent's `values`. */
 export const LOCKABLE_EVENT_FIELDS = ["title", "titleEn", "description", "imageUrl", "url", "status", "priceMin", "priceMax", "isFree", "popularity", "venueId", "organizerId", "categories", "kind", "ageMin", "accessible"] as const;
 export type LockableEventField = (typeof LOCKABLE_EVENT_FIELDS)[number];
@@ -203,7 +223,7 @@ export type LockableEventField = (typeof LOCKABLE_EVENT_FIELDS)[number];
 export async function ingestEvent(input: IngestEvent, db: Database = getDb(), opts: UpsertOptions = {}): Promise<IngestResult> {
   const ref: SourceRef = { sourceName: input.source, kind: "event", externalId: input.externalId };
   const { raw, occurrences, categories: cats, venue, organizer, source: _s, externalId: _e, isSeed, film, match, ...fields } = input;
-  const hash = contentHash({ fields, occurrences, cats, venue, organizer, raw, film, match });
+  const hash = contentHash({ v: INGEST_HASH_VERSION, fields, occurrences, cats, venue, organizer, raw, film, match });
   const venuesCreated: string[] = [];
   const venueOpts: UpsertOptions = { ...opts, flagNewVenues: isSeed ? false : (opts.flagNewVenues ?? true) };
 
@@ -221,12 +241,24 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb(), op
           .then((r) => (r[0]?.n ?? 0) > wantedCancelled)
       : false;
   if (existing?.eventId && existing.contentHash === hash && !staleCancelled) {
-    // Same payload as last time, so the stored occurrences are exactly the ones listed.
+    // Same payload as last time, so this source's stored occurrences are exactly the ones listed.
+    // Only this source's links are touched: another source of a merged event answers for its own.
     await touchSource(db, existing.id);
-    await db
-      .update(eventOccurrences)
-      .set({ lastSeenAt: sql`now()` })
+    const live = db
+      .select({ id: eventOccurrences.id })
+      .from(eventOccurrences)
       .where(and(eq(eventOccurrences.eventId, existing.eventId), ne(eventOccurrences.status, "cancelled")));
+    const seen = await db
+      .update(occurrenceSources)
+      .set({ lastSeenAt: sql`now()` })
+      .where(and(eq(occurrenceSources.sourceName, input.source), inArray(occurrenceSources.occurrenceId, live)))
+      .returning({ id: occurrenceSources.occurrenceId });
+    if (seen.length) {
+      await db
+        .update(eventOccurrences)
+        .set({ lastSeenAt: sql`now()` })
+        .where(inArray(eventOccurrences.id, seen.map((r) => r.id)));
+    }
     if (input.festival) await linkFestival(db, existing.eventId, input.festival);
     return { eventId: existing.eventId, created: false, unchanged: true, occurrences: 0, venuesCreated, lockedSkipped: [] };
   }
@@ -301,7 +333,7 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb(), op
         lockedSkipped.push(f);
       } else if (f === "categories") lockedSkipped.push(f);
     }
-    await db.update(events).set(values).where(eq(events.id, eventId));
+    await db.update(events).set(withoutEmpty(values)).where(eq(events.id, eventId));
   } else {
     // Slug gets a hash of (source, id) so two events with the same title don't collide.
     const slug = `${slugify(input.title) || "vidburdur"}-${shortHash(`${input.source}:${input.externalId}`)}`;
@@ -322,6 +354,7 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb(), op
     }
     const occValues = {
       endsAt: occ.endsAt ?? null,
+      allDay: occ.allDay === true,
       status: occ.status ?? "scheduled",
       venueId: occVenueId,
       priceMin: occ.priceMin ?? null,
@@ -331,13 +364,27 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb(), op
       onSaleAt: occ.onSaleAt ?? null,
       lastSeenAt: sql`now()`,
     };
-    await db
+    // Two sources can list the same showing: an empty field from one never blanks the other's value.
+    const [row] = await db
       .insert(eventOccurrences)
       .values({ eventId, startsAt: occ.startsAt, ...occValues })
       .onConflictDoUpdate({
         target: [eventOccurrences.eventId, eventOccurrences.startsAt],
-        set: occValues,
-      });
+        set: {
+          ...occValues,
+          endsAt: sql`coalesce(excluded.ends_at, ${eventOccurrences.endsAt})`,
+          venueId: sql`coalesce(excluded.venue_id, ${eventOccurrences.venueId})`,
+          priceMin: sql`coalesce(excluded.price_min, ${eventOccurrences.priceMin})`,
+          priceMax: sql`coalesce(excluded.price_max, ${eventOccurrences.priceMax})`,
+          ticketUrl: sql`coalesce(excluded.ticket_url, ${eventOccurrences.ticketUrl})`,
+          onSaleAt: sql`coalesce(excluded.on_sale_at, ${eventOccurrences.onSaleAt})`,
+        },
+      })
+      .returning({ id: eventOccurrences.id });
+    await db
+      .insert(occurrenceSources)
+      .values({ occurrenceId: row!.id, sourceName: input.source })
+      .onConflictDoUpdate({ target: [occurrenceSources.occurrenceId, occurrenceSources.sourceName], set: { lastSeenAt: sql`now()` } });
   }
 
   if (cats?.length && !lockedSkipped.includes("categories")) {

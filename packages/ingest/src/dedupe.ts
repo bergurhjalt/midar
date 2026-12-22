@@ -69,7 +69,7 @@ type Comparable = { title: string; sources: string[]; starts: string[] };
 
 /** Title parts of a combined title: "Heimur íslenskrar tónlistar | Ævintýraleg tónlistarsaga" → both halves and the whole. */
 export function titleParts(title: string): string[] {
-  const parts = title.split(/s+[|/]s+|s+[–—-]s+|:s+/).map((p) => normalizeTitle(p)).filter((p) => p.length >= 4);
+  const parts = title.split(/\s+[|/]\s+|\s+[–—-]\s+|:\s+/).map((p) => normalizeTitle(p)).filter((p) => p.length >= 4);
   return [...new Set([normalizeTitle(title), ...parts])];
 }
 
@@ -168,7 +168,13 @@ async function loadCandidates(db: Database, ev: Row): Promise<Row[]> {
   return r.rows;
 }
 
-function venueMatch(a: Row, b: Row): "same" | "unknown" | "different" {
+/**
+ * Whether two listings are at the same place. An "Óþekktur staður" placeholder is a town or a street,
+ * not a venue: two events there are not at the same place, so the answer is "unknown" (never merged
+ * automatically, only queued when the titles are very close).
+ */
+export function venueMatch(a: Pick<Row, "venue_id" | "venue_name" | "title" | "placeholder">, b: Pick<Row, "venue_id" | "venue_name" | "title" | "placeholder">): "same" | "unknown" | "different" {
+  if (a.placeholder || b.placeholder) return "unknown";
   if (a.venue_id && b.venue_id) {
     if (a.venue_id === b.venue_id) return "same";
     if (a.venue_name && b.venue_name && dice(venueKey(a.venue_name), venueKey(b.venue_name)) >= 0.8) return "same";
@@ -221,17 +227,30 @@ export async function mergeEvents(db: Database, keepId: string, dropId: string):
   }
   await db.execute(sql`update sources set event_id = ${keepId} where event_id = ${dropId}`);
   await db.execute(sql`
-    insert into event_occurrences (event_id, starts_at, ends_at, venue_id, status, price_min, price_max, ticket_url, sold_out, on_sale_at, last_seen_at)
-    select ${keepId}, starts_at, ends_at, venue_id, status, price_min, price_max, ticket_url, sold_out, on_sale_at, last_seen_at
+    insert into event_occurrences (event_id, starts_at, ends_at, all_day, venue_id, status, price_min, price_max, ticket_url, sold_out, on_sale_at, last_seen_at)
+    select ${keepId}, starts_at, ends_at, all_day, venue_id, status, price_min, price_max, ticket_url, sold_out, on_sale_at, last_seen_at
     from event_occurrences where event_id = ${dropId}
     on conflict (event_id, starts_at) do update set
       ends_at = coalesce(event_occurrences.ends_at, excluded.ends_at),
+      -- A showing either source gives a clock time for has one.
+      all_day = event_occurrences.all_day and excluded.all_day,
+      -- Still on if either side still lists it.
+      status = case when event_occurrences.status = 'cancelled' then excluded.status else event_occurrences.status end,
       price_min = coalesce(event_occurrences.price_min, excluded.price_min),
       price_max = coalesce(event_occurrences.price_max, excluded.price_max),
       ticket_url = coalesce(event_occurrences.ticket_url, excluded.ticket_url),
       on_sale_at = coalesce(event_occurrences.on_sale_at, excluded.on_sale_at),
       sold_out = event_occurrences.sold_out or excluded.sold_out,
       last_seen_at = greatest(event_occurrences.last_seen_at, excluded.last_seen_at)`);
+  // Each showing keeps the sources that list it, so a later run of one source cancels only its own.
+  await db.execute(sql`
+    insert into occurrence_sources (occurrence_id, source_name, last_seen_at)
+    select k.id, l.source_name, l.last_seen_at
+    from event_occurrences d
+    join occurrence_sources l on l.occurrence_id = d.id
+    join event_occurrences k on k.event_id = ${keepId} and k.starts_at = d.starts_at
+    where d.event_id = ${dropId}
+    on conflict (occurrence_id, source_name) do update set last_seen_at = greatest(occurrence_sources.last_seen_at, excluded.last_seen_at)`);
   await db.execute(sql`
     insert into saved_events (device_id, event_id, created_at)
     select device_id, ${keepId}, created_at from saved_events where event_id = ${dropId}

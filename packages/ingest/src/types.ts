@@ -29,6 +29,11 @@ export type IngestOrganizer = {
 export type IngestOccurrence = {
   startsAt: Date;
   endsAt?: Date;
+  /**
+   * Set only when the source gives a date and no clock time (startsAt is then 00:00 that day). Never
+   * guessed from the clock: a 00:00 start without this flag is a real midnight start.
+   */
+  allDay?: boolean;
   status?: IngestStatus;
   /** ISK, whole krónur. 0 means free. */
   priceMin?: number;

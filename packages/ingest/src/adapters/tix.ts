@@ -1,6 +1,6 @@
 import { mapCategories } from "../categories";
 import { parseFlight, richTextToPlain } from "../rsc";
-import { normalize, truncate } from "../text";
+import { normalize, parseReykjavikIso, truncate } from "../text";
 import { inIceland } from "../venues";
 import type { IngestEvent, IngestOccurrence, IngestVenue } from "../types";
 import type { Adapter, AdapterContext } from "./types";
@@ -105,11 +105,8 @@ function venueFromEntry(entry: unknown): IngestVenue | undefined {
   };
 }
 
-function date(s: string | undefined): Date | undefined {
-  if (!s) return undefined;
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? undefined : d;
-}
+/** Tix dates are Reykjavík time; one without a zone must not be read in the server's zone. */
+const date = (s: string | undefined): Date | undefined => parseReykjavikIso(s);
 
 export async function* fetchTix(ctx: AdapterContext): AsyncGenerator<IngestEvent> {
   const html = await ctx.http.getText(HOME);

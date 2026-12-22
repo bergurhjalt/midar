@@ -6,12 +6,13 @@ import { sql } from "drizzle-orm";
  * adapters and never changed here; admin-locked kinds ("kind" in locked_fields) are left alone.
  *
  *   exhibition  category Sýningar and (span ≥ 14 days or ≥ 10 showings), or any event whose
- *               showings are all-day (midnight) on ≥ 7 days
+ *               showings are all-day (all_day: a date with no clock time) on ≥ 7 days, such as a run
  *   programme   ≥ 5 showings over ≥ 21 days, same weekday and time on most of them, not ticketed
  *               (library drop-ins, open workshops, weekly story time)
  *   event       everything else
  *
- * Exhibitions and programmes get range_start / range_end (the first and last day listed) and
+ * Exhibitions and programmes get range_start / range_end (the first day listed, and the last day
+ * listed or the run's last day when a run marker carries it in ends_at) and
  * programmes a human cadence ("Vikulega, mið. kl. 17:00"), so cards can say "Opið til 14. des."
  * instead of a fake clock time. Recomputed after every ingest run.
  */
@@ -22,8 +23,9 @@ export async function classifyEvents(db: Database = getDb()): Promise<{ updated:
         count(*) as n,
         min(o.starts_at) as first_at,
         max(o.starts_at) as last_at,
+        max(coalesce(o.ends_at, o.starts_at)) as last_end,
         extract(epoch from (max(o.starts_at) - min(o.starts_at))) / 86400 as span_days,
-        bool_and(extract(hour from o.starts_at) = 0 and extract(minute from o.starts_at) = 0) as all_day,
+        bool_and(o.all_day) as all_day,
         count(distinct o.starts_at::date) as days,
         -- most common weekday and time of day, and how many showings share them
         mode() within group (order by extract(dow from o.starts_at)) as dow,
@@ -43,7 +45,7 @@ export async function classifyEvents(db: Database = getDb()): Promise<{ updated:
     f as (
       select e.id, e.kind as old_kind,
         exists (select 1 from event_categories ec join categories c on c.id = ec.category_id where ec.event_id = e.id and c.slug = 'syningar') as exhibition_cat,
-        occ.n, occ.span_days, occ.all_day, occ.days, occ.first_at, occ.last_at, occ.ticketed, occ.dow, occ.tod,
+        occ.n, occ.span_days, occ.all_day, occ.days, occ.first_at, occ.last_end as last_at, occ.ticketed, occ.dow, occ.tod,
         coalesce(same.n_same, 0) as n_same,
         'kind' = any(e.locked_fields) as locked
       from events e
@@ -73,6 +75,27 @@ export async function classifyEvents(db: Database = getDb()): Promise<{ updated:
       or e.range_start is distinct from (case when d.kind in ('exhibition', 'programme') then d.first_at::date end)
       or e.range_end is distinct from (case when d.kind in ('exhibition', 'programme') then d.last_at::date end))`);
   return { updated: r.rowCount ?? 0 };
+}
+
+/**
+ * A run (a date range with no times, see publishedSlots) gives one all-day marker per day. When another
+ * source of the same event lists the real showings with clock times (tix next to Grapevine for one
+ * play), the markers would say it is on every day, 24.12 and 25.12 included: they are cancelled. A
+ * marker stays when one of its own sources also gave a timed showing (an exhibition with an opening).
+ */
+export async function retireRunDays(db: Database = getDb()): Promise<{ cancelled: number }> {
+  const r = await db.execute(sql`
+    update event_occurrences m set status = 'cancelled'
+    where m.all_day and m.status <> 'cancelled' and m.starts_at > now() - interval '1 day'
+      and exists (
+        select 1 from event_occurrences t
+        where t.event_id = m.event_id and not t.all_day and t.status <> 'cancelled' and t.starts_at > now() - interval '1 day')
+      and not exists (
+        select 1 from occurrence_sources ml
+        join occurrence_sources tl on tl.source_name = ml.source_name
+        join event_occurrences t on t.id = tl.occurrence_id
+        where ml.occurrence_id = m.id and t.event_id = m.event_id and not t.all_day)`);
+  return { cancelled: r.rowCount ?? 0 };
 }
 
 /**

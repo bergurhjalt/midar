@@ -1,4 +1,4 @@
-import { atTime } from "../text";
+import { atTime, clockTime, parseReykjavikIso } from "../text";
 import type { IngestEvent } from "../types";
 import type { Adapter, AdapterContext } from "./types";
 
@@ -39,11 +39,12 @@ export function normaliseGame(g: AnyGame, now: Date): IngestEvent | undefined {
   const iso = str(g, "startTime", "start_time", "startDate", "date", "scheduledAt", "matchTime", "GAMES_ACTUAL_MATCHDAY");
   if (!id || !home || !away || !iso) return undefined;
   let startsAt: Date | undefined;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) startsAt = atTime(iso, str(g, "time", "startTimeLocal", "GAMES_MATCHDAY_TIME"));
-  else {
-    const d = new Date(iso);
-    startsAt = Number.isNaN(d.getTime()) ? undefined : d;
-  }
+  let allDay = false;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const time = clockTime(str(g, "time", "startTimeLocal", "GAMES_MATCHDAY_TIME"));
+    startsAt = atTime(iso, time);
+    allDay = !time;
+  } else startsAt = parseReykjavikIso(iso);
   if (!startsAt || startsAt.getTime() < now.getTime() - 14 * 86_400_000) return undefined;
   const competition = str(g, "competition.name", "competitionName", "league.name", "leagueName", "tournament", "TOURNAMENT_SHORT_NAME");
   const venue = str(g, "venue.name", "venueName", "arena", "hall", "PLAYING_FIELD_NAME");
@@ -69,7 +70,7 @@ export function normaliseGame(g: AnyGame, now: Date): IngestEvent | undefined {
       awayScore: played ? awayScore : undefined,
       result: played ? "finished" : "scheduled",
     },
-    occurrences: [{ startsAt, endsAt: new Date(startsAt.getTime() + 105 * 60_000) }],
+    occurrences: [allDay ? { startsAt, allDay: true } : { startsAt, endsAt: new Date(startsAt.getTime() + 105 * 60_000) }],
     raw: g,
   };
 }
