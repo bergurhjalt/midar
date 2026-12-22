@@ -282,3 +282,45 @@ A published image URL is not shown. The preview had no `/media` files because th
 **Ástæða:** About one Lighthouse run in 20 to 30 threw React #418 (`args[]=HTML`) on `/` or `/en`; React then re-rendered the whole page on the client and LCP went from 1.7 s to 6 s (score 72 to 76). A probe in the local React DOM build (the function that throws #418 logged its fiber and the DOM node it was given) caught it twice: React was hydrating `<div lang="is">`, the first element of `<body>`, against `<meta charset="utf-8">`, the first child of `<head>`. React's hydration cursor was still inside `<head>`, the only part of our tree that existed only because the layout rendered `<head>` itself. It shows up only when hydration yields at that point, which is why scripted loads never hit it. With no explicit `<head>`: 0 #418 in 60 Lighthouse runs (the same setup hit it 2 in 40 before). `next/script` `beforeInteractive` was tried first: in the App Router it queues the script for the Next runtime (`self.__next_s`) instead of running it in `<head>`, so dark-mode readers would see the light theme flash. The boundaries are the second line of defence: a mismatch inside one re-renders that part, not the hero. Measured: the content streams inside them and is revealed inline during parsing, so observed paint (about 0.6 s), LCP (1.7 s) and CLS (0) are unchanged.
 **Ábyrgðaraðili:** Bergur (eigandi verkefnisins); útfært í PR #32.
 **Afturkallanlegt:** Já. Restoring `<head><script …/></head>` in `app/layout.tsx` and removing the `<Suspense>` wrappers is a small revert, with no data or URL changes. Keep the `<head>`-less layout unless React fixes singleton hydration across a yield.
+
+### 2026-12-22: One ingest run per source through a lease, not an advisory lock
+- **Ákvörðun:** A run claims its source by inserting an `ingest_runs` row with status `running`; a partial unique index (`ingest_runs_one_running_uq`) allows one such row per source. A second run of the same source gets "skipped: another run of this source is in progress". A claim older than 20 minutes is closed as failed with the error "Keyrslan stöðvaðist án niðurstöðu" before the next claim. Migration 0010 closes the four stale `running` rows the same way.
+- **Ástæða:** The spec asked for `pg_try_advisory_lock`. Production uses the neon-http driver, where every query is its own session, so a session lock is released the moment the query returns and protects nothing. A unique index holds across sessions and drivers.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já. Drop the index and the claim in `runner.ts`.
+
+### 2026-12-22: Each showing remembers which sources list it
+- **Ákvörðun:** New table `occurrence_sources` (occurrence, source, last seen). A run lets go only of its own links to future showings it did not see, and a showing is cancelled only when no source lists it any more. Merging two events moves the links. Migration 0010 links every future showing to every source of its event, so the first run of each source after the release removes what it no longer lists.
+- **Ástæða:** A merged event (tix.is and Grapevine) lost the other source's showings whenever one source ran, and a source that stopped listing an invented showing could not cancel it while another source's run kept it alive.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já. The table can be dropped; `run.ts` would go back to cancelling by event.
+
+### 2026-12-22: All-day is a stored flag, and runs are day markers, not daily 20:00 showings
+- **Ákvörðun:** `event_occurrences.all_day` is set only when the source gives a date with no time. A real 00:00 start shows "00:00". A run of days (an exhibition, a show running for weeks without published times) is stored as one all-day marker per day from today up to 30 days ahead, each carrying the run's last day, and is shown as "Stendur yfir til 17. jan." / "Runs until 17 Jan". `expandDaily`, which invented a 20:00 showing for every day of a run, is gone. If another source has timed showings for the same event, the run markers are cancelled. Backfill: 00:00 starts from the sources that write midnight for "no time" (Grapevine, Kópavogur, the regional tourism sites, HSÍ, KKÍ) become all-day. The content hash got a version so every event is rewritten once on the next run.
+- **Ástæða:** Guessing all-day from 00:00 hid real midnight gigs, and expandDaily published 24 Útkall showings at 20:00 that the source never gave. A run shown as "Opið í dag" claimed opening days we do not know.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já. The column defaults to false, and the label is one i18n key.
+
+### 2026-12-22: Ingest never writes an empty value over a stored one
+- **Ákvörðun:** On an existing event, description, picture, link, prices, venue and organizer are written only when the source gives a value. On a showing, end, venue, prices, ticket link and on-sale time keep the stored value when the source sends none.
+- **Ástæða:** A second source without a description wiped the first source's text on a merged event.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Outside links: https for the partner, http(s) for sources
+- **Ákvörðun:** ARVO links (profile URL, API base) must be https in production. Links from sources and snapshots (ticket links, event pages, venue and organizer sites, picture credits, lodging sites) must parse and be http or https; anything else (javascript:, data:, malformed) is dropped in the data layer before rendering.
+- **Ástæða:** The data holds about 50 working http links (one venue, 17 restaurants, 35 stays). Requiring https everywhere would remove real places; the danger is the scheme, not plain http.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já. `safeLinkHref` in `lib/safe-url.ts` is one function.
+
+### 2026-12-22: Link checks are stored in the database
+- **Ákvörðun:** The weekly booking and picture checks write each answer to `link_checks` and check the oldest first within the time they have, so the next run carries on. Requests time out after 8 s and a HEAD refused with 405 or 501 is asked again with `GET` and `Range: bytes=0-0`. A stored picture is dropped only when its source answers 404 or 410. The site does not read `link_checks` yet; the booking snapshot file is no longer rewritten.
+- **Ástæða:** The deployed filesystem is read-only, so the old file write never happened, and the full list did not fit in one run. A timeout or a block (403, 429) does not mean a picture is gone.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Cron accepts only the Authorization header; CSP keeps inline scripts
+- **Ákvörðun:** Cron routes read only `Authorization: Bearer`; `?secret=` is no longer accepted. The new Content-Security-Policy allows `'unsafe-inline'` scripts and styles, https images, OpenStreetMap tiles and nothing that frames the site.
+- **Ástæða:** A secret in the query string ends up in access logs. The theme script and Next's streamed payloads are inline and have no nonce unless every page is dynamic, which would cost the speed work in round 32.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já. A nonce-based CSP can replace it later.
