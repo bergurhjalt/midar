@@ -74,7 +74,7 @@ function ProductionCard({ p, lang, priority, now }: { p: Production; lang: Lang;
           {next.map((d) => (
             <li key={d.toISOString()} className="rounded-xs border border-line-strong px-2 py-1 text-xs font-semibold">
               {formatDay(d, lang)}
-              {p.untimed.includes(d.getTime()) ? "" : ` ${formatTime(d, lang)}`}
+              {p.untimed.includes(d.getTime()) ? ` · ${lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST"}` : ` ${formatTime(d, lang)}`}
             </li>
           ))}
           {p.dates.length > next.length ? <li className="rounded-xs bg-paper-3 px-2 py-1 text-xs font-semibold">+{p.dates.length - next.length}</li> : null}

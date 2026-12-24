@@ -25,6 +25,7 @@ test("the sticky booking bar does not cover the last section at 390 px", async (
   await expect(book).toHaveAttribute("target", "_blank");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const lastNearby = page.locator("[data-nearby] li").last();
+  await expect(lastNearby).toBeVisible();
   await lastNearby.scrollIntoViewIfNeeded();
   const lastBox = await lastNearby.boundingBox();
   const barBox = await bar.boundingBox();
@@ -42,7 +43,7 @@ test("the sticky booking bar does not cover the last section at 390 px", async (
 
 test("the tonight link on /matur-og-drykkur shows restaurants", async ({ page }) => {
   await page.goto(`${BASE}/matur-og-drykkur`);
-  await page.locator('a[href="#stadir"]').click();
+  await page.locator('a[href="#stadir"]').first().click();
   await expect(page.locator("#stadir")).toBeVisible();
   await expect(page.locator("[data-card=restaurant]").first()).toBeVisible();
   await expect(page.getByText(/Ekkert birt par|No published restaurant/)).toHaveCount(0);
@@ -86,7 +87,7 @@ test("submit forms use a 24-hour clock in an en-US browser", async ({ browser })
     await page.goto(`${BASE}${path}`);
     await expect(page.locator('input[type="time"]')).toHaveCount(0);
     await expect(page.locator('input[type="datetime-local"]')).toHaveCount(0);
-    const text = await page.locator("main form").innerText();
+    const text = await page.locator('form[enctype="multipart/form-data"]').innerText();
     expect(text).not.toMatch(/\bAM\b|\bPM\b/);
     await expect(page.getByLabel(/Klukkustund|Hour/).first()).toBeVisible();
   }

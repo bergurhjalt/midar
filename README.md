@@ -144,7 +144,7 @@ Adapters only ever GET, one request at a time per host, at least one second apar
 
 ## Pictures
 
-Every picture is downloaded once, resized to 480/960/1600 WebP, measured and stored (`images`), then served from our storage with `<img srcset>` and the dominant colour behind it. Vercel Blob in production (OIDC: `BLOB_STORE_ID` plus Vercel's `VERCEL_OIDC_TOKEN`; see DEPLOY.md), `apps/events/public/media` (gitignored) in development. Sources in order: the feed, og:image of organizer and ticketing pages, the venue's photo (own site or Wikimedia Commons with credit), team crests, else a generated poster with the title typeset. `pnpm ingest -- coverage` prints the share per source, category and kind.
+Every picture is downloaded once, resized to 320/480/640/960/1600 WebP, measured and stored (`images`), then served from our storage with `<img srcset>` and the dominant colour behind it. Vercel Blob in production (OIDC: `BLOB_STORE_ID` plus Vercel's `VERCEL_OIDC_TOKEN`; see DEPLOY.md), `apps/events/public/media` (gitignored) in development. For an event the sources are the feed image, then the image on the event's own page (og:image, twitter:image, JSON-LD, or the main event image). A venue photo, a logo, or a picture reused by many events of the same source is rejected. The card draws the typographic poster only when the source has no usable image. Downloads run from `pnpm ingest -- images` (at most two requests at a time per host, at least 500 ms apart, robots.txt honoured), not from a Next.js function. `pnpm ingest -- coverage` prints the share per source, category and kind.
 
 ## Database
 

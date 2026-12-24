@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatRange, formatWhen, listingDay, rangeFor } from "./time";
+import { formatRange, formatWhen, listingDay, rangeFor, startTimeUnconfirmed, timeTbc } from "./time";
 
 const at = (s: string) => new Date(s);
 const iso = (d: Date | undefined) => d?.toISOString();
@@ -59,8 +59,18 @@ describe("formatWhen by listing day", () => {
   it("a real 00:00 showing shows 00:00; an all-day listing shows no time", () => {
     const now = at("2026-12-22T12:00:00Z");
     assert.equal(formatWhen(at("2026-12-23T00:00:00Z"), now, "is"), "Í kvöld kl. 00:00");
-    assert.equal(formatWhen(at("2026-12-22T00:00:00Z"), now, "is", true), "Í dag");
-    assert.equal(formatWhen(at("2026-12-23T00:00:00Z"), now, "en", true), "Tomorrow");
+    assert.equal(formatWhen(at("2026-12-22T00:00:00Z"), now, "is", true), "Í dag · Tími ÓSTAÐFEST");
+    assert.equal(formatWhen(at("2026-12-23T00:00:00Z"), now, "en", true), "Tomorrow · Time TBC");
+  });
+
+  it("Jóladagskrá Seyðisfjarðar 2026 keeps a midnight placeholder off the clock", () => {
+    const start = at("2026-12-25T00:00:00Z");
+    const end = at("2026-12-25T16:00:00Z");
+    assert.equal(startTimeUnconfirmed(start, false, end), true);
+    assert.equal(startTimeUnconfirmed(start, true, null), true);
+    assert.equal(startTimeUnconfirmed(at("2026-12-31T00:00:00Z"), false, at("2026-12-31T02:00:00Z")), false);
+    assert.equal(formatWhen(start, at("2026-12-24T18:00:00Z"), "is", true), "Á morgun · Tími ÓSTAÐFEST");
+    assert.equal(timeTbc("en"), "Time TBC");
   });
 
   it("an all-day listing keeps its own date; a timed night showing moves to the evening before", () => {

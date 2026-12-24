@@ -62,7 +62,7 @@ function groupByVenue(items: EventSummary[], lang: Lang): MapPoint[] {
   const byVenue = new Map<string, MapPoint>();
   for (const e of items) {
     if (e.lat == null || e.lng == null || !e.venueSlug) continue;
-    const line = e.allDay ? eventTitle(e, lang) : `${eventTitle(e, lang)} · ${formatTime(e.nextStart, lang)}`;
+    const line = e.allDay ? `${eventTitle(e, lang)} · ${lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST"}` : `${eventTitle(e, lang)} · ${formatTime(e.nextStart, lang)}`;
     const p = byVenue.get(e.venueSlug);
     if (p) {
       if (p.lines && p.lines.length < 5) p.lines.push(line);
@@ -276,7 +276,7 @@ export default async function HomePage({ params, searchParams }: Props) {
       <Container>
         {columns.length ? (
           <section className="mt-10" aria-labelledby="haegt-ad-gera">
-            <h2 id="haegt-ad-gera" className="plakat mb-4 text-2xl sm:text-3xl">
+            <h2 id="haegt-ad-gera" className="plakat mb-4 text-2xl sm:text-3xl" lang={lang}>
               {en ? "What you can do" : "Hvað er hægt að gera"}
             </h2>
             <DoColumns labels={columns.map((col) => col.title)} label={en ? "When" : "Hvenær"}>
@@ -333,7 +333,7 @@ async function HomePlansBanner({ lang, area, now, view }: { lang: Lang; area: st
   return (
     <div className="mt-4 flex min-h-16 items-center justify-between gap-4 rounded-md border border-line bg-paper-2 px-4 py-3">
       <span className="min-w-0">
-        <span className="display block break-words text-lg leading-snug">{en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}</span>
+        <span className="display block break-words text-lg leading-snug" lang={lang}>{en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}</span>
         <span className="block text-sm text-ink-2">{en ? "Three evenings from published restaurants and events." : "Þrjú kvöld úr birtum veitingastöðum og viðburðum."}</span>
       </span>
       <Link href="/hugmyndir" className="inline-flex min-h-12 shrink-0 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3">

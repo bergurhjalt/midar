@@ -20,7 +20,7 @@ export function CategoryTile({ category, lang }: { category: CategorySummary; la
       <div className="poster print @container relative flex aspect-[4/3] flex-col justify-between overflow-hidden rounded-sm border border-line p-3 sm:p-4" style={{ background: inkFor(category.slug), color: onInkFor(category.slug) }}>
         {def ? <def.icon aria-hidden className="size-8 opacity-90" strokeWidth={1.5} /> : null}
         <span>
-          <span className="plakat block text-[clamp(0.95rem,9.5cqi,1.5rem)] leading-tight hyphens-auto [overflow-wrap:normal]" lang={lang}>
+          <span className="plakat block text-[clamp(0.95rem,9.5cqi,1.5rem)] leading-tight" lang={lang}>
             {name}
           </span>
           <span className="mt-1 block text-sm font-semibold opacity-90">{t(lang).eventsCount(category.upcomingCount)}</span>

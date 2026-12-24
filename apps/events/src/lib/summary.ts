@@ -1,7 +1,7 @@
 import { getAdapter } from "@midar/ingest";
 import { formatPrice } from "./format";
 import { t, type Lang } from "./i18n";
-import { formatLongDay, formatTime } from "./time";
+import { formatLongDay, formatTime, timeTbc } from "./time";
 
 /** When a source says there is no admission charge. We say whose word it is, and never "free". */
 export const NO_ADMISSION: Record<Lang, string> = { is: "Enginn aðgangseyrir (skv. skipuleggjanda)", en: "No admission charge (per organiser)" };
@@ -29,7 +29,7 @@ export function factSummary(
   if (input.categoryName) parts.push(input.categoryName);
   if (input.startsAt) {
     const day = formatLongDay(input.startsAt, lang);
-    const when = input.allDay ? day : `${day} ${t(lang).at} ${formatTime(input.startsAt, lang)}`;
+    const when = input.allDay ? `${day} · ${timeTbc(lang)}` : `${day} ${t(lang).at} ${formatTime(input.startsAt, lang)}`;
     const more = input.occurrenceCount - 1;
     const tail = lang === "en" ? ` and ${more} more ${more === 1 ? "date" : "dates"}` : ` og ${more} fleiri dagsetningar`;
     parts.push(more > 0 ? `${when}${tail}` : when);

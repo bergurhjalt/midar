@@ -38,7 +38,7 @@ export default async function PlanOgImage({ params }: { params: Promise<{ code: 
             {items.map((e) => (
               <div key={e.id} style={{ display: "flex", alignItems: "baseline", gap: 22 }}>
                 <div style={{ display: "flex", width: 300, fontSize: 28, whiteSpace: "nowrap", color: "#ffb4a3" }}>
-                  {`${formatDay(e.nextStart, lang)}${e.allDay ? "" : ` ${formatTime(e.nextStart, lang)}`}`}
+                  {`${formatDay(e.nextStart, lang)}${e.allDay ? ` · ${lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST"}` : ` ${formatTime(e.nextStart, lang)}`}`}
                 </div>
                 <div style={{ display: "flex", flex: 1, fontSize: 36, fontWeight: 800, letterSpacing: -0.5, overflow: "hidden", whiteSpace: "nowrap" }}>
                   {eventTitle(e, lang).length > 38 ? `${eventTitle(e, lang).slice(0, 37)}…` : eventTitle(e, lang)}

@@ -162,7 +162,7 @@ export function Select({ className, ...props }: ComponentPropsWithoutRef<"select
 }
 
 /** Page title block: serif eyebrow, plakat title, optional sub line. */
-export function PageTitle({ children, sub, eyebrow, ink, className }: { children: ReactNode; sub?: ReactNode; eyebrow?: ReactNode; ink?: string; className?: string }) {
+export function PageTitle({ children, sub, eyebrow, ink, className, lang }: { children: ReactNode; sub?: ReactNode; eyebrow?: ReactNode; ink?: string; className?: string; lang?: string }) {
   return (
     <header className={cn("mb-6 pt-6 sm:pt-10", className)}>
       {eyebrow ? (
@@ -170,7 +170,7 @@ export function PageTitle({ children, sub, eyebrow, ink, className }: { children
           {eyebrow}
         </p>
       ) : null}
-      <h1 className="plakat hyphens-auto text-[48px] leading-[48px] sm:text-[56px] sm:leading-[56px] lg:text-[64px] lg:leading-[60px]">{children}</h1>
+      <h1 className="plakat text-[48px] leading-[48px] sm:text-[56px] sm:leading-[56px] lg:text-[64px] lg:leading-[60px]" lang={lang}>{children}</h1>
       {sub ? <p className="mt-3 max-w-[65ch] text-[17px] leading-[26px] text-ink-2">{sub}</p> : null}
     </header>
   );

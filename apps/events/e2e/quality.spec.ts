@@ -22,7 +22,7 @@ test("home card text is not clipped at 390", async ({ page }) => {
   const clipped = await page.locator("main article").evaluateAll((cards) => {
     const bad: string[] = [];
     for (const card of cards) {
-      for (const el of card.querySelectorAll("p, h3, span, li, a")) {
+      for (const el of card.querySelectorAll("p, h2, h3, span, li, a")) {
         if (!(el instanceof HTMLElement)) continue;
         if (el.closest(".sr-only") || el.classList.contains("sr-only")) continue;
         if (el.scrollWidth > el.clientWidth + 1) bad.push((el.textContent ?? "").trim().slice(0, 80));
@@ -139,9 +139,30 @@ test("English food cards credit photos in English", async ({ page }) => {
   expect(text).not.toContain("Mynd:");
 });
 
+const LONG_TITLE_EVENTS = [
+  "/vidburdir/aramotakoronusmidja-1b212c",
+  "/vidburdir/1-3-songskemmtun-saumur-lo-og-thvottaleidbeiningar-94b281",
+  "/vidburdir/skilabodaskjodan-fcb997",
+  "/vidburdir/valdimar-aramotatonleikar-7bf5f3",
+  "/en/vidburdir/aramotakoronusmidja-1b212c",
+  "/en/vidburdir/1-3-songskemmtun-saumur-lo-og-thvottaleidbeiningar-94b281",
+  "/en/vidburdir/skilabodaskjodan-fcb997",
+  "/en/vidburdir/valdimar-aramotatonleikar-7bf5f3",
+];
+
+test("sample pages do not scroll sideways at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of [...ROUTES, ...LONG_TITLE_EVENTS]) {
+    const response = await page.goto(route);
+    expect(response?.status(), route).toBeLessThan(400);
+    const width = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth));
+    expect(width, route).toBeLessThanOrEqual(390);
+  }
+});
+
 test("home cards do not repeat the same title on the same day", async ({ page }) => {
   await page.goto("http://localhost:3000/");
-  const titles = await page.locator("main h3").allTextContents();
+  const titles = await page.locator("main article h2, main article h3").allTextContents();
   const keys = titles.map((title) => title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("is").replace(/[^a-z0-9]+/gi, " ").trim()).filter(Boolean);
   expect(keys.length).toBeGreaterThan(0);
   expect(new Set(keys).size).toBe(keys.length);

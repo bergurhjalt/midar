@@ -2,7 +2,7 @@ import { categoryDef } from "@/lib/categories";
 import { formatKr, formatPrice } from "@/lib/format";
 import { eventTitle, t, type Lang } from "@/lib/i18n";
 import { filePicture, isLandscape, pictureCredit, type Picture } from "@/lib/images";
-import { formatTime, formatWhen } from "@/lib/time";
+import { formatTime, formatWhen, timeTbc } from "@/lib/time";
 import { formatPlace } from "@/lib/place-name";
 import type { EventSummary } from "@/server/data/events";
 import { Link } from "./lang";
@@ -24,7 +24,7 @@ export function statedPrice(event: Pick<EventSummary, "priceMin" | "priceMax">, 
 }
 
 function whenChip(event: EventSummary, lang: Lang): string {
-  if (event.allDay) return t(lang).today;
+  if (event.allDay) return timeTbc(lang);
   return formatTime(event.nextStart, lang);
 }
 
@@ -100,11 +100,12 @@ export function BleedCard({
       <div className={cn("pointer-events-none relative z-10 flex flex-col items-start gap-1 px-3 pb-3", rail ? "pt-8" : "pt-12", photo ? "scrim text-white" : "sr-only")}>
         {photo && label ? <span className="rounded-full bg-paper px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink">{label}</span> : null}
         {photo && event.cuts?.length ? <CutBadges cuts={event.cuts} lang={lang} /> : null}
-        <Heading id={`card-${event.id}`} className={cn("display mt-1 w-full break-words leading-tight text-white [overflow-wrap:anywhere] hyphens-auto", rail ? "text-lg" : titleSize(title, large))}>
+        <Heading id={`card-${event.id}`} lang={lang} className={cn("display mt-1 w-full break-words leading-tight text-white", rail ? "text-lg" : titleSize(title, large))}>
           {title}
         </Heading>
         <p className="w-full text-sm font-semibold tabular-nums text-white">{whenLine(event, lang, now)}</p>
-        {place || price ? <p className="w-full break-words text-sm text-white [overflow-wrap:anywhere]">{[place, price].filter(Boolean).join(" · ")}</p> : null}
+        {place ? <p className="w-full break-words text-sm text-white">{place}</p> : null}
+        {price ? <p className="w-full text-sm font-semibold text-white">{price}</p> : null}
         {credit ? <p data-credit className="w-full text-[11px] leading-snug text-white">{lang === "en" ? "Photo: " : "Mynd: "}{credit}</p> : null}
       </div>
     </article>
@@ -157,8 +158,8 @@ export function HomeRail({
   return (
     // Below the fold: content-visibility lets the browser skip laying out (and so lazy-loading the pictures of) a rail until it nears the screen.
     <section className="mt-10" aria-labelledby={label}>
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <h2 id={label} className="plakat break-words text-2xl sm:text-3xl">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <h2 id={label} lang={lang} className="plakat min-w-0 break-words text-2xl sm:text-3xl">
           {title}
         </h2>
         <span className="flex shrink-0 items-center gap-2">
