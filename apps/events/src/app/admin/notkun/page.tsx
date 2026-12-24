@@ -18,10 +18,12 @@ const KINDS = [
 export default async function UsagePage() {
   await requireAdmin();
   const totals = await usageTotals();
+  const empty = totals.today.length + totals.last7.length + totals.last30.length + totals.byDay.length === 0;
   return (
     <>
       <AdminTitle>Notkun</AdminTitle>
       <p className="mb-6 text-sm text-muted">Talning á Kvöldið þitt. Einn gestur á dag, engin vafarakaka, lykill dagsins. Færslum eldri en 400 daga er eytt.</p>
+      {empty ? <p className="mb-4 text-sm text-muted">Engin talning enn, eða teljarataflan er ekki komin í gagnagrunninn.</p> : null}
       <Table>
         <thead>
           <tr>

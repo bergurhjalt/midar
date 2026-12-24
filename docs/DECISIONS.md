@@ -451,6 +451,12 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 
+### 2026-12-24: Usage counters fail quietly before the migration
+- **Ákvörðun:** Production migrations are manual: `pnpm db:migrate` with `DATABASE_URL` set to the production database. The Vercel build does not run them. Until `0011_usage_counters` is applied, `POST /api/v1/usage` logs and returns 204, `/admin/notkun` shows an empty state, and the ingest cron skips the prune.
+- **Ástæða:** A deploy can go live before the table exists. A missing counter table must not 500 a page or a cron.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
 ### 2026-12-24: Plan page sits outside the sections loading boundary
 - **Ákvörðun:** `/kvoldid-thitt/[slug]` lives under `app/[lang]/kvoldid-thitt`, not under `(sections)`, so an unknown slug answers 404. The listing-card button was left off; the event page and `/hugmyndir` carry the entry points. Booking button English copy on the plan page follows this prompt (`Book a table on Dineout`), while `booking.ts` still says `with`.
 - **Ástæða:** `(sections)/loading.tsx` made `notFound()` answer 200. Listing cards are already dense at 390 px.

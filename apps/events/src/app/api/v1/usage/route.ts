@@ -27,6 +27,8 @@ export async function POST(request: Request) {
     await recordUsage(parsed.value.kind, parsed.value.subject ?? "", visitor, day);
     return noContent();
   } catch {
+    // Missing table or a bad write must not 500 the plan page.
+    console.error("usage: count skipped");
     return noContent();
   }
 }
