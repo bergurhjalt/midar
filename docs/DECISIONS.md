@@ -534,3 +534,15 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ástæða:** Önnur grein breytir `i18n.ts` á sama tíma; svona verður endurröðun lítil. Enskur texti frá The Reykjavík Grapevine var merktur íslenskur.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
+
+### 2026-12-24: Staðir utan Íslands og engin fylling í titlum
+- **Ákvörðun:** Staðir utan Íslands, flestir í Kaupmannahöfn, eru ekki á síðunni. Þeir hverfa af listum, úr leit, vefkorti, kvöldáætlunum og nálægum listum. Gömul slóð þeirra svarar 410 með noindex. Titill fær hvorki „á Íslandi“ né „á miðar“ til að lengja hann. Stuttur titill má vera undir 50 stöfum þegar staðreyndirnar eru stuttar.
+- **Ástæða:** Prófun á PR #38. Danskir veitingastaðir fengu „á Íslandi“ í titilinn, og hundruð titla enduðu á „á miðar · miðar“.
+- **Ábyrgðaraðili:** Bergur
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Titlar, ensk vikudagaheiti og gömlu flokkaslóðirnar
+- **Ákvörðun:** Listasíður fá lýsandi titil, 50 til 60 stafi með „ · miðar“. Titill viðburðar, staðar, veitingastaðar og gistingar tekur með stað, bæ og dag þegar þau gögn eru til, og er styttur við orð ef hann fer yfir 60. „Ísland“ bætist aðeins við þegar titillinn er enn undir 50 og orðið kemst fyrir. Vikuleg dagskrá á ensku er „Weekly, Tue at 13:00“. „2 staðsetningar“ er fjöldi, ekki gata og bær, og á ensku „2 locations“. Úrslit eru „3 : 8“ með aðgengilegu merki „Fjölnir 3, Valur 8“. `/flokkar/bio`, `/en/categories/music` og `/en/flokkar/tonlist` svara 308 á núverandi síðu í einu stökki. `/matur-og-drykkur` er einu sinni í vefkortinu.
+- **Ástæða:** Prófun á eftir sameiningu á PR #36.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.

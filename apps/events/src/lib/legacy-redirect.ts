@@ -1,9 +1,16 @@
-import { oldEnglishPath, toIcelandicPath } from "./en-path";
+import { CATEGORIES, categoryDef } from "./categories";
+import { EN_SEGMENT, oldEnglishPath, toIcelandicPath } from "./en-path";
 import { localize, type Lang } from "./i18n";
 
 /** A film path segment: lowercase, Icelandic letters kept, every other run of characters one hyphen. */
 export function filmSlug(key: string): string {
   return key.toLowerCase().replace(/[^a-z0-9ðþæöáéíóúý]+/gi, "-").replace(/^-|-$/g, "");
+}
+
+/** A category slug, its path, or the English path segment. */
+function categoryTarget(key: string) {
+  const slug = key.toLocaleLowerCase("is");
+  return categoryDef(slug) ?? CATEGORIES.find((c) => c.path === `/${slug}` || EN_SEGMENT[c.path.slice(1)] === slug);
 }
 
 function decode(segment: string): string | null {
@@ -31,6 +38,17 @@ export function legacyRedirect(pathname: string): string | null {
   const rest = en ? pathname.slice(3) || "/" : pathname;
   const moved = (en ? MOVED_EN : MOVED_IS)[rest.replace(/\/$/, "") || "/"];
   if (moved) return localize(moved, lang);
+
+  // Old category URLs, including /flokkar/bio and /en/categories/music. One hop to the current page.
+  const category = /^\/(?:flokkar|categories)\/([^/]+)\/?$/.exec(rest);
+  if (category) {
+    const key = decode(category[1]!);
+    const def = key ? categoryTarget(key) : undefined;
+    if (def) {
+      const target = localize(def.path, lang);
+      if (target !== pathname.replace(/\/$/, "")) return target;
+    }
+  }
 
   const english = en ? oldEnglishPath(pathname) : null;
   const internal = en ? toIcelandicPath(english ? english.slice(3) : rest) : rest;

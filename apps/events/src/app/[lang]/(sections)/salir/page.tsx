@@ -26,7 +26,7 @@ function hallCity(slug: string, city: string | null): string | null {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "Halls and venues" : "Salir og hallir",
+    title: lang === "en" ? "Halls and venues in Iceland: published places" : "Salir og hallir á Íslandi: birtir staðir og verð",
     description: lang === "en" ? "Published halls and venues. A price appears only when the source states one." : "Birtir salir og hallir. Verð sést aðeins þegar heimildin nefnir það.",
     alternates: alternates("/salir", lang), openGraph: openGraph({ path: "/salir", lang }),
     robots: { index: false, follow: true },

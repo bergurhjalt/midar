@@ -16,7 +16,7 @@ import { formatDateRange, formatPrice } from "@/lib/format";
 import { festivalDescription } from "@/lib/festival-copy";
 import { eventTitle, localize, t, toLang, type Lang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
-import { absoluteImage, alternates, buildDescription, buildTitle, isoOffset, openGraph } from "@/lib/seo";
+import { absoluteImage, alternates, buildDescription, fitTitle, isoOffset, openGraph } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 import { formatTime, formatWeekdayDate } from "@/lib/time";
 import { getFestival, scheduleByDay } from "@/server/data/festivals";
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const f = data.festival;
   const when = festivalDates(f, lang);
   const img = largestUrl(f.picture) ?? f.heroImageUrl;
-  const title = buildTitle([f.name, when]);
+  const title = fitTitle([f.name, when]);
   const offVenue = data.slots.filter((x) => x.offVenue).length;
   const description = buildDescription([
     lang === "en" ? `${f.name}, ${when}: the full schedule by day and venue, including off-venue.` : `${f.name}, ${when}: öll dagskráin eftir dögum og stöðum, líka off-venue.`,

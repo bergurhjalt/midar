@@ -15,7 +15,7 @@ import { formatAgeRating, formatGenreList } from "@/lib/format";
 import { t, toLang } from "@/lib/i18n";
 import { isLandscape, largestUrl, pictureCredit } from "@/lib/images";
 import { townSuffix } from "@/lib/place-name";
-import { absoluteImage, alternates, buildDescription, buildTitle, openGraph } from "@/lib/seo";
+import { absoluteImage, alternates, buildDescription, fitTitle, openGraph } from "@/lib/seo";
 import { formatShowDay, formatTime, parseDay } from "@/lib/time";
 import { filmSlug, getFilm } from "@/server/data/films";
 
@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = t(lang).film;
   const en = lang === "en";
   const path = `/bio/${filmSlug(f.key)}`;
-  const title = buildTitle([f.title, en ? "showtimes in Icelandic cinemas" : "sýningartímar í bíó"]);
+  const title = fitTitle([f.title, en ? "showtimes in Icelandic cinemas" : "sýningartímar í bíó"]);
   // Our own facts only; the synopsis is the distributor’s text and stays on the page.
   const facts = [formatGenreList(f.genres, lang), f.runtimeMinutes ? s.runtime(f.runtimeMinutes) : null, formatAgeRating(f.ageRating, lang)].filter(Boolean).join(" · ");
   const description = buildDescription([

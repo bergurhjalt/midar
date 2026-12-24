@@ -149,7 +149,7 @@ const COPY: Record<Lang, { title: string; intro: string; sections: Section[] }> 
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: COPY[lang].title, description: COPY[lang].intro, alternates: alternates("/personuvernd", lang) };
+  return { title: lang === "en" ? "Privacy on miðar: what we store and why we store it" : "Persónuvernd á miðar: hvaða gögn við geymum hér", description: COPY[lang].intro, alternates: alternates("/personuvernd", lang) };
 }
 
 export default async function PrivacyPage({ params }: Props) {

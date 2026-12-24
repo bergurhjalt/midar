@@ -15,8 +15,8 @@ import { localize, toLang } from "@/lib/i18n";
 import { absoluteUrl } from "@/lib/site";
 import { restaurantLine, restaurantSnapshot } from "@/lib/restaurants";
 import { committedPhoto } from "@/lib/venue-photos";
-import { restaurantBySlug, restaurantSlugMap, slugForRestaurant } from "@/lib/restaurant-slug";
-import { absoluteImage, alternates, buildDescription, buildTitle, openGraph } from "@/lib/seo";
+import { listedRestaurantSlugs, restaurantBySlug, slugForRestaurant } from "@/lib/restaurant-slug";
+import { absoluteImage, alternates, buildDescription, fitTitle, openGraph } from "@/lib/seo";
 import { formatTime } from "@/lib/time";
 import { searchEvents } from "@/server/data/events";
 
@@ -25,7 +25,7 @@ export const revalidate = 3600;
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
 export function generateStaticParams() {
-  return [...restaurantSlugMap().keys()].map((slug) => ({ slug }));
+  return listedRestaurantSlugs().map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -36,7 +36,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const en = lang === "en";
   const line = restaurantLine(place, lang);
   const [kind] = line.split(" · ");
-  const title = buildTitle([place.name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), place.city]);
+  const town = place.city && !/^\d+\s+staðsetningar$/i.test(place.city) ? place.city : null;
+  const locations = restaurantLine(place, lang).split(" · ").find((part) => /locations?$|staðsetning/.test(part)) ?? null;
+  const title = fitTitle([place.name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), town, locations, place.street && !locations ? place.street : null]);
   const hours = formatOpeningHours(place.openingHours, lang);
   const action = bookingAction(place);
   const description = buildDescription([
@@ -139,7 +141,7 @@ export default async function RestaurantPage({ params }: Props) {
       {place.lat != null && place.lon != null ? (
         <section className="mt-8">
           <h2 className="text-lg font-semibold">{en ? "Where it is" : "Hvar staðurinn er"}</h2>
-          <MapBar lat={place.lat} lng={place.lon} address={[[place.street, place.housenumber].filter(Boolean).join(" "), [place.postcode, place.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")} lang={lang} className="mt-3" />
+          <MapBar lat={place.lat} lng={place.lon} address={restaurantLine(place, lang).split(" · ").slice(1).join(" · ") || place.name} lang={lang} className="mt-3" />
         </section>
       ) : null}
 
