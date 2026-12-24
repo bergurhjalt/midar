@@ -21,8 +21,8 @@ import { fetchImageResource } from "./throttle";
  * read, and written to the image store. `images.source_url` is the identity, so a URL that failed
  * is not retried more than MAX_ATTEMPTS times.
  *
- * This pass fetches external hosts. It runs from `pnpm ingest -- images` (the batched CLI), not
- * from a Next.js function.
+ * This pass fetches external hosts. The laptop command is `pnpm ingest -- images`. Production
+ * backfill runs from the protected `/api/cron/images` route, in small batches, with the same limits.
  */
 
 /** 320 and 640 give a 390 px phone a file near its size (cards at 72vw, 100vw); `images-widths` adds them to older pictures. */
@@ -245,11 +245,34 @@ export type ImageReport = { checked: number; fromFeed: number; fromOg: number; f
 
 type Candidate = { id: string; imageUrl: string | null; url: string | null; venueImageUrl: string | null; ticketUrl: string | null; sourceName: string | null; sourceUrl: string | null };
 
+export type EnrichImageOpts = {
+  limit?: number;
+  deadline?: number;
+  log?: (m: string) => void;
+  /** Keep failure markers so the next batch continues. The laptop pass clears them and retries. */
+  keepTried?: boolean;
+  /** Only upcoming events. Crests and venue photos wait for a later pass. */
+  eventsOnly?: boolean;
+  /** Only club crests. Used after the event batch when time remains. */
+  crestsOnly?: boolean;
+};
+
+/** Upcoming non-match events that still need a picture try: no own image, and not already marked tried. */
+export async function eventsAwaitingImage(db: Database = getDb()): Promise<number> {
+  const rows = await db.execute<{ n: number }>(sql`
+    select count(*)::int as n
+    from events e
+    where e.image_id is null and e.kind <> 'match' and e.status <> 'cancelled'
+      and exists (select 1 from event_occurrences o where o.event_id = e.id and o.status <> 'cancelled' and o.starts_at >= now())
+      and not exists (select 1 from images i where i.source_url = 'event:' || e.id::text and i.status = 'failed' and i.attempts >= ${MAX_ATTEMPTS})`);
+  return Number(rows.rows[0]?.n ?? 0);
+}
+
 /**
  * Fills events.image_id for upcoming events, venues.image_id and teams.crest_image_id, within a
- * request budget. Called from `pnpm ingest -- images`. Next.js cron routes do not call this.
+ * request budget. Called from `pnpm ingest -- images` and from the production image cron.
  */
-export async function enrichImages(db: Database = getDb(), opts: { limit?: number; deadline?: number; log?: (m: string) => void } = {}): Promise<ImageReport> {
+export async function enrichImages(db: Database = getDb(), opts: EnrichImageOpts = {}): Promise<ImageReport> {
   const log = opts.log ?? (() => {});
   const report: ImageReport = { checked: 0, fromFeed: 0, fromOg: 0, fromVenue: 0, venues: 0, venuesWikimedia: 0, crests: 0, failed: 0, skipped: null };
   const store = imageStore();
@@ -266,10 +289,10 @@ export async function enrichImages(db: Database = getDb(), opts: { limit?: numbe
     update events e set image_id = null
     from images i
     where e.image_id = i.id and i.origin in ('venue', 'venue-og', 'wikimedia')`);
-  await db.execute(sql`delete from images where origin = 'none' and source_url like 'event:%'`);
+  if (!opts.keepTried) await db.execute(sql`delete from images where origin = 'none' and source_url like 'event:%'`);
 
   // Crests first: cheap, and a match card needs both.
-  const crestRows = await db
+  const crestRows = opts.eventsOnly ? [] : await db
     .select({ id: teams.id, crestUrl: teams.crestUrl })
     .from(teams)
     .where(and(isNull(teams.crestImageId), sql`${teams.crestUrl} is not null`))
@@ -290,7 +313,7 @@ export async function enrichImages(db: Database = getDb(), opts: { limit?: numbe
       and (t.slug = f.slug or split_part(t.slug, '-', 1) = f.slug)`);
 
   // Venue photos: feed image, else og:image of the venue's own site, else a Wikimedia Commons photo.
-  const venueRows = await db
+  const venueRows = opts.eventsOnly || opts.crestsOnly ? [] : await db
     .select({ id: venues.id, imageUrl: venues.imageUrl, url: venues.url, name: venues.name, city: venues.city })
     .from(venues)
     .where(
@@ -339,11 +362,16 @@ export async function enrichImages(db: Database = getDb(), opts: { limit?: numbe
   }
 
   // Festival hero pictures (small, from the festival's own site).
-  const fests = await db.execute<{ url: string }>(sql`select f.hero_image_url as url from festivals f where f.hero_image_url is not null and f.ends_on >= current_date - 30
+  const fests = opts.eventsOnly || opts.crestsOnly ? { rows: [] as { url: string }[] } : await db.execute<{ url: string }>(sql`select f.hero_image_url as url from festivals f where f.hero_image_url is not null and f.ends_on >= current_date - 30
     and not exists (select 1 from images i where i.source_url = f.hero_image_url and (i.status = 'ok' or i.attempts >= ${MAX_ATTEMPTS}))`);
   for (const f of fests.rows) {
     if (outOfTime()) break;
     await storeImage(db, f.url, "festival");
+  }
+
+  if (opts.crestsOnly) {
+    log(`images: ${report.crests} crests, ${report.failed} without`);
+    return report;
   }
 
   const sharedUrls = await sharedImageUrls(db);

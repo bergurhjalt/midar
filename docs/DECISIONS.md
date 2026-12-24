@@ -553,6 +553,12 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 
+### 24.12.2026: Myndir viðburða sækjast í litlum cron-lotum
+- **Ákvörðun:** Framleiðsla sækir mynd hvers viðburðar sjálf. `GET /api/cron/images` er varið með `CRON_SECRET` og keyrir á 30 mínútna fresti. Hver keyrsla reynir 20 viðburði, virðir `robots.txt`, heldur mest tveimur beiðnum í gangi á hvern host og 500 ms á milli. Merki, staðarmyndir og myndir sem margir ólíkir titlar deila eru hafnað. Framvinda er geymd svo næsta keyrsla heldur áfram. Þegar allir hafa verið reyndir hættir leiðin að kalla á hosta, og vikuleg endurnýjun tekur við. Forskoðun skrifar ekki, því hún deilir gagnagrunni framleiðslu.
+- **Ástæða:** Eftir-þekjan var aðeins til staðbundið, og Bergur á ekki að þurfa að keyra skriftu á fartölvu. Framleiðsla og forskoðun deila `DATABASE_URL`, og Blob-skilríki eru þegar umhverfisbreytur á Vercel.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** já
+
 ### 2026-12-24: Titlar, ensk vikudagaheiti og gömlu flokkaslóðirnar
 - **Ákvörðun:** Listasíður fá lýsandi titil, 50 til 60 stafi með „ · miðar“. Titill viðburðar, staðar, veitingastaðar og gistingar tekur með stað, bæ og dag þegar þau gögn eru til, og er styttur við orð ef hann fer yfir 60. „Ísland“ bætist aðeins við þegar titillinn er enn undir 50 og orðið kemst fyrir. Vikuleg dagskrá á ensku er „Weekly, Tue at 13:00“. „2 staðsetningar“ er fjöldi, ekki gata og bær, og á ensku „2 locations“. Úrslit eru „3 : 8“ með aðgengilegu merki „Fjölnir 3, Valur 8“. `/flokkar/bio`, `/en/categories/music` og `/en/flokkar/tonlist` svara 308 á núverandi síðu í einu stökki. `/matur-og-drykkur` er einu sinni í vefkortinu.
 - **Ástæða:** Prófun á eftir sameiningu á PR #36.
