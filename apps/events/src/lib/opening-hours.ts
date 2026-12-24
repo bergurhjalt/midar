@@ -1,9 +1,30 @@
 import type { Lang } from "./i18n";
-import { say } from "./say";
 
 const DAY_INDEX: Record<string, number> = { Mo: 0, Tu: 1, We: 2, Th: 3, Fr: 4, Sa: 5, Su: 6 };
 const DAY_IS = ["mánudaga", "þriðjudaga", "miðvikudaga", "fimmtudaga", "föstudaga", "laugardaga", "sunnudaga"];
 const DAY_EN = ["Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays"];
+const DAY_NAME: Record<Lang, string[]> = {
+  is: DAY_IS,
+  en: DAY_EN,
+  de: ["montags", "dienstags", "mittwochs", "donnerstags", "freitags", "samstags", "sonntags"],
+  fr: ["lundis", "mardis", "mercredis", "jeudis", "vendredis", "samedis", "dimanches"],
+  es: ["lunes", "martes", "miércoles", "jueves", "viernes", "sábados", "domingos"],
+  it: ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"],
+  pl: ["poniedziałki", "wtorki", "środy", "czwartki", "piątki", "soboty", "niedziele"],
+  zh: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
+  ja: ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日"],
+};
+const HOURS_COPY: Record<Lang, { to: string; and: string; daily: string; range: string; opens: string }> = {
+  is: { to: " til ", and: " og ", daily: "Alla daga", range: " til ", opens: "Opnar {time}, lokun ÓSTAÐFEST" },
+  en: { to: " to ", and: " and ", daily: "Daily", range: " to ", opens: "Opens {time}, closing time not confirmed" },
+  de: { to: " bis ", and: " und ", daily: "Täglich", range: " bis ", opens: "Öffnet {time}, Schließzeit nicht bestätigt" },
+  fr: { to: " à ", and: " et ", daily: "Tous les jours", range: " à ", opens: "Ouvre à {time}, fermeture non confirmée" },
+  es: { to: " a ", and: " y ", daily: "Todos los días", range: " a ", opens: "Abre a las {time}, cierre sin confirmar" },
+  it: { to: " alle ", and: " e ", daily: "Tutti i giorni", range: " a ", opens: "Apre alle {time}, chiusura non confermata" },
+  pl: { to: " do ", and: " i ", daily: "Codziennie", range: " do ", opens: "Otwarte od {time}, zamknięcie niepotwierdzone" },
+  zh: { to: " 至 ", and: " 和 ", daily: "每天", range: "至", opens: "{time} 开始营业，关门时间未确认" },
+  ja: { to: " から ", and: " と ", daily: "毎日", range: "から", opens: "{time} 開店、閉店時刻は未確認" },
+};
 const MONTHS: Record<string, number> = {
   Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
 };
@@ -136,21 +157,19 @@ function clock(total: number): string {
 }
 
 function spanText(spans: Span[], lang: Lang): string {
-  const joiner = say(lang, " og ", " and ");
-  const to = say(lang, " til ", " to ");
+  const copy = HOURS_COPY[lang];
   return spans
     .map((span) => {
-      if (span.close == null) return lang === "is" ? `Opnar ${clock(span.open)}, lokun ÓSTAÐFEST` : `Opens ${clock(span.open)}, closing UNCONFIRMED`;
-      return `${clock(span.open)}${to}${clock(span.close)}`;
+      if (span.close == null) return copy.opens.replace("{time}", clock(span.open));
+      return `${clock(span.open)}${copy.to}${clock(span.close)}`;
     })
-    .join(joiner);
+    .join(copy.and);
 }
 
 function dayRange(start: number, end: number, lang: Lang): string {
-  const names = lang === "is" ? DAY_IS : DAY_EN;
+  const names = DAY_NAME[lang];
   if (start === end) return names[start]!;
-  if (lang === "is") return `${names[start]} til ${names[end]}`;
-  return `${names[start]} to ${names[end]}`;
+  return `${names[start]}${HOURS_COPY[lang].range}${names[end]}`;
 }
 
 /** Localised hours, or null when the stored string cannot be read safely. Never returns the raw OSM codes. */
@@ -160,7 +179,7 @@ export function formatOpeningHours(raw: string | null | undefined, lang: Lang, o
   if (!days) return null;
   const key = (day: DayHours) => (day.closed ? "closed" : day.spans.map((span) => `${span.open}-${span.close}`).join(","));
   if (days.every((day) => key(day) === key(days[0]!)) && !days[0]!.closed) {
-    return lang === "is" ? `Alla daga ${spanText(days[0]!.spans, lang)}` : `Daily ${spanText(days[0]!.spans, lang)}`;
+    return `${HOURS_COPY[lang].daily} ${spanText(days[0]!.spans, lang)}`;
   }
   const parts: string[] = [];
   let start = 0;
@@ -171,14 +190,15 @@ export function formatOpeningHours(raw: string | null | undefined, lang: Lang, o
     if (!day.closed) parts.push(`${dayRange(start, end, lang)} ${spanText(day.spans, lang)}`);
     start = end + 1;
   }
-  return parts.length ? parts.map((part) => part.charAt(0).toLocaleUpperCase(lang === "en" ? "en-GB" : "is-IS") + part.slice(1)).join(say(lang, ". ", ". ")) : null;
+  const locale = lang === "zh" ? "zh-Hans" : lang === "ja" ? "ja-JP" : lang;
+  return parts.length ? parts.map((part) => part.charAt(0).toLocaleUpperCase(locale) + part.slice(1)).join(". ") : null;
 }
 
 /** Opening-hour lines, one day span per item, each starting with a capital. */
 export function openingHoursParts(raw: string | null | undefined, lang: Lang, on = new Date()): string[] | null {
   const text = formatOpeningHours(raw, lang, on);
   if (!text) return null;
-  return text.split(say(lang, ". ", ". ")).map((part) => part.replace(/\.$/, ""));
+  return text.split(". ").map((part) => part.replace(/\.$/, ""));
 }
 
 /** True when a sitting that starts at `when` and lasts `mealMinutes` fits inside stated hours. Null if hours are unknown. */

@@ -7,7 +7,7 @@ import { forLang, say } from "@/lib/say";
 
 export const revalidate = 300;
 
-const INTRO = { is: "Námskeið, fyrirlestrar, vinnustofur og bókaklúbbar. Vikuleg dagskrá bókasafnanna er í „Í gangi“.", en: "Courses, talks, workshops and book clubs. The libraries' weekly programmes are under \"On now\"." };
+const INTRO = { is: "Námskeið, fyrirlestrar, vinnustofur og bókaklúbbar. Vikuleg dagskrá bókasafnanna er í „Í gangi“.", en: "Courses, talks, workshops and book clubs. The libraries' weekly programmes are under \"On now\".", de: "Kurse, Vorträge, Workshops und Lesekreise. Die Wochenprogramme der Bibliotheken stehen unter „Läuft gerade“.", fr: "Cours, conférences, ateliers et clubs de lecture. Les programmes hebdomadaires des bibliothèques sont sous « En cours ».", es: "Cursos, charlas, talleres y clubes de lectura. Los programas semanales de las bibliotecas están en «En curso».", it: "Corsi, incontri, laboratori e gruppi di lettura. I programmi settimanali delle biblioteche sono in «In corso».", pl: "Kursy, wykłady, warsztaty i kluby książki. Cotygodniowe programy bibliotek są w „Trwa teraz”.", zh: "课程、讲座、工作坊和读书会。图书馆的每周安排在“进行中”。", ja: "講座、講演、ワークショップ、読書会。図書館の週間予定は「開催中」にあります。" };
 const category = categoryDef("namskeid")!;
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };

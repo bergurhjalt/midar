@@ -29,7 +29,8 @@ describe("opening hours", () => {
 
   it("does not invent a closing time for an open-ended OSM hour", () => {
     assert.equal(formatOpeningHours("17:00+", "is"), "Alla daga Opnar 17:00, lokun ÓSTAÐFEST");
-    assert.equal(formatOpeningHours("17:00+", "en"), "Daily Opens 17:00, closing UNCONFIRMED");
+    assert.equal(formatOpeningHours("17:00+", "en"), "Daily Opens 17:00, closing time not confirmed");
+    assert.equal(formatOpeningHours("Mo-Fr 11:00-22:00", "de"), "Montags bis freitags 11:00 bis 22:00");
     assert.equal(sittingFits("17:00+", new Date("2026-12-21T18:00:00.000Z"), 90), null);
     assert.equal(sittingFits("17:00+", new Date("2026-12-21T16:00:00.000Z"), 90), false);
   });

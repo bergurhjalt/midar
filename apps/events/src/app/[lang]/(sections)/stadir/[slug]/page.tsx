@@ -33,17 +33,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang(l);
   const v = await getVenueBySlug(slug);
   if (!v) return { title: say(lang, "Staður fannst ekki", "Venue not found") };
-  const en = lang === "en";
   const facts = await venueFacts(v.id);
-  const cats = facts.categories.slice(0, 2).map((c) => categoryName(c, lang).toLocaleLowerCase(en ? "en-GB" : "is-IS"));
+  const locale = lang === "zh" ? "zh-Hans" : lang === "ja" ? "ja-JP" : lang === "en" ? "en-GB" : lang === "is" ? "is-IS" : lang;
+  const cats = facts.categories.slice(0, 2).map((c) => categoryName(c, lang).toLocaleLowerCase(locale));
   const what = cats.length === 0 ? (say(lang, "dagskrá", "what’s on")) : facts.categories.length > 1 ? `${cats[0]} ${say(lang, "og fleira", "and more")}` : cats[0];
   const city = v.city && !v.name.includes(v.city) ? v.city : null;
-  const title = fitTitle([v.name, cats[0] ? (en ? `${cats[0]} and events${city ? ` in ${city}` : ""}` : `${cats[0]} og viðburðir${city ? ` í ${city}` : ""}`) : what, city]);
+  const title = fitTitle([v.name, cats[0] ? say(lang, city ? "{cat} og viðburðir í {city}" : "{cat} og viðburðir", city ? "{cat} and events in {city}" : "{cat} and events", { cat: cats[0], city: city ?? "" }) : what, city]);
   const address = [v.address, [v.postalCode, v.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const description = buildDescription([
     // Our own sentence; the venue description can come from a source and stays on the page.
-    en ? `Events at ${v.name}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.` : `${placedPhrase("Viðburðir", v.name, "is")}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.`,
-    facts.upcoming ? `${t(lang).vertical.count(facts.upcoming)}${cats.length ? (en ? `, including ${cats.join(" and ")}` : `, meðal annars ${cats.join(" og ")}`) : ""}.` : null,
+    lang === "is"
+      ? `${placedPhrase("Viðburðir", v.name, "is")}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.`
+      : `${say(lang, "Viðburðir á {name}", "Events at {name}", { name: v.name })}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.`,
+    facts.upcoming ? `${t(lang).vertical.count(facts.upcoming)}${cats.length ? ` ${say(lang, ", meðal annars {cats}", ", including {cats}", { cats: cats.join(say(lang, " og ", " and ")) })}` : ""}.` : null,
     address ? `${address}.` : null,
     say(lang, "Dagsetningar, tímar og hlekkir á miðasölu.", "Dates, times and links to tickets."),
   ]);
@@ -54,7 +56,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function VenuePage({ params }: Props) {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
-  const en = lang === "en";
   const s = t(lang);
   const now = new Date();
   const venue = await getVenueBySlug(slug);
@@ -144,7 +145,7 @@ export default async function VenuePage({ params }: Props) {
         {all.hasMore || all.total > days.total ? (
           <div className="mt-10 flex justify-center">
             <ButtonLink variant="secondary" href={`/vidburdir?stadur=${venue.slug}&igangi=1`}>
-              {en ? `See everything at ${venue.name}` : placedPhrase("Sjá allt", venue.name, "is")}
+              {lang === "is" ? placedPhrase("Sjá allt", venue.name, "is") : say(lang, "Sjá allt á {name}", "See everything at {name}", { name: venue.name })}
             </ButtonLink>
           </div>
         ) : null}

@@ -43,8 +43,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = fitTitle([f.name, when]);
   const offVenue = data.slots.filter((x) => x.offVenue).length;
   const description = buildDescription([
-    lang === "en" ? `${f.name}, ${when}: the full schedule by day and venue, including off-venue.` : `${f.name}, ${when}: öll dagskráin eftir dögum og stöðum, líka off-venue.`,
-    data.slots.length ? (lang === "en" ? `${t(lang).eventsCount(data.slots.length)} on the schedule${offVenue ? `, ${offVenue} of them off-venue` : ""}.` : `${t(lang).eventsCount(data.slots.length)} á dagskrá${offVenue ? `, þar af ${offVenue} off-venue` : ""}.`) : null,
+    say(lang, "{name}, {when}: öll dagskráin eftir dögum og stöðum, líka off-venue.", "{name}, {when}: the full schedule by day and venue, including off-venue.", { name: f.name, when }),
+    data.slots.length ? `${t(lang).eventsCount(data.slots.length)} ${say(lang, "á dagskrá", "on the schedule")}${offVenue ? ` ${say(lang, ", þar af {n} off-venue", ", {n} of them off-venue", { n: offVenue })}` : ""}.` : null,
     festivalDescription(f, lang)?.lang === lang ? festivalDescription(f, lang)!.text : null,
   ]);
   const path = `/hatidir/${slug}`;
@@ -54,7 +54,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function FestivalPage({ params }: Props) {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
-  const en = lang === "en";
   const s = t(lang);
   const data = await load(slug);
   if (!data) notFound();
@@ -127,7 +126,7 @@ export default async function FestivalPage({ params }: Props) {
           </Chip>
         ))}
       </nav>
-      {offVenueCount ? <p className="mt-3 text-sm text-ink-2">{en ? `${offVenueCount} off-venue showings, usually with no ticket sale.` : `${offVenueCount} off-venue viðburðir, yfirleitt án miðasölu.`}</p> : null}
+      {offVenueCount ? <p className="mt-3 text-sm text-ink-2">{say(lang, "{n} off-venue viðburðir, yfirleitt án miðasölu.", "{n} off-venue showings, usually with no ticket sale.", { n: offVenueCount })}</p> : null}
 
       {days.length === 0 ? (
         <div className="mt-8">

@@ -22,9 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
     title: say(lang, "Hugmyndir fyrir kvöldið: matur og viðburður saman", "Ideas for tonight: dinner and an event together"),
-    description: lang === "en"
-      ? "Three evenings from published restaurants and events. No table is held here: each plan links to the restaurant and the event. Pick tonight or the weekend."
-      : "Þrjú kvöld úr birtum veitingastöðum og viðburðum. Borð er ekki tekið frá hér: hvert plan vísar á staðinn og viðburðinn. Veldu í kvöld eða helgina.",
+    description: say(lang, "Þrjú kvöld úr birtum veitingastöðum og viðburðum. Borð er ekki tekið frá hér: hvert plan vísar á staðinn og viðburðinn. Veldu í kvöld eða helgina.", "Three evenings from published restaurants and events. No table is held here: each plan links to the restaurant and the event. Pick tonight or the weekend."),
     alternates: alternates("/hugmyndir", lang), openGraph: openGraph({ path: "/hugmyndir", lang }),
   };
 }
@@ -47,7 +45,6 @@ function hrefFor(query: DateQuery, patch: Partial<DateQuery>): string {
 
 export default async function IdeasPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
-  const en = lang === "en";
   const raw = await searchParams;
   const query = parseDateQuery(raw);
   const now = new Date();
@@ -100,7 +97,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
       </ChipRow>
 
       <p className="sr-only" aria-live="polite">
-        {plans.length ? (en ? `${plans.length} ideas` : `${plans.length} hugmyndir`) : say(lang, "Engar hugmyndir", "No ideas")}
+        {plans.length ? say(lang, "{n} hugmyndir", "{n} ideas", { n: plans.length }) : say(lang, "Engar hugmyndir", "No ideas")}
       </p>
 
       {fallback && plans.length ? (

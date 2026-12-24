@@ -15,9 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: say(lang, "Flokkar: tónlist, leikhús, bíó og íþróttir", "Categories: music, theatre, film and sport"),
     description:
-      lang === "en"
-        ? "Music, comedy, theatre, film, sports, exhibitions, courses, food, nightlife and festivals in Iceland. Each category lists what is on."
-        : "Tónlist, uppistand, leikhús, bíó, íþróttir, sýningar, námskeið, matur, næturlíf og hátíðir á Íslandi. Hver flokkur sýnir það sem er á dagskrá.",
+      say(lang, "Tónlist, uppistand, leikhús, bíó, íþróttir, sýningar, námskeið, matur, næturlíf og hátíðir á Íslandi. Hver flokkur sýnir það sem er á dagskrá.", "Music, comedy, theatre, film, sports, exhibitions, courses, food, nightlife and festivals in Iceland. Each category lists what is on."),
     alternates: alternates("/flokkar", lang), openGraph: openGraph({ path: "/flokkar", lang }),
   };
 }

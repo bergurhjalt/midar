@@ -3,6 +3,7 @@
  * Everything here works on UTC to stay correct regardless of the server's timezone.
  */
 import { t, type Lang } from "./i18n";
+import { say } from "./say";
 
 export const TIME_ZONE = "Atlantic/Reykjavik";
 const HOUR = 3_600_000;
@@ -10,10 +11,56 @@ const DAY = 24 * HOUR;
 
 const WEEKDAY_EN: Record<string, string> = { "sun.": "Sun", "mán.": "Mon", "þri.": "Tue", "mið.": "Wed", "fim.": "Thu", "fös.": "Fri", "lau.": "Sat" };
 
+const WEEKDAY_WORD: Record<Lang, Record<string, string>> = {
+  is: { "sun.": "sunnudaga", "mán.": "mánudaga", "þri.": "þriðjudaga", "mið.": "miðvikudaga", "fim.": "fimmtudaga", "fös.": "föstudaga", "lau.": "laugardaga" },
+  en: { "sun.": "Sundays", "mán.": "Mondays", "þri.": "Tuesdays", "mið.": "Wednesdays", "fim.": "Thursdays", "fös.": "Fridays", "lau.": "Saturdays" },
+  de: { "sun.": "Sonntag", "mán.": "Montag", "þri.": "Dienstag", "mið.": "Mittwoch", "fim.": "Donnerstag", "fös.": "Freitag", "lau.": "Samstag" },
+  fr: { "sun.": "dimanche", "mán.": "lundi", "þri.": "mardi", "mið.": "mercredi", "fim.": "jeudi", "fös.": "vendredi", "lau.": "samedi" },
+  es: { "sun.": "domingo", "mán.": "lunes", "þri.": "martes", "mið.": "miércoles", "fim.": "jueves", "fös.": "viernes", "lau.": "sábado" },
+  it: { "sun.": "domenica", "mán.": "lunedì", "þri.": "martedì", "mið.": "mercoledì", "fim.": "giovedì", "fös.": "venerdì", "lau.": "sabato" },
+  pl: { "sun.": "niedzielę", "mán.": "poniedziałek", "þri.": "wtorek", "mið.": "środę", "fim.": "czwartek", "fös.": "piątek", "lau.": "sobotę" },
+  zh: { "sun.": "星期日", "mán.": "星期一", "þri.": "星期二", "mið.": "星期三", "fim.": "星期四", "fös.": "星期五", "lau.": "星期六" },
+  ja: { "sun.": "日曜日", "mán.": "月曜日", "þri.": "火曜日", "mið.": "水曜日", "fim.": "木曜日", "fös.": "金曜日", "lau.": "土曜日" },
+};
+
+const EVERY_DAY: Record<Lang, string> = {
+  is: "Alla {day}",
+  en: "Every {day}",
+  de: "Jeden {day}",
+  fr: "Chaque {day}",
+  es: "Cada {day}",
+  it: "Ogni {day}",
+  pl: "W każdy {day}",
+  zh: "每{day}",
+  ja: "毎週{day}",
+};
+
 /** "Vikulega, þri. kl. 13:00" → "Weekly, Tue at 13:00". */
 export function englishRecurrence(value: string): string {
   let out = value.replace(/^Vikulega, /, "Weekly, ").replaceAll(" kl. ", " at ");
   for (const [is, en] of Object.entries(WEEKDAY_EN)) out = out.replaceAll(is, en);
+  return out;
+}
+
+/** Recurrence lines stored in Icelandic, shown in the reader's language. Unknown lines stay as stored. */
+export function localiseRecurrence(value: string, lang: Lang): string {
+  if (lang === "is") return value;
+  if (lang === "en") {
+    const every = /^Alla (sunnudaga|mánudaga|þriðjudaga|miðvikudaga|fimmtudaga|föstudaga|laugardaga)$/.exec(value);
+    if (every) {
+      const short = Object.entries(WEEKDAY_WORD.is).find(([, name]) => name === every[1])?.[0];
+      return short ? `Every ${WEEKDAY_WORD.en[short]}` : englishRecurrence(value);
+    }
+    return englishRecurrence(value);
+  }
+  const every = /^Alla (sunnudaga|mánudaga|þriðjudaga|miðvikudaga|fimmtudaga|föstudaga|laugardaga)$/.exec(value);
+  if (every) {
+    const short = Object.entries(WEEKDAY_WORD.is).find(([, name]) => name === every[1])?.[0];
+    const day = short ? WEEKDAY_WORD[lang][short] : every[1];
+    return EVERY_DAY[lang].replace("{day}", day ?? every[1]!);
+  }
+  let out = value.replace(/^Vikulega, /, `${say(lang, "Vikulega", "Weekly")}, `).replaceAll(" kl. ", ` ${t(lang).at} `);
+  for (const short of Object.keys(WEEKDAY_EN)) out = out.replaceAll(short, WEEKDAY_WORD[lang][short] ?? short);
   return out;
 }
 
@@ -148,7 +195,9 @@ export function formatWeekdayDate(d: Date, lang: Lang = "is"): string {
 export function formatShowDay(d: Date, lang: Lang = "is"): string {
   const raw = formatWeekday(d, lang).replace(/\.$/, "");
   const titled = raw.charAt(0).toLocaleUpperCase(DATE_LOCALE[lang]) + raw.slice(1);
-  const weekday = lang === "is" ? `${titled}.` : titled;
+  let weekday = titled;
+  if (lang === "is") weekday = `${titled}.`;
+
   return `${weekday} ${formatDateHeading(d, lang)}`;
 }
 
@@ -177,9 +226,14 @@ const isEvening = (d: Date) => d.getUTCHours() >= 17 || d.getUTCHours() < 4;
 export function formatDateHeading(d: Date, lang: Lang = "is"): string {
   const day = formatDayNumber(d, lang).replace(/\.$/, "");
   const month = formatMonth(d, lang);
-  if (lang === "zh" || lang === "ja") return `${month}${day}日`;
+  if (lang === "zh" || lang === "ja") {
+    const monthText = month.endsWith("月") ? month : `${month}月`;
+    const dayText = day.endsWith("日") ? day : `${day}日`;
+    return `${monthText}${dayText}`;
+  }
   if (lang === "en") return `${day} ${month.replace(/\.$/, "")}`;
-  return `${day}. ${month.endsWith(".") ? month : `${month}.`}`;
+  if (lang === "is" || lang === "de") return `${day}. ${month.endsWith(".") ? month : `${month}.`}`;
+  return `${day} ${month.replace(/\.$/, "")}`;
 }
 
 /** Label for a date whose source gave no usable start time. */
@@ -244,7 +298,7 @@ export function formatRange(input: { rangeStart: string | null; rangeEnd: string
   const s = t(lang);
   if (input.kind === "programme" && input.recurrence) {
     const end = input.rangeEnd ? ` · ${s.until} ${formatShortDate(parseDay(input.rangeEnd), lang)}` : "";
-    return `${lang === "en" ? englishRecurrence(input.recurrence) : input.recurrence}${end}`;
+    return `${localiseRecurrence(input.recurrence, lang)}${end}`;
   }
   const today = startOfDay(now);
   const start = input.rangeStart ? parseDay(input.rangeStart) : null;

@@ -116,17 +116,47 @@ type Words = {
 const fill = (template: string, vars: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (match, key: string) => (key in vars ? String(vars[key]) : match));
 
+/** Count nouns that the templates store in the plural. Icelandic, English, Chinese and Japanese keep the stored form. */
+const ONE: Record<string, [string, string][]> = {
+  de: [["Veranstaltungen", "Veranstaltung"], ["Vorstellungen", "Vorstellung"], ["Termine", "Termin"], ["Kinos", "Kino"]],
+  fr: [["événements", "événement"], ["séances", "séance"], ["dates", "date"], ["cinémas", "cinéma"], ["représentations", "représentation"], ["filtres", "filtre"]],
+  es: [["eventos", "evento"], ["sesiones", "sesión"], ["fechas", "fecha"], ["cines", "cine"], ["funciones", "función"], ["filtros", "filtro"]],
+  it: [["eventi", "evento"], ["proiezioni", "proiezione"], ["date", "data"], ["repliche", "replica"], ["filtri", "filtro"]],
+};
+const PL: [string, string, string][] = [
+  ["wydarzeń", "wydarzenie", "wydarzenia"],
+  ["seansów", "seans", "seanse"],
+  ["terminów", "termin", "terminy"],
+  ["kin", "kino", "kina"],
+  ["spektakli", "spektakl", "spektakle"],
+  ["filtrów", "filtr", "filtry"],
+  ["nadchodzących wydarzeń", "nadchodzące wydarzenie", "nadchodzące wydarzenia"],
+];
+
+function agree(lang: string, n: number, text: string): string {
+  if (lang === "pl") {
+    const rule = new Intl.PluralRules("pl").select(n);
+    let out = text;
+    for (const [many, one, few] of PL) out = out.replaceAll(many, rule === "one" ? one : rule === "few" ? few : many);
+    return out;
+  }
+  if (n !== 1) return text;
+  let out = text;
+  for (const [many, one] of ONE[lang] ?? []) out = out.replaceAll(many, one);
+  return out;
+}
+
 /** Builds a dictionary. Templates use {n}, {d}, {p}, {t}, {name}, {when}, {h} and {m}. */
 export function makeDict(words: Words): Dict {
   return {
     ...words,
-    heroCount: (n) => fill(words.heroCount, { n }),
-    homeCount: (n, when) => fill(words.homeCount, { n, when }),
+    heroCount: (n) => agree(words.htmlLang, Number(n), fill(words.heroCount, { n })),
+    homeCount: (n, when) => agree(words.htmlLang, Number(n), fill(words.homeCount, { n, when })),
     onSaleFrom: (d) => fill(words.onSaleFrom, { d }),
-    showings: (n) => fill(words.showings, { n }),
-    dates: (n) => fill(words.dates, { n }),
-    eventsCount: (n) => (n === 0 ? words.eventsNone : fill(words.eventsCount, { n })),
-    resultsCount: (n) => fill(words.resultsCount, { n }),
+    showings: (n) => agree(words.htmlLang, Number(n), fill(words.showings, { n })),
+    dates: (n) => agree(words.htmlLang, Number(n), fill(words.dates, { n })),
+    eventsCount: (n) => (n === 0 ? words.eventsNone : agree(words.htmlLang, Number(n), fill(words.eventsCount, { n }))),
+    resultsCount: (n) => agree(words.htmlLang, Number(n), fill(words.resultsCount, { n })),
     saveLabel: (title) => fill(words.saveLabel, { t: title }),
     unsaveLabel: (title) => fill(words.unsaveLabel, { t: title }),
     runsUntil: (d) => fill(words.runsUntil, { d }),
@@ -134,15 +164,15 @@ export function makeDict(words: Words): Dict {
     kr: (n) => fill(words.kr, { n }),
     followTitle: (name) => fill(words.followTitle, { name }),
     plan: { ...words.plan, make: (n) => fill(words.plan.make, { n }) },
-    filters: { ...words.filters, active: (n) => fill(words.filters.active, { n }) },
+    filters: { ...words.filters, active: (n) => agree(words.htmlLang, Number(n), fill(words.filters.active, { n })) },
     dayList: { ...words.dayList, more: (n) => fill(words.dayList.more, { n }) },
     film: {
       ...words.film,
       runtime: (m) => fill(words.film.runtime, { h: Math.floor(m / 60), m: m % 60 }),
       moreTimes: (n) => fill(words.film.moreTimes, { n }),
-      inCinemas: (n) => fill(words.film.inCinemas, { n }),
+      inCinemas: (n) => agree(words.htmlLang, Number(n), fill(words.film.inCinemas, { n })),
     },
-    theatre: { ...words.theatre, dates: (n) => fill(words.theatre.dates, { n }) },
-    vertical: { ...words.vertical, count: (n) => fill(words.vertical.count, { n }) },
+    theatre: { ...words.theatre, dates: (n) => agree(words.htmlLang, Number(n), fill(words.theatre.dates, { n })) },
+    vertical: { ...words.vertical, count: (n) => agree(words.htmlLang, Number(n), fill(words.vertical.count, { n })) },
   };
 }

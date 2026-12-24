@@ -16,9 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: say(lang, "Staðir: tónleikahús, leikhús og söfn á Íslandi", "Venues: halls, theatres and museums in Iceland"),
     description:
-      lang === "en"
-        ? "Concert halls, theatres, bars, museums and sports halls around Iceland, with everything on their programme. Open a venue for its dates."
-        : "Tónleikahús, leikhús, barir, söfn og íþróttahús um allt land, með öllu sem er á dagskrá. Opnaðu stað til að sjá dagskrá hans.",
+      say(lang, "Tónleikahús, leikhús, barir, söfn og íþróttahús um allt land, með öllu sem er á dagskrá. Opnaðu stað til að sjá dagskrá hans.", "Concert halls, theatres, bars, museums and sports halls around Iceland, with everything on their programme. Open a venue for its dates."),
     alternates: alternates("/stadir", lang), openGraph: openGraph({ path: "/stadir", lang }),
   };
 }
@@ -49,7 +47,7 @@ export default async function VenuesPage({ params, searchParams }: Props) {
           </Chip>
         ))}
       </nav>
-      <LazyMap points={points} frameClassName="h-72 sm:h-96" summary={lang === "en" ? `${points.length} venues on the map` : `${points.length} staðir á korti`} />
+      <LazyMap points={points} frameClassName="h-72 sm:h-96" summary={say(lang, "{n} staðir á korti", "{n} venues on the map", { n: points.length })} />
       <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {venues.map((v) => (
           <li key={v.id}>

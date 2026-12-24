@@ -43,13 +43,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const f = await load(key);
   if (!f) return { title: say(lang, "Mynd fannst ekki", "Film not found") };
   const s = t(lang).film;
-  const en = lang === "en";
   const path = `/bio/${filmSlug(f.key)}`;
   const title = fitTitle([f.title, say(lang, "sýningartímar í bíó", "showtimes in Icelandic cinemas")]);
   // Our own facts only; the synopsis is the distributor’s text and stays on the page.
   const facts = [formatGenreList(f.genres, lang), f.runtimeMinutes ? s.runtime(f.runtimeMinutes) : null, formatAgeRating(f.ageRating, lang)].filter(Boolean).join(" · ");
   const description = buildDescription([
-    en ? `${f.title}: showtimes for the next 14 days in ${s.inCinemas(f.cinemas.length)}.` : `${f.title}: sýningartímar næstu 14 daga í ${s.inCinemas(f.cinemas.length)}.`,
+    say(lang, "{title}: sýningartímar næstu 14 daga í {cinemas}.", "{title}: showtimes for the next 14 days in {cinemas}.", { title: f.title, cinemas: s.inCinemas(f.cinemas.length) }),
     facts ? `${facts}.` : null,
     say(lang, "Veldu tíma og keyptu miða hjá bíóinu.", "Pick a time and buy tickets from the cinema."),
   ]);

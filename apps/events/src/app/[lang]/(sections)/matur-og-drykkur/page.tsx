@@ -20,9 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
     title: say(lang, "Matur og drykkur: veitingastaðir og matarviðburðir", "Food and drink: restaurants and food events"),
-    description: lang === "en"
-      ? "Restaurants that take bookings online, with food events further down the page. A table is not held here: the link opens the restaurant booking page."
-      : "Veitingastaðir sem taka við bókunum á netinu. Matarviðburðir eru neðar á síðunni. Borð er ekki tekið frá hér: hlekkurinn fer á bókunarsíðu staðarins.",
+    description: say(lang, "Veitingastaðir sem taka við bókunum á netinu. Matarviðburðir eru neðar á síðunni. Borð er ekki tekið frá hér: hlekkurinn fer á bókunarsíðu staðarins.", "Restaurants that take bookings online, with food events further down the page. A table is not held here: the link opens the restaurant booking page."),
     alternates: alternates(category.path, lang),
     openGraph: openGraph({ path: category.path, lang }),
   };

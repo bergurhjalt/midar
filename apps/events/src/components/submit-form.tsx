@@ -81,6 +81,13 @@ const COPY = {
     error: "Check the highlighted fields.",
     rate: "Too many submissions today. Please try again tomorrow.",
   },
+  de: { event: "Die Veranstaltung", title: "Name der Veranstaltung", description: "Beschreibung", descriptionHint: "Was, wer und für wen. Wir veröffentlichen den Text unverändert.", date: "Datum", time: "Beginn um", endTime: "Ende um (optional)", hour: "Stunde", minute: "Minute", place: "Ort", venueName: "Name des Ortes", venueAddress: "Adresse", city: "Stadt", tickets: "Karten und Preis", ticketUrl: "Link zum Kartenverkauf", priceMin: "Preis ab (ISK)", priceMax: "Preis bis (ISK)", free: "Eintritt ohne Kartenverkauf", category: "Rubrik", pick: "Rubrik wählen", image: "Bild (JPG, PNG oder WebP, höchstens 3 MB)", imageHint: "Sie bestätigen, dass Sie das Bild veröffentlichen dürfen.", chooseImage: "Bild wählen", noImage: "Kein Bild gewählt", day: "Tag", month: "Monat", year: "Jahr", you: "Veranstalter", organizerName: "Name des Veranstalters", contactEmail: "E-Mail (wird nicht veröffentlicht)", send: "Absenden", ok: "Danke! Die Veranstaltung wird geprüft und nach der Freigabe veröffentlicht.", error: "Prüfen Sie die markierten Felder.", rate: "Heute zu viele Einsendungen. Versuchen Sie es morgen erneut." },
+  fr: { event: "L'événement", title: "Nom de l'événement", description: "Description", descriptionHint: "Quoi, qui et pour qui. Nous publions le texte tel quel.", date: "Date", time: "Commence à", endTime: "Se termine à (facultatif)", hour: "Heure", minute: "Minute", place: "Lieu", venueName: "Nom du lieu", venueAddress: "Adresse", city: "Ville", tickets: "Billets et prix", ticketUrl: "Lien de billetterie", priceMin: "Prix à partir de (ISK)", priceMax: "Prix jusqu'à (ISK)", free: "Entrée sans billetterie", category: "Catégorie", pick: "Choisir une catégorie", image: "Image (JPG, PNG ou WebP, 3 Mo maximum)", imageHint: "Vous confirmez avoir le droit de publier l'image.", chooseImage: "Choisir une image", noImage: "Aucune image choisie", day: "Jour", month: "Mois", year: "Année", you: "Organisateur", organizerName: "Nom de l'organisateur", contactEmail: "E-mail (non publié)", send: "Envoyer", ok: "Merci ! L'événement sera relu et publié une fois accepté.", error: "Vérifiez les champs signalés.", rate: "Trop d'envois aujourd'hui. Réessayez demain." },
+  es: { event: "El evento", title: "Nombre del evento", description: "Descripción", descriptionHint: "Qué, quién y para quién. Publicamos el texto tal cual.", date: "Fecha", time: "Empieza a las", endTime: "Termina a las (opcional)", hour: "Hora", minute: "Minuto", place: "Lugar", venueName: "Nombre del lugar", venueAddress: "Dirección", city: "Ciudad", tickets: "Entradas y precio", ticketUrl: "Enlace de venta", priceMin: "Precio desde (ISK)", priceMax: "Precio hasta (ISK)", free: "Entrada sin venta de entradas", category: "Categoría", pick: "Elige una categoría", image: "Imagen (JPG, PNG o WebP, máximo 3 MB)", imageHint: "Confirmas que puedes publicar la imagen.", chooseImage: "Elegir imagen", noImage: "Ninguna imagen elegida", day: "Día", month: "Mes", year: "Año", you: "Organizador", organizerName: "Nombre del organizador", contactEmail: "Correo (no se publica)", send: "Enviar", ok: "¡Gracias! El evento pasa a revisión y se publica cuando se aprueba.", error: "Revisa los campos marcados.", rate: "Demasiados envíos hoy. Inténtalo mañana." },
+  it: { event: "L'evento", title: "Nome dell'evento", description: "Descrizione", descriptionHint: "Cosa, chi e per chi. Pubblichiamo il testo così com'è.", date: "Data", time: "Inizia alle", endTime: "Finisce alle (facoltativo)", hour: "Ora", minute: "Minuto", place: "Luogo", venueName: "Nome del luogo", venueAddress: "Indirizzo", city: "Città", tickets: "Biglietti e prezzo", ticketUrl: "Link per i biglietti", priceMin: "Prezzo da (ISK)", priceMax: "Prezzo fino a (ISK)", free: "Ingresso senza vendita di biglietti", category: "Categoria", pick: "Scegli una categoria", image: "Immagine (JPG, PNG o WebP, massimo 3 MB)", imageHint: "Confermi di poter pubblicare l'immagine.", chooseImage: "Scegli immagine", noImage: "Nessuna immagine scelta", day: "Giorno", month: "Mese", year: "Anno", you: "Organizzatore", organizerName: "Nome dell'organizzatore", contactEmail: "Email (non pubblicata)", send: "Invia", ok: "Grazie! L'evento va in revisione e viene pubblicato dopo l'approvazione.", error: "Controlla i campi segnalati.", rate: "Troppi invii oggi. Riprova domani." },
+  pl: { event: "Wydarzenie", title: "Nazwa wydarzenia", description: "Opis", descriptionHint: "Co, kto i dla kogo. Publikujemy tekst bez zmian.", date: "Data", time: "Początek o", endTime: "Koniec o (opcjonalnie)", hour: "Godzina", minute: "Minuta", place: "Miejsce", venueName: "Nazwa miejsca", venueAddress: "Adres", city: "Miasto", tickets: "Bilety i cena", ticketUrl: "Link do sprzedaży", priceMin: "Cena od (ISK)", priceMax: "Cena do (ISK)", free: "Wstęp bez sprzedaży biletów", category: "Kategoria", pick: "Wybierz kategorię", image: "Zdjęcie (JPG, PNG lub WebP, maks. 3 MB)", imageHint: "Potwierdzasz, że możesz opublikować zdjęcie.", chooseImage: "Wybierz zdjęcie", noImage: "Nie wybrano zdjęcia", day: "Dzień", month: "Miesiąc", year: "Rok", you: "Organizator", organizerName: "Nazwa organizatora", contactEmail: "E-mail (niepublikowany)", send: "Wyślij", ok: "Dziękujemy! Wydarzenie trafia do sprawdzenia i pojawi się po akceptacji.", error: "Sprawdź zaznaczone pola.", rate: "Za dużo zgłoszeń dzisiaj. Spróbuj jutro." },
+  zh: { event: "活动", title: "活动名称", description: "说明", descriptionHint: "内容、主办方和适合对象。我们按原文发布。", date: "日期", time: "开始时间", endTime: "结束时间（可选）", hour: "小时", minute: "分钟", place: "场地", venueName: "场地名称", venueAddress: "地址", city: "城镇", tickets: "门票和价格", ticketUrl: "购票链接", priceMin: "最低价（ISK）", priceMax: "最高价（ISK）", free: "无需购票入场", category: "类别", pick: "选择类别", image: "图片（JPG、PNG 或 WebP，最大 3 MB）", imageHint: "你确认有权发布这张图片。", chooseImage: "选择图片", noImage: "未选择图片", day: "日", month: "月", year: "年", you: "主办方", organizerName: "主办方名称", contactEmail: "邮箱（不公开）", send: "提交", ok: "谢谢！活动会先审核，通过后发布。", error: "请检查标出的字段。", rate: "今天提交次数过多。请明天再试。" },
+  ja: { event: "イベント", title: "イベント名", description: "説明", descriptionHint: "内容、主催者、対象。文章はそのまま掲載します。", date: "日付", time: "開始", endTime: "終了（任意）", hour: "時", minute: "分", place: "会場", venueName: "会場名", venueAddress: "住所", city: "町", tickets: "チケットと料金", ticketUrl: "チケットのリンク", priceMin: "料金（下限、ISK）", priceMax: "料金（上限、ISK）", free: "チケット販売なしの入場", category: "カテゴリ", pick: "カテゴリを選ぶ", image: "画像（JPG、PNG、WebP、最大 3 MB）", imageHint: "画像を掲載する権利があることを確認します。", chooseImage: "画像を選ぶ", noImage: "画像が選ばれていません", day: "日", month: "月", year: "年", you: "主催者", organizerName: "主催者名", contactEmail: "メール（公開しません）", send: "送信", ok: "ありがとうございます。確認のあと、承認されれば掲載します。", error: "印の付いた欄を確認してください。", rate: "本日の送信が多すぎます。明日もう一度お試しください。" },
 };
 
 const field = "h-12 w-full rounded-md border border-line-strong bg-paper px-3 text-sm focus:border-fg focus:outline-none aria-[invalid=true]:border-accent";
@@ -97,10 +104,8 @@ function F({ name, text, bad, ...rest }: { name: string; text: string; bad: (n: 
   );
 }
 
-const MONTHS = {
-  is: ["janúar", "febrúar", "mars", "apríl", "maí", "júní", "júlí", "ágúst", "september", "október", "nóvember", "desember"],
-  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
-};
+const MONTH_LOCALE: Record<Lang, string> = { is: "is-IS", en: "en-GB", de: "de-DE", fr: "fr-FR", es: "es-ES", it: "it-IT", pl: "pl-PL", zh: "zh-Hans", ja: "ja-JP" };
+const monthNames = (lang: Lang) => Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(MONTH_LOCALE[lang], { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, i, 1))));
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
@@ -129,7 +134,7 @@ function DateSelects({ c, lang, bad }: { c: (typeof COPY)["is"]; lang: Lang; bad
         </select>
         <select aria-label={c.month} required value={m} onChange={(e) => setM(e.target.value)} aria-invalid={bad} className={select}>
           <option value="">{c.month}</option>
-          {forLang(lang, MONTHS).map((name, i) => (
+          {monthNames(lang).map((name, i) => (
             <option key={name} value={i + 1}>
               {name}
             </option>
@@ -163,7 +168,7 @@ export function SubmitForm({ categories }: { categories: { slug: string; name: s
   }
   const bad = (name: string) => (state.errors?.includes(name) ? true : undefined);
   return (
-    <form action={action} className="flex flex-col gap-8">
+    <form action={action} encType="multipart/form-data" className="flex flex-col gap-8">
       <input type="hidden" name="lang" value={lang} />
       <div aria-hidden className="absolute -left-[9999px] size-px overflow-hidden">
         <label>

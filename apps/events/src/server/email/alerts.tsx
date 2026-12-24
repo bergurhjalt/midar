@@ -3,6 +3,7 @@ import { getDb } from "@midar/db";
 import { sql } from "drizzle-orm";
 import { AlertEmail, emailCopy } from "@/emails/templates";
 import { localize, type Lang } from "@/lib/i18n";
+import { isLang } from "@/lib/locale";
 import { absoluteUrl } from "@/lib/site";
 import { formatWhen } from "@/lib/time";
 import { formatPrice } from "@/lib/format";
@@ -69,7 +70,7 @@ export async function sendAlerts(now = new Date()): Promise<AlertReport> {
   for (const row of r.rows) byContact.set(row.contact_id, [...(byContact.get(row.contact_id) ?? []), row]);
   const report: AlertReport = { contacts: byContact.size, events: 0, sent: 0 };
   for (const [contactId, rows] of byContact) {
-    const lang: Lang = rows[0]!.locale === "en" ? "en" : "is";
+    const lang: Lang = isLang(rows[0]!.locale) ? rows[0]!.locale : "is";
     const groups = new Map<string, Map<string, Row>>();
     for (const row of rows) {
       const g = groups.get(row.target_name) ?? new Map<string, Row>();

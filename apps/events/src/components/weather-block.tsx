@@ -42,9 +42,9 @@ function AuroraBanner({ weather, lang }: { weather: WeatherSnapshot; lang: Lang 
         {say(lang, "Norðurljós í kvöld", "Northern lights tonight")}
       </h2>
       <ul className="mt-2 flex flex-col gap-1 text-sm text-ink">
-        {activity != null ? <li>{say(lang, `Virkni ${activity} af 9`, `Activity ${activity} of 9`)}</li> : null}
-        {aurora.cloudPct != null ? <li>{say(lang, `Skýjahula um ${aurora.cloudPct}%`, `Cloud cover about ${aurora.cloudPct}%`)}</li> : null}
-        {aurora.darkness ? <li>{say(lang, `Dimmt eftir ${aurora.darkness}`, `Dark after ${aurora.darkness}`)}</li> : null}
+        {activity != null ? <li>{say(lang, "Virkni {n} af 9", "Activity {n} of 9", { n: activity })}</li> : null}
+        {aurora.cloudPct != null ? <li>{say(lang, "Skýjahula um {n}%", "Cloud cover about {n}%", { n: aurora.cloudPct })}</li> : null}
+        {aurora.darkness ? <li>{say(lang, "Dimmt eftir {time}", "Dark after {time}", { time: aurora.darkness })}</li> : null}
         {aurora.source === "noaa" ? <li>{say(lang, "Byggt á Kp-spá NOAA", "Based on the NOAA Kp forecast")}</li> : null}
         {aurora.brightMoon ? <li>{say(lang, "Tungl hátt á lofti, daufari ljós geta horfið í birtuna", "Bright moon, faint lights may be lost in the glow")}</li> : null}
       </ul>
@@ -60,7 +60,7 @@ function AuroraBanner({ weather, lang }: { weather: WeatherSnapshot; lang: Lang 
             >
               <span className="break-words font-semibold">{spot.name}</span>
               <span className="break-words text-sm text-ink-2">
-                {[spot.area, spot.km, spot.travel ? say(lang, `um ${spot.travel}`, `about ${spot.travel}`) : null].filter(Boolean).join(" · ")}
+                {[spot.area, spot.km, spot.travel ? say(lang, "um {travel}", "about {travel}", { travel: spot.travel }) : null].filter(Boolean).join(" · ")}
               </span>
             </UsageLink>
           </li>

@@ -7,7 +7,7 @@ import { forLang, say } from "@/lib/say";
 
 export const revalidate = 300;
 
-const INTRO = { is: "Grín, spuni og opnir hljóðnemar, á íslensku og ensku.", en: "Comedy, improv and open mics, in Icelandic and English." };
+const INTRO = { is: "Grín, spuni og opnir hljóðnemar, á íslensku og ensku.", en: "Comedy, improv and open mics, in Icelandic and English.", de: "Comedy, Impro und Open Mic, auf Isländisch und Englisch.", fr: "Humour, improvisation et micros ouverts, en islandais et en anglais.", es: "Comedia, improvisación y micrófonos abiertos, en islandés e inglés.", it: "Cabaret, improvvisazione e microfoni aperti, in islandese e in inglese.", pl: "Komedia, improwizacja i otwarte mikrofony, po islandzku i angielsku.", zh: "喜剧、即兴和开放麦，有冰岛语和英语场次。", ja: "コメディ、即興、オープンマイク。アイスランド語と英語の回があります。" };
 const category = categoryDef("uppistand")!;
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };

@@ -19,7 +19,7 @@ export default async function EveningOgImage({ params }: { params: Promise<{ slu
   const lang = toLang(l);
   const loaded = await loadEveningPlan(slug, {});
   const heading = say(lang, "Kvöldið þitt", "Your evening");
-  const steps = lang === "en" ? ["Dinner before", "The event", "After"] : ["Kvöldverður á undan", "Viðburðurinn", "Eftir á"];
+  const steps = [say(lang, "Kvöldverður á undan", "Dinner before"), say(lang, "Viðburðurinn", "The event"), say(lang, "Eftir á", "After")];
   const title = loaded.plan.kind === "plan" ? loaded.plan.event.title : SITE_NAME;
   const when =
     loaded.plan.kind === "plan"

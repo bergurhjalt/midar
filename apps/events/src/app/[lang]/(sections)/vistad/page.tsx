@@ -24,7 +24,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SavedPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
-  const en = lang === "en";
   const s = t(lang);
   const { plan } = await searchParams;
   const deviceId = await readDeviceId();
@@ -38,12 +37,10 @@ export default async function SavedPage({ params, searchParams }: Props) {
         eyebrow={say(lang, "Á þessu tæki", "On this device")}
         sub={
           n
-            ? en
-              ? `${n} saved ${n === 1 ? "event" : "events"}.`
-              : `${n} ${plural(n, "vistaður viðburður", "vistaðir viðburðir")}.`
-            : en
-              ? "Events you save with the heart show up here, on this device, without an account."
-              : "Viðburðir sem þú vistar með hjartanu birtast hér, á þessu tæki, án innskráningar."
+            ? lang === "is"
+              ? `${n} ${plural(n, "vistaður viðburður", "vistaðir viðburðir")}.`
+              : `${say(lang, "{n} vistaðir viðburðir.", n === 1 ? "{n} saved event." : "{n} saved events.", { n })}`
+            : say(lang, "Viðburðir sem þú vistar með hjartanu birtast hér, á þessu tæki, án innskráningar.", "Events you save with the heart show up here, on this device, without an account.")
         }
       >
         {s.nav.saved}

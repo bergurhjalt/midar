@@ -102,7 +102,6 @@ function pickMosaic(items: EventSummary[]): EventSummary[] {
 
 export default async function HomePage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
-  const en = lang === "en";
   const s = t(lang);
   const raw = await searchParams;
   const parsed = parsePageParams(raw);
@@ -219,7 +218,7 @@ export default async function HomePage({ params, searchParams }: Props) {
             className="w-full min-[1440px]:w-auto"
             tabs={WHEN.map((key) => ({
               href: href({ when: key, day: undefined }),
-              text: key === "ikvold" ? s.tonight : key === "helgin" ? (en ? "Weekend" : s.weekend) : s.today,
+              text: key === "ikvold" ? s.tonight : key === "helgin" ? s.weekend : s.today,
               active: when === key,
             }))}
           />
@@ -235,7 +234,7 @@ export default async function HomePage({ params, searchParams }: Props) {
       </Container>
 
       <p className="sr-only" aria-live="polite">
-        {parsed.filters.q || filters.region || filters.price || filters.kids ? (en ? `${featured.length} events` : `${featured.length} viðburðir`) : ""}
+        {parsed.filters.q || filters.region || filters.price || filters.kids ? s.resultsCount(featured.length) : ""}
       </p>
       <Container>
         {parsed.view === "kort" && !dinner ? (

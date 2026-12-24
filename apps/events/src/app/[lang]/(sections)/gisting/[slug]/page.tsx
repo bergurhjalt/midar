@@ -20,18 +20,17 @@ type Props = { params: Promise<{ lang: string; slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
-  const en = lang === "en";
   const place = stayBySlug(slug);
   if (!place) return { title: say(lang, "Gisting fannst ekki", "Stay not found") };
   const name = plainDashes(place.name);
   const line = stayLine(place, lang);
   const [kind] = line.split(" · ");
-  const title = fitTitle([name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), place.city]);
+  const title = fitTitle([name, kind?.toLocaleLowerCase(lang === "is" ? "is-IS" : lang === "en" ? "en-GB" : lang), place.city]);
   const description = buildDescription([
     `${name}: ${line}.`,
     place.phone ? `${say(lang, "Sími", "Phone")} ${place.phone}.` : null,
     say(lang, "Herbergi eru ekki bókuð hér: síðan vísar á vef staðarins.", "Rooms are not booked here: the page links to the place’s own website."),
-    staySnapshot.places.some((other) => other.id !== place.id && other.city && other.city === place.city) ? (en ? `Other places to stay in ${place.city} are listed on the page.` : `Aðrir gististaðir í sama bæ eru á síðunni.`) : null,
+    staySnapshot.places.some((other) => other.id !== place.id && other.city && other.city === place.city) ? say(lang, "Aðrir gististaðir í sama bæ eru á síðunni.", "Other places to stay in {city} are listed on the page.", { city: place.city ?? "" }) : null,
   ]);
   const path = `/gisting/${slug}`;
   return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description }) };

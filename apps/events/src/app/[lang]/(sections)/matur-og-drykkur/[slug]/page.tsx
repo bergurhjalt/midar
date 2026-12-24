@@ -38,7 +38,6 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
-  const en = lang === "en";
   const place = restaurantBySlug(slug);
   if (!place) return { title: say(lang, "Staður fannst ekki", "Restaurant not found") };
   const line = restaurantLine(place, lang);
@@ -46,13 +45,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const town = place.city && !/^\d+\s+staðsetningar$/i.test(place.city) ? place.city : null;
   const locationTotal = locationCount(place.street) ?? locationCount(place.city);
   const locations = locationTotal ? locationCountLabel(locationTotal, lang) : null;
-  const title = fitTitle([place.name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), town, locations, place.street && !locations ? place.street : null]);
+  const title = fitTitle([place.name, kind?.toLocaleLowerCase(lang === "zh" ? "zh-Hans" : lang === "ja" ? "ja-JP" : lang === "is" ? "is-IS" : lang === "en" ? "en-GB" : lang), town, locations, place.street && !locations ? place.street : null]);
   const hours = formatOpeningHours(place.openingHours, lang);
   const action = bookingAction(place);
   const description = buildDescription([
     `${place.name}: ${line}.`,
     hours ? `${say(lang, "Opnunartími", "Opening hours")}: ${hours}.` : null,
-    action?.kind === "book" ? `${en ? action.labelEn : action.labelIs}.` : null,
+    action?.kind === "book" ? `${say(lang, action.labelIs, action.labelEn)}.` : null,
     say(lang, "Viðburðir í nágrenninu í kvöld eru á síðunni.", "Events nearby tonight are listed on the page."),
   ]);
   const path = `/matur-og-drykkur/${slug}`;
@@ -149,7 +148,7 @@ export default async function RestaurantPage({ params }: Props) {
               <GeneratedPoster title={place.name} line={placeName(place.city)} category="matur-og-drykkur" lang={lang} />
             </div>
           )}
-          <h1 lang={lang === "en" ? "en" : "is"} className="plakat mt-5 max-w-full text-[clamp(2rem,8vw,4rem)] leading-[1.05] [overflow-wrap:anywhere] hyphens-auto">{place.name}</h1>
+          <h1 lang={lang} className="plakat mt-5 max-w-full text-[clamp(2rem,8vw,4rem)] leading-[1.05] [overflow-wrap:anywhere] hyphens-auto">{place.name}</h1>
           <p className="mt-3 max-w-[65ch] text-[17px] leading-6 text-ink-2">{restaurantLine(place, lang)}</p>
           {hours ? (
             <section className="mt-4" aria-labelledby="opnunartimi">

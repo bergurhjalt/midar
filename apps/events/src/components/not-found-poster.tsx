@@ -24,6 +24,13 @@ const COPY = {
     home: "Go to the front page",
     tonight: "Tonight",
   },
+  de: { head: `Seite nicht gefunden · ${SITE_NAME}`, title: "Seite nicht gefunden", sub: "Der Link ist veraltet oder falsch geschrieben. Versuchen Sie die Suche oder gehen Sie zur Startseite.", label: "Veranstaltungen, Orte und Künstler suchen", search: "Veranstaltungen suchen", home: "Zur Startseite", tonight: "Heute Abend" },
+  fr: { head: `Page introuvable · ${SITE_NAME}`, title: "Page introuvable", sub: "Le lien est périmé ou mal écrit. Essayez la recherche ou allez à l'accueil.", label: "Chercher des événements, des lieux et des artistes", search: "Chercher des événements", home: "Aller à l'accueil", tonight: "Ce soir" },
+  es: { head: `Página no encontrada · ${SITE_NAME}`, title: "Página no encontrada", sub: "El enlace está caducado o mal escrito. Prueba la búsqueda o ve a la portada.", label: "Buscar eventos, lugares y artistas", search: "Buscar eventos", home: "Ir a la portada", tonight: "Esta noche" },
+  it: { head: `Pagina non trovata · ${SITE_NAME}`, title: "Pagina non trovata", sub: "Il link è scaduto o scritto male. Prova la ricerca o vai alla home.", label: "Cerca eventi, luoghi e artisti", search: "Cerca eventi", home: "Vai alla home", tonight: "Stasera" },
+  pl: { head: `Nie znaleziono strony · ${SITE_NAME}`, title: "Nie znaleziono strony", sub: "Link jest nieaktualny albo źle wpisany. Spróbuj wyszukiwania albo wróć na stronę główną.", label: "Szukaj wydarzeń, miejsc i artystów", search: "Szukaj wydarzeń", home: "Wróć na stronę główną", tonight: "Dziś wieczorem" },
+  zh: { head: `找不到页面 · ${SITE_NAME}`, title: "找不到页面", sub: "链接已过期或写错了。试试搜索，或回到首页。", label: "搜索活动、场地和艺人", search: "搜索活动", home: "回到首页", tonight: "今晚" },
+  ja: { head: `ページが見つかりません · ${SITE_NAME}`, title: "ページが見つかりません", sub: "リンクが古いか、入力が違います。検索するか、トップへ戻ってください。", label: "イベント、会場、アーティストを検索", search: "イベントを検索", home: "トップへ", tonight: "今夜" },
 };
 
 /** The browser tab title for the 404 page, set through generateMetadata in both not-found files. */

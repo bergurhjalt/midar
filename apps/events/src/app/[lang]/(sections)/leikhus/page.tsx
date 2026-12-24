@@ -23,9 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
     title: say(lang, "Leikhús: sýningar á fjölunum með öllum dagsetningum", "Theatre: productions on stage and every date"),
-    description: lang === "en"
-      ? "Every production on stage, with all its dates. Theatres, times and ticket links as each theatre publishes them. Filter by theatre."
-      : "Allar sýningar á fjölunum, með öllum dagsetningum. Leikhús, tímar og miðasala eins og hvert leikhús birtir þau. Síaðu eftir leikhúsi.",
+    description: say(lang, "Allar sýningar á fjölunum, með öllum dagsetningum. Leikhús, tímar og miðasala eins og hvert leikhús birtir þau. Síaðu eftir leikhúsi.", "Every production on stage, with all its dates. Theatres, times and ticket links as each theatre publishes them. Filter by theatre."),
     alternates: alternates("/leikhus", lang),
     openGraph: openGraph({ path: "/leikhus", lang }),
   };

@@ -8,17 +8,17 @@ import { buttonClass, cn } from "./ui";
 import { say } from "@/lib/say";
 
 function panelTitle(name: string, lang: Lang, kind: BookingAction["kind"] | null): string {
-  if (kind === "call") return lang === "is" ? `Hringja í ${name}` : `Call ${name}`;
-  if (kind === "website") return lang === "is" ? `Vefsíða ${name}` : `${name} website`;
-  return lang === "is" ? `Pantaðu borð hjá ${name}` : `Book a table at ${name}`;
+  if (kind === "call") return say(lang, "Hringja í {name}", "Call {name}", { name });
+  if (kind === "website") return say(lang, "Vefsíða {name}", "{name} website", { name });
+  return say(lang, "Pantaðu borð hjá {name}", "Book a table at {name}", { name });
 }
 
 function finePrint(action: BookingAction | null, lang: Lang, provider: "dineout" | "noona" | null): string | null {
   if (!action) return null;
   if (action.kind === "book") {
     const name = bookingProviderName(provider);
-    if (lang !== "is") return `Opens the booking page${name ? ` on ${name}` : ""}. miðar does not hold tables.`;
-    return `Opnar bókunarsíðu${name ? ` hjá ${name}` : ""}. miðar tekur ekki frá borð.`;
+    if (name) return say(lang, "Opnar bókunarsíðu hjá {name}. miðar tekur ekki frá borð.", "Opens the booking page on {name}. miðar does not hold tables.", { name });
+    return say(lang, "Opnar bókunarsíðu. miðar tekur ekki frá borð.", "Opens the booking page. miðar does not hold tables.");
   }
   if (action.kind === "call") return say(lang, "Þessi staður tekur ekki við bókun á netinu. Hringdu til að spyrja um borð.", "This place has no online booking. Call to ask for a table.");
   return say(lang, "Þessi staður tekur ekki við bókun á netinu. Vefsíðan er næsta skref.", "This place has no online booking. The website is the next step.");
@@ -104,26 +104,20 @@ export function RestaurantBookingBar({
   locationChoices: { label: string; href: string }[];
   phone: string | null;
 }) {
-  const en = lang === "en";
+  const providerLine = bookingProviderLine(provider, lang);
   const sub =
     action.kind === "book"
-      ? bookingProviderLine(provider, lang)
-        ? en
-          ? `Table booking ${bookingProviderLine(provider, lang)}`
-          : `Borðapöntun ${bookingProviderLine(provider, lang)}`
-        : en
-          ? "Table booking"
-          : "Borðapöntun"
+      ? providerLine
+        ? `${say(lang, "Borðapöntun", "Table booking")} ${providerLine}`
+        : say(lang, "Borðapöntun", "Table booking")
       : action.kind === "call"
         ? phone
-        : en
-          ? "Restaurant website"
-          : "Vefsíða staðarins";
+        : say(lang, "Vefsíða staðarins", "Restaurant website");
   return (
     <div
       data-restaurant-bar=""
       role="region"
-      aria-label={en ? `Table booking at ${name}` : `Borðapöntun hjá ${name}`}
+      aria-label={say(lang, "Borðapöntun hjá {name}", "Table booking at {name}", { name })}
       className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line-strong bg-paper px-4 py-3 sm:hidden"
       style={{ minHeight: "var(--book-bar-h)" }}
     >

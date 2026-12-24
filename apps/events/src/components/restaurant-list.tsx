@@ -59,7 +59,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
         <Link href={href({ eldhus: undefined })} className={`inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-sm border px-3 text-sm font-semibold ${!cuisine ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{say(lang, "Allur matur", "All food")}</Link>
         {cuisines.map((key) => {
           const label = cuisineLabel(key, lang);
-          const titled = label.charAt(0).toLocaleUpperCase(lang === "is" ? "is-IS" : "en-GB") + label.slice(1);
+          const titled = label.charAt(0).toLocaleUpperCase(lang === "zh" ? "zh-Hans" : lang === "ja" ? "ja-JP" : lang === "is" ? "is-IS" : lang === "en" ? "en-GB" : lang) + label.slice(1);
           return (
             <Link key={key} href={href({ eldhus: key })} className={`inline-flex h-12 shrink-0 items-center whitespace-nowrap rounded-sm border px-3 text-sm font-semibold ${cuisine === key ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{titled}</Link>
           );

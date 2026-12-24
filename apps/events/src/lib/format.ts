@@ -1,5 +1,18 @@
 import { t, type Lang } from "./i18n";
+import { say } from "./say";
 import { formatDate, formatDateHeading } from "./time";
+
+const AGE: Record<Lang, { all: string; unrated: string; under: string }> = {
+  is: { all: "Leyfð", unrated: "Óákveðið", under: "Bönnuð innan {age} ára" },
+  en: { all: "All ages", unrated: "Not yet rated", under: "Not suitable under {age}" },
+  de: { all: "Für alle freigegeben", unrated: "Noch nicht freigegeben", under: "Nicht geeignet unter {age}" },
+  fr: { all: "Tous publics", unrated: "Pas encore classé", under: "Interdit aux moins de {age} ans" },
+  es: { all: "Apta para todos", unrated: "Sin clasificar", under: "No apta para menores de {age}" },
+  it: { all: "Adatto a tutti", unrated: "Non ancora classificato", under: "Non adatto sotto i {age} anni" },
+  pl: { all: "Dla wszystkich", unrated: "Jeszcze bez kategorii", under: "Niedozwolone poniżej {age} lat" },
+  zh: { all: "适合所有年龄", unrated: "尚未分级", under: "{age} 岁以下不宜" },
+  ja: { all: "全年齢対象", unrated: "未審査", under: "{age} 歳未満は不可" },
+};
 
 export { plural } from "./i18n";
 export { plainDashes } from "./plain-dashes";
@@ -17,7 +30,23 @@ const NUMBER_LOCALE: Record<Lang, string> = {
   ja: "ja-JP",
 };
 
-const ISK = Object.fromEntries(Object.entries(NUMBER_LOCALE).map(([lang, locale]) => [lang, new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })])) as Record<Lang, Intl.NumberFormat>;
+const ISK = Object.fromEntries(
+  Object.entries(NUMBER_LOCALE).map(([lang, locale]) => {
+    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+    const sample = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(10000);
+    const separator = sample.replace(/\d/g, "")[0] ?? "";
+    return [
+      lang,
+      {
+        format(n: number) {
+          const raw = format.format(n);
+          if (!separator || n < 1000 || n >= 10000 || raw.includes(separator)) return raw;
+          return `${raw.slice(0, 1)}${separator}${raw.slice(1)}`;
+        },
+      },
+    ];
+  }),
+) as Record<Lang, { format(n: number): string }>;
 
 /** A genre word is title case when every word starts with a capital, as the source wrote it. */
 function isTitleCase(value: string): boolean {
@@ -83,15 +112,15 @@ const GENRE_EN: Record<string, string> = {
 export function formatGenreList(genres: string[], lang: Lang = "is"): string {
   const clean = genres.map((genre) => genre.trim()).filter(Boolean);
   if (clean.length === 0) return "";
-  const locale = lang === "en" ? "en-GB" : "is";
-  const words = lang === "en"
-    ? [...new Set(clean.flatMap((genre) => {
+  const locale = lang === "zh" ? "zh-Hans" : lang === "ja" ? "ja-JP" : lang === "en" ? "en-GB" : lang === "is" ? "is-IS" : lang;
+  const words = lang === "is"
+    ? clean
+    : [...new Set(clean.flatMap((genre) => {
         const mapped = GENRE_EN[genre.toLocaleLowerCase("is")];
-        if (mapped) return [mapped];
-        // Only a genre we can name in English; an Icelandic word or a series name ("Skvísubíó") is left out.
+        if (mapped) return [say(lang, mapped, mapped)];
+        // Only a genre we can name; an Icelandic word or a series name ("Skvísubíó") is left out.
         return [];
-      }))]
-    : clean;
+      }))];
   if (words.length === 0) return "";
   if (lang === "en" && words.every(isTitleCase)) return words.join(", ");
   const text = words.map((genre) => genre.toLocaleLowerCase(locale)).join(", ");
@@ -134,12 +163,22 @@ export function formatPrice(min: number | null | undefined, max: number | null |
  */
 export function formatDateRange(from: Date, to: Date, lang: Lang = "is"): string {
   if (from.toISOString().slice(0, 10) === to.toISOString().slice(0, 10)) return formatDate(from, lang);
-  const word = ({ is: "til", en: "to", de: "bis", fr: "au", es: "a", it: "al", pl: "do", zh: "至", ja: "から" } as Record<Lang, string>)[lang];
   if (from.getUTCFullYear() === to.getUTCFullYear() && from.getUTCMonth() === to.getUTCMonth()) {
     const day = from.getUTCDate();
-    return `${lang === "en" ? day : `${day}.`} ${word} ${formatDate(to, lang)}`;
+    const end = formatDate(to, lang);
+    if (lang === "is") return `${day}. til ${end}`;
+    if (lang === "en") return `${day} to ${end}`;
+    if (lang === "de") return `${day}. bis ${end}`;
+    if (lang === "fr") return `du ${day} au ${end}`;
+    if (lang === "es") return `del ${day} al ${end}`;
+    if (lang === "it") return `dal ${day} al ${end}`;
+    if (lang === "pl") return `od ${day} do ${end}`;
+    if (lang === "zh") return `${formatDateHeading(from, lang)}至${formatDateHeading(to, lang)}`;
+    return `${formatDateHeading(from, lang)}から${formatDateHeading(to, lang)}`;
   }
-  return `${formatDateHeading(from, lang)} ${word} ${formatDateHeading(to, lang)}`;
+  const word = ({ is: "til", en: "to", de: "bis", fr: "au", es: "a", it: "al", pl: "do", zh: "至", ja: "から" } as Record<Lang, string>)[lang];
+  const gap = lang === "zh" || lang === "ja" ? "" : " ";
+  return `${formatDateHeading(from, lang)}${gap}${word}${gap}${formatDateHeading(to, lang)}`;
 }
 
 /**
@@ -150,10 +189,10 @@ export function formatAgeRating(rating: string | null | undefined, lang: Lang = 
   const value = rating?.trim();
   if (!value) return null;
   if (lang === "is") return value;
-  if (/^leyfð/i.test(value)) return "All ages";
-  if (/^óákveðið/i.test(value)) return "Not yet rated";
+  if (/^leyfð/i.test(value)) return AGE[lang].all;
+  if (/^óákveðið/i.test(value)) return AGE[lang].unrated;
   const age = /^bönnuð innan (\d+)/i.exec(value)?.[1];
-  return age ? `Not suitable under ${age}` : value;
+  return age ? AGE[lang].under.replace("{age}", age) : value;
 }
 
 /** Ticket sellers we link to, by host, named as they name themselves. Other hosts show the bare host. */

@@ -44,6 +44,8 @@ export type EveningPlan = {
   id: string;
   titleIs: string;
   titleEn: string;
+  /** Title in each site language. titleIs and titleEn stay for the Icelandic and English pages. */
+  titles: Record<Lang, string>;
   /** The place named after the colon in titleIs, and "en" when the source only has an English name for it. */
   placeIs: string | null;
   placeIsLang: "en" | null;
@@ -203,8 +205,10 @@ function pointForPlace(place: Restaurant): { lat: number; lng: number } | null {
 
 function foodWord(cuisine: string | null, lang: Lang): string {
   const first = cuisine?.split(";")[0]?.trim().toLowerCase() ?? "";
-  const table = lang === "en" ? FOOD_EN : FOOD_IS;
-  return table[first] ?? (say(lang, "Matur", "Dinner"));
+  const english = FOOD_EN[first];
+  if (lang === "is") return FOOD_IS[first] ?? say(lang, "Matur", "Dinner");
+  if (english) return say(lang, FOOD_IS[first] ?? english, english);
+  return say(lang, "Matur", "Dinner");
 }
 
 function eventWord(category: string | null, lang: Lang): string {
@@ -218,7 +222,10 @@ function eventWord(category: string | null, lang: Lang): string {
 
 function areaPhrase(place: Restaurant, lang: Lang): string {
   if (place.postcode === "101") return say(lang, "í miðbænum", "in the city centre");
-  if (place.city) return lang === "en" ? `in ${place.city}` : `: ${place.city}`;
+  if (place.city) {
+    if (lang === "is") return `: ${place.city}`;
+    return say(lang, "í {city}", "in {city}", { city: place.city });
+  }
   return "";
 }
 
@@ -303,6 +310,17 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
       id: `${pair.place.website}-${pair.event.slug}-${index}`,
       titleIs: planTitle(pair.place, pair.event, "is"),
       titleEn: planTitle(pair.place, pair.event, "en"),
+      titles: {
+        is: planTitle(pair.place, pair.event, "is"),
+        en: planTitle(pair.place, pair.event, "en"),
+        de: planTitle(pair.place, pair.event, "de"),
+        fr: planTitle(pair.place, pair.event, "fr"),
+        es: planTitle(pair.place, pair.event, "es"),
+        it: planTitle(pair.place, pair.event, "it"),
+        pl: planTitle(pair.place, pair.event, "pl"),
+        zh: planTitle(pair.place, pair.event, "zh"),
+        ja: planTitle(pair.place, pair.event, "ja"),
+      },
       placeIs: pair.event.venueName || pair.place.name || null,
       placeIsLang: isEnglishOnly(pair.event.venueName || pair.place.name) ? "en" : null,
       picture: filePicture(pair.place.image, `${pair.place.name} / ${pair.place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`) ?? pair.event.picture,

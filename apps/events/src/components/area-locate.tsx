@@ -1,6 +1,6 @@
 "use client";
 
-import type { Lang } from "@/lib/locale";
+import { localize, type Lang } from "@/lib/locale";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { say } from "@/lib/say";
@@ -43,7 +43,7 @@ export function AreaLocate({ lang, query }: { lang: Lang; query: string }) {
               const town = nearestTown(pos.coords.latitude, pos.coords.longitude);
               const params = new URLSearchParams(query);
               params.set("svaedi", town);
-              router.push(`${lang === "en" ? "/en/ideas" : "/hugmyndir"}?${params.toString()}`);
+              router.push(`${localize("/hugmyndir", lang)}?${params.toString()}`);
             },
             () => setNote(say(lang, "Staðsetning var ekki leyfð. Sýni Reykjavík.", "Location was not shared. Showing Reykjavík.")),
           );

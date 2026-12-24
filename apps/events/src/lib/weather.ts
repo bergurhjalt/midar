@@ -315,9 +315,7 @@ export function moodLine(mood: Mood | null, lang: Lang): string | null {
 }
 
 export function forecastCredit(fetchedClock: string, lang: Lang): string {
-  return lang === "is"
-    ? `Veðurspá: Veðurstofa Íslands, sótt ${fetchedClock}`
-    : say(lang, `Veðurspá: Veðurstofa Íslands, sótt ${fetchedClock}`, `Forecast: Icelandic Met Office, fetched ${fetchedClock}`);
+  return say(lang, "Veðurspá: Veðurstofa Íslands, sótt {time}", "Forecast: Icelandic Met Office, fetched {time}", { time: fetchedClock });
 }
 
 export function daylightLine(day: string, area: string | null | undefined, lang: Lang, region?: string | null): string | null {
@@ -326,9 +324,7 @@ export function daylightLine(day: string, area: string | null | undefined, lang:
   const centre = centreForPlace(area, region);
   const times = daylightAt(day, centre.lat, centre.lng);
   if (!times) return null;
-  return lang === "is"
-    ? `Birta í dag (${town}) ${times.sunrise} til ${times.sunset}`
-    : say(lang, `Birta í dag (${town}) ${times.sunrise} til ${times.sunset}`, `Daylight today (${town}) ${times.sunrise} to ${times.sunset}`);
+  return say(lang, "Birta í dag ({town}) {from} til {to}", "Daylight today ({town}) {from} to {to}", { town, from: times.sunrise, to: times.sunset });
 }
 
 function clockToMin(clock: string | null): number | null {
@@ -407,7 +403,7 @@ export function rankedDarkSpots(area: string | null | undefined, lang: Lang, reg
       const km = metres / 1000;
       const walk = walkMinutes(centre.lat, centre.lng, spot.lat, spot.lng);
       const travel = walk > 25 ? walkLabel(walk, lang) : null;
-      const kmText = lang === "en" ? `${km.toFixed(1)} km` : `${km.toFixed(1).replace(".", ",")} km`;
+      const kmText = kmLabel(km, lang);
       return { ...spot, km: kmText, travel, distance: metres };
     })
     .sort((a, b) => a.distance - b.distance)
@@ -441,7 +437,7 @@ export function warmUpPlaces(area: string | null | undefined, now: Date, lang: L
       id: place.id,
       name: place.name,
       href: place.website,
-      km: lang === "en" ? `${km.toFixed(1)} km` : `${km.toFixed(1).replace(".", ",")} km`,
+      km: kmLabel(km, lang),
       distance,
     });
   }
@@ -455,7 +451,7 @@ export function warmUpPlaces(area: string | null | undefined, now: Date, lang: L
       id: event.slug,
       name: event.title,
       href: `/vidburdir/${event.slug}`,
-      km: lang === "en" ? `${km.toFixed(1)} km` : `${km.toFixed(1).replace(".", ",")} km`,
+      km: kmLabel(km, lang),
       distance,
     });
   }
@@ -472,12 +468,20 @@ export function warmUpPlaces(area: string | null | undefined, now: Date, lang: L
     .map(({ distance: _distance, ...place }) => place);
 }
 
+function kmLabel(km: number, lang: Lang): string {
+  const dot = lang === "en" || lang === "zh" || lang === "ja";
+  const value = km.toFixed(1);
+  return `${dot ? value : value.replace(".", ",")} km`;
+}
+
 export function forecastUrl(stationId: number, lang: Lang): string {
-  return `${FORECAST_URL}&lang=${lang === "en" ? "en" : "is"}&ids=${stationId}`;
+  const apiLang = lang === "en" ? "en" : "is";
+  return `${FORECAST_URL}&lang=${apiLang}&ids=${stationId}`;
 }
 
 export function auroraUrl(lang: Lang): string {
-  return lang === "en" ? `${AURORA_URL}&lang=en` : AURORA_URL;
+  if (lang === "en") return `${AURORA_URL}&lang=en`;
+  return AURORA_URL;
 }
 
 export { hourStamp };

@@ -3,9 +3,10 @@ import type { Lang } from "@/lib/i18n";
 import { forLang } from "@/lib/say";
 import { cn } from "../ui";
 
-const DAY = { is: new Intl.DateTimeFormat("is-IS", { day: "numeric", timeZone: "UTC" }), en: new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "UTC" }) };
-const MONTH = { is: new Intl.DateTimeFormat("is-IS", { month: "short", timeZone: "UTC" }), en: new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }) };
-const WEEKDAY = { is: new Intl.DateTimeFormat("is-IS", { weekday: "long", timeZone: "UTC" }), en: new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }) };
+const DATE_LOCALE: Record<Lang, string> = { is: "is-IS", en: "en-GB", de: "de-DE", fr: "fr-FR", es: "es-ES", it: "it-IT", pl: "pl-PL", zh: "zh-Hans", ja: "ja-JP" };
+const DAY = Object.fromEntries(Object.entries(DATE_LOCALE).map(([lang, locale]) => [lang, new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: "UTC" })])) as Record<Lang, Intl.DateTimeFormat>;
+const MONTH = Object.fromEntries(Object.entries(DATE_LOCALE).map(([lang, locale]) => [lang, new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" })])) as Record<Lang, Intl.DateTimeFormat>;
+const WEEKDAY = Object.fromEntries(Object.entries(DATE_LOCALE).map(([lang, locale]) => [lang, new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" })])) as Record<Lang, Intl.DateTimeFormat>;
 
 /**
  * The poster drawn when no real picture exists (DESIGN.md §6, "Generated poster"): the category ink

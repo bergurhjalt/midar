@@ -22,9 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
     title: say(lang, "Gisting á Íslandi: hótel og gistiheimili með vef", "Stays in Iceland: hotels and guest houses listed"),
-    description: lang === "en"
-      ? "Hotels and guest houses in Iceland that publish their own website. Rooms are not booked here: each page links to the place’s own site."
-      : "Hótel og gistiheimili á Íslandi sem birta eigin vef. Herbergi eru ekki bókuð hér: hver síða vísar á vef staðarins sjálfs.",
+    description: say(lang, "Hótel og gistiheimili á Íslandi sem birta eigin vef. Herbergi eru ekki bókuð hér: hver síða vísar á vef staðarins sjálfs.", "Hotels and guest houses in Iceland that publish their own website. Rooms are not booked here: each page links to the place’s own site."),
     alternates: alternates("/gisting", lang), openGraph: openGraph({ path: "/gisting", lang }),
   };
 }

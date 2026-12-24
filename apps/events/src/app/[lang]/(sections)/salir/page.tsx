@@ -36,7 +36,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function HallsPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
-  const en = lang === "en";
   const raw = (await searchParams).svaedi;
   const area = Array.isArray(raw) ? raw[0] : raw;
   const partner = arvoConciergeEnabled() ? await searchArvo({ category: "venue", limit: 20 }).catch(() => []) : [];
@@ -71,7 +70,7 @@ export default async function HallsPage({ params, searchParams }: Props) {
                   href={`/stadir/${venue.slug}`}
                   lang={lang}
                   title={displayName(venue.name)}
-                  lines={[[city, venue.upcomingCount ? (en ? `${venue.upcomingCount} upcoming` : `${venue.upcomingCount} á dagskrá`) : null].filter(Boolean).join(" · ")]}
+                  lines={[[city, venue.upcomingCount ? say(lang, "{n} á dagskrá", "{n} upcoming", { n: venue.upcomingCount }) : null].filter(Boolean).join(" · ")]}
                   picture={venue.picture}
                   fit={logo || (venue.picture?.width ?? 0) < (venue.picture?.height ?? 0) ? "contain" : "cover"}
                   poster={{ category: "tonlist", line: city }}

@@ -2,25 +2,26 @@ import { CalendarCheck, ExternalLink as ExternalIcon, Phone } from "lucide-react
 import type { BookingAction } from "@/lib/booking";
 import { bookingProviderLine, bookingProviderName } from "@/lib/booking";
 import type { Lang } from "@/lib/i18n";
+import { say } from "@/lib/say";
 import { ExternalLink } from "./external-link";
 import { buttonClass, cn } from "./ui";
 
 export type BookingChoice = { label: string; href: string };
 
 function visibleLabel(action: BookingAction, lang: Lang): string {
-  return lang === "en" ? action.labelEn : action.labelIs;
+  return say(lang, action.labelIs, action.labelEn);
 }
 
 function accessibleName(action: BookingAction, lang: Lang, placeName?: string, provider?: "dineout" | "noona" | null): string {
   const label = visibleLabel(action, lang);
   const providerName = bookingProviderName(provider ?? null);
+  const tab = say(lang, "opnast í nýjum flipa", "opens in a new tab");
   if (action.kind === "book" && placeName) {
-    if (lang === "en") return `${label} at ${placeName}${providerName ? ` on ${providerName}` : ""} (opens in a new tab)`;
-    return `${label} hjá ${placeName}${providerName ? ` á ${providerName}` : ""} (opnast í nýjum flipa)`;
+    const at = say(lang, "hjá {name}", "at {name}", { name: placeName });
+    const on = providerName ? ` ${say(lang, "á {name}", "on {name}", { name: providerName })}` : "";
+    return `${label} ${at}${on} (${tab})`;
   }
-  if (action.href.startsWith("http")) {
-    return lang === "en" ? `${label} (opens in a new tab)` : `${label} (opnast í nýjum flipa)`;
-  }
+  if (action.href.startsWith("http")) return `${label} (${tab})`;
   return label;
 }
 

@@ -3,7 +3,7 @@ import bookingSnapshot from "../data/booking-restaurants.json";
 import type { Lang } from "./i18n";
 import { inIceland } from "./in-iceland";
 import { formatAddress, placeName } from "./place-name";
-import { forLang, say } from "./say";
+import { say } from "./say";
 
 export type Restaurant = {
   id: string;
@@ -207,9 +207,9 @@ export function cuisinePhrase(raw: string, lang: Lang): string {
     .map((part) => {
       const key = part.toLowerCase();
       const phrase = CUISINE_PHRASE[key];
-      if (phrase) return { text: forLang(lang, phrase), adjective: Boolean(phrase.adjective) };
+      if (phrase) return { text: say(lang, phrase.is, phrase.en), adjective: Boolean(phrase.adjective) };
       const known = CUISINE[key];
-      return { text: known ? forLang(lang, known) : part.replaceAll("_", " "), adjective: false };
+      return { text: known ? say(lang, known.is, known.en) : part.replaceAll("_", " "), adjective: false };
     });
   if (parts.length === 0) return "";
   const joined =
@@ -219,9 +219,16 @@ export function cuisinePhrase(raw: string, lang: Lang): string {
           .slice(0, -1)
           .map((part) => part.text)
           .join(", ")} ${say(lang, "og", "and")} ${parts.at(-1)!.text}`;
-  const phrase = parts.every((part) => part.adjective) ? (lang === "en" ? `${joined} food` : `${joined} matur`) : joined;
-  // A label starts with a capital in both languages: "Borgari", "Burger".
-  return phrase.charAt(0).toLocaleUpperCase(lang === "en" ? "en-GB" : "is") + phrase.slice(1);
+  const cuisineWord = { is: "matur", en: "food", de: "Küche", fr: "Cuisine", es: "Cocina", it: "Cucina", pl: "Kuchnia", zh: "菜", ja: "料理" }[lang];
+  const phrase = parts.every((part) => part.adjective)
+    ? lang === "is" || lang === "en" || lang === "de"
+      ? `${joined} ${cuisineWord}`
+      : lang === "zh" || lang === "ja"
+        ? `${joined}${cuisineWord}`
+        : `${cuisineWord} ${joined.toLocaleLowerCase(lang)}`
+    : joined;
+  const locale = lang === "zh" ? "zh-Hans" : lang === "ja" ? "ja-JP" : lang;
+  return phrase.charAt(0).toLocaleUpperCase(locale) + phrase.slice(1);
 }
 
 function kindLabel(place: Restaurant, lang: Lang): string {

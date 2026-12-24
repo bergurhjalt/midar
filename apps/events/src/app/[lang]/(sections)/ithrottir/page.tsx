@@ -23,9 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
     title: say(lang, "Íþróttir: næstu leikir og úrslit eftir deildum", "Sports: football, handball and basketball fixtures"),
-    description: lang === "en"
-      ? "Fixtures and results in football, handball and basketball, by league. Kick-off times and venues as the leagues publish them."
-      : "Leikir og úrslit í fótbolta, handbolta og körfubolta, eftir deildum. Leiktímar og staðir eins og deildirnar birta þá. Veldu grein eða deild.",
+    description: say(lang, "Leikir og úrslit í fótbolta, handbolta og körfubolta, eftir deildum. Leiktímar og staðir eins og deildirnar birta þá. Veldu grein eða deild.", "Fixtures and results in football, handball and basketball, by league. Kick-off times and venues as the leagues publish them."),
     alternates: alternates("/ithrottir", lang),
     openGraph: openGraph({ path: "/ithrottir", lang }),
   };

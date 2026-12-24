@@ -27,7 +27,6 @@ export function LocationChooser({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const en = lang === "en";
   return (
     <>
       <button type="button" className={cn(buttonClass("book", size), "min-w-[136px] px-5", className)} aria-haspopup="dialog" aria-label={ariaLabel} onClick={() => dialog.current?.showModal()}>
@@ -36,7 +35,7 @@ export function LocationChooser({
       </button>
       <dialog ref={dialog} aria-labelledby={titleId} className="w-[min(100%-2rem,24rem)] rounded-md border border-line bg-paper p-6 text-ink shadow-none backdrop:bg-overlay">
         <h2 id={titleId} className="display text-[22px] leading-[26px]">
-          {en ? `Choose a location at ${placeName}` : `Veldu staðsetningu hjá ${placeName}`}
+          {say(lang, "Veldu staðsetningu hjá {name}", "Choose a location at {name}", { name: placeName })}
         </h2>
         <ul className="mt-4 flex flex-col gap-2">
           {choices.map((choice) => (

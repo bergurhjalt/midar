@@ -28,9 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
     title: say(lang, "Bíó: kvikmyndir í sýningu og sýningartímar á Íslandi", "Film: movies showing and cinema showtimes in Iceland"),
-    description: lang === "en"
-      ? "Every film showing in Iceland, with showtimes for each cinema. Titles, ratings and times as the cinemas publish them. Pick a day to see what is on."
-      : "Allar kvikmyndir í sýningu á Íslandi, með sýningartímum hvers bíós. Titlar og tímar eins og bíóin birta þá. Veldu dag til að sjá hvað er í sýningu.",
+    description: say(lang, "Allar kvikmyndir í sýningu á Íslandi, með sýningartímum hvers bíós. Titlar og tímar eins og bíóin birta þá. Veldu dag til að sjá hvað er í sýningu.", "Every film showing in Iceland, with showtimes for each cinema. Titles, ratings and times as the cinemas publish them. Pick a day to see what is on."),
     alternates: alternates("/bio", lang),
     openGraph: openGraph({ path: "/bio", lang }),
   };
