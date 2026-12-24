@@ -7,7 +7,7 @@ import { toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 import { startOfDay } from "@/lib/time";
 import { listByDay } from "@/server/data/events";
-import { forLang, say } from "@/lib/say";
+import { say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -43,7 +43,7 @@ export default async function Page({ params, searchParams }: Props) {
         <h1 className="plakat text-4xl sm:text-5xl" style={{ color: category.ink }}>
           {categoryLabel(category, lang)}
         </h1>
-        <p className="mt-2 max-w-2xl text-ink-2">{forLang(lang, INTRO)}</p>
+        <p className="mt-2 max-w-2xl text-ink-2">{say(lang, INTRO.is, INTRO.en)}</p>
       </header>
       <RestaurantList lang={lang} area={area === "allt" ? undefined : area} cuisine={one("eldhus")} all={one("allt") === "1"} />
       {events.groups.length ? (

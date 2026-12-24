@@ -15,8 +15,14 @@ import { slugForRestaurant } from "@/lib/restaurant-slug";
 import type { Lang } from "@/lib/i18n";
 import { say } from "@/lib/say";
 
+function showAllLabel(lang: Lang, n: number): string {
+  if (lang === "is") return `Sýna alla ${n} staði`;
+  if (lang === "en") return `Show all ${n} restaurants`;
+  const labels = { de: `Alle ${n} Restaurants zeigen`, fr: `Afficher les ${n} restaurants`, es: `Mostrar los ${n} restaurantes`, it: `Mostra tutti i ${n} ristoranti`, pl: `Pokaż wszystkie restauracje (${n})`, zh: `显示全部 ${n} 家餐厅`, ja: `${n} 軒のレストランをすべて表示` };
+  return labels[lang];
+}
+
 export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lang; area?: string; cuisine?: string; all?: boolean }) {
-  const en = lang === "en";
   const places = restaurantSnapshot.places
     .filter((place) => !area || placeName(place.city) === placeName(area))
     .filter((place) => !cuisine || (place.cuisine ?? "").split(";").some((part) => part.trim().toLowerCase() === cuisine))
@@ -68,7 +74,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
       {!all && places.length > shown.length ? (
         <p className="mt-4">
           <Link href={`/matur-og-drykkur?svaedi=${encodeURIComponent(area ?? "Reykjavík")}${cuisine ? `&eldhus=${encodeURIComponent(cuisine)}` : ""}&allt=1`} className="inline-flex h-12 items-center font-semibold underline">
-            {en ? `Show all ${places.length} restaurants` : `Sýna alla ${places.length} staði`}
+            {showAllLabel(lang, places.length)}
           </Link>
         </p>
       ) : null}

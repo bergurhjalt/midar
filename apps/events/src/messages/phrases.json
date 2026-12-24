@@ -209,7 +209,8 @@
     "Plan an evening on miðar: ask about an event": "Einen Abend auf miðar planen: nach einer Veranstaltung fragen",
     "Nothing more on tonight. ": "Heute Abend steht nichts Weiteres an. ",
     "Nothing on tonight. ": "Heute Abend steht nichts an. ",
-    "See all": "Alle anzeigen"
+    "See all": "Alle anzeigen",
+    "Restaurants that take bookings online. Food events are further down the page.": "Restaurants mit Online-Reservierung. Essensveranstaltungen stehen weiter unten."
   },
   "fr": {
     "Close": "Fermer",
@@ -422,7 +423,8 @@
     "Nothing more on tonight. ": "Plus rien au programme ce soir. ",
     "Nothing on tonight. ": "Rien au programme ce soir. ",
     "Restaurant": "Restaurant",
-    "Café": "Café"
+    "Café": "Café",
+    "Restaurants that take bookings online. Food events are further down the page.": "Restaurants qui réservent en ligne. Les événements culinaires sont plus bas sur la page."
   },
   "es": {
     "Close": "Cerrar",
@@ -635,7 +637,8 @@
     "Halls and venues in Iceland: published places": "Salas y lugares en Islandia: sitios publicados",
     "Plan an evening on miðar: ask about an event": "Planear una noche en miðar: preguntar por un evento",
     "Nothing more on tonight. ": "No queda nada más esta noche. ",
-    "Nothing on tonight. ": "Nada en la agenda esta noche. "
+    "Nothing on tonight. ": "Nada en la agenda esta noche. ",
+    "Restaurants that take bookings online. Food events are further down the page.": "Restaurantes que reservan en línea. Los eventos de comida están más abajo."
   },
   "it": {
     "Close": "Chiudi",
@@ -847,7 +850,8 @@
     "Plan an evening on miðar: ask about an event": "Organizza una sera su miðar: chiedi di un evento",
     "Nothing more on tonight. ": "Nient'altro in programma stasera. ",
     "Nothing on tonight. ": "Niente in programma stasera. ",
-    "See all": "Vedi tutto"
+    "See all": "Vedi tutto",
+    "Restaurants that take bookings online. Food events are further down the page.": "Ristoranti che prenotano online. Gli eventi gastronomici sono più in basso."
   },
   "pl": {
     "Close": "Zamknij",
@@ -1059,7 +1063,8 @@
     "Plan an evening on miðar: ask about an event": "Zaplanuj wieczór na miðar: zapytaj o wydarzenie",
     "Nothing more on tonight. ": "Dziś wieczorem nic więcej w programie. ",
     "Nothing on tonight. ": "Dziś wieczorem nic w programie. ",
-    "See all": "Zobacz wszystko"
+    "See all": "Zobacz wszystko",
+    "Restaurants that take bookings online. Food events are further down the page.": "Restauracje z rezerwacją online. Wydarzenia kulinarne są niżej na stronie."
   },
   "zh": {
     "Close": "关闭",
@@ -1271,7 +1276,8 @@
     "Plan an evening on miðar: ask about an event": "在 miðar 安排夜晚：询问一场活动",
     "Nothing more on tonight. ": "今晚没有更多安排。 ",
     "Nothing on tonight. ": "今晚没有安排。 ",
-    "See all": "查看全部"
+    "See all": "查看全部",
+    "Restaurants that take bookings online. Food events are further down the page.": "可在线订位的餐厅。饮食活动在页面下方。"
   },
   "ja": {
     "Close": "閉じる",
@@ -1483,6 +1489,7 @@
     "Plan an evening on miðar: ask about an event": "miðar で夜を組み立てる：イベントについて尋ねる",
     "Nothing more on tonight. ": "今夜の予定はこれ以上ありません。 ",
     "Nothing on tonight. ": "今夜の予定はありません。 ",
-    "See all": "すべて見る"
+    "See all": "すべて見る",
+    "Restaurants that take bookings online. Food events are further down the page.": "オンライン予約できるレストラン。食のイベントはページの下にあります。"
   }
 }
