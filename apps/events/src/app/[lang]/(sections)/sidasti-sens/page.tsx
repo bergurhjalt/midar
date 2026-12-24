@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { preload } from "react-dom";
 import { LastChanceCard } from "@/components/last-chance-card";
 import { ChipRow } from "@/components/chip-row";
@@ -7,7 +6,7 @@ import { Link } from "@/components/lang";
 import { ShareButton } from "@/components/share-button";
 import { UsageBeacon } from "@/components/usage-beacon";
 import { Chip, Container, EmptyState, PageTitle } from "@/components/ui";
-import { toLang, type Lang } from "@/lib/i18n";
+import { toLang } from "@/lib/i18n";
 import { imgAttrs } from "@/lib/images";
 import type { LastChanceType } from "@/lib/last-chance";
 import { alternates, openGraph } from "@/lib/seo";
@@ -52,7 +51,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-async function LastChanceBody({ lang, searchParams }: { lang: Lang; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function LastChancePage({ params, searchParams }: Props) {
+  const lang = toLang((await params).lang);
   const en = lang === "en";
   const raw = await searchParams;
   const { now, frozenClock } = clockFrom(raw);
@@ -81,7 +81,16 @@ async function LastChanceBody({ lang, searchParams }: { lang: Lang; searchParams
   if (lcp) preload(lcp.src, { as: "image", fetchPriority: "high", imageSrcSet: lcp.srcSet, imageSizes: sizes });
 
   return (
-    <>
+    <Container className="pb-16 sm:pb-8">
+      <UsageBeacon kind="last_chance_view" subject="" />
+      {lcp ? <link rel="preload" as="image" href={lcp.src} imageSrcSet={lcp.srcSet} imageSizes={sizes} fetchPriority="high" /> : null}
+      <link rel="preconnect" href="https://drf0ac4rmxopl6ny.public.blob.vercel-storage.com" />
+      <PageTitle lang={lang} sub={INTRO[lang]}>
+        {en ? "Last chance" : "Síðasti séns"}
+      </PageTitle>
+      <div className="mb-2">
+        <ShareButton title={en ? "Last chance" : "Síðasti séns"} />
+      </div>
       {regions.length ? (
         <ChipRow label={en ? "Area" : "Svæði"}>
           <Chip href={href({ svaedi: "" })} active={!region}>
@@ -123,25 +132,6 @@ async function LastChanceBody({ lang, searchParams }: { lang: Lang; searchParams
           </EmptyState>
         </div>
       )}
-    </>
-  );
-}
-
-export default async function LastChancePage({ params, searchParams }: Props) {
-  const lang = toLang((await params).lang);
-  const en = lang === "en";
-  return (
-    <Container className="pb-16 sm:pb-8">
-      <UsageBeacon kind="last_chance_view" subject="" />
-      <PageTitle lang={lang} sub={INTRO[lang]}>
-        {en ? "Last chance" : "Síðasti séns"}
-      </PageTitle>
-      <div className="mb-2">
-        <ShareButton title={en ? "Last chance" : "Síðasti séns"} />
-      </div>
-      <Suspense fallback={<p className="mt-8 text-ink-2">{en ? "Loading listings." : "Sæki færslur."}</p>}>
-        <LastChanceBody lang={lang} searchParams={searchParams} />
-      </Suspense>
     </Container>
   );
 }
