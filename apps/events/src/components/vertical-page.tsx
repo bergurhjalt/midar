@@ -82,7 +82,7 @@ export async function VerticalPage({
             </span>
             <p className="eyebrow text-ink-2">{s.vertical.count(total)}</p>
           </div>
-          <h1 id="cat-title" className="plakat mt-3 text-hero" style={{ color: textInk(category.ink) }}>
+          <h1 id="cat-title" className="plakat mt-3 text-hero" lang={lang} style={{ color: textInk(category.ink) }}>
             {label}
           </h1>
           <p className="mt-3 max-w-2xl text-ink-2">{intro}</p>

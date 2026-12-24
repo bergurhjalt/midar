@@ -19,6 +19,7 @@ import { TicketLink, ViewBeacon } from "@/components/signals";
 import { Badge, Chip, Container, EmptyState, buttonClass } from "@/components/ui";
 import { categoryDef, inkFor } from "@/lib/categories";
 import { formatAgeRating, formatGenreList, formatPrice, formatScore, scoreLabel } from "@/lib/format";
+import { plainDashes } from "@/lib/plain-dashes";
 import { categoryName, eventTitle, localize, t, toLang, type Lang } from "@/lib/i18n";
 import { isLandscape, largestUrl, pictureCredit } from "@/lib/images";
 import { absoluteImage, alternates, buildDescription, fitTitle, isoOffset, openGraph } from "@/lib/seo";
@@ -146,7 +147,7 @@ function jsonLdFor(ev: EventDetail, now: number, lang: Lang) {
     "@context": "https://schema.org",
     "@type": event.kind === "match" ? "SportsEvent" : event.kind === "film" ? "ScreeningEvent" : event.kind === "exhibition" ? "ExhibitionEvent" : "Event",
     name: eventTitle(event, lang),
-    description: event.description ?? summaryOf(ev, lang),
+    description: event.description ? plainDashes(event.description) : summaryOf(ev, lang),
     image: absoluteImage(image),
     url: absoluteUrl(localize(`/vidburdir/${event.slug}`, lang)),
     inLanguage: lang,
@@ -346,7 +347,7 @@ export default async function EventPage({ params }: Props) {
               {whenLine}
             </p>
           ) : null}
-          <h1 className="plakat mt-1 text-4xl sm:text-5xl lg:text-6xl">{title}</h1>
+          <h1 className="plakat mt-1 text-4xl sm:text-5xl lg:text-6xl" lang={lang}>{title}</h1>
           {lang === "en" && event.titleEn && event.titleEn !== event.title ? (
             <p lang="is" className="mt-2 text-ink-2">
               {event.title}
@@ -422,7 +423,7 @@ export default async function EventPage({ params }: Props) {
               <span className="inline-flex h-12 items-center rounded-sm bg-paper-3 px-5 text-base font-semibold">{price ?? NO_ADMISSION[lang]}</span>
             ) : null}
             <SaveButton eventId={event.id} title={title} />
-            <ShareButton title={title} text={event.description ?? undefined} />
+            <ShareButton title={title} text={event.description ? plainDashes(event.description) : undefined} />
             {occurrences.length ? (
               <a href={`/dagatal/vidburdur/${event.slug}.ics`} className={buttonClass("secondary", "md")}>
                 <CalendarPlus aria-hidden className="size-4" />
@@ -446,11 +447,11 @@ export default async function EventPage({ params }: Props) {
 
           {/* An English film page has no Icelandic synopsis; the English facts line stands in. */}
           <section aria-labelledby="um" className="mt-10">
-            <h2 id="um" className="plakat border-b-2 pb-2 text-2xl" style={{ borderColor: ink }}>
+            <h2 id="um" className="plakat border-b-2 pb-2 text-2xl" lang={lang} style={{ borderColor: ink }}>
               {s.about}
             </h2>
             <p className="mt-4 max-w-prose whitespace-pre-line break-words text-lg leading-relaxed" lang={shownDescription ? textLang(shownDescription) : undefined}>
-              {shownDescription ?? summaryOf(ev, lang)}
+              {shownDescription ? plainDashes(shownDescription) : summaryOf(ev, lang)}
             </p>
             {attribution.length ? (
               <p className="mt-4 text-sm text-ink-2">
@@ -476,7 +477,7 @@ export default async function EventPage({ params }: Props) {
           </section>
 
           <section aria-labelledby="dagsetningar" className="mt-10">
-            <h2 id="dagsetningar" className="plakat border-b-2 pb-2 text-2xl" style={{ borderColor: ink }}>
+            <h2 id="dagsetningar" className="plakat border-b-2 pb-2 text-2xl" lang={lang} style={{ borderColor: ink }}>
               {event.kind === "film" ? s.showtimesTitle : s.datesTitle}
             </h2>
             {occurrences.length === 0 ? (

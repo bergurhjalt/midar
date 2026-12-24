@@ -139,6 +139,27 @@ test("English food cards credit photos in English", async ({ page }) => {
   expect(text).not.toContain("Mynd:");
 });
 
+const LONG_TITLE_EVENTS = [
+  "/vidburdir/aramotakoronusmidja-1b212c",
+  "/vidburdir/1-3-songskemmtun-saumur-lo-og-thvottaleidbeiningar-94b281",
+  "/vidburdir/skilabodaskjodan-fcb997",
+  "/vidburdir/valdimar-aramotatonleikar-7bf5f3",
+  "/en/vidburdir/aramotakoronusmidja-1b212c",
+  "/en/vidburdir/1-3-songskemmtun-saumur-lo-og-thvottaleidbeiningar-94b281",
+  "/en/vidburdir/skilabodaskjodan-fcb997",
+  "/en/vidburdir/valdimar-aramotatonleikar-7bf5f3",
+];
+
+test("sample pages do not scroll sideways at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of [...ROUTES, ...LONG_TITLE_EVENTS]) {
+    const response = await page.goto(route);
+    expect(response?.status(), route).toBeLessThan(400);
+    const width = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth));
+    expect(width, route).toBeLessThanOrEqual(390);
+  }
+});
+
 test("home cards do not repeat the same title on the same day", async ({ page }) => {
   await page.goto("http://localhost:3000/");
   const titles = await page.locator("main article h2, main article h3").allTextContents();

@@ -208,12 +208,16 @@ body::before {
   text-transform: uppercase;
   line-height: 1.08;
   padding-top: 0.08em;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .display {
   font-family: var(--font-display);
   font-weight: 700;
   font-stretch: 100%;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .eyebrow {
   font-family: var(--font-serif);

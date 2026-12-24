@@ -5,6 +5,7 @@ import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/lang";
 import { Container, PageTitle } from "@/components/ui";
 import { localize, toLang } from "@/lib/i18n";
+import { plainDashes } from "@/lib/plain-dashes";
 import { alternates, buildDescription, fitTitle, openGraph } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 import { listedStaySlugs, slugForStay, stayBySlug } from "@/lib/stay-slug";
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const place = stayBySlug(slug);
   if (!place) return { title: lang === "en" ? "Stay not found" : "Gisting fannst ekki" };
   const en = lang === "en";
-  const name = place.name.replaceAll("—", ", ").replaceAll("–", ", ");
+  const name = plainDashes(place.name);
   const line = stayLine(place, lang);
   const [kind] = line.split(" · ");
   const title = fitTitle([name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), place.city]);
@@ -71,7 +72,7 @@ export default async function StayPage({ params }: Props) {
         {" / "}
         <span>{place.name}</span>
       </nav>
-      <PageTitle sub={stayLine(place, lang)}>{place.name.replaceAll("—", ", ").replaceAll("–", ", ")}</PageTitle>
+      <PageTitle lang={lang} sub={stayLine(place, lang)}>{plainDashes(place.name)}</PageTitle>
       <dl className="mt-4 grid gap-2 text-sm">
         {placeName(place.city) ? <div><dt className="font-semibold">{en ? "Town" : "Staður"}</dt><dd>{placeName(place.city)}</dd></div> : null}
         {place.phone ? <div><dt className="font-semibold">{en ? "Phone" : "Sími"}</dt><dd>{place.phone}</dd></div> : null}

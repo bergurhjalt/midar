@@ -267,7 +267,7 @@ export default async function HomePage({ params, searchParams }: Props) {
       <Container>
         {columns.length ? (
           <section className="mt-10" aria-labelledby="haegt-ad-gera">
-            <h2 id="haegt-ad-gera" className="plakat mb-4 text-2xl sm:text-3xl">
+            <h2 id="haegt-ad-gera" className="plakat mb-4 text-2xl sm:text-3xl" lang={lang}>
               {en ? "What you can do" : "Hvað er hægt að gera"}
             </h2>
             <DoColumns labels={columns.map((col) => col.title)} label={en ? "When" : "Hvenær"}>
@@ -366,7 +366,7 @@ export default async function HomePage({ params, searchParams }: Props) {
         {plans.length ? (
           <section className="mt-10 mb-4" aria-labelledby="hugmyndir">
             <div className="mb-4 flex items-end justify-between gap-4">
-              <h2 id="hugmyndir" className="plakat text-2xl sm:text-3xl">
+              <h2 id="hugmyndir" className="plakat text-2xl sm:text-3xl" lang={lang}>
                 {en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
               </h2>
               <Link href="/hugmyndir" className="inline-flex h-12 shrink-0 items-center text-sm font-semibold">
@@ -413,7 +413,7 @@ function PlanCard({ plan, lang, bySlug }: { plan: EveningPlan; lang: Lang; bySlu
         </div>
       </div>
       <div className="p-4">
-        <h3 className="display break-words text-xl leading-tight">
+        <h3 className="display break-words text-xl leading-tight" lang={lang}>
           <PlanTitle plan={plan} en={en} />
         </h3>
         <p className="mt-2 break-words text-sm text-ink-2">

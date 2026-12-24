@@ -2,6 +2,7 @@ import { t, type Lang } from "./i18n";
 import { formatDate, formatDateHeading } from "./time";
 
 export { plural } from "./i18n";
+export { plainDashes } from "./plain-dashes";
 
 /** Króna amounts: "14.999" in Icelandic, "14,999" in English. */
 const ISK: Record<Lang, Intl.NumberFormat> = {

@@ -102,7 +102,7 @@ export default async function VenuePage({ params }: Props) {
         </figure>
         <div>
           <p className="eyebrow text-ink-2">{venue.city}</p>
-          <h1 className="plakat mt-1 text-4xl sm:text-5xl">{venue.name}</h1>
+          <h1 className="plakat mt-1 text-4xl sm:text-5xl" lang={lang}>{venue.name}</h1>
           {hasGeo ? (
             <MapBar lat={venue.lat!} lng={venue.lng!} address={address} lang={lang} className="mt-3" />
           ) : address ? (

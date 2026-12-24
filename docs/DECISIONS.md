@@ -553,6 +553,12 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 
+### 24.12.2026: Lang strik í titlum og lýsingum verða bandstrik við birtingu
+- **Ákvörðun:** Við birtingu verður biluðu en- eða em-striki breytt í biluð bandstrik, og óbiluðu striki í bandstrik, í titlum, lýsingum og meta. Geymd gögn haldast óbreytt.
+- **Ástæða:** Heimildir birta löng strik, til dæmis „BEILI LIU – BREATHING WATER“, og síðan á ekki að sýna þau.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** já
+
 ### 24.12.2026: Myndir viðburða sækjast í litlum cron-lotum
 - **Ákvörðun:** Framleiðsla sækir mynd hvers viðburðar sjálf. `GET /api/cron/images` er varið með `CRON_SECRET` og keyrir á 30 mínútna fresti. Hver keyrsla reynir 20 viðburði, virðir `robots.txt`, heldur mest tveimur beiðnum í gangi á hvern host og 500 ms á milli. Merki, staðarmyndir og myndir sem margir ólíkir titlar deila eru hafnað. Framvinda er geymd svo næsta keyrsla heldur áfram. Þegar allir hafa verið reyndir hættir leiðin að kalla á hosta, og vikuleg endurnýjun tekur við. Forskoðun skrifar ekki, því hún deilir gagnagrunni framleiðslu.
 - **Ástæða:** Eftir-þekjan var aðeins til staðbundið, og Bergur á ekki að þurfa að keyra skriftu á fartölvu. Framleiðsla og forskoðun deila `DATABASE_URL`, og Blob-skilríki eru þegar umhverfisbreytur á Vercel.
