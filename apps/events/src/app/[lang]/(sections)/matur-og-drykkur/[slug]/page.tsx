@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ExternalLink } from "@/components/external-link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
-import { BookingButton } from "@/components/booking-button";
+import { BookingActionButton } from "@/components/booking-action";
 import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { ImageCredit } from "@/components/cards/image-credit";
 import { PlaceCard } from "@/components/cards/place-card";
@@ -215,7 +215,7 @@ export default async function RestaurantPage({ params }: Props) {
                     card="restaurant"
                     actions={
                       otherSlug && otherAction ? (
-                        <BookingButton
+                        <BookingActionButton
                           action={otherAction}
                           lang={lang}
                           placeName={other.name}

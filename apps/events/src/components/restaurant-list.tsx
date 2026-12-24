@@ -1,4 +1,4 @@
-import { BookingButton } from "@/components/booking-button";
+import { BookingActionButton } from "@/components/booking-action";
 import { ExternalLink } from "@/components/external-link";
 import { PlaceCard } from "@/components/cards/place-card";
 import { Link } from "@/components/lang";
@@ -95,7 +95,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
                       card="restaurant"
                       actions={
                         slug && action ? (
-                          <BookingButton
+                          <BookingActionButton
                             action={action}
                             lang={lang}
                             placeName={place.name}

@@ -27,7 +27,7 @@ import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { localize } from "@/lib/i18n";
 import { placeName } from "@/lib/place-name";
 import { committedRestaurant } from "@/lib/image-manifest";
-import { cuisineLabel, restaurantLine, restaurantSnapshot, separateBookingLocations } from "@/lib/restaurants";
+import { cuisineLabel, restaurantLine, restaurantSnapshot } from "@/lib/restaurants";
 import { slugForRestaurant } from "@/lib/restaurant-slug";
 import { placeHomeItems } from "@/lib/tonight";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
@@ -411,7 +411,7 @@ async function HomeRails({
                   sizes="260px"
                   actions={
                     action ? (
-                      <BookingButton action={action} lang={lang} placeName={place.name} provider={bookingProviderOf(place)} locationChoices={separateBookingLocations(place)} showProvider />
+                      <BookingButton action={action} lang={lang} placeName={place.name} provider={bookingProviderOf(place)} showProvider />
                     ) : null
                   }
                 />

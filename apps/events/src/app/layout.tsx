@@ -9,13 +9,16 @@ import "./globals.css";
 // Plakat type (DESIGN.md §1): Archivo on the width axis for posters, Instrument Sans for text,
 // Instrument Serif italic for dates and accents. Every Icelandic letter (á ð é í ó ú ý þ æ ö) is in
 // the latin subset (U+00C0-00FF), so latin-ext is not loaded: three fewer font files before the first picture.
-// All three faces are above the fold on the home (dateline, search and tabs, mosaic titles), so all three stay preloaded.
+// Instrument Sans and Instrument Serif stay preloaded. Archivo is the mosaic title face and loads without a preload so it does not share the LCP image download.
 const display = Archivo({
   subsets: ["latin"],
   variable: "--ff-display",
   display: "swap",
   weight: "variable",
   axes: ["wdth"],
+  // The 90 KB display face was preloaded beside the LCP image and stretched that download in Lighthouse.
+  // The hero picture is the LCP element; the face still loads with font-display: swap.
+  preload: false,
 });
 const text = Instrument_Sans({ subsets: ["latin"], variable: "--ff-text", display: "swap", weight: "variable" });
 const serif = Instrument_Serif({ subsets: ["latin"], variable: "--ff-serif", display: "swap", weight: "400", style: "italic" });

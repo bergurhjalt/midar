@@ -2,7 +2,7 @@ import { MapPin, Phone } from "lucide-react";
 import type { BookingAction } from "@/lib/booking";
 import { bookingProviderLine, bookingProviderName } from "@/lib/booking";
 import type { Lang } from "@/lib/i18n";
-import { BookingButton } from "./booking-button";
+import { BookingActionButton } from "./booking-action";
 import { ExternalLink } from "./external-link";
 import { buttonClass, cn } from "./ui";
 
@@ -54,7 +54,7 @@ export function RestaurantBookingPanel({
       </h2>
       {action ? (
         <div className="mt-4">
-          <BookingButton action={action} lang={lang} size="lg" className="w-full" placeName={name} provider={provider} locationChoices={locationChoices} />
+          <BookingActionButton action={action} lang={lang} size="lg" className="w-full" placeName={name} provider={provider} locationChoices={locationChoices} />
         </div>
       ) : (
         <p className="mt-4 text-sm text-ink-2">{en ? "No booking link, phone number or website is stored for this place." : "Enginn bókunarhlekkur, símanúmer eða vefsíða er skráð fyrir þennan stað."}</p>
@@ -132,7 +132,7 @@ export function RestaurantBookingBar({
           <p className="break-words text-sm font-semibold leading-[18px]">{name}</p>
           {sub ? <p className="break-words text-[13px] leading-4 text-ink-2">{sub}</p> : null}
         </div>
-        <BookingButton action={action} lang={lang} size="lg" className="min-w-[168px] shrink-0" placeName={name} provider={provider} locationChoices={locationChoices} />
+        <BookingActionButton action={action} lang={lang} size="lg" className="min-w-[168px] shrink-0" placeName={name} provider={provider} locationChoices={locationChoices} />
       </div>
     </div>
   );

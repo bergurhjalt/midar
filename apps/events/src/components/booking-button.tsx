@@ -3,7 +3,6 @@ import type { BookingAction } from "@/lib/booking";
 import { bookingProviderLine, bookingProviderName } from "@/lib/booking";
 import type { Lang } from "@/lib/i18n";
 import { ExternalLink } from "./external-link";
-import { LocationChooser } from "./location-chooser";
 import { buttonClass, cn } from "./ui";
 
 export type BookingChoice = { label: string; href: string };
@@ -36,7 +35,6 @@ export function BookingButton({
   size = "md",
   placeName,
   provider = null,
-  locationChoices = null,
   showProvider = false,
 }: {
   action: BookingAction | null;
@@ -45,8 +43,6 @@ export function BookingButton({
   size?: "md" | "lg";
   placeName?: string;
   provider?: "dineout" | "noona" | null;
-  /** Separate booking URLs. A location count alone does not open a chooser. */
-  locationChoices?: BookingChoice[] | null;
   showProvider?: boolean;
 }) {
   if (!action) return null;
@@ -63,13 +59,7 @@ export function BookingButton({
       <ExternalIcon aria-hidden className="size-4" strokeWidth={1.75} />
     );
   const providerLine = showProvider && action.kind === "book" ? bookingProviderLine(provider, lang) : null;
-  const choices = (locationChoices ?? []).filter((choice) => choice.href.startsWith("https://") && choice.label.trim());
-  const distinct = new Set(choices.map((choice) => choice.href));
-  const multi = action.kind === "book" && distinct.size > 1 && placeName;
-
-  const control = multi ? (
-    <LocationChooser lang={lang} placeName={placeName} choices={choices} size={size} className={className} ariaLabel={aria} />
-  ) : action.href.startsWith("http") ? (
+  const control = action.href.startsWith("http") ? (
     <ExternalLink href={action.href} lang={lang} newTab={action.kind === "book" || action.kind === "website"} className={classes} aria-label={aria}>
       {icon}
       {label}
