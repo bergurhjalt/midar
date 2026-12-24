@@ -53,23 +53,23 @@ function MatchLine({ m, lang, result }: { m: MatchRow; lang: Lang; result: boole
   return (
     <li className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-sm border border-line bg-paper-2 px-3 py-3 sm:gap-4 sm:px-4">
       <div className="flex min-w-0 items-center justify-end gap-2 text-right">
-        <span lang="is" className="hyphens-auto break-words text-sm font-semibold leading-[18px] sm:text-base sm:leading-5">{m.home.name}</span>
+        <span lang="is" className="min-w-0 hyphens-auto break-words text-sm font-semibold leading-[18px] [overflow-wrap:anywhere] sm:text-base sm:leading-5">{slashBreaks(m.home.name)}</span>
         <Crest picture={m.home.crest} name={m.home.name} />
       </div>
-      <div className="flex w-24 flex-col items-center text-center sm:w-32">
+      <div className="flex w-24 min-w-0 flex-col items-center text-center sm:w-32">
         {result && m.homeScore != null ? (
           <span className="plakat text-2xl tabular-nums sm:text-3xl">
             <span aria-hidden>{formatScore(m.homeScore, m.awayScore!)}</span>
             <span className="sr-only">{scoreLabel(m.home.name, m.homeScore, m.away.name, m.awayScore!)}</span>
           </span>
         ) : (
-          <span className="plakat text-2xl tabular-nums sm:text-3xl">{formatTime(m.startsAt, lang)}</span>
+          <span className="plakat max-w-full text-center text-lg leading-tight tabular-nums [overflow-wrap:anywhere] sm:text-3xl">{m.allDay ? (lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST") : formatTime(m.startsAt, lang)}</span>
         )}
         <span className="break-words text-xs leading-4 text-ink-2">{m.competition}</span>
       </div>
       <div className="flex min-w-0 items-center gap-2">
         <Crest picture={m.away.crest} name={m.away.name} />
-        <span lang="is" className="hyphens-auto break-words text-sm font-semibold leading-[18px] sm:text-base sm:leading-5">{m.away.name}</span>
+        <span lang="is" className="min-w-0 hyphens-auto break-words text-sm font-semibold leading-[18px] [overflow-wrap:anywhere] sm:text-base sm:leading-5">{slashBreaks(m.away.name)}</span>
       </div>
       <div className="col-span-3 mt-1 flex items-center justify-between gap-2 text-xs text-ink-2">
         <span className="break-words">
@@ -87,13 +87,21 @@ function MatchLine({ m, lang, result }: { m: MatchRow; lang: Lang; result: boole
   );
 }
 
+function slashBreaks(name: string) {
+  const parts = name.split("/");
+  return parts.flatMap((part, i) => (i === 0 ? [part] : ["/", <wbr key={`${part}-${i}`} />, part]));
+}
+
 function groupByDay(rows: MatchRow[]): { day: string; items: MatchRow[] }[] {
   const m = new Map<string, MatchRow[]>();
   for (const r of rows) {
     const day = new Date(r.startsAt.getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
     m.set(day, [...(m.get(day) ?? []), r]);
   }
-  return [...m.entries()].map(([day, items]) => ({ day, items }));
+  return [...m.entries()].map(([day, items]) => ({
+    day,
+    items: [...items].sort((a, b) => Number(a.allDay) - Number(b.allDay) || a.startsAt.getTime() - b.startsAt.getTime()),
+  }));
 }
 
 export default async function SportsPage({ params, searchParams }: Props) {

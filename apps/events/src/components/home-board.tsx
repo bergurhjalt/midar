@@ -86,7 +86,7 @@ export function BleedCard({
   const credit = photo ? pictureCredit(event.picture) : null;
   const Heading = heading;
   return (
-    <article data-card="event" className={cn("group relative flex flex-col justify-end rounded-md bg-ink", rail ? "aspect-[4/3] overflow-hidden" : "overflow-clip", className)}>
+    <article data-card="event" className={cn("group relative flex flex-col justify-end rounded-md bg-ink", rail ? "min-h-[180px] overflow-visible" : "overflow-clip", className)}>
       {photo ? (
         <StoredImage picture={event.picture!} sizes={sizes} priority={priority} targetWidth={priority ? 640 : 480} alt="" mark="event" />
       ) : (
@@ -100,11 +100,11 @@ export function BleedCard({
       <div className={cn("pointer-events-none relative z-10 flex flex-col items-start gap-1 px-3 pb-3", rail ? "pt-8" : "pt-12", photo ? "scrim text-white" : "sr-only")}>
         {photo && label ? <span className="rounded-full bg-paper px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink">{label}</span> : null}
         {photo && event.cuts?.length ? <CutBadges cuts={event.cuts} lang={lang} /> : null}
-        <Heading id={`card-${event.id}`} className={cn("display mt-1 w-full break-words leading-tight text-white [text-wrap:balance]", rail ? "line-clamp-2 text-lg" : titleSize(title, large))}>
+        <Heading id={`card-${event.id}`} className={cn("display mt-1 w-full break-words leading-tight text-white [overflow-wrap:anywhere] hyphens-auto", rail ? "text-lg" : titleSize(title, large))}>
           {title}
         </Heading>
         <p className="w-full text-sm font-semibold tabular-nums text-white">{whenLine(event, lang, now)}</p>
-        {place || price ? <p className={cn("w-full break-words text-sm text-white", rail && "line-clamp-1")}>{[place, price].filter(Boolean).join(" · ")}</p> : null}
+        {place || price ? <p className="w-full break-words text-sm text-white [overflow-wrap:anywhere]">{[place, price].filter(Boolean).join(" · ")}</p> : null}
         {credit ? <p data-credit className="w-full text-[11px] leading-snug text-white">{lang === "en" ? "Photo: " : "Mynd: "}{credit}</p> : null}
       </div>
     </article>

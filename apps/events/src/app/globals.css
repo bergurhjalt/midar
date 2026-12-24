@@ -196,6 +196,10 @@ html:has([data-restaurant-bar]) {
   scroll-padding-bottom: calc(3.5rem + var(--book-bar-h) + 8px + env(safe-area-inset-bottom));
 }
 
+html:has([data-restaurant-bar]) footer {
+  padding-bottom: calc(3.5rem + var(--book-bar-h) + 1.5rem + env(safe-area-inset-bottom));
+}
+
 body {
   background: var(--paper);
   color: var(--ink);
@@ -235,6 +239,8 @@ body::before {
   text-transform: uppercase;
   line-height: 1.08;
   padding-top: 0.08em;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .display {
   font-family: var(--font-display);

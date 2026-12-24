@@ -64,13 +64,38 @@ test("/hugmyndir falls back to the weekend or offers two ways forward", async ({
 });
 
 test("the 410 page uses the site layout and status 410", async ({ page, request }) => {
-  const gone = "/matur-og-drykkur/allegade-10-frederiksberg-c";
-  const response = await request.get(`${BASE}${gone}`, { maxRedirects: 0 });
-  expect(response.status()).toBe(410);
-  expect(response.headers()["x-robots-tag"] ?? "").toMatch(/noindex/);
-  await page.goto(`${BASE}${gone}`);
+  for (const gone of ["/matur-og-drykkur/allegade-10-frederiksberg-c", "/matur-og-drykkur/alouette-k-benhavn-s", "/matur-og-drykkur/formel-b-frederiksberg-c", "/matur-og-drykkur/smoke-bros-san-bartolome-de-tirajana"]) {
+    const response = await request.get(`${BASE}${gone}`, { maxRedirects: 0 });
+    expect(response.status(), gone).toBe(410);
+    expect(response.headers()["x-robots-tag"] ?? "").toMatch(/noindex/);
+    const body = await response.text();
+    expect(body).not.toMatch(/deployment has been removed/i);
+    expect(body).toMatch(/ekki lengur á listanum|no longer listed/);
+  }
+  await page.goto(`${BASE}/matur-og-drykkur/formel-b-frederiksberg-c`);
   await expect(page.locator("header")).toBeVisible();
   await expect(page.locator("footer")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/ekki lengur á listanum|no longer listed/);
   await expect(page.getByRole("link", { name: /forsíðu|front page/ })).toBeVisible();
+});
+
+test("submit forms use a 24-hour clock in an en-US browser", async ({ browser }) => {
+  const context = await browser.newContext({ locale: "en-US" });
+  const page = await context.newPage();
+  for (const path of ["/senda-inn", "/en/submit"]) {
+    await page.goto(`${BASE}${path}`);
+    await expect(page.locator('input[type="time"]')).toHaveCount(0);
+    const text = await page.locator("form").innerText();
+    expect(text).not.toMatch(/\bAM\b|\bPM\b/);
+  }
+  await context.close();
+});
+
+test("pages do not scroll sideways at 390 px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/", "/matur-og-drykkur/fiskmarkadurinn-reykjavik", "/ithrottir", "/en/sports", "/tonlist"]) {
+    await page.goto(`${BASE}${path}`);
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width, path).toBeLessThanOrEqual(390);
+  }
 });

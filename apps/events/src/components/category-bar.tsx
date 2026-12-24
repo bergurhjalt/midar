@@ -44,7 +44,7 @@ export function CategoryBar({ lang }: { lang: Lang }) {
       if (kids.length === items.length) widths.current = kids.map((kid) => kid.offsetWidth);
       const measured = widths.current;
       if (measured.length !== items.length) return;
-      const limit = el.clientWidth - 88;
+      const limit = el.clientWidth - 128;
       let used = 0;
       let fit = 0;
       for (const width of measured) {
@@ -81,7 +81,7 @@ export function CategoryBar({ lang }: { lang: Lang }) {
                   prefetch={false}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex h-12 items-center gap-1.5 whitespace-nowrap px-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:text-ink",
+                    "relative flex h-12 min-h-12 min-w-12 items-center gap-1.5 whitespace-nowrap px-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:text-ink",
                     active && "text-ink",
                   )}
                   onFocus={(event) => event.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest" })}
@@ -96,7 +96,7 @@ export function CategoryBar({ lang }: { lang: Lang }) {
           })}
           {more.length ? (
             <li className="relative shrink-0">
-              <button type="button" className="flex h-12 items-center px-2.5 text-[13px] font-semibold" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+              <button type="button" className="flex h-12 min-w-12 shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] font-semibold" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
                 {lang === "en" ? "More" : "Meira"}
               </button>
               {open ? (

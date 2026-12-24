@@ -18,7 +18,7 @@ import { localize, toLang } from "@/lib/i18n";
 import { committedRestaurant } from "@/lib/image-manifest";
 import { filePicture } from "@/lib/images";
 import { absoluteUrl } from "@/lib/site";
-import { restaurantLine, restaurantSnapshot, separateBookingLocations } from "@/lib/restaurants";
+import { locationCount, locationCountLabel, restaurantLine, restaurantSnapshot, separateBookingLocations } from "@/lib/restaurants";
 import { committedPhoto } from "@/lib/venue-photos";
 import { listedRestaurantSlugs, restaurantBySlug, slugForRestaurant } from "@/lib/restaurant-slug";
 import { absoluteImage, alternates, buildDescription, fitTitle, openGraph } from "@/lib/seo";
@@ -43,7 +43,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const line = restaurantLine(place, lang);
   const [kind] = line.split(" · ");
   const town = place.city && !/^\d+\s+staðsetningar$/i.test(place.city) ? place.city : null;
-  const locations = restaurantLine(place, lang).split(" · ").find((part) => /locations?$|staðsetning/.test(part)) ?? null;
+  const locationTotal = locationCount(place.street) ?? locationCount(place.city);
+  const locations = locationTotal ? locationCountLabel(locationTotal, lang) : null;
   const title = fitTitle([place.name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), town, locations, place.street && !locations ? place.street : null]);
   const hours = formatOpeningHours(place.openingHours, lang);
   const action = bookingAction(place);
@@ -147,7 +148,7 @@ export default async function RestaurantPage({ params }: Props) {
               <GeneratedPoster title={place.name} line={placeName(place.city)} category="matur-og-drykkur" lang={lang} />
             </div>
           )}
-          <h1 className="plakat mt-5 hyphens-auto text-[48px] leading-[48px] sm:text-[56px] sm:leading-[56px] lg:text-[64px] lg:leading-[60px]">{place.name}</h1>
+          <h1 lang={lang === "en" ? "en" : "is"} className="plakat mt-5 max-w-full text-[clamp(2rem,8vw,4rem)] leading-[1.05] [overflow-wrap:anywhere] hyphens-auto">{place.name}</h1>
           <p className="mt-3 max-w-[65ch] text-[17px] leading-6 text-ink-2">{restaurantLine(place, lang)}</p>
           {hours ? (
             <section className="mt-4" aria-labelledby="opnunartimi">

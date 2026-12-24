@@ -101,6 +101,7 @@ describe("restaurants", () => {
     assert.ok(guys);
     assert.equal((restaurantLine(guys!, "is").match(/staðsetningar/g) ?? []).length, 1);
     assert.match(restaurantLine(guys!, "is"), /2 staðsetningar/);
+    assert.equal(restaurantLine(guys!, "is").includes("101"), false);
     assert.match(restaurantLine(guys!, "en"), /2 locations/);
     assert.equal(restaurantLine(guys!, "en").includes("staðsetningar"), false);
     assert.deepEqual(separateBookingLocations(guys!), []);

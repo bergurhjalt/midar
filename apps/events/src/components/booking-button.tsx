@@ -25,8 +25,7 @@ function accessibleName(action: BookingAction, lang: Lang, placeName?: string, p
 }
 
 /**
- * Book, call or visit. Online booking is the one red action. Call and website stay outlined,
- * so red always means a table can be booked online.
+ * Book, call or visit. A phone-only place uses the red call action. A website stays outlined.
  */
 export function BookingButton({
   action,
@@ -48,7 +47,7 @@ export function BookingButton({
   if (!action) return null;
   const label = visibleLabel(action, lang);
   const aria = accessibleName(action, lang, placeName, provider);
-  const variant = action.kind === "book" ? "book" : "call";
+  const variant = action.kind === "website" ? "call" : "book";
   const classes = cn(buttonClass(variant, size), size === "lg" ? "px-6" : "min-w-[136px] px-5", className);
   const icon =
     action.kind === "book" ? (

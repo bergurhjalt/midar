@@ -523,6 +523,12 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 
+### 24.12.2026: Dagsetning án tíma sýnir Tími ÓSTAÐFEST
+- **Ákvörðun:** Þegar heimild gefur aðeins dagsetningu og 00:00 er staðgengill, er sýnt „Tími ÓSTAÐFEST“ (enska „Time TBC“) í stað 00:00 og atriðið raðast síðast þann dag. 00:00 helst aðeins þegar heimildin segir miðnætti berum orðum.
+- **Ástæða:** 00:00 án tíma í heimild lítur út eins og leikur á miðnætti. Fjórir leikir á /ithrottir voru skráðir með all_day og engum tíma.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
 ### 24.12.2026: Staðsetningaval aðeins þegar hver staðsetning hefur eigin bókunarslóð
 - **Ákvörðun:** Þegar allar staðsetningar deila einni bókunarslóð og hvert heimilisfang er ekki skráð, opnar „Panta borð“ bókunarsíðuna beint. Fjöldi staðsetninga stendur einu sinni sem venjulegur texti við heimilisfangið. Staðsetningaval helst aðeins fyrir staði sem hafa aðskilda bókunarslóð fyrir hverja staðsetningu.
 - **Ástæða:** Valgluggi sem endar á sömu slóð bætir við skrefi sem breytir engu. Eigandi ákvað þetta 24.12.2026.

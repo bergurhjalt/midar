@@ -80,14 +80,21 @@ export async function proxy(request: NextRequest) {
   }
   const gone = await gonePlace(rest);
   if (gone) {
-    const requestHeaders = new Headers(request.headers);
-    requestHeaders.set("x-midar-lang", lang);
-    const url = request.nextUrl.clone();
-    url.pathname = `/${lang}/horfinn`;
-    const res = NextResponse.rewrite(url, { request: { headers: requestHeaders }, status: 410 });
-    res.headers.set("x-robots-tag", "noindex, nofollow");
-    res.headers.set("cache-control", "no-store");
-    return res;
+    // A rewrite that only sets status 410 is replaced on Vercel by "The deployment has been removed".
+    // Fetch the designed page and return that HTML with status 410 and noindex.
+    const pageUrl = request.nextUrl.clone();
+    pageUrl.pathname = lang === "en" ? "/en/horfinn" : "/horfinn";
+    pageUrl.search = "";
+    const page = await fetch(pageUrl, { headers: { cookie: request.headers.get("cookie") ?? "", "x-midar-lang": lang } });
+    const html = await page.text();
+    return new NextResponse(html, {
+      status: 410,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "x-robots-tag": "noindex, nofollow",
+        "cache-control": "no-store",
+      },
+    });
   }
   const missing = Boolean(category) || (await unknownSlug(rest));
   const requestHeaders = new Headers(request.headers);
