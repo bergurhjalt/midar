@@ -40,7 +40,9 @@ export function factSummary(
   if (price) parts.push(price);
   else if (input.isFree) parts.push(NO_ADMISSION[lang]);
   const text = parts.join(" · ");
-  return text ? `${text.charAt(0).toUpperCase()}${text.slice(1)}.` : "";
+  if (!text) return "";
+  const line = `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+  return line.endsWith(".") ? line : `${line}.`;
 }
 
 /** Human label for a source host, and whether its text may be shown. */

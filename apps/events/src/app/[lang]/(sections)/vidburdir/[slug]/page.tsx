@@ -94,8 +94,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = describe(ev, lang);
   const title = titleOf(ev, lang);
   const path = `/vidburdir/${slug}`;
-  // The picture comes from opengraph-image.tsx next to this page.
-  return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description }) };
+  const image = ev.picture && !ev.picture.fromVenue ? largestUrl(ev.picture) : null;
+  return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description, image }) };
 }
 
 const saleOpensLater = (o: Occurrence, now: number) => o.onSaleAt != null && o.onSaleAt.getTime() > now;

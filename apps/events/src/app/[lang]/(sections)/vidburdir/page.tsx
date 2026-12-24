@@ -107,7 +107,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const noindex = Boolean(filters.q) || filters.page > 1 || Boolean(filters.from || filters.to || filters.day);
   return {
     title,
-    description: buildDescription([c.desc(filters.q || filters.city ? base : c.country(base))]),
+    description: buildDescription([c.desc(title)]),
     alternates: alternates("/vidburdir", lang), openGraph: openGraph({ path: "/vidburdir", lang }),
     robots: noindex ? { index: false, follow: true } : undefined,
   };

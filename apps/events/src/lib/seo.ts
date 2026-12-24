@@ -73,7 +73,8 @@ export function openGraph(input: { path: string; lang: Lang; title?: string; des
     url: localize(input.path, input.lang),
     title: input.title,
     description: input.description,
-    images: image ? [image] : undefined,
+    // A page that sets openGraph replaces the file-based image, so fall back to the site card.
+    images: [image ?? absoluteUrl("/opengraph-image")],
   };
 }
 
