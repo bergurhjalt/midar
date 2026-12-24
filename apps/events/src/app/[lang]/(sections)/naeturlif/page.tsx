@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { VerticalPage } from "@/components/vertical-page";
-import { categoryDef, categoryLabel } from "@/lib/categories";
+import { categoryDef } from "@/lib/categories";
 import { toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 
@@ -13,7 +13,7 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<s
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: categoryLabel(category, lang), description: INTRO[lang], alternates: alternates(category.path, lang), openGraph: openGraph({ path: category.path, lang }) };
+  return { title: lang === "en" ? "Nightlife in Iceland: tonight's listings and venues" : "Næturlíf á Íslandi: dagskrá kvöldsins og staðir", description: INTRO[lang], alternates: alternates(category.path, lang), openGraph: openGraph({ path: category.path, lang }) };
 }
 
 export default async function Page({ params, searchParams }: Props) {

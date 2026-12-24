@@ -8,6 +8,15 @@ export const TIME_ZONE = "Atlantic/Reykjavik";
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
+const WEEKDAY_EN: Record<string, string> = { "sun.": "Sun", "mán.": "Mon", "þri.": "Tue", "mið.": "Wed", "fim.": "Thu", "fös.": "Fri", "lau.": "Sat" };
+
+/** "Vikulega, þri. kl. 13:00" → "Weekly, Tue at 13:00". */
+export function englishRecurrence(value: string): string {
+  let out = value.replace(/^Vikulega, /, "Weekly, ").replaceAll(" kl. ", " at ");
+  for (const [is, en] of Object.entries(WEEKDAY_EN)) out = out.replaceAll(is, en);
+  return out;
+}
+
 export function startOfDay(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
@@ -185,7 +194,7 @@ export function formatRange(input: { rangeStart: string | null; rangeEnd: string
   const s = t(lang);
   if (input.kind === "programme" && input.recurrence) {
     const end = input.rangeEnd ? ` · ${s.until} ${formatShortDate(parseDay(input.rangeEnd), lang)}` : "";
-    return `${lang === "en" ? input.recurrence.replace(/^Vikulega, /, "Weekly, ").replace(" kl. ", " at ") : input.recurrence}${end}`;
+    return `${lang === "en" ? englishRecurrence(input.recurrence) : input.recurrence}${end}`;
   }
   const today = startOfDay(now);
   const start = input.rangeStart ? parseDay(input.rangeStart) : null;

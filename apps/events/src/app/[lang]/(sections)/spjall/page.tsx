@@ -25,7 +25,7 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<{ q?: st
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   const copy = conciergeCopy(lang);
-  return { title: copy.title, description: copy.intro, alternates: alternates("/spjall", lang), openGraph: openGraph({ path: "/spjall", lang }) };
+  return { title: lang === "en" ? "Plan an evening on miðar: ask about an event" : "Skipuleggja kvöld á miðar: spurðu um viðburði", description: copy.intro, alternates: alternates("/spjall", lang), openGraph: openGraph({ path: "/spjall", lang }) };
 }
 
 function arvoEnabled() {
