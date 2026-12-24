@@ -2,13 +2,13 @@ import { BookingButton } from "@/components/booking-button";
 import { ExternalLink } from "@/components/external-link";
 import { PlaceCard } from "@/components/cards/place-card";
 import { Link } from "@/components/lang";
-import { bookingAction } from "@/lib/booking";
+import { bookingAction, bookingProviderOf } from "@/lib/booking";
 import { hasBookingLink } from "@/lib/date-plan";
 import { formatNumericDate } from "@/lib/format";
 import { formatOpeningHours } from "@/lib/opening-hours";
 import { committedRestaurant } from "@/lib/image-manifest";
 import { filePicture } from "@/lib/images";
-import { cuisineLabel, restaurantLine, restaurantSnapshot, restaurantsByCity } from "@/lib/restaurants";
+import { cuisineLabel, locationCount, restaurantLine, restaurantSnapshot, restaurantsByCity } from "@/lib/restaurants";
 import { ChipRow } from "@/components/chip-row";
 import { placeName, rankAreas } from "@/lib/place-name";
 import { slugForRestaurant } from "@/lib/restaurant-slug";
@@ -32,13 +32,13 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
     return str ? `/matur-og-drykkur?${str}` : "/matur-og-drykkur";
   };
   return (
-    <section className="mt-5" aria-labelledby="ut-ad-borda">
+    <section className="mt-5" aria-labelledby="ut-ad-borda" id="stadir">
       <h2 id="ut-ad-borda" className="sr-only">
         {en ? "Eating out" : "Út að borða"}
       </h2>
       <p>
-        <Link href="/hugmyndir?hvenaer=ikvold&vibe=matur" className="inline-flex h-12 items-center rounded-sm bg-ink px-5 font-semibold text-paper">
-          {en ? "Book a table tonight" : "Bóka borð í kvöld"}
+        <Link href="#stadir" className="inline-flex min-h-12 items-center rounded-sm bg-ink px-5 font-semibold text-paper">
+          {en ? "Book a table" : "Panta borð"}
         </Link>
       </p>
       <p className="mt-3 text-sm text-ink-2">{en ? "Places that take bookings online are listed first. Available tables are on the place's booking page." : "Staðir sem taka við bókunum á netinu eru fyrstir. Laus borð sérðu á bókunarsíðu staðarins."}</p>
@@ -75,7 +75,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
         {groups.map((group, gi) => (
           <section key={group.city || "unknown"}>
             <h3 className="text-sm font-semibold text-ink-2">{group.city || (en ? "Town not stated" : "Staður ekki skráður")}</h3>
-            <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-3 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
               {group.places.map((place, pi) => {
                 const slug = slugForRestaurant(place);
                 const provider = place.bookingProvider === "dineout" ? "dineout.is" : place.bookingProvider === "noona" ? "noona.is" : null;
@@ -93,7 +93,18 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
                       picture={picture}
                       poster={{ category: "matur-og-drykkur", line: placeName(place.city) }}
                       card="restaurant"
-                      actions={slug && action ? <BookingButton action={action} lang={lang} variant="quiet" /> : null}
+                      actions={
+                        slug && action ? (
+                          <BookingButton
+                            action={action}
+                            lang={lang}
+                            placeName={place.name}
+                            provider={bookingProviderOf(place)}
+                            locationCount={locationCount(place.street) ?? locationCount(place.city)}
+                            showProvider
+                          />
+                        ) : null
+                      }
                     />
                   </li>
                 );

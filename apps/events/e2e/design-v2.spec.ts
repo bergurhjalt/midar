@@ -1,0 +1,73 @@
+import { expect, test } from "@playwright/test";
+
+const BASE = process.env.E2E_BASE_URL ?? "http://localhost:3000";
+
+test("the booking button on a restaurant card links out", async ({ page }) => {
+  await page.goto(`${BASE}/matur-og-drykkur`);
+  const card = page.locator("[data-card=restaurant]").filter({ has: page.getByRole("link", { name: /Panta borð hjá/ }) }).first();
+  const book = card.getByRole("link", { name: /Panta borð hjá/ });
+  await expect(book).toBeVisible();
+  await expect(book).toHaveAttribute("target", "_blank");
+  await expect(book).toHaveAttribute("rel", /noopener/);
+  const href = await book.getAttribute("href");
+  expect(href).toMatch(/^https:\/\//);
+  const title = card.locator("h3 a");
+  await expect(title).toHaveAttribute("href", /\/matur-og-drykkur\//);
+});
+
+test("the sticky booking bar does not cover the last section at 390 px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/matur-og-drykkur/2guys-2-stadsetningar`);
+  const bar = page.getByRole("region", { name: /Borðapöntun hjá 2Guys/ });
+  await expect(bar).toBeVisible();
+  await expect(bar.getByText("2Guys", { exact: true })).toBeVisible();
+  const lastNearby = page.locator("[data-nearby] li").last();
+  await lastNearby.scrollIntoViewIfNeeded();
+  const lastBox = await lastNearby.boundingBox();
+  const barBox = await bar.boundingBox();
+  expect(lastBox && barBox && lastBox.y + lastBox.height <= barBox.y + 1).toBeTruthy();
+  const credit = page.locator("main").getByRole("link", { name: /OpenStreetMap/ });
+  await credit.scrollIntoViewIfNeeded();
+  const creditBox = await credit.boundingBox();
+  expect(creditBox && barBox && creditBox.y + creditBox.height <= barBox.y + 1).toBeTruthy();
+  const footer = page.locator("footer");
+  await footer.scrollIntoViewIfNeeded();
+  const footerLink = footer.getByRole("link").first();
+  const footerBox = await footerLink.boundingBox();
+  expect(footerBox && barBox && footerBox.y >= 0 && footerBox.y + footerBox.height <= barBox.y + 1).toBeTruthy();
+});
+
+test("the tonight link on /matur-og-drykkur shows restaurants", async ({ page }) => {
+  await page.goto(`${BASE}/matur-og-drykkur`);
+  await page.locator('a[href="#stadir"]').click();
+  await expect(page.locator("#stadir")).toBeVisible();
+  await expect(page.locator("[data-card=restaurant]").first()).toBeVisible();
+  await expect(page.getByText(/Ekkert birt par|No published restaurant/)).toHaveCount(0);
+});
+
+test("/hugmyndir falls back to the weekend or offers two ways forward", async ({ page }) => {
+  await page.goto(`${BASE}/hugmyndir?hvenaer=ikvold`);
+  const cards = page.locator("[data-card=plan]");
+  const fallback = page.getByText(/Ekkert fannst í kvöld|Nothing fitted tonight/);
+  const empty = page.getByRole("link", { name: /Annar dagur|Another day/ });
+  const hasCards = (await cards.count()) > 0;
+  const hasFallback = (await fallback.count()) > 0;
+  const hasEmpty = (await empty.count()) > 0;
+  expect(hasCards || hasEmpty).toBeTruthy();
+  if (!hasCards) {
+    await expect(page.getByRole("link", { name: /Önnur tegund|Another type/ })).toBeVisible();
+  }
+  if (hasFallback) await expect(cards.first()).toBeVisible();
+});
+
+test("the 410 page uses the site layout and status 410", async ({ page, request }) => {
+  const gone = "/matur-og-drykkur/allegade-10-frederiksberg-c";
+  const response = await request.get(`${BASE}${gone}`, { maxRedirects: 0 });
+  expect(response.status()).toBe(410);
+  expect(response.headers()["x-robots-tag"] ?? "").toMatch(/noindex/);
+  await page.goto(`${BASE}${gone}`);
+  await expect(page.locator("header")).toBeVisible();
+  await expect(page.locator("footer")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/ekki lengur á listanum|no longer listed/);
+  await expect(page.getByRole("link", { name: /forsíðu|front page/ })).toBeVisible();
+});

@@ -1,4 +1,5 @@
 import type { Restaurant } from "./restaurants";
+import type { Lang } from "./i18n";
 
 export type BookingAction = {
   kind: "book" | "call" | "website";
@@ -32,6 +33,29 @@ function hostOf(url: string): string | null {
   }
 }
 
+export function bookingProviderOf(place: Pick<Restaurant, "website" | "bookingUrl" | "bookingProvider">): "dineout" | "noona" | null {
+  if (place.bookingProvider === "dineout" || place.bookingProvider === "noona") return place.bookingProvider;
+  const href = place.bookingUrl || place.website;
+  const host = href ? hostOf(href) : null;
+  if (!host) return null;
+  if (host === "dineout.is" || host.endsWith(".dineout.is")) return "dineout";
+  if (host === "noona.is" || host.endsWith(".noona.is")) return "noona";
+  return null;
+}
+
+export function bookingProviderName(provider: "dineout" | "noona" | null): string | null {
+  if (provider === "dineout") return "Dineout";
+  if (provider === "noona") return "Noona";
+  return null;
+}
+
+/** Small line under the booking button: "hjá Dineout" / "via Dineout". */
+export function bookingProviderLine(provider: "dineout" | "noona" | null, lang: Lang): string | null {
+  const name = bookingProviderName(provider);
+  if (!name) return null;
+  return lang === "en" ? `via ${name}` : `hjá ${name}`;
+}
+
 /**
  * Primary restaurant action. Never a dead button. A booking URL that does not parse is ignored and
  * the phone or the website is offered instead.
@@ -43,9 +67,7 @@ export function bookingAction(place: Pick<Restaurant, "website" | "phone" | "boo
   const book = [arvoBookingUrl?.startsWith("https://") ? arvoBookingUrl : null, stored, bookingUrl(place.website)].find((u): u is string => Boolean(u && hostOf(u)));
   const host = book ? hostOf(book) : null;
   if (book && host) {
-    const provider = place.bookingProvider ?? (host === "dineout.is" || host.endsWith(".dineout.is") ? "dineout" : host === "noona.is" || host.endsWith(".noona.is") ? "noona" : null);
-    const label = provider === "dineout" ? { labelIs: "Skoða laus borð hjá Dineout", labelEn: "Check table availability on Dineout" } : provider === "noona" ? { labelIs: "Skoða laus borð hjá Noona", labelEn: "Check table availability on Noona" } : { labelIs: "Bóka borð", labelEn: "Book a table" };
-    return { kind: "book", href: book, ...label };
+    return { kind: "book", href: book, labelIs: "Panta borð", labelEn: "Book a table" };
   }
   const phone = place.phone?.trim();
   if (phone) return { kind: "call", href: `tel:${phone.replace(/\s+/g, "")}`, labelIs: "Hringja", labelEn: "Call" };

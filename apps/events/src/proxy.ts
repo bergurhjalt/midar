@@ -80,10 +80,14 @@ export async function proxy(request: NextRequest) {
   }
   const gone = await gonePlace(rest);
   if (gone) {
-    return new NextResponse(lang === "en" ? "This place is outside Iceland and is no longer listed." : "Þessi staður er utan Íslands og er ekki lengur á listanum.", {
-      status: 410,
-      headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex, nofollow", "cache-control": "no-store" },
-    });
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-midar-lang", lang);
+    const url = request.nextUrl.clone();
+    url.pathname = `/${lang}/horfinn`;
+    const res = NextResponse.rewrite(url, { request: { headers: requestHeaders }, status: 410 });
+    res.headers.set("x-robots-tag", "noindex, nofollow");
+    res.headers.set("cache-control", "no-store");
+    return res;
   }
   const missing = Boolean(category) || (await unknownSlug(rest));
   const requestHeaders = new Headers(request.headers);

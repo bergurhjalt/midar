@@ -86,7 +86,7 @@ export function BleedCard({
   const credit = photo ? pictureCredit(event.picture) : null;
   const Heading = heading;
   return (
-    <article data-card="event" className={cn("group relative flex flex-col justify-end rounded-[16px] bg-ink", rail ? "aspect-[4/3] overflow-hidden" : "overflow-clip", className)}>
+    <article data-card="event" className={cn("group relative flex flex-col justify-end rounded-md bg-ink", rail ? "aspect-[4/3] overflow-hidden" : "overflow-clip", className)}>
       {photo ? (
         <StoredImage picture={event.picture!} sizes={sizes} priority={priority} targetWidth={480} alt="" mark="event" />
       ) : (
@@ -118,7 +118,7 @@ export function CompactRow({ event, lang }: { event: EventSummary; lang: Lang; n
   const photo = event.picture && !event.picture.fromVenue ? event.picture : null;
   return (
     <article data-card="event" className="relative flex items-start gap-3 border-b border-line py-2 last:border-0">
-      <div className="relative size-[72px] shrink-0 overflow-hidden rounded-[16px] bg-paper-3">
+      <div className="relative size-[72px] shrink-0 overflow-hidden rounded-md bg-paper-3">
         {photo ? (
           <StoredImage picture={photo} sizes="72px" targetWidth={160} alt="" mark="event" />
         ) : (
@@ -181,7 +181,7 @@ export function PosterTile({ event, lang, now }: { event: EventSummary; lang: La
   return (
     <li className="w-[148px] shrink-0 snap-start">
       <article data-card="event" className="relative">
-        <div className="relative aspect-[2/3] overflow-hidden rounded-[16px] bg-paper-3" style={photo?.dominant ? { background: photo.dominant } : undefined}>
+        <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-paper-3" style={photo?.dominant ? { background: photo.dominant } : undefined}>
           {photo ? (
             <>
               {/* A 16:9 still is shown whole on its own colour, never cropped into the 2:3 frame. */}

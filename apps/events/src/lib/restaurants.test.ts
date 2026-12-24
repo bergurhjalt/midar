@@ -99,7 +99,7 @@ describe("restaurants", () => {
   it("says a location count once, in the reader's language", () => {
     const guys = restaurantSnapshot.places.find((place) => place.name === "2Guys");
     assert.ok(guys);
-    assert.equal(restaurantLine(guys!, "is").includes("2 staðsetningar, 101"), false);
+    assert.equal((restaurantLine(guys!, "is").match(/staðsetningar/g) ?? []).length, 1);
     assert.match(restaurantLine(guys!, "is"), /2 staðsetningar/);
     assert.match(restaurantLine(guys!, "en"), /2 locations/);
     assert.equal(restaurantLine(guys!, "en").includes("staðsetningar"), false);

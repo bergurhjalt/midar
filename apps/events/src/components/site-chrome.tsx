@@ -51,7 +51,7 @@ export function SearchForm({ lang, defaultValue, className, autoFocus, action = 
 }
 
 function cnSearch(extra?: string) {
-  return ["h-12 w-full rounded-[16px] border border-line-strong bg-paper-2 pl-9 pr-3 text-sm placeholder:text-ink-3 focus:border-ink focus:outline-none", extra].filter(Boolean).join(" ");
+  return ["h-12 w-full rounded-md border border-line-strong bg-paper-2 pl-9 pr-3 text-sm placeholder:text-ink-3 focus:border-ink focus:outline-none", extra].filter(Boolean).join(" ");
 }
 
 export function Header({ lang }: { lang: Lang }) {
@@ -111,7 +111,7 @@ export function BottomNav({ lang }: { lang: Lang }) {
 export function Footer({ lang }: { lang: Lang }) {
   const s = t(lang);
   return (
-    <footer className="mt-20 border-t border-line pb-24 pt-10 md:pb-10">
+    <footer className="mt-12 border-t border-line pb-24 pt-10 md:pb-10">
       <Container className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <Logo lang={lang} className="text-3xl" />

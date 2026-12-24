@@ -1,25 +1,22 @@
 import type { Metadata } from "next";
-import { PlanTitle } from "@/components/plan-title";
 import { Suspense } from "react";
 import { List, Map as MapIcon } from "lucide-react";
 import { BookingButton } from "@/components/booking-button";
+import { PlaceCard } from "@/components/cards/place-card";
+import { PlanCard } from "@/components/plan-card";
 import { ScrollFade } from "@/components/scroll-fade";
 import { SegmentedTabs } from "@/components/segmented-tabs";
-import { GeneratedPoster } from "@/components/cards/generated-poster";
-import { BleedCard, CompactRow, HomeRail, PosterTile, restaurantPicture, statedPrice } from "@/components/home-board";
+import { BleedCard, CompactRow, HomeRail, PosterTile, restaurantPicture } from "@/components/home-board";
 import { DoColumns } from "@/components/home-tabs";
 import { JsonLd } from "@/components/json-ld";
 import { FilterBar } from "@/components/filters";
 import { Link } from "@/components/lang";
 import { LazyMap, type MapPoint } from "@/components/map";
 import { SearchForm } from "@/components/site-chrome";
-import { StoredImage } from "@/components/cards/stored-image";
 import { Container, EmptyState } from "@/components/ui";
-import { bookingAction } from "@/lib/booking";
+import { bookingAction, bookingProviderOf } from "@/lib/booking";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
-import { walkLabel, type EveningPlan } from "@/lib/date-plan";
-import { markSharedPictures, pictureCredit } from "@/lib/images";
-import { ImageCredit } from "@/components/cards/image-credit";
+import { markSharedPictures } from "@/lib/images";
 import { parsePageParams, toPageParams, type EventFilters, type PageView } from "@/lib/filters";
 import { groupListings, groupWorks, isStage, workKey } from "@/lib/group-listings";
 import { applyIntent, parseIntent } from "@/lib/intent";
@@ -29,7 +26,8 @@ import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { localize } from "@/lib/i18n";
 import { placeName } from "@/lib/place-name";
 import { committedRestaurant } from "@/lib/image-manifest";
-import { cuisineLabel, restaurantSnapshot } from "@/lib/restaurants";
+import { cuisineLabel, locationCount, restaurantLine, restaurantSnapshot } from "@/lib/restaurants";
+import { slugForRestaurant } from "@/lib/restaurant-slug";
 import { placeHomeItems } from "@/lib/tonight";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
 import { loadEveningPlans } from "@/server/date-plan";
@@ -166,7 +164,7 @@ export default async function HomePage({ params, searchParams }: Props) {
     const q = toPageParams({ ...filters, q: parsed.filters.q, page: undefined, view: parsed.view, ...patch }).toString();
     return q ? `/?${q}` : "/";
   };
-  const viewClass = "inline-flex size-12 items-center justify-center rounded-[12px] aria-[current=true]:bg-ink aria-[current=true]:text-paper";
+  const viewClass = "inline-flex size-12 items-center justify-center rounded-md aria-[current=true]:bg-ink aria-[current=true]:text-paper";
   const viewToggle = (
     <div role="group" aria-label={s.map} className="flex gap-2">
       <Link href={href({ view: "listi" })} aria-current={parsed.view === "listi" ? "true" : undefined} className={viewClass} aria-label={s.list}>
@@ -247,20 +245,22 @@ export default async function HomePage({ params, searchParams }: Props) {
             ) : null}
           </div>
         ) : (
-          <EmptyState title={dinner ? s.dinnerSoon : when === "ikvold" ? s.nothingTonight : s.nothingToday}>
-            <Link href={dinner ? "/matur-og-drykkur" : "/vidburdir?hvenaer=amorgun"} className="font-semibold underline underline-offset-4">
+          <EmptyState title={dinner ? s.dinnerSoon : when === "ikvold" ? (today.length ? s.nothingTonight : en ? "Nothing on tonight." : "Ekkert á dagskrá í kvöld.") : s.nothingToday}>
+            <Link href={dinner ? "/matur-og-drykkur" : "/vidburdir?hvenaer=amorgun"} className="inline-flex min-h-12 min-w-12 items-center font-semibold underline underline-offset-4">
               {dinner ? (en ? "Food and drink" : "Matur og drykkur") : s.seeTomorrow}
             </Link>
           </EmptyState>
         )}
         {plans.length && parsed.view !== "kort" ? (
-          <Link href="/hugmyndir" className="group mt-4 flex min-h-16 items-center justify-between gap-4 rounded-[16px] border border-line bg-paper-2 px-4 py-3 hover:bg-paper-3">
+          <div className="mt-4 flex min-h-16 items-center justify-between gap-4 rounded-md border border-line bg-paper-2 px-4 py-3">
             <span className="min-w-0">
               <span className="display block break-words text-lg leading-snug">{en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}</span>
               <span className="block text-sm text-ink-2">{en ? "Three evenings from published restaurants and events." : "Þrjú kvöld úr birtum veitingastöðum og viðburðum."}</span>
             </span>
-            <span aria-hidden className="shrink-0 text-xl">→</span>
-          </Link>
+            <Link href="/hugmyndir" className="inline-flex min-h-12 shrink-0 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3">
+              {en ? "See ideas" : "Skoða hugmyndir"}
+            </Link>
+          </div>
         ) : null}
       </Container>
       </Suspense>
@@ -278,10 +278,10 @@ export default async function HomePage({ params, searchParams }: Props) {
                   <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-2">{col.title}</h3>
                   {col.key === "ikvold" && tonight.length === 0 ? (
                     <p className="mb-2 text-sm text-ink-2">
-                      {en ? "Nothing left tonight. " : "Ekkert eftir í kvöld. "}
-                      <Link href="/bio" className="inline-flex h-12 items-center font-semibold underline">{en ? "Cinema" : "Bíó"}</Link>
+                      {today.length ? (en ? "Nothing more on tonight. " : "Ekkert meira á dagskrá í kvöld. ") : en ? "Nothing on tonight. " : "Ekkert á dagskrá í kvöld. "}
+                      <Link href="/bio" className="inline-flex min-h-12 min-w-12 items-center justify-center font-semibold underline">{en ? "Cinema" : "Bíó"}</Link>
                       {" · "}
-                      <Link href="/matur-og-drykkur" className="inline-flex h-12 items-center font-semibold underline">{en ? "Book a table" : "Bóka borð"}</Link>
+                      <Link href="/matur-og-drykkur" className="inline-flex min-h-12 items-center font-semibold underline">{en ? "Book a table" : "Panta borð"}</Link>
                     </p>
                   ) : null}
                   <ol>
@@ -291,9 +291,13 @@ export default async function HomePage({ params, searchParams }: Props) {
                       </li>
                     ))}
                   </ol>
-                  <Link href={col.href} className="mt-2 inline-flex h-12 items-center text-sm font-semibold">
-                    {s.seeAll} →
-                  </Link>
+                  {col.items.length ? (
+                    <Link href={col.href} className="mt-2 inline-flex h-12 items-center text-sm font-semibold">
+                      {s.seeAll} →
+                    </Link>
+                  ) : col.key !== "ikvold" ? (
+                    <p className="text-sm text-ink-2">{en ? "Nothing listed." : "Ekkert á skrá."}</p>
+                  ) : null}
                 </div>
               ))}
             </DoColumns>
@@ -319,26 +323,37 @@ export default async function HomePage({ params, searchParams }: Props) {
         ) : null}
 
         {tables.length >= 3 ? (
-          <HomeRail title={en ? "Book a table tonight" : "Bóka borð í kvöld"} href="/matur-og-drykkur" label="rail-bord" seeAll={s.seeAll} lang={lang}>
+          <HomeRail title={en ? "Book a table tonight" : "Panta borð í kvöld"} href="/matur-og-drykkur" label="rail-bord" seeAll={s.seeAll} lang={lang}>
             {tables.map((place) => {
               const action = bookingAction(place);
               const picture = restaurantPicture(place.image ?? committedRestaurant(place.id), `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`);
+              const slug = slugForRestaurant(place);
               if (!picture) return null;
               return (
-                <li key={place.id} className="w-[240px] shrink-0 snap-start">
-                  <article data-card="restaurant" className="relative overflow-hidden rounded-[16px] border border-line bg-paper-2">
-                    <div className="relative aspect-[4/3] bg-paper-3">
-                      <StoredImage picture={picture} sizes="240px" alt="" mark="restaurant" />
-                      <ImageCredit text={pictureCredit(picture)} lang={lang} />
-                    </div>
-                    <div className="p-3">
-                      <h3 className="break-words text-base font-semibold leading-snug">{place.name}</h3>
-                      <p className="break-words text-sm text-ink-2">{[place.city, place.cuisine ? cuisineLabel(place.cuisine.split(";")[0]!, lang) : null].filter(Boolean).join(" · ")}</p>
-                      <div className="relative z-10 mt-2">
-                        <BookingButton action={action} lang={lang} variant="quiet" className="w-full" />
-                      </div>
-                    </div>
-                  </article>
+                <li key={place.id} className="w-[280px] shrink-0 snap-start">
+                  <PlaceCard
+                    href={slug ? `/matur-og-drykkur/${slug}` : place.website}
+                    external={!slug}
+                    lang={lang}
+                    title={place.name}
+                    lines={[[place.city, place.cuisine ? cuisineLabel(place.cuisine.split(";")[0]!, lang) : null].filter(Boolean).join(" · ") || restaurantLine(place, lang)]}
+                    picture={picture}
+                    poster={{ category: "matur-og-drykkur", line: placeName(place.city) }}
+                    card="restaurant"
+                    sizes="280px"
+                    actions={
+                      action ? (
+                        <BookingButton
+                          action={action}
+                          lang={lang}
+                          placeName={place.name}
+                          provider={bookingProviderOf(place)}
+                          locationCount={locationCount(place.street) ?? locationCount(place.city)}
+                          showProvider
+                        />
+                      ) : null
+                    }
+                  />
                 </li>
               );
             })}
@@ -375,10 +390,16 @@ export default async function HomePage({ params, searchParams }: Props) {
                 {s.seeAll} →
               </Link>
             </div>
-            <ol className="grid gap-4 min-[820px]:grid-cols-3">
-              {plans.map((plan) => (
-                <PlanCard key={plan.id} plan={plan} lang={lang} bySlug={bySlug} />
-              ))}
+            <ol className="grid gap-6 min-[820px]:grid-cols-3">
+              {plans.map((plan) => {
+                const event = plan.steps.find((step) => step.kind === "event");
+                const slug = event?.href.match(/\/vidburdir\/([^/?#]+)/)?.[1];
+                return (
+                  <li key={plan.id}>
+                    <PlanCard plan={plan} lang={lang} heading="h3" eventPicture={slug ? bySlug.get(slug)?.picture ?? null : null} />
+                  </li>
+                );
+              })}
             </ol>
           </section>
         ) : null}
@@ -388,41 +409,3 @@ export default async function HomePage({ params, searchParams }: Props) {
   );
 }
 
-function PlanCard({ plan, lang, bySlug }: { plan: EveningPlan; lang: Lang; bySlug: Map<string, EventSummary> }) {
-  const en = lang === "en";
-  const restaurant = plan.steps.find((step) => step.kind === "restaurant");
-  const event = plan.steps.find((step) => step.kind === "event");
-  const slug = event?.href.match(/\/vidburdir\/([^/?#]+)/)?.[1];
-  const eventPicture = slug ? bySlug.get(slug)?.picture ?? null : null;
-  const restaurantPicture = plan.picture?.origin === "restaurant" ? plan.picture : null;
-  const book = restaurant?.action?.kind === "book" ? restaurant.action : null;
-  const walk = walkLabel(plan.walkMin, lang);
-  const price = statedPrice(plan, lang);
-  const dinner = restaurant?.when ? formatTime(new Date(restaurant.when), lang) : null;
-  const show = event?.when ? formatTime(new Date(event.when), lang) : null;
-  return (
-    <li className="overflow-hidden rounded-[16px] border border-line bg-paper">
-      <div className="grid grid-cols-2">
-        <div className="relative aspect-[4/3] bg-paper-3">
-          {restaurantPicture ? <StoredImage picture={restaurantPicture} sizes="(min-width: 820px) 190px, 50vw" alt="" mark="restaurant" /> : <GeneratedPoster title={restaurant?.title ?? (en ? plan.titleEn : plan.titleIs)} category="matur-og-drykkur" lang={lang} />}
-        </div>
-        <div className="relative aspect-[4/3] bg-paper-3">
-          {eventPicture && !eventPicture.fromVenue ? <StoredImage picture={eventPicture} sizes="(min-width: 820px) 190px, 50vw" alt="" mark="event" /> : <GeneratedPoster title={event?.title ?? (en ? plan.titleEn : plan.titleIs)} category={plan.categorySlug} lang={lang} />}
-        </div>
-      </div>
-      <div className="p-4">
-        <h3 className="display break-words text-xl leading-tight">
-          <PlanTitle plan={plan} en={en} />
-        </h3>
-        <p className="mt-2 break-words text-sm text-ink-2">
-          {[dinner && restaurant ? `${dinner} ${restaurant.title}` : restaurant?.title, show && event ? `${show} ${event.title}` : event?.title].filter(Boolean).join(" · ")}
-        </p>
-        {walk || price ? <p className="mt-1 break-words text-sm text-ink-2">{[walk, price].filter(Boolean).join(" · ")}</p> : null}
-        {pictureCredit(restaurantPicture) ? <p data-credit className="mt-1 text-xs text-ink-2">{en ? "Photo: " : "Mynd: "}{pictureCredit(restaurantPicture)}</p> : null}
-        <div className="mt-3">
-          {book ? <BookingButton action={book} lang={lang} variant="quiet" /> : null}
-        </div>
-      </div>
-    </li>
-  );
-}

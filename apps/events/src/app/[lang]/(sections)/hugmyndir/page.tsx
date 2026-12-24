@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
-import { PlanTitle } from "@/components/plan-title";
 import { AreaLocate } from "@/components/area-locate";
-import { BookingButton } from "@/components/booking-button";
-import { PlaceCard } from "@/components/cards/place-card";
+import { PlanCard } from "@/components/plan-card";
 import { Link } from "@/components/lang";
 import { ChipRow } from "@/components/chip-row";
-import { Container, PageTitle } from "@/components/ui";
-import { dateQueryString, parseDateQuery, walkLabel, type DateQuery } from "@/lib/date-plan";
-import { formatPrice, sellerName } from "@/lib/format";
-import { toLang, type Lang } from "@/lib/i18n";
+import { Container, EmptyState, PageTitle, buttonClass } from "@/components/ui";
+import { dateQueryString, parseDateQuery, type DateQuery } from "@/lib/date-plan";
+import { toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
-import { formatTime } from "@/lib/time";
-import { venueInPhrase } from "@/lib/venue-case";
 import { loadEveningPlans } from "@/server/date-plan";
 
 export const revalidate = 300;
@@ -41,15 +36,6 @@ function chip(href: string, label: string, active: boolean) {
   );
 }
 
-const quiet = "inline-flex h-12 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3";
-
-/** "Skoða miða á Tix" when the link goes to the seller; our own event page otherwise. */
-function ticketLabel(event: { href: string; external: boolean }, lang: Lang): string {
-  const seller = event.external ? sellerName(event.href) : null;
-  if (seller) return lang === "en" ? `View tickets on ${seller}` : `Skoða miða á ${seller}`;
-  return lang === "en" ? "See the event" : "Skoða viðburðinn";
-}
-
 function hrefFor(query: DateQuery, patch: Partial<DateQuery>): string {
   return `/hugmyndir?${dateQueryString({ ...query, ...patch })}`;
 }
@@ -58,10 +44,13 @@ export default async function IdeasPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
   const en = lang === "en";
   const query = parseDateQuery(await searchParams);
-  const plans = await loadEveningPlans(query);
-  const price = (plan: (typeof plans)[number]) => formatPrice(plan.priceMin, plan.priceMax, false, lang);
+  const tonightPlans = await loadEveningPlans(query);
+  const fallback = query.when === "ikvold" && tonightPlans.length === 0;
+  const plans = fallback ? await loadEveningPlans({ ...query, when: "helgin", day: null }) : tonightPlans;
+  const otherDayHref = query.when === "helgin" ? hrefFor(query, { when: "ikvold", day: null }) : hrefFor(query, { when: "helgin", day: null });
+  const otherTypeHref = hrefFor({ ...query, vibe: "allt", idea: null, budget: "skiptir-ekki" }, {});
   return (
-    <Container className="pb-32 sm:pb-8">
+    <Container className="pb-16 sm:pb-8">
       <PageTitle sub={en ? "Three evenings from published listings. No table is held here." : "Þrjú kvöld úr birtum færslum. Borð er ekki tekið frá hér."}>
         {en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
       </PageTitle>
@@ -86,68 +75,41 @@ export default async function IdeasPage({ params, searchParams }: Props) {
         <AreaLocate lang={lang} query={dateQueryString(query)} />
       </ChipRow>
 
+      <p className="sr-only" aria-live="polite">
+        {plans.length ? (en ? `${plans.length} ideas` : `${plans.length} hugmyndir`) : en ? "No ideas" : "Engar hugmyndir"}
+      </p>
+
+      {fallback && plans.length ? (
+        <p className="mt-6 text-ink-2">{en ? "Nothing fitted tonight. Here are ideas for the weekend." : "Ekkert fannst í kvöld. Hér eru hugmyndir fyrir helgina."}</p>
+      ) : null}
+
       {plans.length === 0 ? (
-        <p className="mt-8">{en ? "No published restaurant and event pair matches that. Try another time or town." : "Ekkert birt par af stað og viðburði passar. Prófaðu annan tíma eða stað."}</p>
+        <div className="mt-8">
+          <EmptyState title={en ? "No idea matched this evening." : "Engin hugmynd fannst fyrir þetta kvöld."}>
+            <Link href={otherDayHref} className={buttonClass("secondary", "md")}>
+              {en ? "Another day" : "Annar dagur"}
+            </Link>
+            <Link href={otherTypeHref} className={buttonClass("secondary", "md")}>
+              {en ? "Another type" : "Önnur tegund"}
+            </Link>
+          </EmptyState>
+        </div>
       ) : (
-        <ol className="mt-8 grid gap-4 lg:grid-cols-3">
-          {plans.map((plan, index) => {
-            const restaurant = plan.steps.find((step) => step.kind === "restaurant");
-            const event = plan.steps.find((step) => step.kind === "event");
-            const book = restaurant?.action?.kind === "book" ? restaurant.action : null;
-            const dinner = restaurant?.when ? formatTime(new Date(restaurant.when), lang) : null;
-            const show = event?.when ? formatTime(new Date(event.when), lang) : null;
-            const line = [
-              dinner && restaurant ? `${dinner} ${en ? "dinner at" : "matur á"} ${restaurant.title}` : restaurant?.title,
-              show && event ? `${show} ${event.title}${event.place ? ` ${venueInPhrase(event.place, lang)}` : ""}` : event?.title,
-            ]
-              .filter(Boolean)
-              .join(", ");
-            return (
-              <li key={plan.id}>
-                <PlaceCard
-                  priority={index === 0}
-                  href={restaurant?.href ?? event?.href ?? hrefFor(query, {})}
-                  external={Boolean(!restaurant && event?.external)}
-                  lang={lang}
-                  heading="h2"
-                  title={en ? plan.titleEn : plan.titleIs}
-                  titleNode={<PlanTitle plan={plan} en={en} />}
-                  lines={[line, [walkLabel(plan.walkMin, lang), price(plan)].filter(Boolean).join(" · ")]}
-                  picture={plan.picture}
-                  credit={plan.picture?.origin === "restaurant" ? plan.picture.credit : undefined}
-                  aspect="aspect-[4/3]"
-                  poster={{ category: plan.categorySlug, line: query.area }}
-                  sizes="(min-width: 1024px) 380px, 100vw"
-                  card="plan"
-                  actions={
-                    <>
-                      {book ? <BookingButton action={book} lang={lang} variant="quiet" /> : null}
-                      {!book && restaurant ? (
-                        <Link className={quiet} href={restaurant.href}>
-                          {en ? "See the restaurant" : "Sjá staðinn"}
-                        </Link>
-                      ) : null}
-                      {!book && restaurant?.action?.kind === "call" ? (
-                        <a className={quiet} href={restaurant.action.href}>
-                          {en ? "Call" : "Hringja"}
-                        </a>
-                      ) : null}
-                      {event ? (
-                        <a className={quiet} href={event.href} rel={event.external ? "noopener noreferrer" : undefined}>
-                          {ticketLabel(event, lang)}
-                        </a>
-                      ) : null}
-                      <Link className="inline-flex h-12 items-center px-1 text-sm font-semibold underline underline-offset-4" href={hrefFor(query, { swap: query.swap + 1 })}>
-                        {en ? "Show another evening" : "Sýna annað kvöld"}
-                      </Link>
-                    </>
-                  }
-                />
-              </li>
-            );
-          })}
+        <ol className="mt-8 grid gap-6 lg:grid-cols-3">
+          {plans.map((plan, index) => (
+            <li key={plan.id}>
+              <PlanCard plan={plan} lang={lang} priority={index === 0} />
+            </li>
+          ))}
         </ol>
       )}
+      {plans.length ? (
+        <p className="mt-6">
+          <Link className="inline-flex min-h-12 items-center px-1 text-sm font-semibold underline underline-offset-4" href={hrefFor(query, { swap: query.swap + 1 })}>
+            {en ? "Show another evening" : "Sýna annað kvöld"}
+          </Link>
+        </p>
+      ) : null}
     </Container>
   );
 }

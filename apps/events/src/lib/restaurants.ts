@@ -244,7 +244,8 @@ export function restaurantLine(place: Restaurant, lang: Lang): string {
   const count = locationCount(place.street) ?? locationCount(place.city);
   const housenumber = place.postcode && place.housenumber ? place.housenumber.replace(new RegExp(`,\\s*${place.postcode}$`), "") : place.housenumber;
   const town = place.city && !locationCount(place.city) ? place.city : null;
-  const where = count ? locationCountLabel(count, lang) : town ? formatAddress(place.street, housenumber, place.postcode, town) : [place.street, housenumber].filter(Boolean).join(" ");
+  const counted = count ? [locationCountLabel(count, lang), place.postcode, town].filter(Boolean).join(", ") : null;
+  const where = counted ?? (town ? formatAddress(place.street, housenumber, place.postcode, town) : [place.street, housenumber].filter(Boolean).join(" "));
   const cuisine = place.cuisine ? cuisineLabel(place.cuisine, lang) : null;
   return [kindLabel(place, lang), where || null, cuisine].filter(Boolean).join(" · ");
 }
