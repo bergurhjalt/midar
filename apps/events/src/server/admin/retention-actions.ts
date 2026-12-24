@@ -44,8 +44,22 @@ const festivalSchema = z.object({
   heroImageUrl: z.preprocess(blank, z.url({ protocol: /^https$/ }).optional()),
   url: z.preprocess(blank, z.url({ protocol: /^https?$/ }).optional()),
   description: z.preprocess(blank, z.string().trim().max(4000).optional()),
+  descriptionEn: z.preprocess(blank, z.string().trim().max(4000).optional()),
+  descriptionDe: z.preprocess(blank, z.string().trim().max(4000).optional()),
+  descriptionFr: z.preprocess(blank, z.string().trim().max(4000).optional()),
+  descriptionEs: z.preprocess(blank, z.string().trim().max(4000).optional()),
+  descriptionIt: z.preprocess(blank, z.string().trim().max(4000).optional()),
+  descriptionPl: z.preprocess(blank, z.string().trim().max(4000).optional()),
+  descriptionZh: z.preprocess(blank, z.string().trim().max(4000).optional()),
+  descriptionJa: z.preprocess(blank, z.string().trim().max(4000).optional()),
   matchPattern: z.preprocess(blank, z.string().trim().max(300).optional()),
 });
+
+function descriptionI18n(f: { descriptionEn?: string; descriptionDe?: string; descriptionFr?: string; descriptionEs?: string; descriptionIt?: string; descriptionPl?: string; descriptionZh?: string; descriptionJa?: string }) {
+  const entries = { en: f.descriptionEn, de: f.descriptionDe, fr: f.descriptionFr, es: f.descriptionEs, it: f.descriptionIt, pl: f.descriptionPl, zh: f.descriptionZh, ja: f.descriptionJa };
+  const out = Object.fromEntries(Object.entries(entries).filter(([, text]) => text));
+  return Object.keys(out).length ? out : null;
+}
 
 export async function saveFestivalAction(form: FormData) {
   await requireAdmin();
@@ -67,6 +81,7 @@ export async function saveFestivalAction(form: FormData) {
     heroImageUrl: f.heroImageUrl ?? null,
     url: f.url ?? null,
     description: f.description ?? null,
+    descriptionI18n: descriptionI18n(f),
     matchPattern: f.matchPattern ?? null,
   };
   const db = getDb();

@@ -17,7 +17,7 @@ import { ButtonLink, Container, EmptyState } from "@/components/ui";
 import { categoryName, localize, t, toLang } from "@/lib/i18n";
 import { largestUrl, pictureCredit } from "@/lib/images";
 import { absoluteImage, alternates, buildDescription, fitTitle, openGraph } from "@/lib/seo";
-import { textLang } from "@/lib/text-lang";
+import { venueDescription } from "@/lib/festival-copy";
 import { venueFacts } from "@/server/data/seo-facts";
 import { absoluteUrl } from "@/lib/site";
 import { listByDay, listOngoing, searchEvents } from "@/server/data/events";
@@ -112,9 +112,9 @@ export default async function VenuePage({ params }: Props) {
               <MapPin aria-hidden className="size-4" /> {address}
             </p>
           ) : null}
-          {venue.description ? (
-            <p className="mt-4 max-w-prose text-lg leading-relaxed" lang={textLang(venue.description)}>
-              {venue.description}
+          {venueDescription(venue, lang) ? (
+            <p className="mt-4 max-w-prose text-lg leading-relaxed" lang={venueDescription(venue, lang)!.lang}>
+              {venueDescription(venue, lang)!.text}
             </p>
           ) : null}
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-semibold">

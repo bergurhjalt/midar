@@ -229,7 +229,8 @@ export function cuisinePhrase(raw: string, lang: Lang): string {
       bits.push(known ? known[lang] : key.replaceAll("_", " "));
     }
   }
-  const phrase = dishes.length || nations.length <= 1 ? joinCuisine(bits, lang) : bits[0]!;
+  const joined = dishes.length || nations.length <= 1 ? joinCuisine(bits, lang) : bits[0]!;
+  const phrase = lang === "fr" || lang === "es" || lang === "it" ? joined.replace(/(^|\s(?:et|y|e)\s)(\p{Lu})/gu, (match, lead: string, letter: string, offset: number) => (offset === 0 ? match : `${lead}${letter.toLocaleLowerCase(lang)}`)) : joined;
   const locale = lang === "zh" ? "zh-Hans" : lang === "ja" ? "ja-JP" : lang;
   return phrase.charAt(0).toLocaleUpperCase(locale) + phrase.slice(1);
 }

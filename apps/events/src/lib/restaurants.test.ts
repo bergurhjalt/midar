@@ -139,5 +139,6 @@ describe("cuisine labels", () => {
     assert.equal(cuisineLabel("japanese", "es"), "Cocina japonesa");
     assert.equal(cuisineLabel("japanese", "pl"), "Kuchnia japońska");
     assert.equal(cuisineLabel("italian;turkish", "de"), "Italienische und türkische Küche");
+    assert.equal(cuisineLabel("regional;mexican", "fr"), "Cuisine régionale et cuisine mexicaine");
   });
 });

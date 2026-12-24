@@ -131,4 +131,25 @@ test.describe("translated pages", () => {
     const scroll = await menu.evaluate((node) => node.scrollHeight - node.clientHeight);
     expect(scroll).toBeLessThanOrEqual(1);
   });
+
+  for (const path of ["/", "/de", "/ja"] as const) {
+    test(`the open language menu stays inside a 390 px screen on ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(path);
+      await page.locator('button[aria-haspopup="true"]').click();
+      const menu = page.locator('ul[id]').filter({ hasText: "日本語" });
+      await expect(menu).toBeVisible();
+      const box = await menu.boundingBox();
+      expect(box, path).toBeTruthy();
+      expect(box!.x, path).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, path).toBeLessThanOrEqual(390);
+      for (const name of ["Íslenska", "English", "Deutsch", "Français", "Español", "Italiano", "Polski", "简体中文", "日本語"]) {
+        const itemBox = await menu.getByRole("link", { name }).boundingBox();
+        expect(itemBox, `${path} ${name}`).toBeTruthy();
+        expect(itemBox!.x, `${path} ${name}`).toBeGreaterThanOrEqual(0);
+        expect(itemBox!.x + itemBox!.width, `${path} ${name}`).toBeLessThanOrEqual(390);
+        expect(itemBox!.height, `${path} ${name}`).toBeGreaterThanOrEqual(48);
+      }
+    });
+  }
 });

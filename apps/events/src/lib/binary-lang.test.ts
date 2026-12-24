@@ -78,6 +78,20 @@ describe("no binary UI strings", () => {
     assert.deepEqual(hits, []);
   });
 
+  it("does not leave fixed Icelandic or English UI strings in client error pages", () => {
+    const hits: string[] = [];
+    for (const file of files(ROOT)) {
+      const rel = file.slice(ROOT.length);
+      if (!rel.endsWith("error.tsx") && !readFileSync(file, "utf8").startsWith('"use client"')) continue;
+      const text = readFileSync(file, "utf8");
+      if (!text.includes('"use client"') && !rel.endsWith("error.tsx")) continue;
+      if (/Something went wrong|Eitthvað fór úrskeiðis|The showtimes could not be loaded|Ekki tókst að sækja/.test(text) && !/\bde\s*:/.test(text)) {
+        hits.push(rel);
+      }
+    }
+    assert.deepEqual(hits, []);
+  });
+
   it("requires every forLang table and is/en dictionary to include all nine languages", () => {
     const hits: string[] = [];
     for (const file of files(ROOT)) {
@@ -151,6 +165,13 @@ describe("language formatting", () => {
       assert.equal(localiseRecurrence("Alla sunnudaga kl. 14:00", lang).includes("sunnudaga"), false);
       assert.equal(localiseRecurrence("Alla laugardaga og sunnudaga", lang).includes(" og "), false);
       assert.equal(localiseRecurrence("Vikulega, þri. og fim. kl. 20:00", lang).includes(" og "), false);
+    }
+    assert.equal(localiseRecurrence("Alla sunnudaga", "pl"), "W każdą niedzielę");
+    assert.equal(localiseRecurrence("Alla miðvikudaga", "pl"), "W każdą środę");
+    assert.equal(localiseRecurrence("Alla laugardaga", "pl"), "W każdą sobotę");
+    assert.equal(localiseRecurrence("Vikulega, sun. kl. 15:00", "pl"), "Co tydzień, w niedzielę o 15:00");
+    for (const lang of LANGS) {
+      if (lang === "is" || lang === "en") continue;
       const summary = factSummary({ categoryName: "Musik", startsAt: day, occurrenceCount: 4, venueName: "Harpa", priceMin: null, isFree: true }, lang);
       assert.equal(summary.includes("fleiri"), false);
       assert.equal(summary.includes("No admission"), false);

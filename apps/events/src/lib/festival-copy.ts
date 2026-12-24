@@ -1,5 +1,8 @@
 import { KNOWN_FESTIVALS, type FestivalDef } from "@midar/ingest";
 import type { Lang } from "./i18n";
+import { textLang } from "./text-lang";
+
+export type DescriptionI18n = Partial<Record<string, string>> | null | undefined;
 
 /** Our own festival text, shown in the reader's language. Admin text is not in this table. */
 const FESTIVAL_TEXT: Record<string, Partial<Record<Lang, string>>> = {
@@ -14,19 +17,59 @@ const FESTIVAL_TEXT: Record<string, Partial<Record<Lang, string>>> = {
   },
 };
 
+function clean(value: string | null | undefined): string | null {
+  const text = value?.trim();
+  return text ? text : null;
+}
+
 /**
- * The festival description to show, and its language. Our own seeded text (current or an earlier
- * version still in the database) is shown in the reader's language. Text an admin wrote is shown
- * as written and marked Icelandic, so an English page never passes it off as English.
+ * Editorial text in the page language when a translation exists, otherwise English.
+ * Icelandic editorial text is not shown on the other languages.
  */
-export function festivalDescription(f: { slug: string; description: string | null }, lang: Lang, defs: FestivalDef[] = KNOWN_FESTIVALS): { text: string; lang: Lang } | null {
+export function editorialDescription(input: { description: string | null; descriptionI18n?: DescriptionI18n; descriptionEn?: string | null }, lang: Lang): { text: string; lang: Lang } | null {
+  const i18n = input.descriptionI18n ?? {};
+  if (lang === "is") {
+    const text = clean(input.description);
+    return text ? { text, lang: "is" } : null;
+  }
+  const own = clean(i18n[lang]) ?? (lang === "en" ? clean(input.descriptionEn) : null);
+  if (own) return { text: own, lang };
+  const english = clean(i18n.en) ?? clean(input.descriptionEn);
+  if (english) return { text: english, lang: "en" };
+  return null;
+}
+
+/**
+ * The festival description to show, and its language. Our own seeded text is shown in the reader's
+ * language. Editorial text uses the page language, then English. Icelandic editorial text is not
+ * shown on the other languages.
+ */
+export function festivalDescription(
+  f: { slug: string; description: string | null; descriptionI18n?: DescriptionI18n },
+  lang: Lang,
+  defs: FestivalDef[] = KNOWN_FESTIVALS,
+): { text: string; lang: Lang } | null {
   const def = defs.find((d) => d.slug === f.slug);
   const ours = def && (f.description == null || f.description === def.description || def.replaces?.includes(f.description));
   if (ours && def.description) {
     if (lang === "is") return { text: def.description, lang: "is" };
     if (lang === "en") return def.descriptionEn ? { text: def.descriptionEn, lang: "en" } : null;
     const text = FESTIVAL_TEXT[def.slug]?.[lang];
-    return text ? { text, lang } : null;
+    if (text) return { text, lang };
+    return def.descriptionEn ? { text: def.descriptionEn, lang: "en" } : null;
   }
-  return f.description ? { text: f.description, lang: "is" } : null;
+  return editorialDescription({ description: f.description, descriptionI18n: f.descriptionI18n }, lang);
+}
+
+/**
+ * Venue blurbs an editor wrote follow the same rule. A description that is not Icelandic is source
+ * text and stays in its own language.
+ */
+export function venueDescription(venue: { description: string | null; descriptionI18n?: DescriptionI18n }, lang: Lang): { text: string; lang: string } | null {
+  const editorial = editorialDescription(venue, lang);
+  if (editorial) return editorial;
+  const source = clean(venue.description);
+  if (!source || lang === "is") return null;
+  if (textLang(source) === "is" && !clean(venue.descriptionI18n?.en) && !clean(venue.descriptionI18n?.[lang])) return null;
+  return { text: source, lang: textLang(source) };
 }

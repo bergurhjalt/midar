@@ -197,7 +197,7 @@ export function formatOpeningHours(raw: string | null | undefined, lang: Lang, o
   const key = (day: DayHours) => (day.closed ? "closed" : day.spans.map((span) => `${span.open}-${span.close}`).join(","));
   if (days.every((day) => key(day) === key(days[0]!)) && !days[0]!.closed) {
     const spans = spanText(days[0]!.spans, lang);
-    const gap = days[0]!.spans.some((span) => span.close == null) ? ": " : " ";
+    const gap = lang === "zh" || lang === "ja" ? "：" : days[0]!.spans.some((span) => span.close == null) ? ": " : " ";
     return `${HOURS_COPY[lang].daily}${gap}${spans}`;
   }
   const parts: string[] = [];

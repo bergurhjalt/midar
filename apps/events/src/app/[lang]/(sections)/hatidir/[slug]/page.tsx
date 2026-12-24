@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = buildDescription([
     say(lang, "{name}, {when}: öll dagskráin eftir dögum og stöðum, líka off-venue.", "{name}, {when}: the full schedule by day and venue, including off-venue.", { name: f.name, when }),
     data.slots.length ? `${t(lang).eventsCount(data.slots.length)} ${say(lang, "á dagskrá", "on the schedule")}${offVenue ? ` ${say(lang, ", þar af {n} off-venue", ", {n} of them off-venue", { n: offVenue })}` : ""}.` : null,
-    festivalDescription(f, lang)?.lang === lang ? festivalDescription(f, lang)!.text : null,
+    festivalDescription(f, lang)?.text ?? null,
   ]);
   const path = `/hatidir/${slug}`;
   return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description, image: img }) };

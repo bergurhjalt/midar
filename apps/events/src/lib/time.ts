@@ -96,7 +96,7 @@ export function localiseRecurrence(value: string, lang: Lang): string {
   if (alla) {
     const days = alla[1]!.split(/\s+og\s+/).map((part) => weekdayName(part.trim(), lang));
     if (days.every(Boolean)) {
-      const phrase = EVERY_DAY[lang].replace("{day}", joinDays(days as string[], lang));
+      const phrase = lang === "pl" ? polishEvery(alla[1]!.split(/\s+og\s+/)) : EVERY_DAY[lang].replace("{day}", joinDays(days as string[], lang));
       return alla[2] ? `${phrase} ${t(lang).at} ${alla[2]}` : phrase;
     }
   }
@@ -105,10 +105,21 @@ export function localiseRecurrence(value: string, lang: Lang): string {
   out = out.replaceAll(" kl. ", lang === "zh" || lang === "ja" ? " · " : ` ${t(lang).at} `);
   out = out.replaceAll(" og ", AND[lang]);
   for (const short of Object.keys(WEEKDAY_EN)) {
-    const word = lang === "en" ? WEEKDAY_EN[short] : WEEKDAY_WORD[lang][short];
+    const word = lang === "en" ? WEEKDAY_EN[short] : lang === "pl" ? `w ${WEEKDAY_WORD.pl[short]}` : WEEKDAY_WORD[lang][short];
     out = out.replaceAll(short, word ?? short);
   }
   return out;
+}
+
+const PL_FEMININE = new Set(["sunnudaga", "miðvikudaga", "laugardaga"]);
+
+function polishEvery(parts: string[]): string {
+  const days = parts.map((part) => weekdayName(part.trim(), "pl")).filter((day): day is string => Boolean(day));
+  if (days.length === 1) {
+    const feminine = PL_FEMININE.has(parts[0]!.trim());
+    return `${feminine ? "W każdą" : "W każdy"} ${days[0]}`;
+  }
+  return `W każdy ${joinDays(days, "pl")}`;
 }
 
 export function startOfDay(d: Date): Date {

@@ -150,6 +150,14 @@ const venueSchema = z.object({
   lng: floatOpt.pipe(z.number().min(-180).max(180).optional()),
   url: httpUrl,
   description: text(2000),
+  descriptionEn: text(2000),
+  descriptionDe: text(2000),
+  descriptionFr: text(2000),
+  descriptionEs: text(2000),
+  descriptionIt: text(2000),
+  descriptionPl: text(2000),
+  descriptionZh: text(2000),
+  descriptionJa: text(2000),
   imageUrl: httpUrl,
 });
 

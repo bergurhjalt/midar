@@ -667,6 +667,12 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 
+### 24.12.2026: Ritstjóralýsing á máli síðunnar, annars ensku
+- **Ákvörðun:** Lýsing sem ritstjóri skrifar, á hátíð eða stað, er sýnd á máli síðunnar ef þýðing er til. Annars er ensk þýðing sýnd með `lang="en"`. Ef hvorug er til er lýsingin ekki sýnd á öðrum málum en íslensku. Íslenska er aldrei sýnd sem meginmál á nýju málunum. Þýðingar eru í valkvæðum `description_i18n` dálki (migration 0013, aðeins viðbót). Heimildarlýsingar haldast á frummáli.
+- **Ástæða:** `festival-copy.ts` merkti ritstjóratexta alltaf `lang="is"`, svo íslenska birtist á þýddum síðum. `DATABASE_URL` er sameiginleg prod og preview, svo dálkurinn má ekki brjóta núverandi prod kóða.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
 ### 2026-12-24: Migrations run on build, additive only
 - **Ákvörðun:** Migrations run on build, additive only. `vercel-build` keyrir drizzle migrator á undan `next build` þegar `DATABASE_URL` er sett. Journal sleppir þegar keyrðum skrám. Advisory lock kemur í veg fyrir að preview og production keyri sömu migration samtímis. Guard fellir `DROP`, `TRUNCATE`, `RENAME`, `ALTER ... TYPE` og `DROP DEFAULT` nema skráin endi á `_destructive.sql`. `0011_usage_counters` og `0012_link_check_prev` eru additive og idempotent.
 - **Ástæða:** Production og preview deila einu `DATABASE_URL`, og 0011 og 0012 höfðu ekki verið keyrðar handvirkt.

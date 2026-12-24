@@ -36,6 +36,30 @@ export function VenueForm({ venue }: { venue?: Venue }) {
       <Field label="Lýsing" className="sm:col-span-2">
         <TextArea name="description" maxLength={2000} defaultValue={venue?.description ?? ""} />
       </Field>
+      <Field label="Lýsing á ensku" className="sm:col-span-2">
+        <TextArea name="descriptionEn" maxLength={2000} defaultValue={venue?.descriptionI18n?.en ?? ""} />
+      </Field>
+      <Field label="Lýsing á þýsku" className="sm:col-span-2">
+        <TextArea name="descriptionDe" maxLength={2000} defaultValue={venue?.descriptionI18n?.de ?? ""} />
+      </Field>
+      <Field label="Lýsing á frönsku" className="sm:col-span-2">
+        <TextArea name="descriptionFr" maxLength={2000} defaultValue={venue?.descriptionI18n?.fr ?? ""} />
+      </Field>
+      <Field label="Lýsing á spænsku" className="sm:col-span-2">
+        <TextArea name="descriptionEs" maxLength={2000} defaultValue={venue?.descriptionI18n?.es ?? ""} />
+      </Field>
+      <Field label="Lýsing á ítölsku" className="sm:col-span-2">
+        <TextArea name="descriptionIt" maxLength={2000} defaultValue={venue?.descriptionI18n?.it ?? ""} />
+      </Field>
+      <Field label="Lýsing á pólsku" className="sm:col-span-2">
+        <TextArea name="descriptionPl" maxLength={2000} defaultValue={venue?.descriptionI18n?.pl ?? ""} />
+      </Field>
+      <Field label="Lýsing á kínversku" className="sm:col-span-2">
+        <TextArea name="descriptionZh" maxLength={2000} defaultValue={venue?.descriptionI18n?.zh ?? ""} />
+      </Field>
+      <Field label="Lýsing á japönsku" className="sm:col-span-2">
+        <TextArea name="descriptionJa" maxLength={2000} defaultValue={venue?.descriptionI18n?.ja ?? ""} />
+      </Field>
       <div className="sm:col-span-2">
         <Button type="submit">{venue ? "Vista breytingar" : "Stofna stað"}</Button>
       </div>
