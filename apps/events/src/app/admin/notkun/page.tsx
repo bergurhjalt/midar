@@ -16,6 +16,8 @@ const KINDS = [
   ["aurora_banner_view", "Norðurljósaborði séður"],
   ["aurora_spot_click", "Smellt á dimman stað"],
   ["weather_line_view", "Veðurlína séð"],
+  ["last_chance_view", "Síðasti séns séður"],
+  ["last_chance_click", "Smellt á síðasta séns"],
 ] as const;
 
 export default async function UsagePage() {

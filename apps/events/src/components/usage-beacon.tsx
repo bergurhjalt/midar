@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 
-export type UsageKind = "plan_open" | "plan_swap" | "plan_share" | "plan_calendar" | "aurora_banner_view" | "aurora_spot_click" | "weather_line_view";
+export type UsageKind = "plan_open" | "plan_swap" | "plan_share" | "plan_calendar" | "aurora_banner_view" | "aurora_spot_click" | "weather_line_view" | "last_chance_view" | "last_chance_click";
 
 function send(kind: UsageKind, subject: string) {
   const payload = JSON.stringify({ kind, subject });
@@ -16,7 +16,7 @@ function send(kind: UsageKind, subject: string) {
 
 export function UsageBeacon({ kind, subject }: { kind: UsageKind; subject: string }) {
   useEffect(() => {
-    const key = `midar-usage-${kind}-${new Date().toISOString().slice(0, 10)}`;
+    const key = `midar-usage-${kind}-${subject}-${new Date().toISOString().slice(0, 10)}`;
     try {
       if (localStorage.getItem(key)) return;
       localStorage.setItem(key, "1");

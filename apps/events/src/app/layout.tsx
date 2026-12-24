@@ -44,6 +44,8 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const lang = (await headers()).get("x-midar-lang") === "en" ? "en" : "is";
+  const path = (await headers()).get("x-midar-path") ?? "";
+  const lastChance = path === "/sidasti-sens" || path === "/last-chance";
   return (
     // suppressHydrationWarning: the theme script sets data-theme on <html> before React hydrates.
     <html lang={lang} className={`${display.variable} ${text.variable} ${serif.variable}`} suppressHydrationWarning>
@@ -55,6 +57,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           for the Next runtime in the App Router, which would flash the light theme.)
         */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {lastChance ? <link rel="preload" as="font" type="font/woff2" href="/fonts/instrument-sans-latin.woff2" crossOrigin="anonymous" /> : null}
         {children}
       </body>
     </html>

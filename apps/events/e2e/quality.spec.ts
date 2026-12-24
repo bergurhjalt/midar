@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 test("hero is not covered by the sticky header and categories are not duplicated", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("http://localhost:3000/");
+  await expect(page.locator("header")).toBeVisible();
   const hero = page.locator("#hero-title");
   const header = page.locator("header");
   const heroBox = await hero.boundingBox();
@@ -46,6 +47,7 @@ const ROUTES = [
   "/leit",
   "/stadir/harpa",
   "/matur-og-drykkur/101-bistro-reykjavik",
+  "/sidasti-sens",
   "/en",
   "/en/ideas",
   "/en/matur-og-drykkur",
@@ -58,6 +60,7 @@ const ROUTES = [
   "/en/leit",
   "/en/stadir/harpa",
   "/en/matur-og-drykkur/101-bistro-reykjavik",
+  "/en/last-chance",
 ];
 
 test("public routes do not clip text at 390", async ({ page }) => {

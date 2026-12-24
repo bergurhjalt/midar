@@ -27,6 +27,7 @@ export const EN_SEGMENT: Record<string, string> = {
   "vid-forum": "we-are-going",
   personuvernd: "privacy",
   "kvoldid-thitt": "your-evening",
+  "sidasti-sens": "last-chance",
 };
 
 const IS_SEGMENT = Object.fromEntries(Object.entries(EN_SEGMENT).map(([is, en]) => [en, is]));

@@ -186,6 +186,18 @@
   --text-hero--line-height: 1.08;
 }
 
+/* Síðasti séns intro is the LCP element. Optional display keeps that paint from waiting on the face. */
+@font-face {
+  font-family: "Instrument Sans LCP";
+  src: url("/fonts/instrument-sans-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: optional;
+}
+.intro-lcp {
+  font-family: "Instrument Sans LCP", ui-sans-serif, system-ui, sans-serif;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(8.5rem + env(safe-area-inset-top));
