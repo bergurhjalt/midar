@@ -51,7 +51,7 @@ export function SearchForm({ lang, defaultValue, className, autoFocus, action = 
 }
 
 function cnSearch(extra?: string) {
-  return ["h-12 w-full rounded-[16px] border border-line-strong bg-paper-2 pl-9 pr-3 text-sm placeholder:text-ink-3 focus:border-ink focus:outline-none", extra].filter(Boolean).join(" ");
+  return ["h-12 w-full rounded-md border border-line-strong bg-paper-2 pl-9 pr-3 text-sm placeholder:text-ink-3 focus:border-ink focus:outline-none", extra].filter(Boolean).join(" ");
 }
 
 export function Header({ lang }: { lang: Lang }) {
@@ -111,26 +111,26 @@ export function BottomNav({ lang }: { lang: Lang }) {
 export function Footer({ lang }: { lang: Lang }) {
   const s = t(lang);
   return (
-    <footer className="mt-20 border-t border-line pb-24 pt-10 md:pb-10">
+    <footer className="mt-12 border-t border-line pb-24 pt-10 md:pb-10">
       <Container className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <Logo lang={lang} className="text-3xl" />
           <p className="eyebrow mt-2 max-w-xs text-ink-2">{s.tagline}.</p>
         </div>
         <nav aria-label={s.footerNav} className="grid grid-cols-2 gap-x-10 gap-y-2 text-sm">
-          <Link href="/vidburdir" className="inline-flex h-12 items-center hover:underline">{s.allEvents}</Link>
-          <Link href="/bio" className="inline-flex h-12 items-center hover:underline">{s.nav.cinema}</Link>
-          <Link href="/ithrottir" className="inline-flex h-12 items-center hover:underline">{s.nav.sports}</Link>
-          <Link href="/leikhus" className="inline-flex h-12 items-center hover:underline">{s.nav.theatre}</Link>
-          <Link href="/stadir" className="inline-flex h-12 items-center hover:underline">{s.nav.venues}</Link>
-          <Link href="/hatidir" className="inline-flex h-12 items-center hover:underline">{s.nav.festivals}</Link>
-          <Link href="/vistad" className="inline-flex h-12 items-center hover:underline">{s.nav.saved}</Link>
-          <Link href="/senda-inn" className="inline-flex h-12 items-center hover:underline">{s.nav.submit}</Link>
-          <Link href="/hugmyndir" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}</Link>
-          <Link href="/gisting" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Stays" : "Gisting"}</Link>
-          <Link href="/salir" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Halls" : "Salir"}</Link>
-          <Link href="/gjafabref" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Gift cards" : "Gjafabréf"}</Link>
-          <Link href="/personuvernd" className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Privacy" : "Persónuvernd"}</Link>
+          <Link href="/vidburdir" prefetch={false} className="inline-flex h-12 items-center hover:underline">{s.allEvents}</Link>
+          <Link href="/bio" prefetch={false} className="inline-flex h-12 items-center hover:underline">{s.nav.cinema}</Link>
+          <Link href="/ithrottir" prefetch={false} className="inline-flex h-12 items-center hover:underline">{s.nav.sports}</Link>
+          <Link href="/leikhus" prefetch={false} className="inline-flex h-12 items-center hover:underline">{s.nav.theatre}</Link>
+          <Link href="/stadir" prefetch={false} className="inline-flex h-12 items-center hover:underline">{s.nav.venues}</Link>
+          <Link href="/hatidir" prefetch={false} className="inline-flex h-12 items-center hover:underline">{s.nav.festivals}</Link>
+          <Link href="/vistad" prefetch={false} className="inline-flex h-12 items-center hover:underline">{s.nav.saved}</Link>
+          <Link href="/senda-inn" prefetch={false} className="inline-flex h-12 items-center hover:underline">{s.nav.submit}</Link>
+          <Link href="/hugmyndir" prefetch={false} className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}</Link>
+          <Link href="/gisting" prefetch={false} className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Stays" : "Gisting"}</Link>
+          <Link href="/salir" prefetch={false} className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Halls" : "Salir"}</Link>
+          <Link href="/gjafabref" prefetch={false} className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Gift cards" : "Gjafabréf"}</Link>
+          <Link href="/personuvernd" prefetch={false} className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Privacy" : "Persónuvernd"}</Link>
         </nav>
       </Container>
       <Container>

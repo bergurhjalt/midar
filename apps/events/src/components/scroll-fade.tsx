@@ -52,8 +52,8 @@ export function ScrollFade({ className, frameClassName, children, wrapFrom = 820
           ›
         </button>
       ) : null}
-      {edges.left ? <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-paper to-transparent" /> : null}
-      {edges.right ? <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-paper to-transparent" /> : null}
+      {edges.left ? <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-paper via-paper/80 to-transparent" /> : null}
+      {edges.right ? <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-paper via-paper/80 to-transparent" /> : null}
     </div>
   );
 }

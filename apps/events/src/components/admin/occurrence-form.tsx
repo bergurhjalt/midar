@@ -1,5 +1,6 @@
 import type { EventOccurrence } from "@midar/db";
 import Link from "next/link";
+import { DateTimeField } from "@/components/time-select";
 import { Button, buttonClass } from "@/components/ui";
 import { saveOccurrenceAction } from "@/server/admin/actions";
 import { Checkbox, Field, SelectInput, TextInput, toLocalInput } from "./forms";
@@ -20,13 +21,13 @@ export function OccurrenceForm({
       {occurrence ? <input type="hidden" name="id" value={occurrence.id} /> : null}
       <h3 className="font-display text-lg font-bold sm:col-span-3">{occurrence ? "Breyta dagsetningu" : "Ný dagsetning"}</h3>
       <Field label="Upphaf" hint="Íslenskur tími.">
-        <TextInput name="startsAt" type="datetime-local" required defaultValue={toLocalInput(occurrence?.startsAt)} />
+        <DateTimeField name="startsAt" required defaultValue={toLocalInput(occurrence?.startsAt)} dateLabel="Dagsetning" hourLabel="Klukkustund" minuteLabel="Mínúta" />
       </Field>
       <Field label="Lok">
-        <TextInput name="endsAt" type="datetime-local" defaultValue={toLocalInput(occurrence?.endsAt)} />
+        <DateTimeField name="endsAt" defaultValue={toLocalInput(occurrence?.endsAt)} dateLabel="Lokadagur" hourLabel="Klukkustund" minuteLabel="Mínúta" />
       </Field>
       <Field label="Miðasala opnar" hint="Tómt = þegar í sölu.">
-        <TextInput name="onSaleAt" type="datetime-local" defaultValue={toLocalInput(occurrence?.onSaleAt)} />
+        <DateTimeField name="onSaleAt" defaultValue={toLocalInput(occurrence?.onSaleAt)} dateLabel="Söludagur" hourLabel="Klukkustund" minuteLabel="Mínúta" />
       </Field>
       <Field label="Annar staður" hint="Tómt = staður viðburðarins.">
         <SelectInput name="venueId" defaultValue={occurrence?.venueId ?? ""}>

@@ -170,7 +170,14 @@ export function formatOpeningHours(raw: string | null | undefined, lang: Lang, o
     if (!day.closed) parts.push(`${dayRange(start, end, lang)} ${spanText(day.spans, lang)}`);
     start = end + 1;
   }
-  return parts.length ? parts.join(lang === "en" ? ". " : ". ") : null;
+  return parts.length ? parts.map((part) => part.charAt(0).toLocaleUpperCase(lang === "en" ? "en-GB" : "is-IS") + part.slice(1)).join(lang === "en" ? ". " : ". ") : null;
+}
+
+/** Opening-hour lines, one day span per item, each starting with a capital. */
+export function openingHoursParts(raw: string | null | undefined, lang: Lang, on = new Date()): string[] | null {
+  const text = formatOpeningHours(raw, lang, on);
+  if (!text) return null;
+  return text.split(lang === "en" ? ". " : ". ").map((part) => part.replace(/\.$/, ""));
 }
 
 /** True when a sitting that starts at `when` and lasts `mealMinutes` fits inside stated hours. Null if hours are unknown. */

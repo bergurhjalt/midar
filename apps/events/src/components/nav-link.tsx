@@ -16,7 +16,7 @@ export function NavLink({
   const target = localize(href, lang);
   const pathname = usePathname();
   const active = exact ? pathname === target : pathname === target || pathname.startsWith(`${target}/`);
-  return <NextLink href={target} aria-current={active ? "page" : undefined} {...props} />;
+  return <NextLink href={target} prefetch={false} aria-current={active ? "page" : undefined} {...props} />;
 }
 
 /**

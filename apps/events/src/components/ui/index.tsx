@@ -13,16 +13,18 @@ export function Container({ className, ...props }: ComponentPropsWithoutRef<"div
   return <div className={cn("mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8", className)} {...props} />;
 }
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "ink";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "ink" | "book" | "call";
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-sm font-semibold transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-sm font-semibold transition-colors duration-150 disabled:pointer-events-none disabled:bg-paper-3 disabled:text-ink-2 disabled:opacity-100";
 const buttonVariants: Record<ButtonVariant, string> = {
   primary: "bg-red text-red-ink hover:brightness-95",
+  book: "bg-book text-book-ink hover:bg-book-hover active:bg-book-active",
+  call: "border-[1.5px] border-ink bg-transparent text-ink hover:bg-paper-2",
   ink: "bg-ink text-paper hover:opacity-90",
   secondary: "bg-paper-2 text-ink border border-line-strong hover:bg-paper-3",
   ghost: "text-ink hover:bg-paper-2",
 };
-const buttonSizes = { sm: "h-12 px-3 text-sm", md: "h-12 px-4 text-sm", lg: "h-12 px-5 text-base" };
+const buttonSizes = { sm: "min-h-12 px-3 text-sm", md: "min-h-12 px-4 text-base", lg: "min-h-14 px-6 text-[17px] leading-[22px]" };
 
 export function buttonClass(variant: ButtonVariant = "primary", size: keyof typeof buttonSizes = "md", className?: string) {
   return cn(buttonBase, buttonVariants[variant], buttonSizes[size], className);
@@ -141,9 +143,9 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-md border border-dashed border-line-strong px-6 py-12 text-center">
-      <p className="display text-xl">{title}</p>
-      {children ? <div className="mt-2 text-sm text-ink-2">{children}</div> : null}
+    <div className="rounded-md border border-line-strong px-8 py-8 text-center">
+      <p className="display text-[22px] leading-[26px]">{title}</p>
+      {children ? <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm text-ink-2">{children}</div> : null}
     </div>
   );
 }
@@ -168,8 +170,8 @@ export function PageTitle({ children, sub, eyebrow, ink, className, lang }: { ch
           {eyebrow}
         </p>
       ) : null}
-      <h1 className="plakat text-4xl sm:text-5xl" lang={lang}>{children}</h1>
-      {sub ? <p className="mt-3 max-w-2xl text-ink-2">{sub}</p> : null}
+      <h1 className="plakat text-[48px] leading-[48px] sm:text-[56px] sm:leading-[56px] lg:text-[64px] lg:leading-[60px]" lang={lang}>{children}</h1>
+      {sub ? <p className="mt-3 max-w-[65ch] text-[17px] leading-[26px] text-ink-2">{sub}</p> : null}
     </header>
   );
 }

@@ -17,6 +17,8 @@ export type MatchRow = {
   competition: string | null;
   competitionKey: string | null;
   startsAt: Date;
+  /** The source gave a date and no clock time. */
+  allDay: boolean;
   venueName: string | null;
   venueSlug: string | null;
   city: string | null;
@@ -38,6 +40,7 @@ type Row = {
   competition: string | null;
   competition_key: string | null;
   starts_at: string;
+  all_day: boolean;
   venue_name: string | null;
   venue_slug: string | null;
   city: string | null;
@@ -66,6 +69,7 @@ function shape(r: Row): MatchRow {
     competition: r.competition,
     competitionKey: r.competition_key,
     startsAt: new Date(r.starts_at),
+    allDay: r.all_day === true,
     venueName: r.venue_name,
     venueSlug: r.venue_slug,
     city: r.city,
@@ -83,7 +87,7 @@ function shape(r: Row): MatchRow {
 export type MatchFilters = { sport?: string; competition?: string; team?: string };
 
 const select = sql`
-  select e.id as event_id, e.slug, e.title, m.sport, m.competition, m.competition_key, o.starts_at::text as starts_at,
+  select e.id as event_id, e.slug, e.title, m.sport, m.competition, m.competition_key, o.starts_at::text as starts_at, o.all_day,
     case when v.is_placeholder then v.address else v.name end as venue_name, case when v.is_placeholder then null else v.slug end as venue_slug, v.city,
     o.ticket_url, h.name as home_name, h.slug as home_slug, ${crest("h")} as home_crest, a.name as away_name, a.slug as away_slug, ${crest("a")} as away_crest,
     m.home_score, m.away_score, m.result, m.national, e.importance

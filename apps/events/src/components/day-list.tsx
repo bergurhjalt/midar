@@ -37,7 +37,7 @@ export function DayList({ groups: rawGroups, lang, ink, now = new Date(), emptyT
                 <span className="ml-auto text-sm text-ink-2">{s.resultsCount(g.total)}</span>
               </div>
             </div>
-            <EventGrid events={g.items} lang={lang} day={g.day} now={now} priorityCount={g.day === groups[0]!.day ? 4 : 0} />
+            <EventGrid events={g.items} lang={lang} day={g.day} now={now} priorityCount={g.day === groups[0]!.day ? 4 : 0} sparse={g.items.length <= 2} />
             {g.total > g.items.length && dayHref ? (
               <p className="mt-5">
                 <Link href={dayHref(g.day)} className="inline-flex h-12 items-center rounded-sm border border-line-strong bg-paper-2 px-4 text-sm font-semibold hover:bg-paper-3">

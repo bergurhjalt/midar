@@ -3,21 +3,27 @@ import type { Metadata } from "next";
 import { ExternalLink } from "@/components/external-link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
-import { BookingButton } from "@/components/booking-button";
+import { BookingActionButton } from "@/components/booking-action";
+import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { ImageCredit } from "@/components/cards/image-credit";
+import { PlaceCard } from "@/components/cards/place-card";
 import { StoredImage } from "@/components/cards/stored-image";
 import { MapBar } from "@/components/map-bar";
 import { Link } from "@/components/lang";
-import { Container, PageTitle } from "@/components/ui";
-import { bookingAction } from "@/lib/booking";
-import { formatOpeningHours } from "@/lib/opening-hours";
+import { RestaurantBookingBar, RestaurantBookingPanel } from "@/components/restaurant-booking";
+import { Container } from "@/components/ui";
+import { bookingAction, bookingProviderOf } from "@/lib/booking";
+import { formatOpeningHours, openingHoursParts } from "@/lib/opening-hours";
 import { localize, toLang } from "@/lib/i18n";
+import { committedRestaurant } from "@/lib/image-manifest";
+import { filePicture } from "@/lib/images";
 import { absoluteUrl } from "@/lib/site";
-import { restaurantLine, restaurantSnapshot } from "@/lib/restaurants";
+import { locationCount, locationCountLabel, restaurantLine, restaurantSnapshot, separateBookingLocations } from "@/lib/restaurants";
 import { committedPhoto } from "@/lib/venue-photos";
 import { listedRestaurantSlugs, restaurantBySlug, slugForRestaurant } from "@/lib/restaurant-slug";
 import { absoluteImage, alternates, buildDescription, fitTitle, openGraph } from "@/lib/seo";
 import { formatTime } from "@/lib/time";
+import { placeName } from "@/lib/place-name";
 import { searchEvents } from "@/server/data/events";
 
 export const revalidate = 3600;
@@ -37,7 +43,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const line = restaurantLine(place, lang);
   const [kind] = line.split(" · ");
   const town = place.city && !/^\d+\s+staðsetningar$/i.test(place.city) ? place.city : null;
-  const locations = restaurantLine(place, lang).split(" · ").find((part) => /locations?$|staðsetning/.test(part)) ?? null;
+  const locationTotal = locationCount(place.street) ?? locationCount(place.city);
+  const locations = locationTotal ? locationCountLabel(locationTotal, lang) : null;
   const title = fitTitle([place.name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), town, locations, place.street && !locations ? place.street : null]);
   const hours = formatOpeningHours(place.openingHours, lang);
   const action = bookingAction(place);
@@ -72,9 +79,12 @@ export default async function RestaurantPage({ params }: Props) {
   const place = restaurantBySlug(slug);
   if (!place) notFound();
   const action = bookingAction(place);
+  const provider = bookingProviderOf(place);
+  const locationChoices = separateBookingLocations(place);
   const en = lang === "en";
-  const hours = formatOpeningHours(place.openingHours, lang);
+  const hours = openingHoursParts(place.openingHours, lang);
   const photo = place.image ? { variants: [{ url: place.image, w: 960, h: 540 }], width: 960, height: 540, dominant: null, sourceUrl: place.imageSource ?? place.bookingUrl ?? place.website, origin: "restaurant", license: null, credit: `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`, creditUrl: safeLinkHref(place.imageSource) } : committedPhoto(place.name);
+  const where = restaurantLine(place, lang).split(" · ").slice(1).join(" · ") || null;
   const nearbyPlaces = restaurantSnapshot.places
     .filter((other) => other.website !== place.website && other.lat != null && other.lon != null && place.lat != null && place.lon != null)
     .map((other) => ({ other, distance: km(place.lat!, place.lon!, other.lat!, other.lon!) }))
@@ -93,7 +103,7 @@ export default async function RestaurantPage({ params }: Props) {
   }
 
   return (
-    <Container className="pb-8">
+    <Container className={action ? "pb-[calc(var(--book-bar-h)+1rem)] sm:pb-8" : "pb-8"}>
       <JsonLd
         data={[
           {
@@ -121,33 +131,53 @@ export default async function RestaurantPage({ params }: Props) {
         {" / "}
         <span>{place.name}</span>
       </nav>
-      {/* No picture, no banner: the page starts with the name. */}
-      {photo ? (
-        <figure className="mt-2">
-          <div className="relative aspect-[16/9] overflow-hidden rounded-md bg-paper-3 sm:aspect-[16/7]">
-            <StoredImage picture={photo} alt="" sizes="(min-width: 1200px) 1136px, 100vw" priority targetWidth={960} />
-          </div>
-          <figcaption>
-            <ImageCredit text={photo.credit} href={photo.creditUrl} lang={lang} variant="caption" />
-          </figcaption>
-        </figure>
-      ) : null}
-      <PageTitle sub={restaurantLine(place, lang)}>{place.name}</PageTitle>
-      {hours ? <p className="mt-3 text-ink-2">{hours}</p> : null}
-      <div className="mt-6 hidden sm:block">
-        <BookingButton action={action} lang={lang} />
+
+      <div className="mt-2 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,300px)] sm:gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+        <div>
+          {photo ? (
+            <figure>
+              <div className="relative aspect-[3/2] overflow-hidden rounded-md bg-paper-3">
+                <StoredImage picture={photo} alt="" sizes="(min-width: 1024px) 760px, (min-width: 640px) 60vw, 100vw" priority targetWidth={960} />
+              </div>
+              <figcaption>
+                <ImageCredit text={photo.credit} href={photo.creditUrl} lang={lang} variant="caption" />
+              </figcaption>
+            </figure>
+          ) : (
+            <div className="relative aspect-[3/2] overflow-hidden rounded-md">
+              <GeneratedPoster title={place.name} line={placeName(place.city)} category="matur-og-drykkur" lang={lang} />
+            </div>
+          )}
+          <h1 lang={lang === "en" ? "en" : "is"} className="plakat mt-5 max-w-full text-[clamp(2rem,8vw,4rem)] leading-[1.05] [overflow-wrap:anywhere] hyphens-auto">{place.name}</h1>
+          <p className="mt-3 max-w-[65ch] text-[17px] leading-6 text-ink-2">{restaurantLine(place, lang)}</p>
+          {hours ? (
+            <section className="mt-4" aria-labelledby="opnunartimi">
+              <h2 id="opnunartimi" className="text-sm font-semibold">
+                {en ? "Opening hours" : "Opnunartími"}
+              </h2>
+              <ul className="mt-2 space-y-1 font-serif text-[17px] italic leading-[22px] text-ink-2">
+                {hours.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+        <div className="hidden sm:block">
+          <RestaurantBookingPanel name={place.name} action={action} lang={lang} provider={provider} locationChoices={locationChoices} phone={place.phone} website={place.website} address={where} />
+        </div>
       </div>
 
       {place.lat != null && place.lon != null ? (
         <section className="mt-8">
           <h2 className="text-lg font-semibold">{en ? "Where it is" : "Hvar staðurinn er"}</h2>
-          <MapBar lat={place.lat} lng={place.lon} address={restaurantLine(place, lang).split(" · ").slice(1).join(" · ") || place.name} lang={lang} className="mt-3" />
+          <MapBar lat={place.lat} lng={place.lon} address={where || place.name} lang={lang} className="mt-3" />
         </section>
       ) : null}
 
       {tonight.length ? (
         <section className="mt-8">
-          <h2 className="text-lg font-semibold">{en ? "Nearby tonight" : "Nálægt í kvöld"}</h2>
+          <h2 className="plakat text-[28px] leading-8 sm:text-[36px] sm:leading-10">{en ? "Nearby tonight" : "Nálægt í kvöld"}</h2>
           <ul className="mt-3 divide-y divide-line border-y border-line">
             {tonight.map((item) => (
               <li key={item.slug} className="py-1">
@@ -165,24 +195,38 @@ export default async function RestaurantPage({ params }: Props) {
       ) : null}
 
       {nearbyPlaces.length ? (
-        <section className="mt-8">
-          <h2 className="text-lg font-semibold">{en ? "Other places nearby" : "Aðrir staðir nálægt"}</h2>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+        <section className="mt-8" data-nearby="">
+          <h2 className="plakat text-[28px] leading-8 sm:text-[36px] sm:leading-10">{en ? "Other places nearby" : "Aðrir staðir nálægt"}</h2>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {nearbyPlaces.map(({ other }) => {
               const otherSlug = slugForRestaurant(other);
               const otherAction = bookingAction(other);
+              const otherProvider = other.bookingProvider === "dineout" ? "dineout.is" : other.bookingProvider === "noona" ? "noona.is" : null;
+              const picture = filePicture(other.image ?? committedRestaurant(other.id), otherProvider ? `${other.name} / ${otherProvider}` : other.name);
               return (
-                <li key={other.website} className="rounded-md border border-line bg-paper-2 p-4">
-                  {otherSlug ? (
-                    <Link href={`/matur-og-drykkur/${otherSlug}`} className="inline-flex min-h-12 min-w-12 items-center font-semibold underline">
-                      {other.name}
-                    </Link>
-                  ) : (
-                    <p className="font-semibold">{other.name}</p>
-                  )}
-                  <div className="mt-3">
-                    <BookingButton action={otherAction} lang={lang} variant="quiet" />
-                  </div>
+                <li key={other.website}>
+                  <PlaceCard
+                    href={otherSlug ? `/matur-og-drykkur/${otherSlug}` : other.website}
+                    external={!otherSlug}
+                    lang={lang}
+                    title={other.name}
+                    lines={[restaurantLine(other, lang)]}
+                    picture={picture}
+                    poster={{ category: "matur-og-drykkur", line: placeName(other.city) }}
+                    card="restaurant"
+                    actions={
+                      otherSlug && otherAction ? (
+                        <BookingActionButton
+                          action={otherAction}
+                          lang={lang}
+                          placeName={other.name}
+                          provider={bookingProviderOf(other)}
+                          locationChoices={separateBookingLocations(other)}
+                          showProvider
+                        />
+                      ) : null
+                    }
+                  />
                 </li>
               );
             })}
@@ -200,11 +244,8 @@ export default async function RestaurantPage({ params }: Props) {
 
       {action ? (
         <>
-          <style>{`@media (max-width: 639px) { footer { padding-bottom: calc(10rem + env(safe-area-inset-bottom)); } }`}</style>
-          <div className="h-28 sm:hidden" aria-hidden />
-          <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-paper p-3 sm:hidden">
-            <BookingButton action={action} lang={lang} className="w-full" />
-          </div>
+          <div className="h-[calc(var(--book-bar-h)+3.5rem)] sm:hidden" aria-hidden />
+          <RestaurantBookingBar name={place.name} action={action} lang={lang} provider={provider} locationChoices={locationChoices} phone={place.phone} />
         </>
       ) : null}
     </Container>

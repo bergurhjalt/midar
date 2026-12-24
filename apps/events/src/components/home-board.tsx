@@ -86,9 +86,9 @@ export function BleedCard({
   const credit = photo ? pictureCredit(event.picture) : null;
   const Heading = heading;
   return (
-    <article data-card="event" className={cn("group relative flex flex-col justify-end rounded-[16px] bg-ink", rail ? "aspect-[4/3] overflow-hidden" : "overflow-clip", className)}>
+    <article data-card="event" className={cn("group relative flex flex-col justify-end rounded-md bg-ink", rail ? "min-h-[180px] overflow-visible" : "overflow-clip", className)}>
       {photo ? (
-        <StoredImage picture={event.picture!} sizes={sizes} priority={priority} targetWidth={priority ? 640 : 320} alt="" mark="event" />
+        <StoredImage picture={event.picture!} sizes={sizes} priority={priority} targetWidth={priority ? 640 : 480} alt="" mark="event" />
       ) : (
         <GeneratedPoster title={title} line={place} category={event.categorySlug} lang={lang} size={rail ? "card" : "hero"} clearTop />
       )}
@@ -100,7 +100,7 @@ export function BleedCard({
       <div className={cn("pointer-events-none relative z-10 flex flex-col items-start gap-1 px-3 pb-3", rail ? "pt-8" : "pt-12", photo ? "scrim text-white" : "sr-only")}>
         {photo && label ? <span className="rounded-full bg-paper px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink">{label}</span> : null}
         {photo && event.cuts?.length ? <CutBadges cuts={event.cuts} lang={lang} /> : null}
-        <Heading id={`card-${event.id}`} lang={lang} className={cn("display mt-1 w-full break-words leading-tight text-white [text-wrap:balance]", rail ? "line-clamp-2 text-lg" : titleSize(title, large))}>
+        <Heading id={`card-${event.id}`} lang={lang} className={cn("display mt-1 w-full break-words leading-tight text-white", rail ? "text-lg" : titleSize(title, large))}>
           {title}
         </Heading>
         <p className="w-full text-sm font-semibold tabular-nums text-white">{whenLine(event, lang, now)}</p>
@@ -119,7 +119,7 @@ export function CompactRow({ event, lang }: { event: EventSummary; lang: Lang; n
   const photo = event.picture && !event.picture.fromVenue ? event.picture : null;
   return (
     <article data-card="event" className="relative flex items-start gap-3 border-b border-line py-2 last:border-0">
-      <div className="relative size-[72px] shrink-0 overflow-hidden rounded-[16px] bg-paper-3">
+      <div className="relative size-[72px] shrink-0 overflow-hidden rounded-md bg-paper-3">
         {photo ? (
           <StoredImage picture={photo} sizes="72px" targetWidth={160} alt="" mark="event" />
         ) : (
@@ -182,7 +182,7 @@ export function PosterTile({ event, lang, now }: { event: EventSummary; lang: La
   return (
     <li className="w-[148px] shrink-0 snap-start">
       <article data-card="event" className="relative">
-        <div className="relative aspect-[2/3] overflow-hidden rounded-[16px] bg-paper-3" style={photo?.dominant ? { background: photo.dominant } : undefined}>
+        <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-paper-3" style={photo?.dominant ? { background: photo.dominant } : undefined}>
           {photo ? (
             <>
               {/* A 16:9 still is shown whole on its own colour, never cropped into the 2:3 frame. */}
