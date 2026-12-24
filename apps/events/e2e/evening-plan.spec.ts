@@ -56,6 +56,23 @@ test("unknown evening slug returns 404", async ({ request }) => {
   expect(response.status()).toBe(404);
 });
 
+test("plan query variants use the plan title with the brand once", async ({ page }) => {
+  await page.goto("/vidburdir");
+  const href = await page.locator('a[href^="/vidburdir/"]').first().getAttribute("href");
+  const slug = href?.split("/").pop();
+  await page.goto(`/kvoldid-thitt/${slug}`);
+  const base = await page.title();
+  expect(base).toMatch(/kvöldið þitt/);
+  expect(base.endsWith(" · miðar")).toBeTruthy();
+  expect(base).not.toContain("Allir viðburðir á Íslandi");
+  for (const query of ["dagur=2026-12-24", "byrjar=19:00", "syning=2026-12-24T20:00:00.000Z"]) {
+    await page.goto(`/kvoldid-thitt/${slug}?${query}`);
+    const title = await page.title();
+    expect(title).toBe(base);
+    expect(title).not.toBe("miðar · Allir viðburðir á Íslandi · miðar");
+  }
+});
+
 test("dinner booking stays fully visible above the sticky bar at 390 px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const eventPath = await firstEventPath(page);

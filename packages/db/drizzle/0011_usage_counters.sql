@@ -1,4 +1,4 @@
-CREATE TABLE "usage_counters" (
+CREATE TABLE IF NOT EXISTS "usage_counters" (
 	"day" date NOT NULL,
 	"kind" text NOT NULL,
 	"subject" text DEFAULT '' NOT NULL,
@@ -7,4 +7,4 @@ CREATE TABLE "usage_counters" (
 	CONSTRAINT "usage_counters_day_kind_subject_visitor_pk" PRIMARY KEY("day","kind","subject","visitor")
 );
 --> statement-breakpoint
-CREATE INDEX "usage_counters_day_idx" ON "usage_counters" USING btree ("day");
+CREATE INDEX IF NOT EXISTS "usage_counters_day_idx" ON "usage_counters" USING btree ("day");

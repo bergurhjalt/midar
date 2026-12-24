@@ -108,3 +108,24 @@ test("pages do not scroll sideways at 390 px", async ({ page }) => {
     expect(width, path).toBeLessThanOrEqual(390);
   }
 });
+
+test("long event titles do not scroll sideways at 390 px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const paths = [
+    "/vidburdir/aramotakoronusmidja-1b212c",
+    "/vidburdir/thvottaleidbeiningar",
+    "/en/events/skilabodaskjodan",
+  ];
+  let seen = 0;
+  for (const path of paths) {
+    const response = await page.goto(`${BASE}${path}`);
+    if (response?.status() === 404) continue;
+    expect(response?.ok(), path).toBeTruthy();
+    await expect(page.locator("h1.plakat")).toBeVisible();
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width, path).toBeLessThanOrEqual(390);
+    seen += 1;
+  }
+  test.skip(seen === 0, "those event pages are not in this database");
+  expect(seen).toBe(paths.length);
+});
