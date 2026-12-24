@@ -71,7 +71,7 @@ export function PlanCalendarLink({ href, subject, label }: { href: string; subje
 
 export function PlanSwapLink({ href, subject, label }: { href: string; subject: string; label: string }) {
   return (
-    <a href={href} className={buttonClass("secondary", "md")} onClick={() => send("plan_swap", subject)}>
+    <a href={href} className={buttonClass("secondary", "md", "min-h-12 w-full")} onClick={() => send("plan_swap", subject)}>
       {label}
     </a>
   );

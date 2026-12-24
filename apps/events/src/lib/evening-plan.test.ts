@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   afterStartAt,
+  bookingMatchesPlace,
   buildEveningPlan,
   dinnerCandidates,
   dinnerStartAt,
@@ -14,6 +15,7 @@ import {
 } from "./evening-plan";
 import type { Restaurant } from "./restaurants";
 import type { OsmBarCafe } from "./bars-cafes";
+import { buildCalendar } from "./ical";
 
 const venue = { lat: 64.1456998, lng: -21.9260572 };
 
@@ -27,7 +29,7 @@ function restaurant(partial: Partial<Restaurant> & Pick<Restaurant, "id" | "name
     cuisine: null,
     phone: null,
     openingHours: "Mo-Su 11:00-23:00",
-    bookingUrl: "https://www.dineout.is/x",
+    bookingUrl: `https://www.dineout.is/${encodeURIComponent(partial.name)}`,
     bookingProvider: "dineout",
     lat: 64.146,
     lon: -21.927,
@@ -72,6 +74,9 @@ describe("evening plan", () => {
   it("starts the after step from endsAt, runtime, then the 120 minute fallback", () => {
     const start = new Date("2026-12-26T20:00:00.000Z");
     assert.equal(eventEndAt(start, new Date("2026-12-26T22:00:00.000Z"), 90).end.toISOString(), "2026-12-26T22:00:00.000Z");
+    const runEnd = eventEndAt(start, new Date("2027-02-14T16:00:00.000Z"), null);
+    assert.equal(runEnd.estimated, true);
+    assert.equal(runEnd.end.toISOString(), "2026-12-26T22:00:00.000Z");
     assert.equal(eventEndAt(start, new Date("2026-12-26T22:00:00.000Z"), 90).estimated, false);
     assert.equal(eventEndAt(start, null, 95).end.toISOString(), "2026-12-26T21:35:00.000Z");
     const fallback = eventEndAt(start, null, null);
@@ -168,5 +173,115 @@ describe("evening plan", () => {
     assert.equal(plan.dinner?.id, "d1");
     assert.equal(plan.after?.id, "osm-bar");
     assert.equal(plan.eventEndEstimated, false);
+  });
+
+  it("keeps a fixed exhibition start and suggests 15:30 inside a 10:00 to 17:00 day", () => {
+    const show: PlanEventInput = {
+      ...event,
+      slug: "sirkusmolar-ii",
+      kind: "exhibition",
+      occurrences: [{ ...event.occurrences[0]!, startsAt: new Date("2026-12-29T20:00:00.000Z"), endsAt: new Date("2026-12-29T22:00:00.000Z") }],
+    };
+    const fixed = buildEveningPlan(show, parseEveningQuery({}), new Date("2026-12-29T12:00:00.000Z"), [], []);
+    assert.equal(fixed.kind, "plan");
+    if (fixed.kind !== "plan") return;
+    assert.equal(fixed.showing.start.toISOString(), "2026-12-29T20:00:00.000Z");
+    assert.equal(fixed.showing.suggestedStart, false);
+    assert.equal(fixed.eventEnd.toISOString(), "2026-12-29T22:00:00.000Z");
+
+    const day: PlanEventInput = {
+      ...event,
+      slug: "kroppar-og-kassar",
+      kind: "exhibition",
+      occurrences: [{ ...event.occurrences[0]!, startsAt: new Date("2026-12-24T10:00:00.000Z"), endsAt: new Date("2026-12-24T17:00:00.000Z") }],
+    };
+    const visit = buildEveningPlan(day, parseEveningQuery({}), new Date("2026-12-24T12:00:00.000Z"), [], []);
+    assert.equal(visit.kind, "plan");
+    if (visit.kind !== "plan") return;
+    assert.equal(visit.showing.start.toISOString(), "2026-12-24T15:30:00.000Z");
+    assert.equal(visit.eventEnd.toISOString(), "2026-12-24T17:00:00.000Z");
+    assert.equal(visit.eventEndEstimated, false);
+    assert.equal(visit.beforeKind, "lunch");
+    assert.ok(visit.showing.start.getTime() >= day.occurrences[0]!.startsAt.getTime());
+    assert.ok(visit.eventEnd.getTime() <= day.occurrences[0]!.endsAt!.getTime());
+  });
+
+  it("marks the time unconfirmed when the day has no fixed start and no hours", () => {
+    const open: PlanEventInput = {
+      ...event,
+      kind: "exhibition",
+      occurrences: [{ ...event.occurrences[0]!, startsAt: new Date("2026-12-26T00:00:00.000Z"), endsAt: null, allDay: true }],
+    };
+    const plan = buildEveningPlan(open, parseEveningQuery({}), new Date("2026-12-25T12:00:00.000Z"), [], []);
+    assert.equal(plan.kind, "plan");
+    if (plan.kind !== "plan") return;
+    assert.equal(plan.showing.timeUnconfirmed, true);
+  });
+
+  it("does not use a booking link that belongs to another place", () => {
+    const wrong = restaurant({ id: "pizza", name: "Pizzasmiðjan", bookingUrl: "https://www.dineout.is/is/bautinn?isolation=true", openingHours: "Mo-Su 11:00-23:00" });
+    const pool = dinnerCandidates(event, event.occurrences[0]!.startsAt, [wrong]);
+    assert.equal(pool.length, 0);
+    assert.equal(bookingMatchesPlace("Pizzasmiðjan", "https://www.dineout.is/is/bautinn?isolation=true"), false);
+    assert.equal(bookingMatchesPlace("Fiskmarkaðurinn", "https://www.dineout.is/fiskmarkadurinn?isolation=true"), true);
+    assert.equal(bookingMatchesPlace("Eldofninn", "https://eldofninn.is/panta"), true);
+    assert.equal(bookingMatchesPlace("Dímon 11", "https://www.dineout.is/dimon11/giftcards"), true);
+    assert.equal(bookingMatchesPlace("Gott", "https://www.dineout.is/gottrestaurant?isolation=true"), true);
+  });
+
+  it("keeps every suggested visit inside that day's source hours", () => {
+    const cases: PlanEventInput[] = [
+      { ...event, kind: "exhibition", occurrences: [{ ...event.occurrences[0]!, startsAt: new Date("2026-12-24T10:00:00.000Z"), endsAt: new Date("2026-12-24T17:00:00.000Z") }] },
+      { ...event, kind: "exhibition", occurrences: [{ ...event.occurrences[0]!, startsAt: new Date("2026-12-24T12:00:00.000Z"), endsAt: new Date("2026-12-24T22:00:00.000Z") }] },
+      { ...event, kind: "exhibition", slug: "sirkusmolar-ii", occurrences: [{ ...event.occurrences[0]!, startsAt: new Date("2026-12-29T20:00:00.000Z"), endsAt: new Date("2026-12-29T22:00:00.000Z") }] },
+    ];
+    for (const item of cases) {
+      const plan = buildEveningPlan(item, parseEveningQuery({}), new Date("2026-12-24T08:00:00.000Z"), [], []);
+      assert.equal(plan.kind, "plan");
+      if (plan.kind !== "plan") continue;
+      const source = item.occurrences[0]!;
+      assert.ok(plan.showing.start.getTime() >= source.startsAt.getTime());
+      assert.ok(plan.showing.start.getTime() < (source.endsAt ?? source.startsAt).getTime());
+    }
+  });
+
+  it("uses the chosen day's hours on a multi-day run, not the last day", () => {
+    const run: PlanEventInput = {
+      ...event,
+      kind: "exhibition",
+      occurrences: [
+        { ...event.occurrences[0]!, startsAt: new Date("2026-12-24T10:00:00.000Z"), endsAt: new Date("2026-12-24T17:00:00.000Z") },
+        { ...event.occurrences[0]!, startsAt: new Date("2026-12-26T10:00:00.000Z"), endsAt: new Date("2026-12-26T16:00:00.000Z") },
+      ],
+    };
+    const plan = buildEveningPlan(run, parseEveningQuery({ dagur: "2026-12-26" }), new Date("2026-12-24T08:00:00.000Z"), [], []);
+    assert.equal(plan.kind, "plan");
+    if (plan.kind !== "plan") return;
+    assert.equal(plan.showing.start.toISOString().slice(0, 10), "2026-12-26");
+    assert.equal(plan.eventEnd.toISOString(), "2026-12-26T16:00:00.000Z");
+    assert.ok(plan.showing.start.getTime() >= new Date("2026-12-26T10:00:00.000Z").getTime());
+    assert.ok(plan.eventEnd.getTime() <= new Date("2026-12-26T16:00:00.000Z").getTime());
+  });
+
+  it("dedupes North and North Restaurant", () => {
+    const a = restaurant({ id: "north", name: "North", bookingUrl: "https://dineout.is/en/north", lat: 64.146, lon: -21.926 });
+    const b = restaurant({ id: "north-r", name: "North Restaurant", bookingUrl: "https://www.dineout.is/north", lat: 64.1461, lon: -21.9261 });
+    const pool = dinnerCandidates(event, event.occurrences[0]!.startsAt, [a, b]);
+    assert.equal(pool.length, 1);
+  });
+
+  it("writes calendar lines with CRLF and keeps every step on the chosen date", () => {
+    const body = buildCalendar({
+      name: "Kvöldið þitt",
+      events: [
+        { uid: "a@midar", start: new Date("2026-12-24T15:30:00.000Z"), end: new Date("2026-12-24T17:00:00.000Z"), title: "Kroppar og kassar" },
+        { uid: "b@midar", start: new Date("2026-12-24T17:20:00.000Z"), end: new Date("2026-12-24T18:05:00.000Z"), title: "Eftir á" },
+      ],
+    });
+    assert.equal(body.includes("\n") && !body.includes("\r\n"), false);
+    assert.match(body, /\r\n/);
+    assert.equal(body.includes("DTSTART:20261224T153000Z"), true);
+    assert.equal(body.includes("DTSTART:20261224T172000Z"), true);
+    assert.equal(body.includes("20261225"), false);
   });
 });

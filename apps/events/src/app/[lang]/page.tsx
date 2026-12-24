@@ -386,14 +386,18 @@ export default async function HomePage({ params, searchParams }: Props) {
   );
 }
 
+function shownPicture<T extends { variants: unknown[] }>(picture: T | null | undefined): T | null {
+  return picture && picture.variants.length > 0 ? picture : null;
+}
+
 function PlanCard({ plan, lang, bySlug }: { plan: EveningPlan; lang: Lang; bySlug: Map<string, EventSummary> }) {
   const en = lang === "en";
   const restaurant = plan.steps.find((step) => step.kind === "restaurant");
   const event = plan.steps.find((step) => step.kind === "event");
   const slug = event?.href.match(/\/vidburdir\/([^/?#]+)/)?.[1];
-  const eventPicture = slug ? bySlug.get(slug)?.picture ?? null : null;
-  const restaurantPicture = plan.picture?.origin === "restaurant" ? plan.picture : null;
-  const book = restaurant?.action?.kind === "book" ? restaurant.action : null;
+  const planHref = slug ? `/kvoldid-thitt/${slug}` : "/hugmyndir";
+  const eventPicture = shownPicture(slug ? bySlug.get(slug)?.picture ?? null : null);
+  const restaurantPicture = shownPicture(plan.picture?.origin === "restaurant" ? plan.picture : null);
   const walk = walkLabel(plan.walkMin, lang);
   const price = statedPrice(plan, lang);
   const dinner = restaurant?.when ? formatTime(new Date(restaurant.when), lang) : null;
@@ -418,7 +422,9 @@ function PlanCard({ plan, lang, bySlug }: { plan: EveningPlan; lang: Lang; bySlu
         {walk || price ? <p className="mt-1 break-words text-sm text-ink-2">{[walk, price].filter(Boolean).join(" · ")}</p> : null}
         {pictureCredit(restaurantPicture) ? <p data-credit className="mt-1 text-xs text-ink-2">{en ? "Photo: " : "Mynd: "}{pictureCredit(restaurantPicture)}</p> : null}
         <div className="mt-3">
-          {book ? <BookingButton action={book} lang={lang} variant="quiet" /> : null}
+          <Link href={planHref} className="inline-flex min-h-12 w-full items-center justify-center rounded-sm bg-red px-4 text-base font-semibold text-red-ink">
+            {en ? "Your evening" : "Kvöldið þitt"}
+          </Link>
         </div>
       </div>
     </li>

@@ -4,6 +4,7 @@ import { isCuratedHoliday } from "./holidays";
 import { formatOpeningHours, sittingFits } from "./opening-hours";
 import { restaurantSnapshot, type Restaurant } from "./restaurants";
 import { slugForRestaurant } from "./restaurant-slug";
+import { slugify } from "./slug";
 import { venuePoint } from "./venue-coords";
 import { usablePoint, walkLabel, walkMinutes } from "./walk";
 import { committedRestaurant } from "./image-manifest";
@@ -17,6 +18,10 @@ export const AFTER_MINUTES = 45;
 export const WALK_LIMIT_MINUTES = 20;
 export const FALLBACK_RUNTIME_MINUTES = 120;
 export const DEFAULT_ALL_DAY_START = "19:00";
+/** A visit with no fixed start lasts this long, so a 17:00 close suggests 15:30. */
+export const VISIT_MINUTES = 90;
+/** An occurrence at least this long is that day's opening hours, not a show start. */
+export const OPENING_WINDOW_MINUTES = 4 * 60;
 export const PAST_AFTER_MS = 3 * 60 * 60 * 1000;
 
 export type HoursState = "open" | "unknown";
@@ -34,6 +39,7 @@ export type PlanPlace = {
   action: BookingAction | null;
   picture: Picture | null;
   pictureCredit: string | null;
+  bookingUrl?: string | null;
 };
 
 export type EveningQuery = {
@@ -74,6 +80,11 @@ export type ChosenShowing = {
   start: Date;
   allDay: boolean;
   suggestedStart: boolean;
+  /** No fixed start and no hours for the chosen day. The clock time is not invented. */
+  timeUnconfirmed: boolean;
+  /** That day's source window, when the occurrence is opening hours rather than a show. */
+  hoursOpen: Date | null;
+  hoursClose: Date | null;
 };
 
 export type EveningPlanResult =
@@ -98,6 +109,8 @@ export type EveningPlanResult =
       afterFallback: boolean;
       dinnerPool: PlanPlace[];
       afterPool: PlanPlace[];
+      beforeKind: "dinner" | "lunch";
+      afterEmpty: "none-nearby" | "closed" | null;
     };
 
 const DINNER_KINDS = new Set(["bakari", "kaffihus", "bar"]);
@@ -164,8 +177,17 @@ export function roundUpToFive(date: Date): Date {
   return copy;
 }
 
+/** An end belongs to this visit only when it is after the start and on the same day, or just after midnight. */
+export function endOnChosenDay(start: Date, endsAt: Date | null): Date | null {
+  if (!endsAt || endsAt.getTime() <= start.getTime()) return null;
+  const sameDay = endsAt.toISOString().slice(0, 10) === start.toISOString().slice(0, 10);
+  const justAfterMidnight = endsAt.getTime() - start.getTime() <= 6 * 60 * 60 * 1000;
+  return sameDay || justAfterMidnight ? endsAt : null;
+}
+
 export function eventEndAt(start: Date, endsAt: Date | null, runtimeMinutes: number | null): { end: Date; estimated: boolean } {
-  if (endsAt && endsAt.getTime() > start.getTime()) return { end: endsAt, estimated: false };
+  const onDay = endOnChosenDay(start, endsAt);
+  if (onDay) return { end: onDay, estimated: false };
   if (runtimeMinutes && runtimeMinutes > 0) return { end: new Date(start.getTime() + runtimeMinutes * 60_000), estimated: false };
   return { end: new Date(start.getTime() + FALLBACK_RUNTIME_MINUTES * 60_000), estimated: true };
 }
@@ -224,19 +246,88 @@ function restaurantHours(place: Restaurant, osm: Map<string, string>): string | 
   return place.openingHours ?? osm.get(foldName(place.name)) ?? null;
 }
 
-function isDinnerRestaurant(place: Restaurant): boolean {
-  if (place.kind && DINNER_KINDS.has(place.kind)) return false;
-  const book = place.bookingProvider === "dineout" || place.bookingProvider === "noona" || Boolean(place.bookingUrl?.startsWith("https://"));
-  return book;
+function foldSlug(value: string): string {
+  return slugify(value).replace(/-/g, "");
 }
 
-export function dinnerCandidates(event: PlanEventInput, start: Date, restaurants: Restaurant[] = restaurantSnapshot.places): PlanPlace[] {
+/** The booking URL names this place: its own site, or a Dineout or Noona slug that matches the name. */
+export function bookingMatchesPlace(name: string, bookingUrl: string | null | undefined): boolean {
+  if (!bookingUrl?.startsWith("https://")) return false;
+  let url: URL;
+  try {
+    url = new URL(bookingUrl);
+  } catch {
+    return false;
+  }
+  const place = foldSlug(name);
+  if (!place) return false;
+  const host = url.hostname.replace(/^www\./, "").replace(/[^a-z0-9]/g, "");
+  if (place.length >= 5 && host.includes(place)) return true;
+  const parts = url.pathname.split("/").filter((part) => part && part !== "is" && part !== "en" && part !== "giftcards" && part !== "giftcard");
+  const rawSlug = parts.at(-1) ?? "";
+  let slug = rawSlug;
+  try {
+    slug = decodeURIComponent(rawSlug);
+  } catch {
+    slug = rawSlug;
+  }
+  const book = foldSlug(slug.replace(/-/g, " "));
+  if (!book || book === "restaurant" || book === "book" || book === "panta") return false;
+  if (place === book) return true;
+  const shorter = place.length <= book.length ? place : book;
+  const longer = place.length <= book.length ? book : place;
+  if (shorter.length >= 4 && longer.includes(shorter)) return true;
+  return name
+    .split(/[^\p{L}\p{N}]+/u)
+    .map((token) => foldSlug(token))
+    .some((token) => token.length >= 5 && book.includes(token));
+}
+
+function isDinnerRestaurant(place: Restaurant): boolean {
+  if (place.kind && DINNER_KINDS.has(place.kind)) return false;
+  return bookingMatchesPlace(place.name, place.bookingUrl);
+}
+
+function isLunchPlace(place: Restaurant): boolean {
+  if (place.kind === "bar") return false;
+  if (place.kind === "kaffihus" || place.kind === "bakari") return true;
+  return bookingMatchesPlace(place.name, place.bookingUrl);
+}
+
+/** Same venue listed twice, e.g. North and North Restaurant, keeps the first ranked row. */
+export function placeIdentity(place: Pick<PlanPlace, "name" | "lat" | "lng"> & { bookingUrl?: string | null }): string {
+  if (place.bookingUrl && bookingMatchesPlace(place.name, place.bookingUrl)) {
+    try {
+      const slug = new URL(place.bookingUrl).pathname.split("/").filter(Boolean).filter((part) => part !== "is" && part !== "en").at(-1);
+      if (slug) return `book:${foldSlug(slug)}`;
+    } catch {
+      /* fall through to the name */
+    }
+  }
+  const name = foldSlug(place.name).replace(/(restaurant|restauranten)$/g, "");
+  return `name:${name}:${place.lat.toFixed(3)}:${place.lng.toFixed(3)}`;
+}
+
+function dedupePlaces(places: PlanPlace[]): PlanPlace[] {
+  const seen = new Set<string>();
+  const out: PlanPlace[] = [];
+  for (const place of places) {
+    const key = placeIdentity(place);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(place);
+  }
+  return out;
+}
+
+export function dinnerCandidates(event: PlanEventInput, start: Date, restaurants: Restaurant[] = restaurantSnapshot.places, lunch = false): PlanPlace[] {
   const venue = eventPoint(event);
   if (!venue) return [];
   const osm = osmHoursByName();
   const found: PlanPlace[] = [];
   for (const place of restaurants) {
-    if (!isDinnerRestaurant(place)) continue;
+    if (lunch ? !isLunchPlace(place) : !isDinnerRestaurant(place)) continue;
+    if (place.bookingUrl && !bookingMatchesPlace(place.name, place.bookingUrl) && !lunch) continue;
     const point = pointOf(place.lat, place.lon);
     if (!point) continue;
     const walkMin = walkMinutes(point.lat, point.lng, venue.lat, venue.lng);
@@ -260,9 +351,10 @@ export function dinnerCandidates(event: PlanEventInput, start: Date, restaurants
       action: bookingAction(place),
       picture,
       pictureCredit: picture?.credit ?? null,
+      bookingUrl: place.bookingUrl ?? null,
     });
   }
-  return rankPlaces(found);
+  return dedupePlaces(rankPlaces(found));
 }
 
 type AfterSource = {
@@ -329,6 +421,7 @@ export function afterCandidates(
     const start = afterStartAt(eventEnd, walkMin);
     const state = hoursState(place.openingHours, start, AFTER_MINUTES);
     if (state === "closed") continue;
+    if (place.bookingUrl && !bookingMatchesPlace(place.name, place.bookingUrl)) continue;
     const action = bookingAction({
       website: place.website ?? "",
       phone: place.phone ?? null,
@@ -348,9 +441,10 @@ export function afterCandidates(
       action,
       picture: null,
       pictureCredit: null,
+      bookingUrl: place.bookingUrl ?? null,
     });
   }
-  return rankPlaces(found);
+  return dedupePlaces(rankPlaces(found));
 }
 
 export function pickCandidate(pool: PlanPlace[], requested: string | null): { place: PlanPlace | null; fallback: boolean } {
@@ -371,34 +465,102 @@ function parseClock(day: string, clock: string): Date {
   return new Date(`${day}T${clock}:00.000Z`);
 }
 
-export function chooseShowing(event: PlanEventInput, query: EveningQuery, now: Date): ChosenShowing | "past" | null {
-  const allDayKind = event.kind === "exhibition" || event.kind === "programme";
+function clockOn(day: string, minutes: number): Date {
+  const wrapped = ((minutes % (24 * 60)) + 24 * 60) % (24 * 60);
+  const hh = String(Math.floor(wrapped / 60)).padStart(2, "0");
+  const mm = String(wrapped % 60).padStart(2, "0");
+  return parseClock(day, `${hh}:${mm}`);
+}
+
+function minutesOf(date: Date): number {
+  return date.getUTCHours() * 60 + date.getUTCMinutes();
+}
+
+/** A long occurrence is that day's opening window. A short timed occurrence is a fixed start. */
+export function openingWindow(occurrence: PlanOccurrence): { open: Date; close: Date } | null {
+  if (!occurrence.endsAt || occurrence.endsAt.getTime() <= occurrence.startsAt.getTime()) return null;
+  const sameDay = occurrence.endsAt.toISOString().slice(0, 10) === occurrence.startsAt.toISOString().slice(0, 10);
+  const minutes = (occurrence.endsAt.getTime() - occurrence.startsAt.getTime()) / 60_000;
+  if (!sameDay || minutes < OPENING_WINDOW_MINUTES) return null;
+  return { open: occurrence.startsAt, close: occurrence.endsAt };
+}
+
+/** Suggested visit start inside that day's hours. Never outside them. */
+export function suggestedStartInHours(day: string, open: Date, close: Date): Date {
+  const openMin = minutesOf(open);
+  let closeMin = minutesOf(close);
+  if (close.toISOString().slice(0, 10) !== day || closeMin <= openMin) closeMin += 24 * 60;
+  const evening = 19 * 60;
+  if (closeMin > evening && evening >= openMin && evening + 60 <= closeMin) return clockOn(day, evening);
+  let startMin = closeMin - VISIT_MINUTES;
+  if (startMin < openMin) startMin = openMin;
+  return clockOn(day, startMin);
+}
+
+function occurrenceForDay(event: PlanEventInput, query: EveningQuery, now: Date): PlanOccurrence | null {
+  const live = event.occurrences.filter((o) => o.status !== "cancelled");
   if (query.syning) {
     const wanted = new Date(query.syning).getTime();
-    const hit = event.occurrences.find((o) => o.startsAt.getTime() === wanted);
-    if (!hit) return event.occurrences.length ? chooseShowing(event, { ...query, syning: null }, now) : null;
-    if (hit.status === "cancelled" || hit.startsAt.getTime() < now.getTime() - PAST_AFTER_MS) return "past";
-    if (hit.allDay || allDayKind) {
-      const day = query.dagur ?? hit.startsAt.toISOString().slice(0, 10);
-      const clock = query.byrjar ?? DEFAULT_ALL_DAY_START;
-      return { occurrence: hit, start: parseClock(day, clock), allDay: true, suggestedStart: !query.byrjar };
-    }
-    return { occurrence: hit, start: hit.startsAt, allDay: false, suggestedStart: false };
+    const hit = live.find((o) => o.startsAt.getTime() === wanted);
+    if (hit) return hit;
   }
-  const upcoming = event.occurrences.filter((o) => o.status !== "cancelled" && o.startsAt.getTime() >= now.getTime() - PAST_AFTER_MS);
-  const next = upcoming[0] ?? null;
-  if (!next) return event.occurrences.length ? "past" : null;
-  if (next.status === "cancelled" || next.startsAt.getTime() < now.getTime() - PAST_AFTER_MS) return "past";
-  if (next.allDay || allDayKind) {
-    const day = query.dagur ?? next.startsAt.toISOString().slice(0, 10);
-    const clock = query.byrjar ?? DEFAULT_ALL_DAY_START;
-    return { occurrence: next, start: parseClock(day, clock), allDay: true, suggestedStart: !query.byrjar };
+  if (query.dagur) {
+    const hit = live.find((o) => o.startsAt.toISOString().slice(0, 10) === query.dagur);
+    if (hit) return hit;
   }
-  return { occurrence: next, start: next.startsAt, allDay: false, suggestedStart: false };
+  return (
+    live.find((o) => {
+      const window = openingWindow(o);
+      if (window) return window.close.getTime() >= now.getTime();
+      return o.startsAt.getTime() >= now.getTime() - PAST_AFTER_MS;
+    }) ?? null
+  );
+}
+
+function chooseFromOccurrence(occurrence: PlanOccurrence, query: EveningQuery): ChosenShowing {
+  const window = openingWindow(occurrence);
+  const noFixed = occurrence.allDay || Boolean(window);
+  if (!noFixed) {
+    return { occurrence, start: occurrence.startsAt, allDay: false, suggestedStart: false, timeUnconfirmed: false, hoursOpen: null, hoursClose: null };
+  }
+  const day = query.dagur ?? occurrence.startsAt.toISOString().slice(0, 10);
+  if (query.byrjar) {
+    return { occurrence, start: parseClock(day, query.byrjar), allDay: true, suggestedStart: false, timeUnconfirmed: false, hoursOpen: window?.open ?? null, hoursClose: window?.close ?? null };
+  }
+  if (window) {
+    return {
+      occurrence,
+      start: suggestedStartInHours(day, window.open, window.close),
+      allDay: true,
+      suggestedStart: true,
+      timeUnconfirmed: false,
+      hoursOpen: window.open,
+      hoursClose: window.close,
+    };
+  }
+  return { occurrence, start: parseClock(day, "00:00"), allDay: true, suggestedStart: false, timeUnconfirmed: true, hoursOpen: null, hoursClose: null };
+}
+
+export function chooseShowing(event: PlanEventInput, query: EveningQuery, now: Date): ChosenShowing | "past" | null {
+  const hit = occurrenceForDay(event, query, now);
+  if (!hit) return event.occurrences.length ? "past" : null;
+  if (hit.status === "cancelled") return "past";
+  const window = openingWindow(hit);
+  if (window) {
+    if (window.close.getTime() < now.getTime()) return "past";
+  } else if (!hit.allDay && hit.startsAt.getTime() < now.getTime() - PAST_AFTER_MS) {
+    return "past";
+  }
+  return chooseFromOccurrence(hit, query);
 }
 
 export function nextShowingAfter(event: PlanEventInput, now: Date): Date | null {
-  const next = event.occurrences.find((o) => o.status !== "cancelled" && o.startsAt.getTime() >= now.getTime() - PAST_AFTER_MS);
+  const next = event.occurrences.find((o) => {
+    if (o.status === "cancelled") return false;
+    const window = openingWindow(o);
+    if (window) return window.close.getTime() >= now.getTime();
+    return o.startsAt.getTime() >= now.getTime() - PAST_AFTER_MS;
+  });
   return next?.startsAt ?? null;
 }
 
@@ -415,7 +577,11 @@ export function buildEveningPlan(
   if (!showing) return { kind: "past", nextStart: null, slug: event.slug };
 
   const venue = eventPoint(event);
-  const { end, estimated } = eventEndAt(showing.start, showing.occurrence.endsAt, event.runtimeMinutes);
+  const windowEnd = showing.hoursClose && showing.hoursClose.getTime() > showing.start.getTime() ? showing.hoursClose : showing.occurrence.endsAt;
+  const { end, estimated } = showing.timeUnconfirmed
+    ? { end: showing.start, estimated: false }
+    : eventEndAt(showing.start, windowEnd, event.runtimeMinutes);
+  const lunch = !showing.timeUnconfirmed && showing.start.getUTCHours() < 17;
   if (!venue) {
     return {
       kind: "plan",
@@ -436,11 +602,13 @@ export function buildEveningPlan(
       afterFallback: false,
       dinnerPool: [],
       afterPool: [],
+      beforeKind: lunch ? "lunch" : "dinner",
+      afterEmpty: null,
     };
   }
 
-  const dinnerPool = dinnerCandidates(event, showing.start, restaurants);
-  const afterPool = afterCandidates(event, end, restaurants, osmPlaces);
+  const dinnerPool = showing.timeUnconfirmed ? [] : dinnerCandidates(event, showing.start, restaurants, lunch);
+  const afterPool = showing.timeUnconfirmed ? [] : afterCandidates(event, end, restaurants, osmPlaces);
   const dinnerPick = pickCandidate(dinnerPool, query.matur);
   const afterPick = pickCandidate(afterPool, query.eftir);
   const dinner = dinnerPick.place;
@@ -466,13 +634,14 @@ export function buildEveningPlan(
     afterFallback: afterPick.fallback,
     dinnerPool,
     afterPool,
+    beforeKind: lunch ? "lunch" : "dinner",
+    afterEmpty: afterPool.length ? null : "none-nearby",
   };
 }
 
 export function hoursLine(place: PlanPlace, lang: Lang, when: Date): string {
-  if (place.hoursState === "open") {
-    return formatOpeningHours(place.openingHours, lang, when) ?? (lang === "en" ? "Opening hours UNCONFIRMED" : "Opnunartími ÓSTAÐFEST");
-  }
+  const formatted = formatOpeningHours(place.openingHours, lang, when);
+  if (formatted) return formatted;
   return lang === "en" ? "Opening hours UNCONFIRMED" : "Opnunartími ÓSTAÐFEST";
 }
 

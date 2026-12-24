@@ -56,6 +56,35 @@ test("unknown evening slug returns 404", async ({ request }) => {
   expect(response.status()).toBe(404);
 });
 
+test("dinner booking stays fully visible above the sticky bar at 390 px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const eventPath = await firstEventPath(page);
+  const slug = eventPath.split("/").pop();
+  await page.goto(`/kvoldid-thitt/${slug}`);
+  const book = page.getByRole("link", { name: /Panta borð/ }).first();
+  await expect(book).toBeVisible();
+  await book.scrollIntoViewIfNeeded();
+  const button = await book.boundingBox();
+  const bar = await page.locator("[data-plan-bar]").boundingBox();
+  expect(button).toBeTruthy();
+  expect(bar).toBeTruthy();
+  expect(button!.y + button!.height).toBeLessThanOrEqual(bar!.y + 1);
+  await expect(book).toBeEnabled();
+  const hit = await page.evaluate(({ x, y }) => {
+    const node = document.elementFromPoint(x, y);
+    return node?.closest("a")?.textContent ?? "";
+  }, { x: button!.x + button!.width / 2, y: button!.y + button!.height / 2 });
+  expect(hit).toMatch(/Panta borð/);
+});
+
+test("robots.txt keeps crawlers off plan swap URLs", async ({ request }) => {
+  const response = await request.get("/robots.txt");
+  expect(response.status()).toBe(200);
+  const body = await response.text();
+  expect(body).toContain("Disallow: /*?*matur=");
+  expect(body).toContain("Disallow: /*?*eftir=");
+});
+
 test("a plan with no nearby restaurant shows the helpful message", async ({ page }) => {
   const url = process.env.DATABASE_URL ?? "";
   test.skip(!/@(127\.0\.0\.1|localhost)(:\d+)?\//.test(url), "needs a local database to place a fixture venue with no nearby restaurants");

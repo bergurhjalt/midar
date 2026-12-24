@@ -464,8 +464,20 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Afturkallanlegt:** Já.
 
 ### 2026-12-24: Plan page sits outside the sections loading boundary
-- **Ákvörðun:** `/kvoldid-thitt/[slug]` lives under `app/[lang]/kvoldid-thitt`, not under `(sections)`, so an unknown slug answers 404. The listing-card button was left off; the event page and `/hugmyndir` carry the entry points. Booking button copy on the plan page follows round 35: `Skoða laus borð hjá Dineout` / `Check table availability on Dineout`.
-- **Ástæða:** `(sections)/loading.tsx` made `notFound()` answer 200. Listing cards are already dense at 390 px.
+- **Ákvörðun:** `/kvoldid-thitt/[slug]` lives under `app/[lang]/kvoldid-thitt`, not under `(sections)`, so an unknown slug answers 404. The listing-card button was left off; the event page and `/hugmyndir` carry the entry points. The plan-page booking button is `Panta borð` / `Book a table`, with the provider underneath.
+- **Ástæða:** `(sections)/loading.tsx` made `notFound()` answer 200. Listing cards are already dense at 390 px. Booking a table has to be the obvious action on the plan.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: A default dinner or after step needs that place's own booking link
+- **Ákvörðun:** A restaurant is the default dinner step only when its booking URL names that same place, either on the place's own site or as a Dineout or Noona slug that matches the name. A mismatched link, such as Pizzasmiðjan pointing at Dineout Bautinn, is left out. A place marked closed is left out. On 24.12.2026 the restaurant snapshot has 260 places, 76 with a booking URL, and 8 of those URLs do not name the place. Opening hours are never invented: `17:00+` is shown as `Opnar 17:00, lokun ÓSTAÐFEST`.
+- **Ástæða:** A plan that sends someone to another restaurant's booking page is wrong, even when the stored link exists.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Default evening plans are cached, swap URLs are not crawled
+- **Ákvörðun:** `/kvoldid-thitt/[slug]` and `/en/your-evening/[slug]` do not read the query string. They revalidate every 300 seconds and prerender upcoming event slugs. A request with `matur`, `eftir`, `syning`, `byrjar` or `dagur` is rewritten to a dynamic page so the shared URL still works. `robots.txt` disallows `/*?*matur=` and `/*?*eftir=`.
+- **Ástæða:** Each plan view was a fresh function, and crawlers can mint endless swap URLs. Preview checks stay to a small sample.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 

@@ -1,5 +1,7 @@
 import type { NextRequest } from "next/server";
 import bookingSnapshot from "@/data/booking-restaurants.json";
+import { barsCafesSnapshot } from "@/lib/bars-cafes";
+import { restaurantSnapshot } from "@/lib/restaurants";
 import { cronGuard } from "@/server/cron";
 import { lastChecked, probeLink, recordCheck } from "@/server/link-check";
 
@@ -34,5 +36,25 @@ export async function GET(req: NextRequest) {
     done++;
     await new Promise((r) => setTimeout(r, PAUSE_MS));
   }
-  return Response.json({ ok: true, checked: done, remaining: urls.length - done, dead }, { headers: { "cache-control": "no-store" } });
+  const websites = [
+    ...new Set(
+      [...restaurantSnapshot.places.map((place) => place.website), ...barsCafesSnapshot.places.map((place) => place.website)].filter((url): url is string => Boolean(url?.startsWith("https://"))),
+    ),
+  ].sort((a, b) => (checked.get(a) ?? 0) - (checked.get(b) ?? 0));
+  const deadSites: string[] = [];
+  let sites = 0;
+  const siteChecked = await lastChecked("website");
+  websites.sort((a, b) => (siteChecked.get(a) ?? 0) - (siteChecked.get(b) ?? 0));
+  for (const url of websites) {
+    if (Date.now() - started > BUDGET_MS) break;
+    const probe = await probeLink(url, { redirect: "manual" });
+    await recordCheck("website", url, probe);
+    if (probe.status === 404 || probe.status === 410) {
+      deadSites.push(url);
+      console.error(`website 404: ${url}`);
+    }
+    sites++;
+    await new Promise((r) => setTimeout(r, PAUSE_MS));
+  }
+  return Response.json({ ok: true, checked: done, remaining: urls.length - done, dead, websitesChecked: sites, deadSites }, { headers: { "cache-control": "no-store" } });
 }

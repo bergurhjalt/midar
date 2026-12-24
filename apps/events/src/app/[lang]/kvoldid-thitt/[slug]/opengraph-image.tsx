@@ -5,9 +5,13 @@ import { formatDay, formatTime } from "@/lib/time";
 import { toLang } from "@/lib/i18n";
 import { loadEveningPlan } from "@/server/evening-plan";
 
-export const alt = "Kvöldið þitt á miðar";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+export async function generateImageMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const lang = toLang((await params).lang);
+  return [{ id: "plan", alt: lang === "en" ? "Your evening on midar" : "Kvöldið þitt á miðar", size, contentType }];
+}
 
 export default async function EveningOgImage({ params }: { params: Promise<{ slug: string; lang: string }> }) {
   const { slug, lang: l } = await params;

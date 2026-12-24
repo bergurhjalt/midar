@@ -5,7 +5,18 @@ import { probeLink, type LinkProbe } from "@/lib/link-probe";
 
 export { probeLink, type LinkProbe };
 
-export type LinkKind = "booking" | "image";
+export type LinkKind = "booking" | "image" | "website";
+
+/** URLs whose last check was 404 or 410. A missing table hides nothing. */
+export async function goneUrls(kind: LinkKind): Promise<Set<string>> {
+  try {
+    const r = await getDb().execute<{ url: string }>(sql`select url from link_checks where kind = ${kind} and status in (404, 410)`);
+    return new Set(r.rows.map((row) => row.url));
+  } catch (error) {
+    console.error("goneUrls: link_checks unavailable", error instanceof Error ? error.message : "unknown");
+    return new Set();
+  }
+}
 
 /** When each URL of a kind was last checked (epoch ms); unchecked URLs are absent. */
 export async function lastChecked(kind: LinkKind): Promise<Map<string, number>> {

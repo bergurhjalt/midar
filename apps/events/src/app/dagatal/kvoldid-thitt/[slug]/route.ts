@@ -29,7 +29,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   events.push({
     uid: `event-${plan.event.slug}-${plan.showing.start.toISOString()}@midar`,
     start: plan.showing.start,
-    end: plan.eventEnd,
+    end: plan.showing.timeUnconfirmed ? null : plan.eventEnd,
+    allDay: plan.showing.timeUnconfirmed,
     title: plan.event.title,
     location: plan.event.venueName ?? undefined,
     url: absoluteUrl(`/vidburdir/${plan.event.slug}`),

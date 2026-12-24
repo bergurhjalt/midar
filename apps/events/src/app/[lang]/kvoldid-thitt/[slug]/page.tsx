@@ -22,16 +22,31 @@ import { pictureCredit, type Picture } from "@/lib/images";
 import { alternates } from "@/lib/seo";
 import { formatTime, formatWeekdayDate } from "@/lib/time";
 import { loadEveningPlan } from "@/server/evening-plan";
+import { listEventSlugs } from "@/server/data/events";
+import { goneUrls } from "@/server/link-check";
 
 export const revalidate = 300;
+export const dynamicParams = true;
 
-type Props = { params: Promise<{ lang: string; slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+type Props = { params: Promise<{ lang: string; slug: string }> };
+
+/** Default plans for upcoming events. Query variants are rewritten to a dynamic page. */
+export async function generateStaticParams() {
+  if (!process.env.DATABASE_URL) return [];
+  try {
+    const rows = await listEventSlugs();
+    return rows.map((row) => ({ slug: row.slug }));
+  } catch {
+    return [];
+  }
+}
 
 const COPY = {
   is: {
     title: "Kvöldið þitt",
     sub: "Kvöldverður, viðburðurinn og eitthvað eftir á, raðað eftir tíma og gönguleið.",
     dinner: "Kvöldverður á undan",
+    lunch: "Hádegisverður eða kaffi á undan",
     event: "Viðburðurinn",
     after: "Eftir á",
     swap: "Skipta",
@@ -41,7 +56,11 @@ const COPY = {
     hoursUnknown: "Opnunartími ÓSTAÐFEST",
     endUnknown: "Áætluð lok ÓSTAÐFEST",
     noDinner: "Við fundum engan veitingastað með borðabókun í göngufæri. Sjá alla staði í nágrenninu.",
-    noAfter: "Við fundum engan bar eða kaffihús með skráðan opnunartíma í göngufæri. Sjá alla staði í nágrenninu.",
+    noAfter: "Við fundum engan bar eða kaffihús í göngufæri sem er opið eftir viðburðinn. Sjá alla staði í nágrenninu.",
+    timeUnknown: "Tími ÓSTAÐFEST",
+    book: "Panta borð",
+    atDineout: "hjá Dineout",
+    atNoona: "hjá Noona",
     noPoint: "Staðsetning staðarins er ekki skráð, svo við getum ekki reiknað gönguleiðir.",
     fallback: "Einn staður í planinu er ekki lengur í boði, við settum annan í staðinn.",
     past: "Þessi sýning er liðin eða felld niður.",
@@ -62,6 +81,7 @@ const COPY = {
     title: "Your evening",
     sub: "Dinner, the event and something after, timed by start and walking distance.",
     dinner: "Dinner before",
+    lunch: "Lunch or coffee before",
     event: "The event",
     after: "After",
     swap: "Swap",
@@ -71,7 +91,11 @@ const COPY = {
     hoursUnknown: "Opening hours UNCONFIRMED",
     endUnknown: "Estimated end UNCONFIRMED",
     noDinner: "We found no restaurant with table booking within walking distance. See all places nearby.",
-    noAfter: "We found no bar or cafe with listed opening hours within walking distance. See all places nearby.",
+    noAfter: "We found no bar or cafe within walking distance that is open after the event. See all places nearby.",
+    timeUnknown: "Time UNCONFIRMED",
+    book: "Book a table",
+    atDineout: "on Dineout",
+    atNoona: "on Noona",
     noPoint: "The venue location is not recorded, so we cannot work out walking distances.",
     fallback: "One place in this plan is no longer available, we put another one in.",
     past: "This showing is past or cancelled.",
@@ -96,7 +120,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const loaded = await loadEveningPlan(slug, {});
   if (loaded.plan.kind === "missing") return { title: COPY[lang].missing, robots: { index: false, follow: true } };
   const titleName = lang === "en" ? loaded.titleEn ?? loaded.title : loaded.title;
-  const title = lang === "en" ? `${titleName}: your evening, dinner, event and after · miðar` : `${titleName}: kvöldið þitt, matur, viðburður og eftir á · miðar`;
+  const title = lang === "en" ? `${titleName}: your evening, dinner, event and after` : `${titleName}: kvöldið þitt, matur, viðburður og eftir á`;
   return {
     title,
     description: COPY[lang].sub,
@@ -106,12 +130,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function bookLabel(place: PlanPlace, lang: Lang): string | null {
-  const action = place.action;
-  if (!action || action.kind !== "book") return action ? (lang === "en" ? action.labelEn : action.labelIs) : null;
-  if (action.labelIs.includes("Dineout")) return COPY[lang].dineout;
-  if (action.labelIs.includes("Noona")) return COPY[lang].noona;
-  return lang === "en" ? action.labelEn : action.labelIs;
+function providerLine(place: PlanPlace, lang: Lang): string | null {
+  const href = place.action?.href ?? "";
+  if (href.includes("dineout.is")) return COPY[lang].atDineout;
+  if (href.includes("noona.is")) return COPY[lang].atNoona;
+  return null;
 }
 
 function StepCard({
@@ -126,6 +149,8 @@ function StepCard({
   lang,
   actionHref,
   actionLabel,
+  provider,
+  book,
   swapHrefValue,
   subject,
 }: {
@@ -140,6 +165,8 @@ function StepCard({
   lang: Lang;
   actionHref: string | null;
   actionLabel: string | null;
+  provider?: string | null;
+  book?: boolean;
   swapHrefValue: string | null;
   subject: string;
 }) {
@@ -147,8 +174,8 @@ function StepCard({
     <li className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3">
       <p className="pt-3 font-serif text-lg italic tabular-nums text-ink">{time}</p>
       <article className="overflow-hidden rounded-sm border border-line bg-paper-2">
-        <div className="relative aspect-[16/9] bg-paper-3">
-          {picture ? <StoredImage picture={picture} sizes="(min-width: 768px) 640px, 100vw" targetWidth={640} alt="" /> : <GeneratedPoster title={name} category={null} lang={lang} />}
+        <div className="relative aspect-[16/9] w-full bg-paper-3">
+          {picture ? <StoredImage picture={picture} sizes="(min-width: 768px) 640px, 100vw" targetWidth={640} alt="" /> : <GeneratedPoster title={name} category={null} lang={lang} size="hero" />}
           {picture && credit ? <ImageCredit text={credit} lang={lang} /> : null}
         </div>
         <div className="flex flex-col gap-2 p-4">
@@ -157,13 +184,14 @@ function StepCard({
           {range ? <p className="font-serif italic text-ink">{range}</p> : null}
           {walk ? <p>{walk}</p> : null}
           {hours ? <p>{hours}</p> : null}
-          <div className="mt-1 flex flex-wrap gap-2">
+          <div className="mt-1 flex flex-col gap-2">
             {actionHref && actionLabel ? (
-              <ExternalLink href={actionHref} lang={lang} className={buttonClass("primary", "md")}>
+              <ExternalLink href={actionHref} lang={lang} className={buttonClass(book ? "primary" : "secondary", "lg", "min-h-12 w-full scroll-mb-[calc(9rem+env(safe-area-inset-bottom))]")}>
                 {actionLabel}
                 <ExternalIcon aria-hidden className="size-4 opacity-70" />
               </ExternalLink>
             ) : null}
+            {book && provider ? <p className="text-center text-xs text-ink-2">{provider}</p> : null}
             {swapHrefValue ? <PlanSwapLink href={swapHrefValue} subject={subject} label={COPY[lang].swap} /> : null}
           </div>
         </div>
@@ -172,13 +200,18 @@ function StepCard({
   );
 }
 
-export default async function EveningPlanPage({ params, searchParams }: Props) {
-  const { slug, lang: l } = await params;
+export default async function EveningPlanPage({ params }: Props) {
+  const { slug, lang } = await params;
+  return <EveningPlanView slug={slug} lang={lang} raw={{}} />;
+}
+
+export async function EveningPlanView({ slug, lang: l, raw }: { slug: string; lang: string; raw: Record<string, string | string[] | undefined> }) {
   const lang = toLang(l);
   const c = COPY[lang];
-  const raw = await searchParams;
   const loaded = await loadEveningPlan(slug, raw);
   if (loaded.plan.kind === "missing") notFound();
+  const deadSites = await goneUrls("website");
+  const liveHref = (href: string | null | undefined) => (href && !deadSites.has(href) ? href : null);
 
   if (loaded.plan.kind === "past") {
     const next = loaded.plan.nextStart;
@@ -222,7 +255,7 @@ export default async function EveningPlanPage({ params, searchParams }: Props) {
   const fallbackNote = plan.dinnerFallback || plan.afterFallback;
 
   return (
-    <Container className="pb-44">
+    <Container className="pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8">
       <PlanOpenBeacon subject={slug} />
       <PageTitle sub={c.sub}>{c.title}</PageTitle>
       <p className="text-ink-2">
@@ -233,7 +266,8 @@ export default async function EveningPlanPage({ params, searchParams }: Props) {
       {plan.showing.allDay ? (
         <form className="mt-4 flex flex-wrap items-end gap-3" method="get">
           <p className="w-full text-ink-2">{c.noFixed}</p>
-          {plan.showing.suggestedStart ? <p className="w-full font-semibold">{c.suggested}</p> : null}
+          {plan.showing.timeUnconfirmed ? <p className="w-full font-semibold">{c.timeUnknown}</p> : null}
+          {plan.showing.suggestedStart ? <p className="w-full font-semibold">{lang === "en" ? `Suggestion: start at ${plan.showing.start.toISOString().slice(11, 16)}` : `Tillaga: byrja kl. ${plan.showing.start.toISOString().slice(11, 16)}`}</p> : null}
           <label className="flex flex-col gap-1 text-sm font-semibold">
             {c.dayLabel}
             <input className="min-h-12 rounded-sm border border-line-strong bg-paper-2 px-3" type="text" name="dagur" inputMode="numeric" placeholder="21.12.2026" defaultValue={plan.showing.start.toISOString().slice(0, 10).split("-").reverse().join(".")} />
@@ -259,7 +293,7 @@ export default async function EveningPlanPage({ params, searchParams }: Props) {
         {plan.dinner && plan.dinnerStart && plan.dinnerEnd ? (
           <StepCard
             time={formatTime(plan.dinnerStart, lang)}
-            kicker={c.dinner}
+            kicker={plan.beforeKind === "lunch" ? c.lunch : c.dinner}
             name={plan.dinner.name}
             range={`${formatTime(plan.dinnerStart, lang)} ${lang === "en" ? "to" : "til"} ${formatTime(plan.dinnerEnd, lang)}`}
             walk={walkLine(plan.dinnerWalk, lang)}
@@ -267,8 +301,10 @@ export default async function EveningPlanPage({ params, searchParams }: Props) {
             picture={plan.dinner.picture}
             credit={plan.dinner.pictureCredit}
             lang={lang}
-            actionHref={plan.dinner.action?.href ?? null}
-            actionLabel={bookLabel(plan.dinner, lang)}
+            actionHref={plan.dinner.action?.kind === "book" ? plan.dinner.action.href : null}
+            actionLabel={plan.dinner.action?.kind === "book" ? c.book : null}
+            provider={providerLine(plan.dinner, lang)}
+            book
             swapHrefValue={dinnerSwap}
             subject={slug}
           />
@@ -284,10 +320,10 @@ export default async function EveningPlanPage({ params, searchParams }: Props) {
         ) : null}
 
         <StepCard
-          time={formatTime(plan.showing.start, lang)}
+          time={plan.showing.timeUnconfirmed ? "—" : formatTime(plan.showing.start, lang)}
           kicker={c.event}
           name={title}
-          range={`${formatTime(plan.showing.start, lang)}${plan.eventEnd ? ` ${lang === "en" ? "to" : "til"} ${formatTime(plan.eventEnd, lang)}` : ""}${plan.eventEndEstimated ? ` · ${c.endUnknown}` : ""}`}
+          range={plan.showing.timeUnconfirmed ? c.timeUnknown : `${formatTime(plan.showing.start, lang)}${plan.eventEnd ? ` ${lang === "en" ? "to" : "til"} ${formatTime(plan.eventEnd, lang)}` : ""}${plan.eventEndEstimated ? ` · ${c.endUnknown}` : ""}`}
           walk={null}
           hours={[plan.event.venueName, price].filter(Boolean).join(" · ") || null}
           picture={eventPicture}
@@ -310,8 +346,10 @@ export default async function EveningPlanPage({ params, searchParams }: Props) {
             picture={plan.after.picture}
             credit={plan.after.pictureCredit}
             lang={lang}
-            actionHref={plan.after.action?.href ?? plan.after.href}
-            actionLabel={plan.after.action ? bookLabel(plan.after, lang) ?? (lang === "en" ? "Website" : "Vefsíða") : plan.after.href ? (lang === "en" ? "Website" : "Vefsíða") : null}
+            actionHref={plan.after.action?.kind === "book" ? plan.after.action.href : liveHref(plan.after.action?.href ?? plan.after.href)}
+            actionLabel={plan.after.action?.kind === "book" ? c.book : plan.after.action || plan.after.href ? (lang === "en" ? "Website" : "Vefsíða") : null}
+            provider={plan.after.action?.kind === "book" ? providerLine(plan.after, lang) : null}
+            book={plan.after.action?.kind === "book"}
             swapHrefValue={afterSwap}
             subject={slug}
           />
@@ -331,8 +369,7 @@ export default async function EveningPlanPage({ params, searchParams }: Props) {
         <PlanShareButton title={c.title} text={title} subject={slug} label={c.share} copiedLabel={c.copied} />
         <PlanCalendarLink href={calendarHref} subject={slug} label={c.calendar} />
       </div>
-      <div aria-hidden className="h-20 md:hidden" />
-      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-paper/95 px-4 py-2 backdrop-blur-md md:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-paper/95 px-4 py-2 backdrop-blur-md md:hidden" data-plan-bar>
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-2">
           <PlanShareButton title={c.title} text={title} subject={slug} label={c.share} copiedLabel={c.copied} />
           <PlanCalendarLink href={calendarHref} subject={slug} label={c.calendar} />
