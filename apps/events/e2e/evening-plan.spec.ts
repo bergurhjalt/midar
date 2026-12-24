@@ -77,6 +77,16 @@ test("dinner booking stays fully visible above the sticky bar at 390 px", async 
   expect(hit).toMatch(/Panta borð/);
 });
 
+test("plan pages show 24-hour times and no AM or PM", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const eventPath = await firstEventPath(page);
+  const slug = eventPath.split("/").pop();
+  await page.goto(`/kvoldid-thitt/${slug}`);
+  const text = await page.locator("main").innerText();
+  expect(text).not.toMatch(/\bAM\b|\bPM\b/);
+  await expect(page.locator('input[type="time"]')).toHaveCount(0);
+});
+
 test("robots.txt keeps crawlers off plan swap URLs", async ({ request }) => {
   const response = await request.get("/robots.txt");
   expect(response.status()).toBe(200);

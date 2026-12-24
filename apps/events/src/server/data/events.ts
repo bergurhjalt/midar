@@ -619,7 +619,7 @@ export type EventDetail = NonNullable<Awaited<ReturnType<typeof getEventBySlug>>
 export async function getPlanEvent(slug: string, now = new Date()) {
   const db = getDb();
   const [row] = await db
-    .select({ event: e, venue: v, picture: images })
+    .select({ event: e, venue: v, picture: images, categorySlug: primaryCategorySql })
     .from(e)
     .leftJoin(v, eq(v.id, e.venueId))
     .leftJoin(images, and(eq(images.id, e.imageId), eq(images.status, "ok")))
@@ -654,6 +654,7 @@ export async function getPlanEvent(slug: string, now = new Date()) {
   ]);
   return {
     event: { ...row.event, url: safeLinkHref(row.event.url) },
+    categorySlug: row.categorySlug,
     venue: row.venue ? { ...row.venue, url: safeLinkHref(row.venue.url) } : null,
     picture: pictureFrom(row.picture),
     occurrences: occurrences.map((x) => ({ ...x, ticketUrl: safeLinkHref(x.ticketUrl) })) as Occurrence[],

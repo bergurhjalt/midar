@@ -21,6 +21,25 @@ export function startOfDay(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
 
+/** Calendar day in Atlantic/Reykjavik, YYYY-MM-DD. Iceland is UTC+0, and the zone is still named. */
+export function reykjavikDay(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+
+/** 24-hour clock in Atlantic/Reykjavik, HH:MM. */
+export function reykjavikClock(d: Date): string {
+  const minutes = reykjavikMinutes(d);
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** Minutes from midnight in Atlantic/Reykjavik. */
+export function reykjavikMinutes(d: Date): number {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
+  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
+  const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
+  return hour * 60 + minute;
+}
+
 export function addDays(d: Date, days: number): Date {
   return new Date(d.getTime() + days * DAY);
 }

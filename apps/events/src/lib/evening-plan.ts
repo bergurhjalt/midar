@@ -11,6 +11,7 @@ import { committedRestaurant } from "./image-manifest";
 import { filePicture } from "./images";
 import type { Lang } from "./i18n";
 import type { Picture } from "./images";
+import { addDays, parseDay, reykjavikDay } from "./time";
 
 export const DINNER_MINUTES = 90;
 export const DINNER_BUFFER_MINUTES = 15;
@@ -64,6 +65,7 @@ export type PlanEventInput = {
   slug: string;
   title: string;
   kind: string;
+  categorySlug: string | null;
   venueName: string | null;
   lat: number | null;
   lng: number | null;
@@ -180,7 +182,7 @@ export function roundUpToFive(date: Date): Date {
 /** An end belongs to this visit only when it is after the start and on the same day, or just after midnight. */
 export function endOnChosenDay(start: Date, endsAt: Date | null): Date | null {
   if (!endsAt || endsAt.getTime() <= start.getTime()) return null;
-  const sameDay = endsAt.toISOString().slice(0, 10) === start.toISOString().slice(0, 10);
+  const sameDay = reykjavikDay(endsAt) === reykjavikDay(start);
   const justAfterMidnight = endsAt.getTime() - start.getTime() <= 6 * 60 * 60 * 1000;
   return sameDay || justAfterMidnight ? endsAt : null;
 }
@@ -479,7 +481,7 @@ function minutesOf(date: Date): number {
 /** A long occurrence is that day's opening window. A short timed occurrence is a fixed start. */
 export function openingWindow(occurrence: PlanOccurrence): { open: Date; close: Date } | null {
   if (!occurrence.endsAt || occurrence.endsAt.getTime() <= occurrence.startsAt.getTime()) return null;
-  const sameDay = occurrence.endsAt.toISOString().slice(0, 10) === occurrence.startsAt.toISOString().slice(0, 10);
+  const sameDay = reykjavikDay(occurrence.endsAt) === reykjavikDay(occurrence.startsAt);
   const minutes = (occurrence.endsAt.getTime() - occurrence.startsAt.getTime()) / 60_000;
   if (!sameDay || minutes < OPENING_WINDOW_MINUTES) return null;
   return { open: occurrence.startsAt, close: occurrence.endsAt };
@@ -497,71 +499,131 @@ export function suggestedStartInHours(day: string, open: Date, close: Date): Dat
   return clockOn(day, startMin);
 }
 
-function occurrenceForDay(event: PlanEventInput, query: EveningQuery, now: Date): PlanOccurrence | null {
+/** Days a run covers, in Atlantic/Reykjavik. A span longer than one day covers each date in between. */
+export function occurrenceDays(occurrence: PlanOccurrence): string[] {
+  const start = reykjavikDay(occurrence.startsAt);
+  if (!occurrence.endsAt || occurrence.endsAt.getTime() <= occurrence.startsAt.getTime()) return [start];
+  const end = reykjavikDay(occurrence.endsAt);
+  if (end <= start) return [start];
+  const days: string[] = [];
+  for (let cursor = parseDay(start); reykjavikDay(cursor) <= end; cursor = addDays(cursor, 1)) {
+    days.push(reykjavikDay(cursor));
+    if (days.length > 400) break;
+  }
+  return days;
+}
+
+function coversDay(occurrence: PlanOccurrence, day: string): boolean {
+  return occurrenceDays(occurrence).includes(day);
+}
+
+/**
+ * An untimed evening stays open until 04:00 the next morning in Reykjavik.
+ * A timed showing has passed after its end, or three hours after the start when no end is listed.
+ */
+export function showingStillOpen(occurrence: PlanOccurrence, day: string, now: Date): boolean {
+  if (!coversDay(occurrence, day)) return false;
+  const window = openingWindow(occurrence);
+  if (window && reykjavikDay(window.open) === day) return window.close.getTime() >= now.getTime();
+  const untimed = occurrence.allDay || occurrenceDays(occurrence).length > 1 || (!occurrence.endsAt && reykjavikMinutesSafe(occurrence.startsAt) === 0);
+  if (untimed) {
+    const eveningEnds = new Date(parseDay(day).getTime() + 28 * 60 * 60 * 1000);
+    return now.getTime() < eveningEnds.getTime();
+  }
+  if (reykjavikDay(occurrence.startsAt) !== day) return false;
+  const end = occurrence.endsAt && reykjavikDay(occurrence.endsAt) === day ? occurrence.endsAt.getTime() : occurrence.startsAt.getTime() + PAST_AFTER_MS;
+  return now.getTime() <= end;
+}
+
+function reykjavikMinutesSafe(d: Date): number {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Atlantic/Reykjavik", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
+  return Number(parts.find((part) => part.type === "hour")?.value ?? "0") * 60 + Number(parts.find((part) => part.type === "minute")?.value ?? "0");
+}
+
+function occurrenceForDay(event: PlanEventInput, query: EveningQuery, now: Date): { occurrence: PlanOccurrence; day: string } | null {
   const live = event.occurrences.filter((o) => o.status !== "cancelled");
   if (query.syning) {
     const wanted = new Date(query.syning).getTime();
     const hit = live.find((o) => o.startsAt.getTime() === wanted);
-    if (hit) return hit;
+    if (hit) return { occurrence: hit, day: query.dagur && coversDay(hit, query.dagur) ? query.dagur : reykjavikDay(hit.startsAt) };
   }
   if (query.dagur) {
-    const hit = live.find((o) => o.startsAt.toISOString().slice(0, 10) === query.dagur);
-    if (hit) return hit;
+    const hit = live.find((o) => coversDay(o, query.dagur!));
+    if (hit) return { occurrence: hit, day: query.dagur };
   }
-  return (
-    live.find((o) => {
-      const window = openingWindow(o);
-      if (window) return window.close.getTime() >= now.getTime();
-      return o.startsAt.getTime() >= now.getTime() - PAST_AFTER_MS;
-    }) ?? null
-  );
+  const today = reykjavikDay(now);
+  const todayHit = live.find((o) => showingStillOpen(o, today, now));
+  if (todayHit) return { occurrence: todayHit, day: today };
+  for (const occurrence of live) {
+    const next = occurrenceDays(occurrence).find((day) => day > today && showingStillOpen(occurrence, day, now));
+    if (next) return { occurrence, day: next };
+  }
+  return null;
 }
 
-function chooseFromOccurrence(occurrence: PlanOccurrence, query: EveningQuery): ChosenShowing {
+function chooseFromOccurrence(occurrence: PlanOccurrence, query: EveningQuery, day: string): ChosenShowing {
   const window = openingWindow(occurrence);
-  const noFixed = occurrence.allDay || Boolean(window);
+  const windowOnDay = window && reykjavikDay(window.open) === day ? window : null;
+  const noFixed = occurrence.allDay || Boolean(windowOnDay) || occurrenceDays(occurrence).length > 1;
   if (!noFixed) {
     return { occurrence, start: occurrence.startsAt, allDay: false, suggestedStart: false, timeUnconfirmed: false, hoursOpen: null, hoursClose: null };
   }
-  const day = query.dagur ?? occurrence.startsAt.toISOString().slice(0, 10);
   if (query.byrjar) {
-    return { occurrence, start: parseClock(day, query.byrjar), allDay: true, suggestedStart: false, timeUnconfirmed: false, hoursOpen: window?.open ?? null, hoursClose: window?.close ?? null };
+    return { occurrence, start: parseClock(day, query.byrjar), allDay: true, suggestedStart: false, timeUnconfirmed: false, hoursOpen: windowOnDay?.open ?? null, hoursClose: windowOnDay?.close ?? null };
   }
-  if (window) {
+  if (windowOnDay) {
     return {
       occurrence,
-      start: suggestedStartInHours(day, window.open, window.close),
+      start: suggestedStartInHours(day, windowOnDay.open, windowOnDay.close),
       allDay: true,
       suggestedStart: true,
       timeUnconfirmed: false,
-      hoursOpen: window.open,
-      hoursClose: window.close,
+      hoursOpen: windowOnDay.open,
+      hoursClose: windowOnDay.close,
     };
   }
-  return { occurrence, start: parseClock(day, "00:00"), allDay: true, suggestedStart: false, timeUnconfirmed: true, hoursOpen: null, hoursClose: null };
+  // Date carrier only. The clock is unconfirmed and the plan is not built around midnight.
+  return { occurrence, start: parseClock(day, "12:00"), allDay: true, suggestedStart: false, timeUnconfirmed: true, hoursOpen: null, hoursClose: null };
 }
 
 export function chooseShowing(event: PlanEventInput, query: EveningQuery, now: Date): ChosenShowing | "past" | null {
   const hit = occurrenceForDay(event, query, now);
   if (!hit) return event.occurrences.length ? "past" : null;
-  if (hit.status === "cancelled") return "past";
-  const window = openingWindow(hit);
-  if (window) {
-    if (window.close.getTime() < now.getTime()) return "past";
-  } else if (!hit.allDay && hit.startsAt.getTime() < now.getTime() - PAST_AFTER_MS) {
-    return "past";
-  }
-  return chooseFromOccurrence(hit, query);
+  if (hit.occurrence.status === "cancelled") return "past";
+  if ((query.dagur || query.syning) && !query.byrjar && !showingStillOpen(hit.occurrence, hit.day, now)) return "past";
+  return chooseFromOccurrence(hit.occurrence, query, hit.day);
 }
 
 export function nextShowingAfter(event: PlanEventInput, now: Date): Date | null {
-  const next = event.occurrences.find((o) => {
-    if (o.status === "cancelled") return false;
-    const window = openingWindow(o);
-    if (window) return window.close.getTime() >= now.getTime();
-    return o.startsAt.getTime() >= now.getTime() - PAST_AFTER_MS;
-  });
-  return next?.startsAt ?? null;
+  const today = reykjavikDay(now);
+  for (const occurrence of event.occurrences) {
+    if (occurrence.status === "cancelled") continue;
+    const day = occurrenceDays(occurrence).find((item) => item >= today && showingStillOpen(occurrence, item, now));
+    if (day) return parseClock(day, occurrence.allDay ? "12:00" : occurrence.startsAt.toISOString().slice(11, 16));
+  }
+  return null;
+}
+
+/** Definite noun for plan copy. Sports are a match, music a concert, exhibitions and theatre a show. */
+export function planNoun(categorySlug: string | null, lang: Lang): { noFixed: string; past: string; next: string } {
+  if (categorySlug === "ithrottir") {
+    return lang === "en"
+      ? { noFixed: "The match has no fixed start time.", past: "This match is past or cancelled.", next: "Next match" }
+      : { noFixed: "Leikurinn hefur engan fastan upphafstíma.", past: "Þessi leikur er liðinn eða felldur niður.", next: "Næsti leikur" };
+  }
+  if (categorySlug === "tonlist") {
+    return lang === "en"
+      ? { noFixed: "The concert has no fixed start time.", past: "This concert is past or cancelled.", next: "Next concert" }
+      : { noFixed: "Tónleikarnir hafa engan fastan upphafstíma.", past: "Þessir tónleikar eru liðnir eða felldir niður.", next: "Næstu tónleikar" };
+  }
+  if (categorySlug === "syningar" || categorySlug === "leikhus") {
+    return lang === "en"
+      ? { noFixed: "The show has no fixed start time.", past: "This show is past or cancelled.", next: "Next show" }
+      : { noFixed: "Sýningin hefur engan fastan upphafstíma.", past: "Þessi sýning er liðin eða felld niður.", next: "Næsta sýning" };
+  }
+  return lang === "en"
+    ? { noFixed: "The event has no fixed start time.", past: "This event is past or cancelled.", next: "Next event" }
+    : { noFixed: "Viðburðurinn hefur engan fastan upphafstíma.", past: "Þessi viðburður er liðinn eða felldur niður.", next: "Næsti viðburður" };
 }
 
 export function buildEveningPlan(

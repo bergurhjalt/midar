@@ -84,6 +84,8 @@ export const linkChecks = pgTable(
     /** HTTP status, 0 when there was no answer in time. */
     status: integer("status").notNull(),
     ok: boolean("ok").notNull(),
+    prevStatus: integer("prev_status"),
+    prevOk: boolean("prev_ok"),
     checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("link_checks_kind_checked_idx").on(t.kind, t.checkedAt)],

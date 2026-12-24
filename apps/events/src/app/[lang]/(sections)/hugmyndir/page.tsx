@@ -12,7 +12,7 @@ import { alternates, openGraph } from "@/lib/seo";
 import { formatTime } from "@/lib/time";
 import { venueInPhrase } from "@/lib/venue-case";
 import { loadEveningPlans } from "@/server/date-plan";
-import { listTonight } from "@/server/data/events";
+import { listTonight, searchEvents } from "@/server/data/events";
 
 export const revalidate = 300;
 
@@ -50,8 +50,11 @@ export default async function IdeasPage({ params, searchParams }: Props) {
   const en = lang === "en";
   const query = parseDateQuery(await searchParams);
   const plans = await loadEveningPlans(query);
-  const tonight = await listTonight({}, new Date(), 1);
-  const eveningHref = tonight[0] ? `/kvoldid-thitt/${tonight[0].slug}` : null;
+  const now = new Date();
+  const tonight = await listTonight({}, now, 1);
+  const later = tonight[0] ? null : await searchEvents({ sort: "dags", page: 1, limit: 1 }, now, { from: now, to: new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000) }, { skipCount: true });
+  const eveningSlug = tonight[0]?.slug ?? later?.items[0]?.slug ?? null;
+  const eveningHref = eveningSlug ? `/kvoldid-thitt/${eveningSlug}` : null;
   const price = (plan: (typeof plans)[number]) => formatPrice(plan.priceMin, plan.priceMax, false, lang);
   return (
     <Container className="pb-32 sm:pb-8">
@@ -120,9 +123,9 @@ export default async function IdeasPage({ params, searchParams }: Props) {
                   sizes="(min-width: 1024px) 380px, 100vw"
                   card="plan"
                   actions={
-                    <Link className="inline-flex min-h-12 w-full items-center justify-center rounded-sm bg-red px-4 text-base font-semibold text-red-ink" href={slug ? `/kvoldid-thitt/${slug}` : hrefFor(query, {})}>
+                    <span className="inline-flex min-h-12 w-full items-center justify-center rounded-sm bg-red px-4 text-base font-semibold text-red-ink">
                       {en ? "Your evening" : "Kvöldið þitt"}
-                    </Link>
+                    </span>
                   }
                 />
               </li>

@@ -11,6 +11,7 @@ export async function loadEveningPlan(slug: string, raw: Record<string, string |
     slug: row.event.slug,
     title: row.event.title,
     kind: row.event.kind,
+    categorySlug: row.categorySlug,
     venueName: venue && !venue.isPlaceholder ? venue.name : venue?.address ?? venue?.city ?? null,
     lat: venue?.lat ?? null,
     lng: venue?.lng ?? null,

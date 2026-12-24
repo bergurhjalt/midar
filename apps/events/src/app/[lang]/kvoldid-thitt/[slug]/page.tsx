@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { ImageCredit } from "@/components/cards/image-credit";
 import { StoredImage } from "@/components/cards/stored-image";
-import { PlanCalendarLink, PlanOpenBeacon, PlanShareButton, PlanSwapLink } from "@/components/evening-plan-client";
+import { PlanCalendarLink, PlanDayGuard, PlanOpenBeacon, PlanShareButton, PlanStartForm, PlanSwapLink } from "@/components/evening-plan-client";
 import { ExternalLink } from "@/components/external-link";
 import { Link } from "@/components/lang";
 import { Container, EmptyState, PageTitle, buttonClass } from "@/components/ui";
@@ -12,6 +12,8 @@ import {
   eveningPath,
   hoursLine,
   nextCandidate,
+  occurrenceDays,
+  planNoun,
   swapHref,
   walkLine,
   type PlanPlace,
@@ -20,10 +22,10 @@ import { formatPrice } from "@/lib/format";
 import { eventTitle, localize, toLang, type Lang } from "@/lib/i18n";
 import { pictureCredit, type Picture } from "@/lib/images";
 import { alternates } from "@/lib/seo";
-import { formatTime, formatWeekdayDate } from "@/lib/time";
+import { formatTime, formatWeekdayDate, reykjavikClock, reykjavikDay } from "@/lib/time";
 import { loadEveningPlan } from "@/server/evening-plan";
 import { listEventSlugs } from "@/server/data/events";
-import { goneUrls } from "@/server/link-check";
+import { twiceFailedUrls, unhealthyUrls } from "@/server/link-check";
 
 export const dynamic = "force-static";
 export const revalidate = 300;
@@ -211,19 +213,22 @@ export async function EveningPlanView({ slug, lang: l, raw }: { slug: string; la
   const c = COPY[lang];
   const loaded = await loadEveningPlan(slug, raw);
   if (loaded.plan.kind === "missing") notFound();
-  const deadSites = await goneUrls("website");
+  const deadSites = await twiceFailedUrls("website");
+  const badBookings = await unhealthyUrls("booking");
   const liveHref = (href: string | null | undefined) => (href && !deadSites.has(href) ? href : null);
+  const bookHref = (href: string | null | undefined) => (href && !badBookings.has(href) ? href : null);
+  const noun = loaded.plan.kind === "plan" ? planNoun(loaded.plan.event.categorySlug, lang) : planNoun(null, lang);
 
   if (loaded.plan.kind === "past") {
     const next = loaded.plan.nextStart;
     return (
       <Container>
         <PageTitle>{c.title}</PageTitle>
-        <EmptyState title={c.past}>
+        <EmptyState title={noun.past}>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             {next ? (
-              <Link href={eveningPath(slug, { syning: next.toISOString() })} className={buttonClass("primary", "md")}>
-                {c.next}
+              <Link href={eveningPath(slug, { dagur: reykjavikDay(next) })} className={buttonClass("primary", "md")}>
+                {noun.next}
               </Link>
             ) : null}
             <Link href="/vidburdir" className={buttonClass("secondary", "md")}>
@@ -242,10 +247,13 @@ export async function EveningPlanView({ slug, lang: l, raw }: { slug: string; la
   const afterNext = plan.after ? nextCandidate(plan.afterPool, plan.after.id) : null;
   const dinnerSwap = dinnerNext && plan.dinner && dinnerNext.id !== plan.dinner.id ? localize(swapHref(slug, query, dinnerNext.id, plan.after?.id ?? query.eftir), lang) : null;
   const afterSwap = afterNext && plan.after && afterNext.id !== plan.after.id ? localize(swapHref(slug, query, plan.dinner?.id ?? query.matur, afterNext.id), lang) : null;
+  const planDay = reykjavikDay(plan.showing.start);
+  const lastDay = plan.event.occurrences.flatMap((occurrence) => occurrenceDays(occurrence)).sort().at(-1) ?? planDay;
   const calendarQuery = new URLSearchParams();
   if (query.syning) calendarQuery.set("syning", query.syning);
-  if (query.dagur) calendarQuery.set("dagur", query.dagur);
+  calendarQuery.set("dagur", query.dagur ?? planDay);
   if (query.byrjar) calendarQuery.set("byrjar", query.byrjar);
+  else if (!plan.showing.timeUnconfirmed && plan.showing.allDay) calendarQuery.set("byrjar", reykjavikClock(plan.showing.start));
   if (plan.dinner) calendarQuery.set("matur", plan.dinner.id);
   if (plan.after) calendarQuery.set("eftir", plan.after.id);
   if (lang === "en") calendarQuery.set("lang", "en");
@@ -258,6 +266,7 @@ export async function EveningPlanView({ slug, lang: l, raw }: { slug: string; la
   return (
     <Container className="pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-8">
       <PlanOpenBeacon subject={slug} />
+      <PlanDayGuard day={planDay} lastDay={lastDay} />
       <PageTitle sub={c.sub}>{c.title}</PageTitle>
       <p className="text-ink-2">
         {title}
@@ -265,23 +274,20 @@ export async function EveningPlanView({ slug, lang: l, raw }: { slug: string; la
         {formatWeekdayDate(plan.showing.start, lang)}
       </p>
       {plan.showing.allDay ? (
-        <form className="mt-4 flex flex-wrap items-end gap-3" method="get">
-          <p className="w-full text-ink-2">{c.noFixed}</p>
-          {plan.showing.timeUnconfirmed ? <p className="w-full font-semibold">{c.timeUnknown}</p> : null}
-          {plan.showing.suggestedStart ? <p className="w-full font-semibold">{lang === "en" ? `Suggestion: start at ${plan.showing.start.toISOString().slice(11, 16)}` : `Tillaga: byrja kl. ${plan.showing.start.toISOString().slice(11, 16)}`}</p> : null}
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            {c.dayLabel}
-            <input className="min-h-12 rounded-sm border border-line-strong bg-paper-2 px-3" type="text" name="dagur" inputMode="numeric" placeholder="21.12.2026" defaultValue={plan.showing.start.toISOString().slice(0, 10).split("-").reverse().join(".")} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-semibold">
-            {c.startLabel}
-            <input className="min-h-12 rounded-sm border border-line-strong bg-paper-2 px-3" type="time" name="byrjar" defaultValue={plan.showing.start.toISOString().slice(11, 16)} />
-          </label>
-          {query.syning ? <input type="hidden" name="syning" value={query.syning} /> : null}
-          <button type="submit" className={buttonClass("secondary", "md")}>
-            {c.apply}
-          </button>
-        </form>
+        <div className="mt-4">
+          <p className="text-ink-2">{noun.noFixed}</p>
+          {plan.showing.timeUnconfirmed ? <p className="mt-2 font-semibold">{c.timeUnknown}</p> : null}
+          {plan.showing.suggestedStart ? <p className="mt-2 font-semibold">{lang === "en" ? `Suggestion: start at ${formatTime(plan.showing.start, lang)}` : `Tillaga: byrja kl. ${formatTime(plan.showing.start, lang)}`}</p> : null}
+          <PlanStartForm
+            day={planDay}
+            dayValue={planDay.split("-").reverse().join(".")}
+            hour={plan.showing.timeUnconfirmed ? "" : reykjavikClock(plan.showing.start).slice(0, 2)}
+            minute={plan.showing.timeUnconfirmed ? "" : reykjavikClock(plan.showing.start).slice(3, 5)}
+            needTime={plan.showing.timeUnconfirmed}
+            syning={query.syning}
+            labels={{ day: c.dayLabel, start: c.startLabel, apply: c.apply, needTime: lang === "en" ? "Choose a start time first." : "Veldu upphafstíma fyrst.", hour: lang === "en" ? "Hour" : "Klukkustund", minute: lang === "en" ? "Minute" : "Mínúta" }}
+          />
+        </div>
       ) : null}
       {fallbackNote ? (
         <p role="status" className="mt-4 rounded-sm bg-paper-3 p-4 font-semibold">
@@ -302,8 +308,8 @@ export async function EveningPlanView({ slug, lang: l, raw }: { slug: string; la
             picture={plan.dinner.picture}
             credit={plan.dinner.pictureCredit}
             lang={lang}
-            actionHref={plan.dinner.action?.kind === "book" ? plan.dinner.action.href : null}
-            actionLabel={plan.dinner.action?.kind === "book" ? c.book : null}
+            actionHref={plan.dinner.action?.kind === "book" ? bookHref(plan.dinner.action.href) : null}
+            actionLabel={plan.dinner.action?.kind === "book" && bookHref(plan.dinner.action.href) ? c.book : null}
             provider={providerLine(plan.dinner, lang)}
             book
             swapHrefValue={dinnerSwap}
@@ -321,7 +327,7 @@ export async function EveningPlanView({ slug, lang: l, raw }: { slug: string; la
         ) : null}
 
         <StepCard
-          time={plan.showing.timeUnconfirmed ? "—" : formatTime(plan.showing.start, lang)}
+          time={plan.showing.timeUnconfirmed ? "" : formatTime(plan.showing.start, lang)}
           kicker={c.event}
           name={title}
           range={plan.showing.timeUnconfirmed ? c.timeUnknown : `${formatTime(plan.showing.start, lang)}${plan.eventEnd ? ` ${lang === "en" ? "to" : "til"} ${formatTime(plan.eventEnd, lang)}` : ""}${plan.eventEndEstimated ? ` · ${c.endUnknown}` : ""}`}
@@ -347,8 +353,8 @@ export async function EveningPlanView({ slug, lang: l, raw }: { slug: string; la
             picture={plan.after.picture}
             credit={plan.after.pictureCredit}
             lang={lang}
-            actionHref={plan.after.action?.kind === "book" ? plan.after.action.href : liveHref(plan.after.action?.href ?? plan.after.href)}
-            actionLabel={plan.after.action?.kind === "book" ? c.book : plan.after.action || plan.after.href ? (lang === "en" ? "Website" : "Vefsíða") : null}
+            actionHref={plan.after.action?.kind === "book" ? bookHref(plan.after.action.href) : liveHref(plan.after.action?.href ?? plan.after.href)}
+            actionLabel={plan.after.action?.kind === "book" ? (bookHref(plan.after.action.href) ? c.book : null) : liveHref(plan.after.action?.href ?? plan.after.href) ? (lang === "en" ? "Website" : "Vefsíða") : null}
             provider={plan.after.action?.kind === "book" ? providerLine(plan.after, lang) : null}
             book={plan.after.action?.kind === "book"}
             swapHrefValue={afterSwap}

@@ -41,6 +41,7 @@ const event: PlanEventInput = {
   slug: "tonleikar",
   title: "Tónleikar",
   kind: "event",
+  categorySlug: "tonlist",
   venueName: "Bíó Paradís",
   lat: venue.lat,
   lng: venue.lng,
@@ -216,6 +217,29 @@ describe("evening plan", () => {
     assert.equal(plan.kind, "plan");
     if (plan.kind !== "plan") return;
     assert.equal(plan.showing.timeUnconfirmed, true);
+    assert.equal(plan.dinner, null);
+    assert.equal(plan.after, null);
+    assert.notEqual(plan.showing.start.toISOString().slice(11, 16), "00:00");
+  });
+
+  it("keeps a multi-day untimed run on today at 02:59, 03:01, 18:00 and 23:30 in Reykjavik", () => {
+    const run: PlanEventInput = {
+      ...event,
+      categorySlug: "syningar",
+      occurrences: ["2026-12-24", "2026-12-25", "2026-12-26"].map((day) => ({
+        ...event.occurrences[0]!,
+        startsAt: new Date(`${day}T00:00:00.000Z`),
+        endsAt: null,
+        allDay: true,
+      })),
+    };
+    for (const clock of ["02:59", "03:01", "18:00", "23:30"]) {
+      const plan = buildEveningPlan(run, parseEveningQuery({}), new Date(`2026-12-24T${clock}:00.000Z`), [], []);
+      assert.equal(plan.kind, "plan", clock);
+      if (plan.kind !== "plan") return;
+      assert.equal(plan.showing.start.toISOString().slice(0, 10), "2026-12-24", clock);
+      assert.equal(plan.showing.timeUnconfirmed, true, clock);
+    }
   });
 
   it("does not use a booking link that belongs to another place", () => {

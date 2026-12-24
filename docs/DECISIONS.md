@@ -541,6 +541,18 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ábyrgðaraðili:** Bergur
 - **Afturkallanlegt:** Já.
 
+### 2026-12-24: Default plan day stays on today in Reykjavik
+- **Ákvörðun:** The default evening plan uses the Atlantic/Reykjavik calendar day. If the run covers today and today's showing, or the untimed evening until 04:00 the next morning, has not passed, the plan, the heading, the swaps and the `.ics` use today. Otherwise they use the next day in the run. A cached default page revalidates every 300 seconds, and the browser moves a stale day to `?dagur=` for today when the run still covers it. An unconfirmed time starts with an empty 24-hour control, and the plan is not built around midnight.
+- **Ástæða:** After 03:00 a run stored at midnight was treated as past, so 24 December plans opened on 25 December.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Link checks stay off the page render
+- **Ákvörðun:** The booking cron checks websites and booking links with HEAD, then GET when HEAD fails, at most two requests at a time per host and 500 ms apart. The last two answers are stored. A website button is hidden after two failed checks. `Panta borð` is shown only while the latest booking check is healthy. A missing `link_checks` column hides nothing.
+- **Ástæða:** Coocoo's Nest answered 404 and the Uppsala website did not answer. Checking during render would slow every plan page.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
 ### 2026-12-24: Titlar, ensk vikudagaheiti og gömlu flokkaslóðirnar
 - **Ákvörðun:** Listasíður fá lýsandi titil, 50 til 60 stafi með „ · miðar“. Titill viðburðar, staðar, veitingastaðar og gistingar tekur með stað, bæ og dag þegar þau gögn eru til, og er styttur við orð ef hann fer yfir 60. „Ísland“ bætist aðeins við þegar titillinn er enn undir 50 og orðið kemst fyrir. Vikuleg dagskrá á ensku er „Weekly, Tue at 13:00“. „2 staðsetningar“ er fjöldi, ekki gata og bær, og á ensku „2 locations“. Úrslit eru „3 : 8“ með aðgengilegu merki „Fjölnir 3, Valur 8“. `/flokkar/bio`, `/en/categories/music` og `/en/flokkar/tonlist` svara 308 á núverandi síðu í einu stökki. `/matur-og-drykkur` er einu sinni í vefkortinu.
 - **Ástæða:** Prófun á eftir sameiningu á PR #36.
