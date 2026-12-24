@@ -84,7 +84,7 @@ function titleOf(ev: EventDetail, lang: Lang) {
   const next = ev.occurrences[0];
   const ongoing = ev.event.kind === "exhibition" || ev.event.kind === "programme";
   const where = place(ev);
-  return fitTitle([eventTitle(ev.event, lang), where?.name, where?.city, next && !ongoing ? formatDateHeading(next.startsAt, lang) : null], lang);
+  return fitTitle([eventTitle(ev.event, lang), where?.name, where?.city, next && !ongoing ? formatDateHeading(next.startsAt, lang) : null, lang === "en" ? "event in Iceland" : "viðburður á Íslandi"], lang);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

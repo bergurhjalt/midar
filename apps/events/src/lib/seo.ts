@@ -71,10 +71,20 @@ export function fitTitle(parts: (string | null | undefined | false)[], lang: "is
   // Source names can carry a long dash. The document title does not.
   out = out.replaceAll("—", ", ").replaceAll("–", ", ").replace(/\s+,/g, ",").replace(/\s+/g, " ").trim();
   if (out.length + suffix.length < 50) {
-    const extra = lang === "en" ? "Iceland" : "Ísland";
-    if (!out.toLocaleLowerCase("is").includes(extra.toLocaleLowerCase("is")) && out.length + 2 + extra.length + suffix.length <= TITLE_MAX) {
-      out = `${out}, ${extra}`;
+    const extras = lang === "en" ? ["in Iceland", "Iceland"] : ["á Íslandi", "Ísland"];
+    const hasCountry = out.toLocaleLowerCase("is").includes("ísland") || out.toLocaleLowerCase("en").includes("iceland");
+    if (!hasCountry) {
+      for (const extra of extras) {
+        if (out.length + 2 + extra.length + suffix.length <= TITLE_MAX) {
+          out = `${out}, ${extra}`;
+          break;
+        }
+      }
     }
+  }
+  if (out.length + suffix.length < 50) {
+    const site = lang === "en" ? "on miðar" : "á miðar";
+    if (out.length + 2 + site.length + suffix.length <= TITLE_MAX) out = `${out}, ${site}`;
   }
   return out;
 }

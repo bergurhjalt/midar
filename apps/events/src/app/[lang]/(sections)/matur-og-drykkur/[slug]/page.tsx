@@ -37,7 +37,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const line = restaurantLine(place, lang);
   const [kind] = line.split(" · ");
   const town = place.city && !/^\d+\s+staðsetningar$/i.test(place.city) ? place.city : null;
-  const title = fitTitle([place.name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), town], lang);
+  const locations = restaurantLine(place, lang).split(" · ").find((part) => /locations?$|staðsetning/.test(part)) ?? null;
+  const title = fitTitle([place.name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), town, locations, place.street && !locations ? place.street : null, en ? "food and drink" : "matur og drykkur"], lang);
   const hours = formatOpeningHours(place.openingHours, lang);
   const action = bookingAction(place);
   const description = buildDescription([

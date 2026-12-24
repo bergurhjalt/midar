@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = place.name.replaceAll("—", ", ").replaceAll("–", ", ");
   const line = stayLine(place, lang);
   const [kind] = line.split(" · ");
-  const title = fitTitle([name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), place.city], lang);
+  const title = fitTitle([name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), place.city, en ? "a stay in Iceland" : "gisting á Íslandi"], lang);
   const description = buildDescription([
     `${name}: ${line}.`,
     place.phone ? `${en ? "Phone" : "Sími"} ${place.phone}.` : null,
