@@ -35,6 +35,51 @@ const EVERY_DAY: Record<Lang, string> = {
   ja: "毎週{day}",
 };
 
+const DAILY: Record<Lang, string> = {
+  is: "Alla daga",
+  en: "Every day",
+  de: "Täglich",
+  fr: "Tous les jours",
+  es: "Todos los días",
+  it: "Tutti i giorni",
+  pl: "Codziennie",
+  zh: "每天",
+  ja: "毎日",
+};
+
+const AND: Record<Lang, string> = {
+  is: " og ",
+  en: " and ",
+  de: " und ",
+  fr: " et ",
+  es: " y ",
+  it: " e ",
+  pl: " i ",
+  zh: "和",
+  ja: "と",
+};
+
+const ALLA_DAY: Record<string, string> = {
+  sunnudaga: "sun.",
+  mánudaga: "mán.",
+  þriðjudaga: "þri.",
+  miðvikudaga: "mið.",
+  fimmtudaga: "fim.",
+  föstudaga: "fös.",
+  laugardaga: "lau.",
+};
+
+function joinDays(days: string[], lang: Lang): string {
+  if (days.length <= 1) return days[0] ?? "";
+  return `${days.slice(0, -1).join(lang === "zh" || lang === "ja" ? "、" : ", ")}${AND[lang]}${days.at(-1)}`;
+}
+
+function weekdayName(token: string, lang: Lang): string | null {
+  const short = ALLA_DAY[token] ?? (WEEKDAY_EN[token] ? token : null);
+  if (!short) return null;
+  return WEEKDAY_WORD[lang][short] ?? null;
+}
+
 /** "Vikulega, þri. kl. 13:00" → "Weekly, Tue at 13:00". */
 export function englishRecurrence(value: string): string {
   let out = value.replace(/^Vikulega, /, "Weekly, ").replaceAll(" kl. ", " at ");
@@ -45,22 +90,24 @@ export function englishRecurrence(value: string): string {
 /** Recurrence lines stored in Icelandic, shown in the reader's language. Unknown lines stay as stored. */
 export function localiseRecurrence(value: string, lang: Lang): string {
   if (lang === "is") return value;
-  if (lang === "en") {
-    const every = /^Alla (sunnudaga|mánudaga|þriðjudaga|miðvikudaga|fimmtudaga|föstudaga|laugardaga)$/.exec(value);
-    if (every) {
-      const short = Object.entries(WEEKDAY_WORD.is).find(([, name]) => name === every[1])?.[0];
-      return short ? `Every ${WEEKDAY_WORD.en[short]}` : englishRecurrence(value);
+  const text = value.trim();
+  if (text === "Alla daga" || text === "Á hverjum degi") return DAILY[lang];
+  const alla = /^Alla (.+?)(?: kl\. (\d{1,2}:\d{2}))?$/.exec(text);
+  if (alla) {
+    const days = alla[1]!.split(/\s+og\s+/).map((part) => weekdayName(part.trim(), lang));
+    if (days.every(Boolean)) {
+      const phrase = EVERY_DAY[lang].replace("{day}", joinDays(days as string[], lang));
+      return alla[2] ? `${phrase} ${t(lang).at} ${alla[2]}` : phrase;
     }
-    return englishRecurrence(value);
   }
-  const every = /^Alla (sunnudaga|mánudaga|þriðjudaga|miðvikudaga|fimmtudaga|föstudaga|laugardaga)$/.exec(value);
-  if (every) {
-    const short = Object.entries(WEEKDAY_WORD.is).find(([, name]) => name === every[1])?.[0];
-    const day = short ? WEEKDAY_WORD[lang][short] : every[1];
-    return EVERY_DAY[lang].replace("{day}", day ?? every[1]!);
+  const weekly = lang === "en" ? "Weekly" : say(lang, "Vikulega", "Weekly");
+  let out = text.replace(/^Vikulega, /, lang === "zh" || lang === "ja" ? weekly : `${weekly}, `);
+  out = out.replaceAll(" kl. ", lang === "zh" || lang === "ja" ? " · " : ` ${t(lang).at} `);
+  out = out.replaceAll(" og ", AND[lang]);
+  for (const short of Object.keys(WEEKDAY_EN)) {
+    const word = lang === "en" ? WEEKDAY_EN[short] : WEEKDAY_WORD[lang][short];
+    out = out.replaceAll(short, word ?? short);
   }
-  let out = value.replace(/^Vikulega, /, `${say(lang, "Vikulega", "Weekly")}, `).replaceAll(" kl. ", ` ${t(lang).at} `);
-  for (const short of Object.keys(WEEKDAY_EN)) out = out.replaceAll(short, WEEKDAY_WORD[lang][short] ?? short);
   return out;
 }
 
@@ -297,7 +344,8 @@ export function formatDayLabel(d: Date, now = new Date(), lang: Lang = "is", all
 export function formatRange(input: { rangeStart: string | null; rangeEnd: string | null; recurrence?: string | null; kind: string }, now = new Date(), lang: Lang = "is"): string {
   const s = t(lang);
   if (input.kind === "programme" && input.recurrence) {
-    const end = input.rangeEnd ? ` · ${s.until} ${formatShortDate(parseDay(input.rangeEnd), lang)}` : "";
+    const stamp = input.rangeEnd ? formatShortDate(parseDay(input.rangeEnd), lang) : "";
+    const end = !stamp ? "" : lang === "ja" ? ` · ${stamp}まで` : lang === "zh" ? ` · 至${stamp}` : ` · ${s.until} ${stamp}`;
     return `${localiseRecurrence(input.recurrence, lang)}${end}`;
   }
   const today = startOfDay(now);
@@ -308,7 +356,11 @@ export function formatRange(input: { rangeStart: string | null; rangeEnd: string
   if (end) {
     // "17. jan." while the date cannot be mistaken for another year; past ~10 months ahead it carries the year.
     const near = end.getTime() - today.getTime() < 300 * DAY;
-    const stamp = near ? formatShortDate(end, lang) : `${formatShortDate(end, lang)} ${end.getUTCFullYear()}`;
+    const stamp = near
+      ? formatShortDate(end, lang)
+      : lang === "zh" || lang === "ja"
+        ? `${end.getUTCFullYear()}年${formatShortDate(end, lang)}`
+        : `${formatShortDate(end, lang)} ${end.getUTCFullYear()}`;
     return s.runsUntil(stamp);
   }
   return s.runsNow;

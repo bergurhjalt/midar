@@ -59,7 +59,7 @@ export function LanguageSwitch({ label, text, className }: { label: string; text
         {text}
       </button>
       {open ? (
-        <ul id={menuId} className="absolute right-0 z-50 mt-1 max-h-[min(24rem,70vh)] min-w-44 overflow-auto border border-line bg-paper p-1 shadow-sm">
+        <ul id={menuId} className="absolute right-0 z-50 mt-1 grid w-[min(22rem,calc(100vw-1.5rem))] grid-cols-2 gap-2 border border-line bg-paper p-2 shadow-sm">
           {LANGS.map((code: Lang) => (
             <li key={code}>
               <NextLink

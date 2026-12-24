@@ -9,6 +9,16 @@ import { formatWhen } from "@/lib/time";
 import { listSavedEvents } from "@/server/data/saved";
 import { readDeviceId } from "@/server/device";
 import { say } from "@/lib/say";
+import type { Lang } from "@/lib/locale";
+
+function savedEventsLine(lang: Lang, n: number): string {
+  if (lang === "pl") {
+    const rule = new Intl.PluralRules("pl").select(n);
+    const template = rule === "one" ? "{n} zapisane wydarzenie." : rule === "few" ? "{n} zapisane wydarzenia." : "{n} zapisanych wydarzeń.";
+    return template.replace("{n}", String(n));
+  }
+  return say(lang, "{n} vistaðir viðburðir.", n === 1 ? "{n} saved event." : "{n} saved events.", { n });
+}
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<{ plan?: string }> };
 
@@ -39,7 +49,7 @@ export default async function SavedPage({ params, searchParams }: Props) {
           n
             ? lang === "is"
               ? `${n} ${plural(n, "vistaður viðburður", "vistaðir viðburðir")}.`
-              : `${say(lang, "{n} vistaðir viðburðir.", n === 1 ? "{n} saved event." : "{n} saved events.", { n })}`
+              : savedEventsLine(lang, n)
             : say(lang, "Viðburðir sem þú vistar með hjartanu birtast hér, á þessu tæki, án innskráningar.", "Events you save with the heart show up here, on this device, without an account.")
         }
       >

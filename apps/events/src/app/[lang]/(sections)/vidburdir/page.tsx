@@ -159,7 +159,7 @@ export default async function EventsPage({ params, searchParams }: Props) {
   const [dayResult, flat, regions, category, available, ongoing] = await Promise.all([
     useDays ? listByDay(filters, { from, days: span, perDay: filters.day || span === 1 ? 200 : 24, now }) : Promise.resolve(null),
     useDays ? Promise.resolve(null) : searchEvents(filters, now),
-    listRegions(),
+    listRegions(lang),
     filters.category ? getCategoryBySlug(filters.category) : null,
     daysWithEvents(filters, 14, now),
     useDays && !filters.kinds ? listOngoing({ category: filters.category, region: filters.region, free: filters.free, kids: filters.kids }, 10, now) : Promise.resolve([]),

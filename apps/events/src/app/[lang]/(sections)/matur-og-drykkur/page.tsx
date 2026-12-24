@@ -7,11 +7,22 @@ import { toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 import { startOfDay } from "@/lib/time";
 import { listByDay } from "@/server/data/events";
-import { say } from "@/lib/say";
+import { forLang, say } from "@/lib/say";
+import type { Lang } from "@/lib/locale";
 
 export const revalidate = 300;
 
-const INTRO = { is: "Veitingastaðir sem taka við bókunum á netinu. Matarviðburðir eru neðar á síðunni.", en: "Restaurants that take bookings online. Food events are further down the page." };
+const INTRO: Record<Lang, string> = {
+  is: "Veitingastaðir sem taka við bókunum á netinu. Matarviðburðir eru neðar á síðunni.",
+  en: "Restaurants that take bookings online. Food events are further down the page.",
+  de: "Restaurants mit Online-Reservierung. Essensveranstaltungen stehen weiter unten.",
+  fr: "Restaurants qui réservent en ligne. Les événements culinaires sont plus bas sur la page.",
+  es: "Restaurantes que reservan en línea. Los eventos de comida están más abajo.",
+  it: "Ristoranti che prenotano online. Gli eventi gastronomici sono più in basso.",
+  pl: "Restauracje z rezerwacją online. Wydarzenia kulinarne są niżej na stronie.",
+  zh: "可在线订位的餐厅。饮食活动在页面下方。",
+  ja: "オンライン予約できるレストラン。食のイベントはページの下にあります。",
+};
 const category = categoryDef("matur-og-drykkur")!;
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -41,7 +52,7 @@ export default async function Page({ params, searchParams }: Props) {
         <h1 className="plakat text-4xl sm:text-5xl" style={{ color: category.ink }}>
           {categoryLabel(category, lang)}
         </h1>
-        <p className="mt-2 max-w-2xl text-ink-2">{say(lang, INTRO.is, INTRO.en)}</p>
+        <p className="mt-2 max-w-2xl text-ink-2">{forLang(lang, INTRO)}</p>
       </header>
       <RestaurantList lang={lang} area={area === "allt" ? undefined : area} cuisine={one("eldhus")} all={one("allt") === "1"} />
       {events.groups.length ? (

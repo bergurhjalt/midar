@@ -25,7 +25,7 @@ function subscribe(cb: () => void) {
 }
 
 /** Inline in <head> so the stored theme applies before first paint (no flash). */
-export const themeScript = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}var p=location.pathname;var m=p.match(/^\\/(en|de|fr|es|it|pl|zh|ja)(\\/|$)/);if(m)document.documentElement.lang=m[1]==="zh"?"zh-Hans":m[1];`;
+export const themeScript = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribe, currentTheme, () => "light" as Theme);

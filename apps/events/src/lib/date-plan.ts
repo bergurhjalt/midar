@@ -235,9 +235,11 @@ function planTitle(place: Restaurant, event: PlanEvent, lang: Lang): string {
   const area = areaPhrase(place, lang);
   const joiner = say(lang, "og", "and");
   const where = event.venueName || place.name;
+  const colon = lang === "zh" || lang === "ja" ? "：" : ": ";
+  const pair = lang === "zh" || lang === "ja" ? `${food}${joiner}${show}` : `${food} ${joiner} ${show}`;
   // A colon before a name needs no declension ("Matur og bíó: Grasagarðurinn í Reykjavík"); "í miðbænum" is already dative.
-  if (where) return `${food} ${joiner} ${show}: ${where}`;
-  return `${[food, joiner, show].join(" ")}${area.startsWith(":") || !area ? area : ` ${area}`}`;
+  if (where) return `${pair}${colon}${where}`;
+  return `${pair}${area.startsWith(":") || !area ? area : ` ${area}`}`;
 }
 
 /** Build up to three plans from real restaurants and real events. */

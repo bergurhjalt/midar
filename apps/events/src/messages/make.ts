@@ -137,13 +137,33 @@ function agree(lang: string, n: number, text: string): string {
   if (lang === "pl") {
     const rule = new Intl.PluralRules("pl").select(n);
     let out = text;
-    for (const [many, one, few] of PL) out = out.replaceAll(many, rule === "one" ? one : rule === "few" ? few : many);
+    const forms = [...PL].sort((a, b) => b[0].length - a[0].length);
+    for (const [many, one, few] of forms) out = out.replaceAll(many, rule === "one" ? one : rule === "few" ? few : many);
     return out;
   }
   if (n !== 1) return text;
   let out = text;
   for (const [many, one] of ONE[lang] ?? []) out = out.replaceAll(many, one);
   return out;
+}
+
+/** Whole count sentences, so the adjective follows the number. */
+const ACTIVE: Partial<Record<string, { one: string; few?: string; other: string }>> = {
+  fr: { one: "{n} filtre actif", other: "{n} filtres actifs" },
+  es: { one: "{n} filtro activo", other: "{n} filtros activos" },
+  it: { one: "{n} filtro attivo", other: "{n} filtri attivi" },
+  pl: { one: "{n} filtr włączony", few: "{n} filtry włączone", other: "{n} filtrów włączonych" },
+};
+const UPCOMING: Partial<Record<string, { one: string; few?: string; other: string }>> = {
+  es: { one: "{n} evento próximo", other: "{n} eventos próximos" },
+  pl: { one: "{n} nadchodzące wydarzenie", few: "{n} nadchodzące wydarzenia", other: "{n} nadchodzących wydarzeń" },
+};
+
+function counted(lang: string, n: number, forms: { one: string; few?: string; other: string } | undefined, fallback: string): string {
+  if (!forms) return agree(lang, n, fallback);
+  const rule = new Intl.PluralRules(lang).select(n);
+  const template = rule === "one" ? forms.one : rule === "few" && forms.few ? forms.few : forms.other;
+  return fill(template, { n });
 }
 
 /** Builds a dictionary. Templates use {n}, {d}, {p}, {t}, {name}, {when}, {h} and {m}. */
@@ -164,7 +184,7 @@ export function makeDict(words: Words): Dict {
     kr: (n) => fill(words.kr, { n }),
     followTitle: (name) => fill(words.followTitle, { name }),
     plan: { ...words.plan, make: (n) => fill(words.plan.make, { n }) },
-    filters: { ...words.filters, active: (n) => agree(words.htmlLang, Number(n), fill(words.filters.active, { n })) },
+    filters: { ...words.filters, active: (n) => counted(words.htmlLang, Number(n), ACTIVE[words.htmlLang], fill(words.filters.active, { n })) },
     dayList: { ...words.dayList, more: (n) => fill(words.dayList.more, { n }) },
     film: {
       ...words.film,
@@ -173,6 +193,6 @@ export function makeDict(words: Words): Dict {
       inCinemas: (n) => agree(words.htmlLang, Number(n), fill(words.film.inCinemas, { n })),
     },
     theatre: { ...words.theatre, dates: (n) => agree(words.htmlLang, Number(n), fill(words.theatre.dates, { n })) },
-    vertical: { ...words.vertical, count: (n) => agree(words.htmlLang, Number(n), fill(words.vertical.count, { n })) },
+    vertical: { ...words.vertical, count: (n) => counted(words.htmlLang, Number(n), UPCOMING[words.htmlLang], fill(words.vertical.count, { n })) },
   };
 }

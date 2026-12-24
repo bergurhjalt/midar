@@ -13,7 +13,6 @@ export function say(lang: Lang, icelandic: string, english: string, vars?: Recor
   return fill(TABLE[lang]?.[english] ?? english, vars);
 }
 
-export function forLang<A, B>(lang: Lang, table: { is: A; en: B }): A | B {
-  const extra = table as { is: A; en: B } & Partial<Record<Lang, A | B>>;
-  return extra[lang] ?? (lang === "is" ? table.is : table.en);
+export function forLang<T extends Record<Lang, unknown>>(lang: Lang, table: T): T[Lang] {
+  return table[lang];
 }

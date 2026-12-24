@@ -100,6 +100,10 @@ describe("festivalDescription", () => {
     assert.match(shown?.text ?? "", /no admission charge/);
     assert.doesNotMatch(shown?.text ?? "", /free/i);
     assert.doesNotMatch(festivalDescription({ slug: "iceland-airwaves-2026", description: null }, "is")?.text ?? "", /ókeypis/i);
+    const german = festivalDescription({ slug: "iceland-airwaves-2026", description: null }, "de");
+    assert.equal(german?.lang, "de");
+    assert.match(german?.text ?? "", /Eintritt/);
+    assert.doesNotMatch(german?.text ?? "", /Tónlistarhátíðin/);
   });
 });
 

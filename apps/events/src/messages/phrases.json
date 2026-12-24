@@ -599,7 +599,7 @@
     "Daylight today ({town}) {from} to {to}": "Lumière du jour aujourd'hui ({town}) de {from} à {to}",
     "Activity {n} of 9": "Activité {n} sur 9",
     "Cloud cover about {n}%": "Couverture nuageuse d'environ {n} %",
-    "Dark after {time}": "Nuit après {time}",
+    "Dark after {time}": "Nuit à partir de {time}",
     "about {travel}": "environ {travel}",
     "opens in a new tab": "s'ouvre dans un nouvel onglet",
     "via {name}": "via {name}",

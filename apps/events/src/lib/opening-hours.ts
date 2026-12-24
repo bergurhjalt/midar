@@ -14,16 +14,26 @@ const DAY_NAME: Record<Lang, string[]> = {
   zh: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
   ja: ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日"],
 };
-const HOURS_COPY: Record<Lang, { to: string; and: string; daily: string; range: string; opens: string }> = {
-  is: { to: " til ", and: " og ", daily: "Alla daga", range: " til ", opens: "Opnar {time}, lokun ÓSTAÐFEST" },
-  en: { to: " to ", and: " and ", daily: "Daily", range: " to ", opens: "Opens {time}, closing time not confirmed" },
-  de: { to: " bis ", and: " und ", daily: "Täglich", range: " bis ", opens: "Öffnet {time}, Schließzeit nicht bestätigt" },
-  fr: { to: " à ", and: " et ", daily: "Tous les jours", range: " à ", opens: "Ouvre à {time}, fermeture non confirmée" },
-  es: { to: " a ", and: " y ", daily: "Todos los días", range: " a ", opens: "Abre a las {time}, cierre sin confirmar" },
-  it: { to: " alle ", and: " e ", daily: "Tutti i giorni", range: " a ", opens: "Apre alle {time}, chiusura non confermata" },
-  pl: { to: " do ", and: " i ", daily: "Codziennie", range: " do ", opens: "Otwarte od {time}, zamknięcie niepotwierdzone" },
-  zh: { to: " 至 ", and: " 和 ", daily: "每天", range: "至", opens: "{time} 开始营业，关门时间未确认" },
-  ja: { to: " から ", and: " と ", daily: "毎日", range: "から", opens: "{time} 開店、閉店時刻は未確認" },
+const HOURS_COPY: Record<Lang, { to: string; and: string; daily: string; range: string; opens: string; spanOpen: string }> = {
+  is: { to: " til ", and: " og ", daily: "Alla daga", range: " til ", opens: "Opnar {time}, lokun ÓSTAÐFEST", spanOpen: "" },
+  en: { to: " to ", and: " and ", daily: "Daily", range: " to ", opens: "Opens {time}, closing time not confirmed", spanOpen: "" },
+  de: { to: " bis ", and: " und ", daily: "Täglich", range: " bis ", opens: "Öffnet {time}, Schließzeit nicht bestätigt", spanOpen: "" },
+  fr: { to: " à ", and: " et ", daily: "Tous les jours", range: " au ", opens: "Ouvre à {time}, fermeture non confirmée", spanOpen: "de " },
+  es: { to: " a ", and: " y ", daily: "Todos los días", range: " a ", opens: "Abre a las {time}, cierre sin confirmar", spanOpen: "" },
+  it: { to: " alle ", and: " e ", daily: "Tutti i giorni", range: " a ", opens: "Apre alle {time}, chiusura non confermata", spanOpen: "dalle " },
+  pl: { to: " do ", and: " i ", daily: "Codziennie", range: " do ", opens: "Otwarte od {time}, zamknięcie niepotwierdzone", spanOpen: "" },
+  zh: { to: "至", and: "、", daily: "每天", range: "至", opens: "{time} 开始营业，关门时间未确认", spanOpen: "" },
+  ja: { to: "から", and: "、", daily: "毎日", range: "から", opens: "{time} 開店、閉店時刻は未確認", spanOpen: "" },
+};
+const DAY_FROM: Partial<Record<Lang, string[]>> = {
+  fr: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
+  it: ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"],
+  pl: ["poniedziałku", "wtorku", "środy", "czwartku", "piątku", "soboty", "niedzieli"],
+};
+const DAY_ONE: Partial<Record<Lang, string[]>> = {
+  fr: ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"],
+  it: ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"],
+  pl: ["Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota", "Niedziela"],
 };
 const MONTHS: Record<string, number> = {
   Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
@@ -161,12 +171,19 @@ function spanText(spans: Span[], lang: Lang): string {
   return spans
     .map((span) => {
       if (span.close == null) return copy.opens.replace("{time}", clock(span.open));
-      return `${clock(span.open)}${copy.to}${clock(span.close)}`;
+      return `${copy.spanOpen}${clock(span.open)}${copy.to}${clock(span.close)}`;
     })
     .join(copy.and);
 }
 
 function dayRange(start: number, end: number, lang: Lang): string {
+  const from = DAY_FROM[lang];
+  if (from) {
+    if (start === end) return DAY_ONE[lang]![start]!;
+    if (lang === "fr") return `Du ${from[start]} au ${from[end]}`;
+    if (lang === "it") return `Da ${from[start]} a ${from[end]}`;
+    return `Od ${from[start]} do ${from[end]}`;
+  }
   const names = DAY_NAME[lang];
   if (start === end) return names[start]!;
   return `${names[start]}${HOURS_COPY[lang].range}${names[end]}`;
@@ -179,7 +196,9 @@ export function formatOpeningHours(raw: string | null | undefined, lang: Lang, o
   if (!days) return null;
   const key = (day: DayHours) => (day.closed ? "closed" : day.spans.map((span) => `${span.open}-${span.close}`).join(","));
   if (days.every((day) => key(day) === key(days[0]!)) && !days[0]!.closed) {
-    return `${HOURS_COPY[lang].daily} ${spanText(days[0]!.spans, lang)}`;
+    const spans = spanText(days[0]!.spans, lang);
+    const gap = days[0]!.spans.some((span) => span.close == null) ? ": " : " ";
+    return `${HOURS_COPY[lang].daily}${gap}${spans}`;
   }
   const parts: string[] = [];
   let start = 0;
@@ -191,14 +210,15 @@ export function formatOpeningHours(raw: string | null | undefined, lang: Lang, o
     start = end + 1;
   }
   const locale = lang === "zh" ? "zh-Hans" : lang === "ja" ? "ja-JP" : lang;
-  return parts.length ? parts.map((part) => part.charAt(0).toLocaleUpperCase(locale) + part.slice(1)).join(". ") : null;
+  const stop = lang === "zh" || lang === "ja" ? "。" : ". ";
+  return parts.length ? parts.map((part) => part.charAt(0).toLocaleUpperCase(locale) + part.slice(1)).join(stop) : null;
 }
 
 /** Opening-hour lines, one day span per item, each starting with a capital. */
 export function openingHoursParts(raw: string | null | undefined, lang: Lang, on = new Date()): string[] | null {
   const text = formatOpeningHours(raw, lang, on);
   if (!text) return null;
-  return text.split(". ").map((part) => part.replace(/\.$/, ""));
+  return text.split(lang === "zh" || lang === "ja" ? "。" : ". ").map((part) => part.replace(/[.。]$/, ""));
 }
 
 /** True when a sitting that starts at `when` and lasts `mealMinutes` fits inside stated hours. Null if hours are unknown. */

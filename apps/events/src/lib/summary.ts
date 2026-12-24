@@ -73,6 +73,7 @@ export function factSummary(
   const text = parts.join(" · ");
   if (!text) return "";
   const line = `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+  if (lang === "zh" || lang === "ja") return /[。.]$/.test(line) ? line : `${line}。`;
   return line.endsWith(".") ? line : `${line}.`;
 }
 

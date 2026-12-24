@@ -2,7 +2,17 @@ import type { ComponentPropsWithoutRef } from "react";
 import type { Lang } from "@/lib/locale";
 import { forLang } from "@/lib/say";
 
-export const NEW_TAB_TEXT = { is: "(opnast í nýjum flipa)", en: "(opens in a new tab)" };
+export const NEW_TAB_TEXT: Record<Lang, string> = {
+  is: "(opnast í nýjum flipa)",
+  en: "(opens in a new tab)",
+  de: "(öffnet in einem neuen Tab)",
+  fr: "(s’ouvre dans un nouvel onglet)",
+  es: "(se abre en una pestaña nueva)",
+  it: "(si apre in una nuova scheda)",
+  pl: "(otwiera się w nowej karcie)",
+  zh: "（在新标签页中打开）",
+  ja: "（新しいタブで開きます）",
+};
 
 /**
  * A link to another site. Opens in a new tab with rel="noopener noreferrer" and says so to screen

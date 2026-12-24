@@ -22,7 +22,7 @@ type Section = { h: string; body: Array<{ text: string; unconfirmed?: boolean }>
  * email in server/email/provider.ts; requests to other sites in components/map. Anything the code
  * cannot show (who runs the site, hosting, retention by policy) is marked ÓSTAÐFEST.
  */
-const COPY: Partial<Record<Lang, { title: string; intro: string; sections: Section[] }>> & { is: { title: string; intro: string; sections: Section[] }; en: { title: string; intro: string; sections: Section[] } } = {
+const COPY: Record<Lang, { title: string; intro: string; sections: Section[] }> = {
   is: {
     title: "Persónuvernd",
     intro: "Hér stendur hvað vefurinn geymir og sendir, eins og kóðinn gerir það í dag. Það sem kóðinn getur ekki staðfest er merkt.",
