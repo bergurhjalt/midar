@@ -4,9 +4,8 @@ import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ALL_CATEGORY, CATEGORIES, categoryLabel } from "@/lib/categories";
-import { localize, type Lang } from "@/lib/locale";
+import { barePath, localize, type Lang } from "@/lib/locale";
 import { useStrings } from "./lang";
-import { toIcelandicPath } from "@/lib/en-path";
 import { cn } from "./ui";
 import { textInk } from "@/lib/ink";
 
@@ -14,11 +13,12 @@ import { textInk } from "@/lib/ink";
  * The top category bar. On a narrow screen it scrolls, with a fade only while more items remain.
  * At 1440 px a More button holds any item that does not fit, so no label is cut off.
  */
+const MORE: Record<Lang, string> = { is: "Meira", en: "More", de: "Mehr", fr: "Plus", es: "Más", it: "Altro", pl: "Więcej", zh: "更多", ja: "その他" };
+
 export function CategoryBar({ lang }: { lang: Lang }) {
   const pathname = usePathname();
   const strings = useStrings();
-  const bareRaw = pathname === "/en" ? "/" : pathname.startsWith("/en/") ? pathname.slice(3) : pathname;
-  const bare = lang === "en" ? toIcelandicPath(bareRaw) : bareRaw;
+  const bare = barePath(pathname);
   const items = [ALL_CATEGORY, ...CATEGORIES.filter((c) => c.inBar)];
   const listRef = useRef<HTMLUListElement>(null);
   const widths = useRef<number[]>([]);
@@ -72,7 +72,7 @@ export function CategoryBar({ lang }: { lang: Lang }) {
   return (
     <nav aria-label={strings.categoryBar} className="relative border-t border-line">
       <div className="relative mx-auto w-full max-w-[1200px]">
-        <ul ref={listRef} className="rail flex gap-2 overflow-x-auto px-4 pe-10 pt-1 sm:px-6 sm:pe-12 lg:px-8">
+        <ul ref={listRef} className="rail flex min-w-0 gap-2 overflow-x-auto px-4 pe-10 pt-1 min-[1440px]:overflow-visible sm:px-6 sm:pe-12 lg:px-8">
           {visible.map((c) => {
             const active = c.path === "/" ? bare === "/" : bare === c.path || bare.startsWith(`${c.path}/`);
             const Icon = c.icon;
@@ -98,8 +98,8 @@ export function CategoryBar({ lang }: { lang: Lang }) {
           })}
           {more.length ? (
             <li className="relative shrink-0">
-              <button type="button" className="flex h-12 min-w-12 shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] font-semibold" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-                {lang === "en" ? "More" : "Meira"}
+              <button type="button" className="flex h-12 min-w-max shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] font-semibold" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+                {MORE[lang]}
               </button>
               {open ? (
                 <ul className="absolute right-0 z-40 mt-1 min-w-48 border border-line bg-paper p-2 shadow-sm">

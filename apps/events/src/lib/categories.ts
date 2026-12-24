@@ -57,7 +57,27 @@ const BY_PATH = new Map(CATEGORIES.map((c) => [c.path, c]));
 
 export const categoryDef = (slug: string | null | undefined): CategoryDef | undefined => (slug ? BY_SLUG.get(slug) : undefined);
 export const categoryByPath = (path: string): CategoryDef | undefined => BY_PATH.get(path);
-export const categoryLabel = (c: CategoryDef, lang: Lang) => (lang === "en" ? c.nameEn : c.name);
+const CATEGORY_NAME: Record<string, Partial<Record<Lang, string>>> = {
+  tonlist: { de: "Musik", fr: "Musique", es: "Música", it: "Musica", pl: "Muzyka", zh: "音乐", ja: "音楽" },
+  leikhus: { de: "Theater", fr: "Théâtre", es: "Teatro", it: "Teatro", pl: "Teatr", zh: "戏剧", ja: "演劇" },
+  kvikmyndir: { de: "Kino", fr: "Cinéma", es: "Cine", it: "Cinema", pl: "Kino", zh: "电影", ja: "映画" },
+  ithrottir: { de: "Sport", fr: "Sport", es: "Deportes", it: "Sport", pl: "Sport", zh: "体育", ja: "スポーツ" },
+  uppistand: { de: "Comedy", fr: "Humour", es: "Monólogos", it: "Cabaret", pl: "Stand-up", zh: "喜剧", ja: "コメディ" },
+  fjolskyldan: { de: "Für Kinder", fr: "Pour les enfants", es: "Para niños", it: "Per bambini", pl: "Dla dzieci", zh: "儿童", ja: "子ども向け" },
+  syningar: { de: "Ausstellungen", fr: "Expositions", es: "Exposiciones", it: "Mostre", pl: "Wystawy", zh: "展览", ja: "展覧会" },
+  naeturlif: { de: "Nachtleben", fr: "Vie nocturne", es: "Vida nocturna", it: "Vita notturna", pl: "Życie nocne", zh: "夜生活", ja: "ナイトライフ" },
+  "matur-og-drykkur": { de: "Essen und Trinken", fr: "Manger et boire", es: "Comer y beber", it: "Cibo e bevande", pl: "Jedzenie i picie", zh: "餐饮", ja: "食事と飲み物" },
+  namskeid: { de: "Kurse und Vorträge", fr: "Cours et conférences", es: "Cursos y charlas", it: "Corsi e incontri", pl: "Kursy i wykłady", zh: "课程与讲座", ja: "講座と講演" },
+  hatidir: { de: "Festivals", fr: "Festivals", es: "Festivales", it: "Festival", pl: "Festiwale", zh: "节日", ja: "フェスティバル" },
+  truarlegt: { de: "Gottesdienste", fr: "Offices", es: "Servicios religiosos", it: "Funzioni religiose", pl: "Nabożeństwa", zh: "宗教活动", ja: "礼拝" },
+};
+
+export const categoryLabel = (c: CategoryDef, lang: Lang) => {
+  if (lang === "is") return c.name;
+  if (lang === "en") return c.nameEn;
+  if (!c.slug) return { de: "Alle", fr: "Tout", es: "Todo", it: "Tutto", pl: "Wszystko", zh: "全部", ja: "すべて" }[lang];
+  return CATEGORY_NAME[c.slug]?.[lang] ?? c.nameEn;
+};
 /** The ink for a category slug, with a neutral fallback. */
 export const inkFor = (slug: string | null | undefined): string => categoryDef(slug)?.ink ?? "var(--cat-default)";
 export { textInk } from "./ink";

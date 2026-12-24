@@ -21,6 +21,7 @@ import { absoluteImage, alternates, buildDescription, fitTitle, isoOffset, openG
 import { absoluteUrl } from "@/lib/site";
 import { formatTime, formatWeekdayDate } from "@/lib/time";
 import { getFestival, scheduleByDay } from "@/server/data/festivals";
+import { say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -35,16 +36,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
   const data = await load(slug);
-  if (!data) return { title: lang === "en" ? "Festival not found" : "Hátíð fannst ekki" };
+  if (!data) return { title: say(lang, "Hátíð fannst ekki", "Festival not found") };
   const f = data.festival;
   const when = festivalDates(f, lang);
   const img = largestUrl(f.picture) ?? f.heroImageUrl;
   const title = fitTitle([f.name, when]);
   const offVenue = data.slots.filter((x) => x.offVenue).length;
   const description = buildDescription([
-    lang === "en" ? `${f.name}, ${when}: the full schedule by day and venue, including off-venue.` : `${f.name}, ${when}: öll dagskráin eftir dögum og stöðum, líka off-venue.`,
-    data.slots.length ? (lang === "en" ? `${t(lang).eventsCount(data.slots.length)} on the schedule${offVenue ? `, ${offVenue} of them off-venue` : ""}.` : `${t(lang).eventsCount(data.slots.length)} á dagskrá${offVenue ? `, þar af ${offVenue} off-venue` : ""}.`) : null,
-    festivalDescription(f, lang)?.lang === lang ? festivalDescription(f, lang)!.text : null,
+    say(lang, "{name}, {when}: öll dagskráin eftir dögum og stöðum, líka off-venue.", "{name}, {when}: the full schedule by day and venue, including off-venue.", { name: f.name, when }),
+    data.slots.length ? `${t(lang).eventsCount(data.slots.length)} ${say(lang, "á dagskrá", "on the schedule")}${offVenue ? ` ${say(lang, ", þar af {n} off-venue", ", {n} of them off-venue", { n: offVenue })}` : ""}.` : null,
+    festivalDescription(f, lang)?.text ?? null,
   ]);
   const path = `/hatidir/${slug}`;
   return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description, image: img }) };
@@ -53,7 +54,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function FestivalPage({ params }: Props) {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
-  const en = lang === "en";
   const s = t(lang);
   const data = await load(slug);
   if (!data) notFound();
@@ -102,13 +102,13 @@ export default async function FestivalPage({ params }: Props) {
       <div className="mt-6 flex flex-wrap items-center gap-3">
         {pass?.ticketUrl ? (
           <OutLink lang={lang} href={pass.ticketUrl} className={buttonClass("primary", "lg")}>
-            <Ticket aria-hidden className="size-5" /> {en ? "Festival passes" : "Hátíðarpassar"}
+            <Ticket aria-hidden className="size-5" /> {say(lang, "Hátíðarpassar", "Festival passes")}
             {pass.priceMin ? ` · ${formatPrice(pass.priceMin, pass.priceMax, false, lang)}` : ""}
           </OutLink>
         ) : null}
         {f.url ? (
           <OutLink lang={lang} href={f.url} className="inline-flex min-h-12 items-center gap-1.5 text-sm font-semibold underline underline-offset-4">
-            {en ? "Festival website" : "Vefur hátíðarinnar"} <ExternalLink aria-hidden className="size-3.5" />
+            {say(lang, "Vefur hátíðarinnar", "Festival website")} <ExternalLink aria-hidden className="size-3.5" />
           </OutLink>
         ) : null}
       </div>
@@ -119,18 +119,18 @@ export default async function FestivalPage({ params }: Props) {
       ) : null}
       <CalendarSubscribe feed={`/dagatal/hatid/${f.slug}.ics`} lang={lang} className="mt-6" />
 
-      <nav aria-label={en ? "Days" : "Dagar"} className="rail -mx-4 mt-8 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+      <nav aria-label={say(lang, "Dagar", "Days")} className="rail -mx-4 mt-8 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
         {days.map((d) => (
           <Chip key={d.day} href={`#dagur-${d.day}`} ink={ink}>
             <span>{formatWeekdayDate(new Date(`${d.day}T12:00:00Z`), lang)}</span>
           </Chip>
         ))}
       </nav>
-      {offVenueCount ? <p className="mt-3 text-sm text-ink-2">{en ? `${offVenueCount} off-venue showings, usually with no ticket sale.` : `${offVenueCount} off-venue viðburðir, yfirleitt án miðasölu.`}</p> : null}
+      {offVenueCount ? <p className="mt-3 text-sm text-ink-2">{say(lang, "{n} off-venue viðburðir, yfirleitt án miðasölu.", "{n} off-venue showings, usually with no ticket sale.", { n: offVenueCount })}</p> : null}
 
       {days.length === 0 ? (
         <div className="mt-8">
-          <EmptyState title={en ? "The schedule isn't out yet" : "Dagskráin er ekki komin"} />
+          <EmptyState title={say(lang, "Dagskráin er ekki komin", "The schedule isn't out yet")} />
         </div>
       ) : (
         days.map((d) => (
@@ -147,7 +147,7 @@ export default async function FestivalPage({ params }: Props) {
                         {v.name}
                       </Link>
                     ) : (
-                      <span>{v.name === "—" ? (en ? "Various venues" : "Ýmsir staðir") : v.name}</span>
+                      <span>{v.name === "—" ? (say(lang, "Ýmsir staðir", "Various venues")) : v.name}</span>
                     )}
                     {v.offVenue ? <Badge>Off-venue</Badge> : null}
                   </h3>
@@ -155,7 +155,7 @@ export default async function FestivalPage({ params }: Props) {
                     {v.items.map((x) => (
                       <li key={x.occurrenceId} className="flex gap-3 py-2.5">
                         <span className="eyebrow w-16 shrink-0 tabular-nums" style={{ color: textInk(ink) }}>
-                          {x.allDay ? (en ? "Time TBC" : "Tími ÓSTAÐFEST") : formatTime(x.startsAt, lang)}
+                          {x.allDay ? (say(lang, "Tími ÓSTAÐFEST", "Time TBC")) : formatTime(x.startsAt, lang)}
                         </span>
                         <span className="min-w-0">
                           <Link href={`/vidburdir/${x.slug}`} className="font-semibold leading-snug hover:underline">

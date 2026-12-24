@@ -15,6 +15,7 @@ import { daysWithEvents, listByDay, listOngoing, searchEvents, type DayGroup } f
 import { listRegions, listVenues } from "@/server/data/places";
 import { VenueTile } from "./tiles";
 import { Rail } from "./ui";
+import { say } from "@/lib/say";
 
 /**
  * The curated category page shared by Tónlist, Uppistand, Fyrir börn, Sýningar, Næturlíf, Matur og
@@ -154,7 +155,7 @@ function LongRunning({ groups, lang, now }: { groups: DayGroup[]; lang: Lang; no
   if (items.length === 0) return null;
   return (
     <section className="mb-12" aria-labelledby="stendur-yfir">
-      <h2 id="stendur-yfir" className="plakat mb-4 text-2xl">{lang === "en" ? "Still on" : "Stendur yfir"}</h2>
+      <h2 id="stendur-yfir" className="plakat mb-4 text-2xl">{say(lang, "Stendur yfir", "Still on")}</h2>
       <EventGrid events={items} lang={lang} now={now} />
     </section>
   );

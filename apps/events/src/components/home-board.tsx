@@ -1,4 +1,4 @@
-import { categoryDef } from "@/lib/categories";
+import { categoryDef, categoryLabel } from "@/lib/categories";
 import { formatKr, formatPrice } from "@/lib/format";
 import { eventTitle, t, type Lang } from "@/lib/i18n";
 import { filePicture, isLandscape, pictureCredit, type Picture } from "@/lib/images";
@@ -13,6 +13,7 @@ import { CutBadges } from "./cards/cut-badges";
 import { ImageCredit } from "./cards/image-credit";
 import { RailArrows, ScrollFade } from "./scroll-fade";
 import { cn } from "./ui";
+import { say } from "@/lib/say";
 
 export function statedPrice(event: Pick<EventSummary, "priceMin" | "priceMax">, lang: Lang): string | null {
   const n = event.priceMin && event.priceMin > 0 ? event.priceMin : event.priceMax && event.priceMax > 0 ? event.priceMax : null;
@@ -39,7 +40,7 @@ export function shortPlace(event: Pick<EventSummary, "venueName" | "venueNames">
   const parts = line ? line.split(" · ") : [];
   if (parts.length <= 2) return line;
   const more = parts.length - 2;
-  return `${parts.slice(0, 2).join(" · ")} ${lang === "en" ? `and ${more} more` : `og ${more} fleiri`}`;
+  return `${parts.slice(0, 2).join(" · ")} ${say(lang, "og {n} fleiri", "and {n} more", { n: more })}`;
 }
 
 /**
@@ -79,7 +80,7 @@ export function BleedCard({
 }) {
   const title = eventTitle(event, lang);
   const cat = categoryDef(event.categorySlug);
-  const label = cat ? (lang === "en" ? cat.nameEn : cat.name) : null;
+  const label = cat ? categoryLabel(cat, lang) : null;
   const price = statedPrice(event, lang);
   const place = shortPlace(event, lang);
   const photo = Boolean(event.picture && !event.picture.fromVenue);
@@ -106,7 +107,7 @@ export function BleedCard({
         <p className="w-full text-sm font-semibold tabular-nums text-white">{whenLine(event, lang, now)}</p>
         {place ? <p className="w-full break-words text-sm text-white">{place}</p> : null}
         {price ? <p className="w-full text-sm font-semibold text-white">{price}</p> : null}
-        {credit ? <p data-credit className="w-full text-[11px] leading-snug text-white">{lang === "en" ? "Photo: " : "Mynd: "}{credit}</p> : null}
+        {credit ? <p data-credit className="w-full text-[11px] leading-snug text-white">{say(lang, "Mynd: ", "Photo: ")}{credit}</p> : null}
       </div>
     </article>
   );
@@ -134,7 +135,7 @@ export function CompactRow({ event, lang }: { event: EventSummary; lang: Lang; n
         </h4>
         <p className="text-sm font-semibold tabular-nums">{whenChip(event, lang)}</p>
         {place || price ? <p className="break-words text-sm text-ink-2">{[place, price].filter(Boolean).join(" · ")}</p> : null}
-        {photo && pictureCredit(photo) ? <p data-credit className="text-xs text-ink-2">{lang === "en" ? "Photo: " : "Mynd: "}{pictureCredit(photo)}</p> : null}
+        {photo && pictureCredit(photo) ? <p data-credit className="text-xs text-ink-2">{say(lang, "Mynd: ", "Photo: ")}{pictureCredit(photo)}</p> : null}
       </div>
     </article>
   );
@@ -163,7 +164,7 @@ export function HomeRail({
           {title}
         </h2>
         <span className="flex shrink-0 items-center gap-2">
-          <RailArrows targetId={`${label}-scroll`} prevLabel={lang === "en" ? "Previous" : "Fyrri"} nextLabel={lang === "en" ? "Next" : "Næsta"} />
+          <RailArrows targetId={`${label}-scroll`} prevLabel={say(lang, "Fyrri", "Previous")} nextLabel={say(lang, "Næsta", "Next")} />
           <Link href={href} className="inline-flex h-12 shrink-0 items-center text-sm font-semibold">
             {seeAll} →
           </Link>

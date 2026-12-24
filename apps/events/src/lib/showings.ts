@@ -23,5 +23,6 @@ export function showingsLabel(event: Showable, lang: Lang, day?: string, now: Da
   if (count <= 1) return null;
   const base = t(lang).showings(count);
   if (!day || day !== showingDay(now)) return base;
-  return lang === "en" ? `${base} today` : `${base} í dag`;
+  const today = { is: "í dag", en: "today", de: "heute", fr: "aujourd'hui", es: "hoy", it: "oggi", pl: "dzisiaj", zh: "今天", ja: "本日" }[lang];
+  return lang === "zh" || lang === "ja" ? `${today} ${base}` : `${base} ${today}`;
 }

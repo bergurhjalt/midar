@@ -113,6 +113,8 @@ export const venues = pgTable(
     lng: doublePrecision("lng"),
     url: text("url"),
     description: text("description"),
+    /** Optional translations of an editorial venue description. Keys are language codes. */
+    descriptionI18n: jsonb("description_i18n").$type<Partial<Record<string, string>>>(),
     imageUrl: text("image_url"),
     /** Stored copy of the venue photo (images). */
     imageId: uuid("image_id").references(() => images.id, { onDelete: "set null" }),
@@ -546,6 +548,8 @@ export const festivals = pgTable(
     endsOn: date("ends_on").notNull(),
     heroImageUrl: text("hero_image_url"),
     description: text("description"),
+    /** Optional translations of the editorial festival description. Keys are language codes. */
+    descriptionI18n: jsonb("description_i18n").$type<Partial<Record<string, string>>>(),
     url: text("url"),
     /** Case-insensitive regex; "Tengja sjálfkrafa" links events in the date range whose title or description match. */
     matchPattern: text("match_pattern"),

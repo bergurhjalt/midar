@@ -1,3 +1,6 @@
+import type { Lang } from "./locale";
+import { say } from "./say";
+
 const DATIVE: Record<string, string> = {
   harpa: "Hörpu",
   "bíó paradís": "Bíó Paradís",
@@ -24,9 +27,9 @@ export function venueDative(name: string | null | undefined): { text: string; kn
 }
 
 /** "í Hörpu" when the dative is known, otherwise the bare venue name. */
-export function venueInPhrase(name: string | null | undefined, lang: "is" | "en"): string {
+export function venueInPhrase(name: string | null | undefined, lang: Lang): string {
   if (!name) return "";
-  if (lang === "en") return `at ${name}`;
+  if (lang !== "is") return say(lang, "í {name}", "at {name}", { name });
   const dative = venueDative(name);
   return dative.known ? `í ${dative.text}` : name;
 }
@@ -35,9 +38,9 @@ export function venueInPhrase(name: string | null | undefined, lang: "is" | "en"
  * "Viðburðir í Hörpu" when the dative is known, otherwise "Viðburðir: Grasagarðurinn í Reykjavík".
  * The colon needs no declension, so an unknown name is never left in the nominative after "í".
  */
-export function placedPhrase(prefix: string, name: string | null | undefined, lang: "is" | "en"): string {
+export function placedPhrase(prefix: string, name: string | null | undefined, lang: Lang): string {
   if (!name) return prefix;
-  if (lang === "en") return `${prefix} at ${name}`;
+  if (lang !== "is") return `${prefix} ${say(lang, "í {name}", "at {name}", { name })}`;
   const dative = venueDative(name);
   return dative.known ? `${prefix} í ${dative.text}` : `${prefix}: ${name}`;
 }

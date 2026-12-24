@@ -2,6 +2,7 @@ import { Ticket } from "lucide-react";
 import type { Lang } from "@/lib/locale";
 import { TicketLink } from "./signals";
 import { buttonClass, cn } from "./ui";
+import { say } from "@/lib/say";
 
 /**
  * The ticket action on a phone, pinned just above the bottom navigation so it is never under it.
@@ -18,7 +19,7 @@ export function StickyBookingBar({ eventId, href, label, price, lang, className 
           <TicketLink eventId={eventId} href={href} target="_blank" rel="noopener noreferrer" className={cn(buttonClass("primary", "md"), "shrink-0 px-5")}>
             <Ticket aria-hidden className="size-4" />
             {label}
-            <span className="sr-only"> {lang === "en" ? "(opens in a new tab)" : "(opnast í nýjum flipa)"}</span>
+            <span className="sr-only"> {say(lang, "(opnast í nýjum flipa)", "(opens in a new tab)")}</span>
           </TicketLink>
         </div>
       </div>

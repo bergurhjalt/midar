@@ -5,9 +5,16 @@
  * per language. No cookie: the language is in the URL, so links can be shared.
  */
 import { plainDashes } from "./plain-dashes";
-import { DEFAULT_LANG, LANGS, isLang, localize, switchLanguage, toLang, type Lang } from "./locale";
+import { DEFAULT_LANG, HTML_LANG, LANG_NAME, LANG_PREFIX, LANGS, barePath, isLang, langFromPath, localize, switchLanguage, toLang, type Lang } from "./locale";
+import { de } from "../messages/de";
+import { es } from "../messages/es";
+import { fr } from "../messages/fr";
+import { it } from "../messages/it";
+import { ja } from "../messages/ja";
+import { pl } from "../messages/pl";
+import { zh } from "../messages/zh";
 
-export { DEFAULT_LANG, LANGS, isLang, localize, switchLanguage, toLang, type Lang };
+export { DEFAULT_LANG, HTML_LANG, LANG_NAME, LANG_PREFIX, LANGS, barePath, isLang, langFromPath, localize, switchLanguage, toLang, type Lang };
 
 /** Title in the reader's language when the event has one. */
 export function eventTitle(e: { title: string; titleEn?: string | null }, lang: Lang): string {
@@ -30,7 +37,23 @@ const CATEGORY_EN: Record<string, string> = {
 };
 
 export function categoryName(c: { slug: string; name: string }, lang: Lang): string {
-  return lang === "en" ? (CATEGORY_EN[c.slug] ?? c.name) : c.name;
+  if (lang === "is") return c.name;
+  if (lang === "en") return CATEGORY_EN[c.slug] ?? c.name;
+  const translated: Record<string, Partial<Record<Lang, string>>> = {
+    tonlist: { de: "Musik", fr: "Musique", es: "Música", it: "Musica", pl: "Muzyka", zh: "音乐", ja: "音楽" },
+    leikhus: { de: "Theater", fr: "Théâtre", es: "Teatro", it: "Teatro", pl: "Teatr", zh: "戏剧", ja: "演劇" },
+    kvikmyndir: { de: "Kino", fr: "Cinéma", es: "Cine", it: "Cinema", pl: "Kino", zh: "电影", ja: "映画" },
+    ithrottir: { de: "Sport", fr: "Sport", es: "Deportes", it: "Sport", pl: "Sport", zh: "体育", ja: "スポーツ" },
+    uppistand: { de: "Comedy", fr: "Humour", es: "Monólogos", it: "Cabaret", pl: "Stand-up", zh: "喜剧", ja: "コメディ" },
+    fjolskyldan: { de: "Für Kinder", fr: "Pour les enfants", es: "Para niños", it: "Per bambini", pl: "Dla dzieci", zh: "儿童", ja: "子ども向け" },
+    syningar: { de: "Ausstellungen", fr: "Expositions", es: "Exposiciones", it: "Mostre", pl: "Wystawy", zh: "展览", ja: "展覧会" },
+    naeturlif: { de: "Nachtleben", fr: "Vie nocturne", es: "Vida nocturna", it: "Vita notturna", pl: "Życie nocne", zh: "夜生活", ja: "ナイトライフ" },
+    "matur-og-drykkur": { de: "Essen und Trinken", fr: "Manger et boire", es: "Comer y beber", it: "Cibo e bevande", pl: "Jedzenie i picie", zh: "餐饮", ja: "食事と飲み物" },
+    namskeid: { de: "Kurse und Vorträge", fr: "Cours et conférences", es: "Cursos y charlas", it: "Corsi e incontri", pl: "Kursy i wykłady", zh: "课程与讲座", ja: "講座と講演" },
+    hatidir: { de: "Festivals", fr: "Festivals", es: "Festivales", it: "Festival", pl: "Festiwale", zh: "节日", ja: "フェスティバル" },
+    truarlegt: { de: "Gottesdienste", fr: "Offices", es: "Servicios religiosos", it: "Funzioni religiose", pl: "Nabożeństwa", zh: "宗教活动", ja: "礼拝" },
+  };
+  return translated[c.slug]?.[lang] ?? CATEGORY_EN[c.slug] ?? c.name;
 }
 
 const is = {
@@ -248,7 +271,7 @@ const is = {
   serverError: { title: "Eitthvað fór úrskeiðis", sub: "Síðan opnaðist ekki í þetta sinn. Reyndu aftur eftir smástund.", retry: "Reyna aftur", home: "Á forsíðu" },
 };
 
-type Dict = typeof is;
+export type Dict = typeof is;
 
 const en: Dict = {
   htmlLang: "en",
@@ -465,7 +488,7 @@ const en: Dict = {
   serverError: { title: "Something went wrong", sub: "The page did not open this time. Try again in a moment.", retry: "Try again", home: "Home" },
 };
 
-const DICTS: Record<Lang, Dict> = { is, en };
+const DICTS: Record<Lang, Dict> = { is, en, de, fr, es, it, pl, zh, ja };
 export const t = (lang: Lang): Dict => DICTS[lang];
 
 /** Icelandic plural for counts: 1 sýning, 2 sýningar, 21 sýning. */
@@ -474,6 +497,8 @@ export function plural(n: number, one: string, many: string): string {
 }
 
 /** 1 234 → "1.234" (is) / "1,234" (en). */
+const COUNT_LOCALE: Record<Lang, string> = { is: "is-IS", en: "en-GB", de: "de-DE", fr: "fr-FR", es: "es-ES", it: "it-IT", pl: "pl-PL", zh: "zh-Hans", ja: "ja-JP" };
+
 export function formatCount(n: number, lang: Lang): string {
-  return new Intl.NumberFormat(lang === "en" ? "en-GB" : "is-IS").format(n);
+  return new Intl.NumberFormat(COUNT_LOCALE[lang]).format(n);
 }

@@ -476,7 +476,7 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Afturkallanlegt:** Já.
 
 ### 2026-12-24: Default evening plans are cached, swap URLs are not crawled
-- **Ákvörðun:** `/kvoldid-thitt/[slug]` and `/en/your-evening/[slug]` do not read the query string. They are force-static, revalidate every 300 seconds, and prerender upcoming event slugs. The language layout allows a slug that was not built yet to be generated on the first visit and then cached. An unknown language still answers 404. A request with `matur`, `eftir`, `syning`, `byrjar` or `dagur` is rewritten to a dynamic page so the shared URL still works. `robots.txt` disallows `/*?*matur=` and `/*?*eftir=`. A static English plan cannot read `x-midar-lang`, so the early theme script sets `<html lang="en">` from the path.
+- **Ákvörðun:** `/kvoldid-thitt/[slug]` and `/en/your-evening/[slug]` do not read the query string. They are force-static, revalidate every 300 seconds, and prerender upcoming event slugs. The language layout allows a slug that was not built yet to be generated on the first visit and then cached. An unknown language still answers 404. A request with `matur`, `eftir`, `syning`, `byrjar` or `dagur` is rewritten to a dynamic page so the shared URL still works. `robots.txt` disallows `/*?*matur=` and `/*?*eftir=`. `<html lang>` comes from the `[lang]` route on the server, including prerendered plan pages. The theme script only sets the colour theme.
 - **Ástæða:** Each plan view was a fresh function, and crawlers can mint endless swap URLs. Preview checks stay to a small sample.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
@@ -625,6 +625,12 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 
+### 24.12.2026: Fleiri tungumál með föstum forskeytum
+- **Ákvörðun:** Auk íslensku á rótinni og ensku á `/en` eru þýska, franska, spænska, ítalska, pólska, einfölduð kínverska og japanska á `/de`, `/fr`, `/es`, `/it`, `/pl`, `/zh` og `/ja`. Slóðir nota sömu ensku hluta og `/en`, svo slóðir breytast ekki síðar. Gömul íslensk hluti undir forskeyti svara 308. Vafrinn má stinga upp á tungumáli, en vísar aldrei sjálfkrafa. Viðmótsstrengir eru þýddir. Heiti viðburða, staða og lýsingar heimilda haldast á frummáli. Klukka er alltaf 24 stunda. Verð er með ISK og staðbundinni þúsundaskiptingu, nema íslenska sem notar kr. Kínverska og japanska nota kerfisletur, ekki niðurhalað CJK-letur. Pólskir stafir koma úr latin-ext.
+- **Ástæða:** Ferðamenn koma frá þessum löndum og hálfkláruð þýðing er verri en engin. Eigandi ákvað þetta 24.12.2026.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
 ### 2026-12-24: Veðurspá frá xmlweather.vedur.is, NOAA aðeins sem varaleið
 - **Ákvörðun:** Spáin kemur úr XML-þjónustu Veðurstofu Íslands (`xmlweather.vedur.is`, tegund `forec` og norðurljós `aurora`). NOAA SWPC Kp er aðeins notuð þegar norðurljósastraumurinn bregst eða `activity_forecast` er tóm, og þá stendur „Byggt á Kp-spá NOAA“. Sótt er á þjóni með `revalidate: 3600`, ekki fyrir hvern gest. Bær án staðfests stöðvarnúmers fær enga spá.
 - **Ástæða:** Þjónustan er án lykils og skilmálar leyfa notkun með tilvísun. Gestir eiga ekki að kalla á vedur.is.
@@ -658,6 +664,12 @@ A published image URL is not shown. The preview had no `/media` files because th
 ### 2026-12-24: Titill á breyttu kvöldplani
 - **Ákvörðun:** Slóðir með `?dagur=`, `?byrjar=` eða `?syning=` fá sama titil og sjálfgefna planið, með „ · miðar“ einu sinni.
 - **Ástæða:** Endurritun á `/breyting` setti sjálfgefinn titil vefsins, svo titillinn varð „miðar · Allir viðburðir á Íslandi · miðar“.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 24.12.2026: Ritstjóralýsing á máli síðunnar, annars ensku
+- **Ákvörðun:** Lýsing sem ritstjóri skrifar, á hátíð eða stað, er sýnd á máli síðunnar ef þýðing er til. Annars er ensk þýðing sýnd með `lang="en"`. Ef hvorug er til er lýsingin ekki sýnd á öðrum málum en íslensku. Íslenska er aldrei sýnd sem meginmál á nýju málunum. Þýðingar eru í valkvæðum `description_i18n` dálki (migration 0013, aðeins viðbót). Heimildarlýsingar haldast á frummáli.
+- **Ástæða:** `festival-copy.ts` merkti ritstjóratexta alltaf `lang="is"`, svo íslenska birtist á þýddum síðum. `DATABASE_URL` er sameiginleg prod og preview, svo dálkurinn má ekki brjóta núverandi prod kóða.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 

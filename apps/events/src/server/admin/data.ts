@@ -272,8 +272,22 @@ export type VenueInput = {
   lng?: number;
   url?: string;
   description?: string;
+  descriptionEn?: string;
+  descriptionDe?: string;
+  descriptionFr?: string;
+  descriptionEs?: string;
+  descriptionIt?: string;
+  descriptionPl?: string;
+  descriptionZh?: string;
+  descriptionJa?: string;
   imageUrl?: string;
 };
+
+function venueI18n(input: VenueInput) {
+  const entries = { en: input.descriptionEn, de: input.descriptionDe, fr: input.descriptionFr, es: input.descriptionEs, it: input.descriptionIt, pl: input.descriptionPl, zh: input.descriptionZh, ja: input.descriptionJa };
+  const out = Object.fromEntries(Object.entries(entries).filter(([, text]) => text));
+  return Object.keys(out).length ? out : null;
+}
 
 export async function upsertVenue(input: VenueInput): Promise<string> {
   const db = getDb();
@@ -286,6 +300,7 @@ export async function upsertVenue(input: VenueInput): Promise<string> {
     lng: input.lng ?? null,
     url: input.url ?? null,
     description: input.description ?? null,
+    descriptionI18n: venueI18n(input),
     imageUrl: input.imageUrl ?? null,
   };
   if (input.id) {

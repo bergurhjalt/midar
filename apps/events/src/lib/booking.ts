@@ -1,5 +1,6 @@
 import type { Restaurant } from "./restaurants";
 import type { Lang } from "./i18n";
+import { say } from "./say";
 
 export type BookingAction = {
   kind: "book" | "call" | "website";
@@ -53,7 +54,7 @@ export function bookingProviderName(provider: "dineout" | "noona" | null): strin
 export function bookingProviderLine(provider: "dineout" | "noona" | null, lang: Lang): string | null {
   const name = bookingProviderName(provider);
   if (!name) return null;
-  return lang === "en" ? `via ${name}` : `hjá ${name}`;
+  return say(lang, "hjá {name}", "via {name}", { name });
 }
 
 /**

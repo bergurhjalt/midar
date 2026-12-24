@@ -1,3 +1,4 @@
+import type { Lang } from "@/lib/locale";
 import { bookingAction, bookingUrl, type BookingAction } from "./booking";
 import { isEnglishOnly } from "./text-lang";
 import { filePicture, type Picture } from "./images";
@@ -6,6 +7,7 @@ import type { Restaurant } from "./restaurants";
 import { slugForRestaurant } from "./restaurant-slug";
 import { venuePoint } from "./venue-coords";
 import { usablePoint, walkLabel as formatWalk, walkMinutes } from "./walk";
+import { say } from "./say";
 
 export type DateWhen = "ikvold" | "helgin" | "dagur";
 export type DateVibe = "allt" | "romantiskt" | "virkt" | "menning" | "matur" | "notalegt";
@@ -42,6 +44,8 @@ export type EveningPlan = {
   id: string;
   titleIs: string;
   titleEn: string;
+  /** Title in each site language. titleIs and titleEn stay for the Icelandic and English pages. */
+  titles: Record<Lang, string>;
   /** The place named after the colon in titleIs, and "en" when the source only has an English name for it. */
   placeIs: string | null;
   placeIsLang: "en" | null;
@@ -183,7 +187,7 @@ export function dinnerBefore(eventStart: Date, hours: string | null): Date | nul
   return null;
 }
 
-export function walkLabel(minutes: number | null, lang: "is" | "en"): string | null {
+export function walkLabel(minutes: number | null, lang: Lang): string | null {
   return formatWalk(minutes, lang);
 }
 
@@ -199,36 +203,43 @@ function pointForPlace(place: Restaurant): { lat: number; lng: number } | null {
   return null;
 }
 
-function foodWord(cuisine: string | null, lang: "is" | "en"): string {
+function foodWord(cuisine: string | null, lang: Lang): string {
   const first = cuisine?.split(";")[0]?.trim().toLowerCase() ?? "";
-  const table = lang === "en" ? FOOD_EN : FOOD_IS;
-  return table[first] ?? (lang === "en" ? "Dinner" : "Matur");
+  const english = FOOD_EN[first];
+  if (lang === "is") return FOOD_IS[first] ?? say(lang, "Matur", "Dinner");
+  if (english) return say(lang, FOOD_IS[first] ?? english, english);
+  return say(lang, "Matur", "Dinner");
 }
 
-function eventWord(category: string | null, lang: "is" | "en"): string {
-  if (category === "kvikmyndir") return lang === "en" ? "cinema" : "bíó";
-  if (category === "tonlist") return lang === "en" ? "a concert" : "tónleikar";
-  if (category === "leikhus") return lang === "en" ? "theatre" : "leikhús";
-  if (category === "syningar") return lang === "en" ? "an exhibition" : "sýning";
-  if (category === "ithrottir") return lang === "en" ? "a match" : "leikur";
-  return lang === "en" ? "a show" : "viðburður";
+function eventWord(category: string | null, lang: Lang): string {
+  if (category === "kvikmyndir") return say(lang, "bíó", "cinema");
+  if (category === "tonlist") return say(lang, "tónleikar", "a concert");
+  if (category === "leikhus") return say(lang, "leikhús", "theatre");
+  if (category === "syningar") return say(lang, "sýning", "an exhibition");
+  if (category === "ithrottir") return say(lang, "leikur", "a match");
+  return say(lang, "viðburður", "a show");
 }
 
-function areaPhrase(place: Restaurant, lang: "is" | "en"): string {
-  if (place.postcode === "101") return lang === "en" ? "in the city centre" : "í miðbænum";
-  if (place.city) return lang === "en" ? `in ${place.city}` : `: ${place.city}`;
+function areaPhrase(place: Restaurant, lang: Lang): string {
+  if (place.postcode === "101") return say(lang, "í miðbænum", "in the city centre");
+  if (place.city) {
+    if (lang === "is") return `: ${place.city}`;
+    return say(lang, "í {city}", "in {city}", { city: place.city });
+  }
   return "";
 }
 
-function planTitle(place: Restaurant, event: PlanEvent, lang: "is" | "en"): string {
+function planTitle(place: Restaurant, event: PlanEvent, lang: Lang): string {
   const food = foodWord(place.cuisine, lang);
   const show = eventWord(event.categorySlug, lang);
   const area = areaPhrase(place, lang);
-  const joiner = lang === "en" ? "and" : "og";
+  const joiner = say(lang, "og", "and");
   const where = event.venueName || place.name;
+  const colon = lang === "zh" || lang === "ja" ? "：" : ": ";
+  const pair = lang === "zh" || lang === "ja" ? `${food}${joiner}${show}` : `${food} ${joiner} ${show}`;
   // A colon before a name needs no declension ("Matur og bíó: Grasagarðurinn í Reykjavík"); "í miðbænum" is already dative.
-  if (where) return `${food} ${joiner} ${show}: ${where}`;
-  return `${[food, joiner, show].join(" ")}${area.startsWith(":") || !area ? area : ` ${area}`}`;
+  if (where) return `${pair}${colon}${where}`;
+  return `${pair}${area.startsWith(":") || !area ? area : ` ${area}`}`;
 }
 
 /** Build up to three plans from real restaurants and real events. */
@@ -301,6 +312,17 @@ export function buildEveningPlans(restaurants: Restaurant[], events: PlanEvent[]
       id: `${pair.place.website}-${pair.event.slug}-${index}`,
       titleIs: planTitle(pair.place, pair.event, "is"),
       titleEn: planTitle(pair.place, pair.event, "en"),
+      titles: {
+        is: planTitle(pair.place, pair.event, "is"),
+        en: planTitle(pair.place, pair.event, "en"),
+        de: planTitle(pair.place, pair.event, "de"),
+        fr: planTitle(pair.place, pair.event, "fr"),
+        es: planTitle(pair.place, pair.event, "es"),
+        it: planTitle(pair.place, pair.event, "it"),
+        pl: planTitle(pair.place, pair.event, "pl"),
+        zh: planTitle(pair.place, pair.event, "zh"),
+        ja: planTitle(pair.place, pair.event, "ja"),
+      },
       placeIs: pair.event.venueName || pair.place.name || null,
       placeIsLang: isEnglishOnly(pair.event.venueName || pair.place.name) ? "en" : null,
       picture: filePicture(pair.place.image, `${pair.place.name} / ${pair.place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`) ?? pair.event.picture,

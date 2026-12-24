@@ -1,3 +1,5 @@
+import type { Lang } from "./locale";
+
 const EARTH_M = 6_371_000;
 const DETOUR = 1.3;
 const METRES_PER_MINUTE = 80;
@@ -33,11 +35,26 @@ export function walkMinutes(aLat: number, aLon: number, bLat: number, bLon: numb
   return Math.max(2, Math.ceil(metres / METRES_PER_MINUTE));
 }
 
-export function walkLabel(minutes: number | null, lang: "is" | "en"): string | null {
+function walkText(lang: Lang, n: number, kind: "walk" | "drive"): string {
+  if (lang === "is") return kind === "walk" ? `${n} mín ganga` : `${n} mín akstur`;
+  if (lang === "en") return kind === "walk" ? `${n} min walk` : `${n} min drive`;
+  const words = {
+    de: { walk: "Min. zu Fuß", drive: "Min. Fahrt" },
+    fr: { walk: "min à pied", drive: "min en voiture" },
+    es: { walk: "min a pie", drive: "min en coche" },
+    it: { walk: "min a piedi", drive: "min in auto" },
+    pl: { walk: "min pieszo", drive: "min jazdy" },
+    zh: { walk: "分钟步行", drive: "分钟车程" },
+    ja: { walk: "分徒歩", drive: "分の移動" },
+  } as const;
+  return `${n} ${words[lang][kind]}`;
+}
+
+export function walkLabel(minutes: number | null, lang: Lang): string | null {
   if (minutes == null || !Number.isFinite(minutes)) return null;
   if (minutes > 25) {
     const drive = Math.max(1, Math.ceil(minutes / 4));
-    return lang === "en" ? `${drive} min drive` : `${drive} mín akstur`;
+    return walkText(lang, drive, "drive");
   }
-  return lang === "en" ? `${minutes} min walk` : `${minutes} mín ganga`;
+  return walkText(lang, minutes, "walk");
 }

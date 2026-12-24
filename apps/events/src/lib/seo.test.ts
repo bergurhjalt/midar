@@ -8,7 +8,11 @@ describe("alternates", () => {
   it("points English pages at /en and keeps Icelandic as the default", () => {
     const en = alternates("/vidburdir", "en");
     assert.equal(en?.canonical, "/en/events");
-    assert.deepEqual(en?.languages, { is: "/vidburdir", en: "/en/events", "x-default": "/vidburdir" });
+    assert.equal(en?.languages?.is, "/vidburdir");
+    assert.equal(en?.languages?.en, "/en/events");
+    assert.equal(en?.languages?.de, "/de/events");
+    assert.equal(en?.languages?.["zh-Hans"], "/zh/events");
+    assert.equal(en?.languages?.["x-default"], "/vidburdir");
   });
 
   it("serves the date page at /en/date", () => {

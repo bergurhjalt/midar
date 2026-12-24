@@ -91,8 +91,11 @@ describe("festivalDescription", () => {
     assert.deepEqual(festivalDescription({ slug: "h", description: null }, "is", defs), { text: "Ný íslensk lýsing.", lang: "is" });
   });
 
-  it("keeps text an admin wrote and marks it Icelandic", () => {
-    assert.deepEqual(festivalDescription({ slug: "h", description: "Ritstjórinn skrifaði þetta." }, "en", defs), { text: "Ritstjórinn skrifaði þetta.", lang: "is" });
+  it("falls back to English for editorial text, and hides Icelandic on the other languages", () => {
+    assert.equal(festivalDescription({ slug: "h", description: "Ritstjórinn skrifaði þetta." }, "en", defs), null);
+    assert.equal(festivalDescription({ slug: "h", description: "Ritstjórinn skrifaði þetta." }, "de", defs), null);
+    assert.deepEqual(festivalDescription({ slug: "h", description: "Ritstjórinn skrifaði þetta.", descriptionI18n: { en: "The editor wrote this." } }, "de", defs), { text: "The editor wrote this.", lang: "en" });
+    assert.deepEqual(festivalDescription({ slug: "h", description: "Ritstjórinn skrifaði þetta.", descriptionI18n: { en: "The editor wrote this.", de: "Die Redaktion schrieb das." } }, "de", defs), { text: "Die Redaktion schrieb das.", lang: "de" });
   });
 
   it("has no free wording in the shipped festival copy", () => {
@@ -100,6 +103,10 @@ describe("festivalDescription", () => {
     assert.match(shown?.text ?? "", /no admission charge/);
     assert.doesNotMatch(shown?.text ?? "", /free/i);
     assert.doesNotMatch(festivalDescription({ slug: "iceland-airwaves-2026", description: null }, "is")?.text ?? "", /ókeypis/i);
+    const german = festivalDescription({ slug: "iceland-airwaves-2026", description: null }, "de");
+    assert.equal(german?.lang, "de");
+    assert.match(german?.text ?? "", /Eintritt/);
+    assert.doesNotMatch(german?.text ?? "", /Tónlistarhátíðin/);
   });
 });
 

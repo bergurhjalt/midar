@@ -133,5 +133,12 @@ describe("cuisine labels", () => {
     assert.equal(cuisineLabel("pizza", "is"), "Pítsa");
     assert.equal(cuisineLabel("italian;turkish", "is"), "Ítalskur og tyrkneskur matur");
     assert.equal(cuisineLabel("fish_and_chips", "en"), "Fish and chips");
+    assert.equal(cuisineLabel("italian", "de"), "Italienische Küche");
+    assert.equal(cuisineLabel("japanese", "de"), "Japanische Küche");
+    assert.equal(cuisineLabel("japanese", "fr"), "Cuisine japonaise");
+    assert.equal(cuisineLabel("japanese", "es"), "Cocina japonesa");
+    assert.equal(cuisineLabel("japanese", "pl"), "Kuchnia japońska");
+    assert.equal(cuisineLabel("italian;turkish", "de"), "Italienische und türkische Küche");
+    assert.equal(cuisineLabel("regional;mexican", "fr"), "Cuisine régionale et cuisine mexicaine");
   });
 });

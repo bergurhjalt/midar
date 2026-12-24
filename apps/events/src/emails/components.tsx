@@ -1,10 +1,11 @@
+import type { Lang } from "@/lib/locale";
 import { Body, Container, Head, Heading, Hr, Html, Img, Link, Preview, Section, Text } from "@react-email/components";
 import type { ReactNode } from "react";
 
 /** Shared look for every email: light, one column, system fonts, the miðar wordmark. */
 export const colors = { bg: "#f7f5f1", card: "#ffffff", fg: "#15120e", muted: "#6b645b", accent: "#e8452c", border: "#e7e2da" };
 
-export function EmailLayout({ preview, lang, footer, children }: { preview: string; lang: "is" | "en"; footer: ReactNode; children: ReactNode }) {
+export function EmailLayout({ preview, lang, footer, children }: { preview: string; lang: Lang; footer: ReactNode; children: ReactNode }) {
   return (
     <Html lang={lang}>
       <Head />

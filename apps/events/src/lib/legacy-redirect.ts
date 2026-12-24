@@ -1,6 +1,6 @@
 import { CATEGORIES, categoryDef } from "./categories";
 import { EN_SEGMENT, oldEnglishPath, toIcelandicPath } from "./en-path";
-import { localize, type Lang } from "./i18n";
+import { LANG_PREFIX, langFromPath, localize, type Lang } from "./i18n";
 
 /** A film path segment: lowercase, Icelandic letters kept, every other run of characters one hyphen. */
 export function filmSlug(key: string): string {
@@ -33,10 +33,11 @@ const MOVED_EN: Record<string, string> = { "/deit": "/ideas", "/date": "/ideas",
  * `pathname` is as the browser sent it (percent-encoded); the query string is kept by the caller.
  */
 export function legacyRedirect(pathname: string): string | null {
-  const en = pathname === "/en" || pathname.startsWith("/en/");
-  const lang: Lang = en ? "en" : "is";
-  const rest = en ? pathname.slice(3) || "/" : pathname;
-  const moved = (en ? MOVED_EN : MOVED_IS)[rest.replace(/\/$/, "") || "/"];
+  const prefixed = langFromPath(pathname);
+  const lang: Lang = prefixed ?? "is";
+  const prefix = prefixed ? LANG_PREFIX[prefixed] : "";
+  const rest = prefixed ? pathname.slice(prefix.length) || "/" : pathname;
+  const moved = (prefixed ? MOVED_EN : MOVED_IS)[rest.replace(/\/$/, "") || "/"];
   if (moved) return localize(moved, lang);
 
   // Old category URLs, including /flokkar/bio and /en/categories/music. One hop to the current page.
@@ -50,8 +51,8 @@ export function legacyRedirect(pathname: string): string | null {
     }
   }
 
-  const english = en ? oldEnglishPath(pathname) : null;
-  const internal = en ? toIcelandicPath(english ? english.slice(3) : rest) : rest;
+  const english = prefixed ? oldEnglishPath(pathname) : null;
+  const internal = prefixed ? toIcelandicPath(english ? english.slice(prefix.length) : rest) : rest;
   const film = internal.match(/^\/bio\/([^/]+)(\/.*)?$/);
   if (film) {
     const raw = decode(film[1]!);

@@ -19,6 +19,7 @@ import { townSuffix } from "@/lib/place-name";
 import { absoluteImage, alternates, buildDescription, fitTitle, openGraph } from "@/lib/seo";
 import { formatShowDay, formatTime, parseDay } from "@/lib/time";
 import { filmSlug, getFilm } from "@/server/data/films";
+import { say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -40,17 +41,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { key, lang: l } = await params;
   const lang = toLang(l);
   const f = await load(key);
-  if (!f) return { title: lang === "en" ? "Film not found" : "Mynd fannst ekki" };
+  if (!f) return { title: say(lang, "Mynd fannst ekki", "Film not found") };
   const s = t(lang).film;
-  const en = lang === "en";
   const path = `/bio/${filmSlug(f.key)}`;
-  const title = fitTitle([f.title, en ? "showtimes in Icelandic cinemas" : "sýningartímar í bíó"]);
+  const title = fitTitle([f.title, say(lang, "sýningartímar í bíó", "showtimes in Icelandic cinemas")]);
   // Our own facts only; the synopsis is the distributor’s text and stays on the page.
   const facts = [formatGenreList(f.genres, lang), f.runtimeMinutes ? s.runtime(f.runtimeMinutes) : null, formatAgeRating(f.ageRating, lang)].filter(Boolean).join(" · ");
   const description = buildDescription([
-    en ? `${f.title}: showtimes for the next 14 days in ${s.inCinemas(f.cinemas.length)}.` : `${f.title}: sýningartímar næstu 14 daga í ${s.inCinemas(f.cinemas.length)}.`,
+    say(lang, "{title}: sýningartímar næstu 14 daga í {cinemas}.", "{title}: showtimes for the next 14 days in {cinemas}.", { title: f.title, cinemas: s.inCinemas(f.cinemas.length) }),
     facts ? `${facts}.` : null,
-    en ? "Pick a time and buy tickets from the cinema." : "Veldu tíma og keyptu miða hjá bíóinu.",
+    say(lang, "Veldu tíma og keyptu miða hjá bíóinu.", "Pick a time and buy tickets from the cinema."),
   ]);
   return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description, image: largestUrl(f.poster) }) };
 }
@@ -70,7 +70,7 @@ export default async function FilmPage({ params }: Props) {
   return (
     <Container className="pt-6 sm:pt-10">
       <JsonLd data={{ "@context": "https://schema.org", "@type": "Movie", name: f.title, alternateName: f.originalTitle ?? undefined, image: absoluteImage(largestUrl(f.poster)), description: lang === "is" && f.description ? plainDashes(f.description) : undefined, duration: f.runtimeMinutes ? `PT${f.runtimeMinutes}M` : undefined }} />
-      <nav aria-label={lang === "en" ? "Breadcrumb" : "Slóð"} className="text-sm text-ink-2">
+      <nav aria-label={say(lang, "Slóð", "Breadcrumb")} className="text-sm text-ink-2">
         <Link href="/bio" className="inline-flex min-h-12 min-w-12 items-center justify-center hover:underline">
           {s.film.title}
         </Link>

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { categoryDef } from "@/lib/categories";
 import { toIcelandicPath } from "@/lib/en-path";
-import { localize, type Lang } from "@/lib/i18n";
+import { LANG_PREFIX, langFromPath, localize, type Lang } from "@/lib/i18n";
 import { legacyRedirect } from "@/lib/legacy-redirect";
 import { SAVED_FLAG_COOKIE, SAVED_FLAG_MAX_AGE } from "@/lib/saved-flag";
 import { DEVICE_COOKIE } from "@/lib/site";
@@ -45,9 +45,11 @@ export async function proxy(request: NextRequest) {
 
   let lang: Lang = "is";
   let rest = pathname;
-  if (pathname === "/en" || pathname.startsWith("/en/")) {
-    lang = "en";
-    rest = toIcelandicPath(pathname.slice(3) || "/");
+  const prefixed = langFromPath(pathname);
+  if (prefixed) {
+    lang = prefixed;
+    const prefix = LANG_PREFIX[prefixed];
+    rest = toIcelandicPath(pathname === prefix ? "/" : pathname.slice(prefix.length) || "/");
   }
 
   if (rest.startsWith("/vidburdir/")) {
@@ -83,7 +85,7 @@ export async function proxy(request: NextRequest) {
     // A rewrite that only sets status 410 is replaced on Vercel by "The deployment has been removed".
     // Fetch the designed page and return that HTML with status 410 and noindex.
     const pageUrl = request.nextUrl.clone();
-    pageUrl.pathname = lang === "en" ? "/en/horfinn" : "/horfinn";
+    pageUrl.pathname = lang === "is" ? "/horfinn" : `${LANG_PREFIX[lang]}/horfinn`;
     pageUrl.search = "";
     const page = await fetch(pageUrl, { headers: { cookie: request.headers.get("cookie") ?? "", "x-midar-lang": lang } });
     const html = await page.text();
@@ -108,13 +110,8 @@ export async function proxy(request: NextRequest) {
   const planQuery = /^\/kvoldid-thitt\/([^/]+)\/?$/.exec(rest);
   const swapped = Boolean(planQuery && ["matur", "eftir", "syning", "byrjar", "dagur"].some((key) => request.nextUrl.searchParams.has(key)));
   const planPath = swapped && planQuery ? `/kvoldid-thitt/${planQuery[1]}/breyting` : rest;
-  if (lang === "en") {
-    const url = request.nextUrl.clone();
-    url.pathname = `/en${planPath === "/" ? "" : planPath}`;
-    return flagSaved(request, NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
-  }
   const url = request.nextUrl.clone();
-  url.pathname = `/is${planPath === "/" ? "" : planPath}`;
+  url.pathname = `/${lang}${planPath === "/" ? "" : planPath}`;
   return flagSaved(request, NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
 }
 

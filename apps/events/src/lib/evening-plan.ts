@@ -12,6 +12,7 @@ import { filePicture } from "./images";
 import type { Lang } from "./i18n";
 import type { Picture } from "./images";
 import { addDays, parseDay, reykjavikDay } from "./time";
+import { say } from "./say";
 
 export const DINNER_MINUTES = 90;
 export const DINNER_BUFFER_MINUTES = 15;
@@ -605,25 +606,66 @@ export function nextShowingAfter(event: PlanEventInput, now: Date): Date | null 
 }
 
 /** Definite noun for plan copy. Sports are a match, music a concert, exhibitions and theatre a show. */
+const NOUN: Record<Lang, Record<"match" | "concert" | "show" | "event", { noFixed: string; past: string; next: string }>> = {
+  is: {
+    match: { noFixed: "Leikurinn hefur engan fastan upphafstíma.", past: "Þessi leikur er liðinn eða felldur niður.", next: "Næsti leikur" },
+    concert: { noFixed: "Tónleikarnir hafa engan fastan upphafstíma.", past: "Þessir tónleikar eru liðnir eða felldir niður.", next: "Næstu tónleikar" },
+    show: { noFixed: "Sýningin hefur engan fastan upphafstíma.", past: "Þessi sýning er liðin eða felld niður.", next: "Næsta sýning" },
+    event: { noFixed: "Viðburðurinn hefur engan fastan upphafstíma.", past: "Þessi viðburður er liðinn eða felldur niður.", next: "Næsti viðburður" },
+  },
+  en: {
+    match: { noFixed: "The match has no fixed start time.", past: "This match is past or cancelled.", next: "Next match" },
+    concert: { noFixed: "The concert has no fixed start time.", past: "This concert is past or cancelled.", next: "Next concert" },
+    show: { noFixed: "The show has no fixed start time.", past: "This show is past or cancelled.", next: "Next show" },
+    event: { noFixed: "The event has no fixed start time.", past: "This event is past or cancelled.", next: "Next event" },
+  },
+  de: {
+    match: { noFixed: "Das Spiel hat keine feste Anfangszeit.", past: "Dieses Spiel ist vorbei oder abgesagt.", next: "Nächstes Spiel" },
+    concert: { noFixed: "Das Konzert hat keine feste Anfangszeit.", past: "Dieses Konzert ist vorbei oder abgesagt.", next: "Nächstes Konzert" },
+    show: { noFixed: "Die Vorstellung hat keine feste Anfangszeit.", past: "Diese Vorstellung ist vorbei oder abgesagt.", next: "Nächste Vorstellung" },
+    event: { noFixed: "Die Veranstaltung hat keine feste Anfangszeit.", past: "Diese Veranstaltung ist vorbei oder abgesagt.", next: "Nächste Veranstaltung" },
+  },
+  fr: {
+    match: { noFixed: "Le match n'a pas d'heure de début fixe.", past: "Ce match est passé ou annulé.", next: "Match suivant" },
+    concert: { noFixed: "Le concert n'a pas d'heure de début fixe.", past: "Ce concert est passé ou annulé.", next: "Concert suivant" },
+    show: { noFixed: "Le spectacle n'a pas d'heure de début fixe.", past: "Ce spectacle est passé ou annulé.", next: "Spectacle suivant" },
+    event: { noFixed: "L'événement n'a pas d'heure de début fixe.", past: "Cet événement est passé ou annulé.", next: "Événement suivant" },
+  },
+  es: {
+    match: { noFixed: "El partido no tiene una hora de inicio fija.", past: "Este partido ya pasó o fue cancelado.", next: "Siguiente partido" },
+    concert: { noFixed: "El concierto no tiene una hora de inicio fija.", past: "Este concierto ya pasó o fue cancelado.", next: "Siguiente concierto" },
+    show: { noFixed: "La función no tiene una hora de inicio fija.", past: "Esta función ya pasó o fue cancelada.", next: "Siguiente función" },
+    event: { noFixed: "El evento no tiene una hora de inicio fija.", past: "Este evento ya pasó o fue cancelado.", next: "Siguiente evento" },
+  },
+  it: {
+    match: { noFixed: "La partita non ha un orario di inizio fisso.", past: "Questa partita è passata o annullata.", next: "Prossima partita" },
+    concert: { noFixed: "Il concerto non ha un orario di inizio fisso.", past: "Questo concerto è passato o annullato.", next: "Prossimo concerto" },
+    show: { noFixed: "Lo spettacolo non ha un orario di inizio fisso.", past: "Questo spettacolo è passato o annullato.", next: "Prossimo spettacolo" },
+    event: { noFixed: "L'evento non ha un orario di inizio fisso.", past: "Questo evento è passato o annullato.", next: "Prossimo evento" },
+  },
+  pl: {
+    match: { noFixed: "Mecz nie ma stałej godziny rozpoczęcia.", past: "Ten mecz już się odbył albo został odwołany.", next: "Następny mecz" },
+    concert: { noFixed: "Koncert nie ma stałej godziny rozpoczęcia.", past: "Ten koncert już się odbył albo został odwołany.", next: "Następny koncert" },
+    show: { noFixed: "Spektakl nie ma stałej godziny rozpoczęcia.", past: "Ten spektakl już się odbył albo został odwołany.", next: "Następny spektakl" },
+    event: { noFixed: "Wydarzenie nie ma stałej godziny rozpoczęcia.", past: "To wydarzenie już się odbyło albo zostało odwołane.", next: "Następne wydarzenie" },
+  },
+  zh: {
+    match: { noFixed: "这场比赛没有固定开始时间。", past: "这场比赛已结束或已取消。", next: "下一场比赛" },
+    concert: { noFixed: "这场音乐会没有固定开始时间。", past: "这场音乐会已结束或已取消。", next: "下一场音乐会" },
+    show: { noFixed: "这场演出没有固定开始时间。", past: "这场演出已结束或已取消。", next: "下一场演出" },
+    event: { noFixed: "这项活动没有固定开始时间。", past: "这项活动已结束或已取消。", next: "下一项活动" },
+  },
+  ja: {
+    match: { noFixed: "この試合に決まった開始時刻はありません。", past: "この試合は終了したか中止です。", next: "次の試合" },
+    concert: { noFixed: "このコンサートに決まった開始時刻はありません。", past: "このコンサートは終了したか中止です。", next: "次のコンサート" },
+    show: { noFixed: "この公演に決まった開始時刻はありません。", past: "この公演は終了したか中止です。", next: "次の公演" },
+    event: { noFixed: "このイベントに決まった開始時刻はありません。", past: "このイベントは終了したか中止です。", next: "次のイベント" },
+  },
+};
+
 export function planNoun(categorySlug: string | null, lang: Lang): { noFixed: string; past: string; next: string } {
-  if (categorySlug === "ithrottir") {
-    return lang === "en"
-      ? { noFixed: "The match has no fixed start time.", past: "This match is past or cancelled.", next: "Next match" }
-      : { noFixed: "Leikurinn hefur engan fastan upphafstíma.", past: "Þessi leikur er liðinn eða felldur niður.", next: "Næsti leikur" };
-  }
-  if (categorySlug === "tonlist") {
-    return lang === "en"
-      ? { noFixed: "The concert has no fixed start time.", past: "This concert is past or cancelled.", next: "Next concert" }
-      : { noFixed: "Tónleikarnir hafa engan fastan upphafstíma.", past: "Þessir tónleikar eru liðnir eða felldir niður.", next: "Næstu tónleikar" };
-  }
-  if (categorySlug === "syningar" || categorySlug === "leikhus") {
-    return lang === "en"
-      ? { noFixed: "The show has no fixed start time.", past: "This show is past or cancelled.", next: "Next show" }
-      : { noFixed: "Sýningin hefur engan fastan upphafstíma.", past: "Þessi sýning er liðin eða felld niður.", next: "Næsta sýning" };
-  }
-  return lang === "en"
-    ? { noFixed: "The event has no fixed start time.", past: "This event is past or cancelled.", next: "Next event" }
-    : { noFixed: "Viðburðurinn hefur engan fastan upphafstíma.", past: "Þessi viðburður er liðinn eða felldur niður.", next: "Næsti viðburður" };
+  const kind = categorySlug === "ithrottir" ? "match" : categorySlug === "tonlist" ? "concert" : categorySlug === "syningar" || categorySlug === "leikhus" ? "show" : "event";
+  return NOUN[lang][kind];
 }
 
 export function buildEveningPlan(
@@ -704,7 +746,7 @@ export function buildEveningPlan(
 export function hoursLine(place: PlanPlace, lang: Lang, when: Date): string {
   const formatted = formatOpeningHours(place.openingHours, lang, when);
   if (formatted) return formatted;
-  return lang === "en" ? "Opening hours UNCONFIRMED" : "Opnunartími ÓSTAÐFEST";
+  return say(lang, "Opnunartími ÓSTAÐFEST", "Opening hours UNCONFIRMED");
 }
 
 export function walkLine(minutes: number | null, lang: Lang): string | null {

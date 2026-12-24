@@ -58,7 +58,7 @@ export function DateStrip({
           tabs={[
             { href: hrefFor({ when: "idag" }), text: `${s.today} ${dayNum(today)}`, active: todayActive },
             { href: cinema ? hrefFor({ day: tomorrow }) : hrefFor({ when: "amorgun" }), text: `${s.tomorrow} ${dayNum(tomorrow)}`, active: tomorrowActive },
-            { href: hrefFor({ when: "helgin" }), text: lang === "en" ? "Weekend" : s.weekend, active: selectedWhen === "helgin" },
+            { href: hrefFor({ when: "helgin" }), text: s.weekend, active: selectedWhen === "helgin" },
           ]}
         />
       </div>

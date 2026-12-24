@@ -1,4 +1,4 @@
-import { PlanTitle } from "@/components/plan-title";
+import { PlanTitle, planTitleText } from "@/components/plan-title";
 import { GeneratedPoster } from "@/components/cards/generated-poster";
 import { StoredImage } from "@/components/cards/stored-image";
 import { Link } from "@/components/lang";
@@ -9,6 +9,7 @@ import { formatPrice } from "@/lib/format";
 import type { Lang } from "@/lib/i18n";
 import { pictureCredit, type Picture } from "@/lib/images";
 import { formatTime } from "@/lib/time";
+import { say } from "@/lib/say";
 
 /** One evening idea: a real picture or the typographic poster, and one action that opens the plan. */
 export function PlanCard({
@@ -25,7 +26,6 @@ export function PlanCard({
   heading?: "h2" | "h3";
 }) {
   const Heading = heading;
-  const en = lang === "en";
   const restaurant = plan.steps.find((step) => step.kind === "restaurant");
   const event = plan.steps.find((step) => step.kind === "event");
   const restaurantPicture = plan.picture?.origin === "restaurant" ? plan.picture : null;
@@ -38,14 +38,14 @@ export function PlanCard({
   const walk = walkLabel(plan.walkMin, lang);
   const price = formatPrice(plan.priceMin, plan.priceMax, false, lang);
   const category = plan.categorySlug ? categoryDef(plan.categorySlug) : null;
-  const eyebrow = [restaurant ? (en ? "Food" : "Matur") : null, category ? categoryLabel(category, lang) : event ? (en ? "an event" : "viðburður") : null].filter(Boolean).join(en ? " and " : " og ");
+  const eyebrow = [restaurant ? (say(lang, "Matur", "Food")) : null, category ? categoryLabel(category, lang) : event ? (say(lang, "viðburður", "an event")) : null].filter(Boolean).join(say(lang, " og ", " and "));
   const timeLine = [dinner && restaurant ? `${dinner} ${restaurant.title}` : restaurant?.title, show && event ? `${show} ${event.title}` : event?.title, walk, price].filter(Boolean).join(" · ");
-  const action = en ? "Your evening" : "Kvöldið þitt";
+  const action = say(lang, "Kvöldið þitt", "Your evening");
 
   return (
     <article data-card="plan" className="place-lift relative flex h-full flex-col overflow-hidden rounded-md border border-line bg-paper-2">
       <div className="relative aspect-[3/2] bg-paper-3">
-        {picture ? <StoredImage picture={picture} sizes="(min-width: 1024px) 380px, (min-width: 820px) 45vw, 360px" alt="" priority={priority} mark={restaurantPicture ? "restaurant" : "event"} /> : <GeneratedPoster title={en ? plan.titleEn : plan.titleIs} category={plan.categorySlug ?? "matur-og-drykkur"} lang={lang} />}
+        {picture ? <StoredImage picture={picture} sizes="(min-width: 1024px) 380px, (min-width: 820px) 45vw, 360px" alt="" priority={priority} mark={restaurantPicture ? "restaurant" : "event"} /> : <GeneratedPoster title={planTitleText(plan, lang)} category={plan.categorySlug ?? "matur-og-drykkur"} lang={lang} />}
         {category ? (
           <span className="absolute left-3 top-3">
             <Badge>{categoryLabel(category, lang)}</Badge>
@@ -56,11 +56,11 @@ export function PlanCard({
         {eyebrow ? <p className="font-serif text-[17px] italic leading-[22px] text-ink-2">{eyebrow}</p> : null}
         <Heading className="display hyphens-auto break-words text-[20px] leading-6 sm:text-[22px] sm:leading-[26px]">
           <Link href={href} className="after:absolute after:inset-0 after:content-['']">
-            <PlanTitle plan={plan} en={en} />
+            <PlanTitle plan={plan} lang={lang} />
           </Link>
         </Heading>
         {timeLine ? <p className="break-words text-sm leading-5 text-ink-2">{timeLine}</p> : null}
-        {pictureCredit(restaurantPicture) ? <p data-credit className="text-xs text-ink-2">{en ? "Photo: " : "Mynd: "}{pictureCredit(restaurantPicture)}</p> : null}
+        {pictureCredit(restaurantPicture) ? <p data-credit className="text-xs text-ink-2">{say(lang, "Mynd: ", "Photo: ")}{pictureCredit(restaurantPicture)}</p> : null}
         <div className="relative z-10 mt-auto pt-3">
           <Link href={href} className="inline-flex min-h-12 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3">
             {action}

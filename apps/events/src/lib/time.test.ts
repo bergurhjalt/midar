@@ -92,6 +92,8 @@ describe("formatRange for runs", () => {
     assert.equal(formatRange({ rangeStart: "2026-12-01", rangeEnd: "2026-12-30", kind: "exhibition" }, now, "en"), "Runs until 30 Dec");
     assert.equal(formatRange({ rangeStart: "2026-12-01", rangeEnd: "2027-01-17", kind: "exhibition" }, now, "en"), "Runs until 17 Jan");
     assert.equal(formatRange({ rangeStart: "2026-12-01", rangeEnd: "2027-12-12", kind: "exhibition" }, now, "is"), "Stendur yfir til 12. des. 2027");
+    assert.equal(formatRange({ rangeStart: "2026-12-01", rangeEnd: "2027-12-31", kind: "exhibition" }, now, "zh"), "持续至 2027年12月31日");
+    assert.equal(formatRange({ rangeStart: "2026-12-01", rangeEnd: "2027-12-31", kind: "exhibition" }, now, "ja"), "2027年12月31日 まで開催");
     assert.equal(formatRange({ rangeStart: "2026-12-01", rangeEnd: null, kind: "exhibition" }, now, "is"), "Stendur yfir");
     assert.equal(formatRange({ rangeStart: "2026-12-01", rangeEnd: null, kind: "exhibition" }, now, "en"), "On now");
   });

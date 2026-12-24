@@ -1,5 +1,6 @@
 import type { Lang } from "@/lib/locale";
 import { cn } from "../ui";
+import { say } from "@/lib/say";
 
 /**
  * "Mynd: <source>" / "Photo: <source>". `overlay` sits on the picture on a dark backing, so it reads
@@ -8,11 +9,11 @@ import { cn } from "../ui";
  */
 export function ImageCredit({ text, lang, variant = "overlay", href, prefix, className }: { text: string | null | undefined; lang: Lang; variant?: "overlay" | "caption"; href?: string | null; prefix?: string; className?: string }) {
   if (!text) return null;
-  const word = prefix ?? (lang === "en" ? "Photo: " : "Mynd: ");
+  const word = prefix ?? (say(lang, "Mynd: ", "Photo: "));
   const body = href ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
       {text}
-      <span className="sr-only"> {lang === "en" ? "(opens in a new tab)" : "(opnast í nýjum flipa)"}</span>
+      <span className="sr-only"> {say(lang, "(opnast í nýjum flipa)", "(opens in a new tab)")}</span>
     </a>
   ) : (
     text

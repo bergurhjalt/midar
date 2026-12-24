@@ -11,6 +11,7 @@ import { splitLeagues } from "@/lib/leagues";
 import { alternates, openGraph } from "@/lib/seo";
 import { formatTime, formatWeekdayDate, parseDay } from "@/lib/time";
 import { listCompetitions, listFixtures, listResults, listSports, type MatchRow } from "@/server/data/matches";
+import { say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -21,10 +22,8 @@ const SPORT_ORDER = ["football", "handball", "basketball"];
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "Sports: football, handball and basketball fixtures" : "Íþróttir: næstu leikir og úrslit eftir deildum",
-    description: lang === "en"
-      ? "Fixtures and results in football, handball and basketball, by league. Kick-off times and venues as the leagues publish them."
-      : "Leikir og úrslit í fótbolta, handbolta og körfubolta, eftir deildum. Leiktímar og staðir eins og deildirnar birta þá. Veldu grein eða deild.",
+    title: say(lang, "Íþróttir: næstu leikir og úrslit eftir deildum", "Sports: football, handball and basketball fixtures"),
+    description: say(lang, "Leikir og úrslit í fótbolta, handbolta og körfubolta, eftir deildum. Leiktímar og staðir eins og deildirnar birta þá. Veldu grein eða deild.", "Fixtures and results in football, handball and basketball, by league. Kick-off times and venues as the leagues publish them."),
     alternates: alternates("/ithrottir", lang),
     openGraph: openGraph({ path: "/ithrottir", lang }),
   };
@@ -65,8 +64,8 @@ function MatchLine({ m, lang, result }: { m: MatchRow; lang: Lang; result: boole
         ) : (
           m.allDay ? (
             <span className="text-center text-xs font-semibold leading-4">
-              <span className="block">{lang === "en" ? "Time" : "Tími"}</span>
-              <span className="block">{lang === "en" ? "TBC" : "ÓSTAÐFEST"}</span>
+              <span className="block">{say(lang, "Tími", "Time")}</span>
+              <span className="block">{say(lang, "ÓSTAÐFEST", "TBC")}</span>
             </span>
           ) : (
             <span className="plakat text-2xl tabular-nums sm:text-3xl">{formatTime(m.startsAt, lang)}</span>
@@ -142,7 +141,7 @@ export default async function SportsPage({ params, searchParams }: Props) {
       <section className="border-b border-line" aria-labelledby="sports-title">
         <Container className="pt-5 sm:pt-8">
           <p className="eyebrow text-ink-2">
-            {fixtures.length} {lang === "en" ? "fixtures" : "leikir framundan"} · {results.length} {lang === "en" ? "results" : "úrslit"}
+            {fixtures.length} {say(lang, "leikir framundan", "fixtures")} · {results.length} {say(lang, "úrslit", "results")}
           </p>
           <h1 id="sports-title" className="plakat mt-1 text-[40px] leading-[42px] sm:text-[56px] sm:leading-[56px]" style={{ color: sports.ink }}>
             {s.title}
@@ -173,7 +172,7 @@ export default async function SportsPage({ params, searchParams }: Props) {
               {leagues.rest.length ? (
                 <details className="group shrink-0">
                   <summary className="inline-flex min-h-12 cursor-pointer list-none items-center gap-1.5 whitespace-nowrap rounded-sm border border-line-strong bg-paper px-3 text-sm font-semibold hover:bg-paper-3 [&::-webkit-details-marker]:hidden">
-                    {lang === "en" ? "More leagues" : "Fleiri deildir"} <span className="tabular-nums text-ink-2">({leagues.rest.length})</span>
+                    {say(lang, "Fleiri deildir", "More leagues")} <span className="tabular-nums text-ink-2">({leagues.rest.length})</span>
                   </summary>
                   <div className="mt-2 flex flex-wrap gap-2">{leagues.rest.map(leagueChip)}</div>
                 </details>

@@ -17,7 +17,7 @@ import { SaveButton } from "@/components/saved";
 import { ShareButton } from "@/components/share-button";
 import { TicketLink, ViewBeacon } from "@/components/signals";
 import { Badge, Chip, Container, EmptyState, buttonClass } from "@/components/ui";
-import { categoryDef, inkFor } from "@/lib/categories";
+import { categoryDef, categoryLabel, inkFor } from "@/lib/categories";
 import { formatAgeRating, formatGenreList, formatPrice, formatScore, scoreLabel } from "@/lib/format";
 import { plainDashes } from "@/lib/plain-dashes";
 import { categoryName, eventTitle, localize, t, toLang, type Lang } from "@/lib/i18n";
@@ -29,6 +29,7 @@ import { textLang } from "@/lib/text-lang";
 import { formatDate, formatDateHeading, formatLongDay, formatRange, formatTime, formatWeekdayDate, formatWhen } from "@/lib/time";
 import { getEventBySlug, getEventFestivals, getSimilarEvents, type EventDetail, type Occurrence } from "@/server/data/events";
 import { resolveRedirect } from "@/server/redirects";
+import { forLang, say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -70,13 +71,12 @@ function summaryOf(ev: EventDetail, lang: Lang) {
  * not use ("Ókeypis aðgangur").
  */
 function describe(ev: EventDetail, lang: Lang) {
-  const en = lang === "en";
   const tickets = ev.occurrences.some((o) => o.ticketUrl);
   const organizer = ev.organizer && ev.event.kind !== "match" && ev.organizer.name !== place(ev)?.name ? ev.organizer.name : null;
   return buildDescription([
     summaryOf(ev, lang),
     organizer ? `${t(lang).organizer}: ${organizer}.` : null,
-    tickets ? (en ? "Dates, venue and a link to the ticket seller." : "Dagsetningar, staður og hlekkur á miðasölu.") : en ? "Dates and venue in one place." : "Dagsetningar og staður á einum stað.",
+    tickets ? (say(lang, "Dagsetningar, staður og hlekkur á miðasölu.", "Dates, venue and a link to the ticket seller.")) : say(lang, "Dagsetningar og staður á einum stað.", "Dates and venue in one place."),
   ]);
 }
 
@@ -92,7 +92,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
   const ev = await getEvent(slug);
-  if (!ev) return { title: lang === "en" ? "Event not found" : "Viðburður fannst ekki" };
+  if (!ev) return { title: say(lang, "Viðburður fannst ekki", "Event not found") };
   const description = describe(ev, lang);
   const title = titleOf(ev, lang);
   const path = `/vidburdir/${slug}`;
@@ -113,7 +113,7 @@ function OccurrenceRow({ o, eventId, mainVenue, now, lang }: { o: Occurrence; ev
             {formatWeekdayDate(o.startsAt, lang)}
           </time>
           {o.allDay ? (
-            <span className="eyebrow ml-2 text-ink-2">{lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST"}</span>
+            <span className="eyebrow ml-2 text-ink-2">{say(lang, "Tími ÓSTAÐFEST", "Time TBC")}</span>
           ) : (
             <span className="eyebrow ml-2 text-ink-2">
               {s.at} {formatTime(o.startsAt, lang)}
@@ -216,7 +216,7 @@ function MatchHero({ ev, lang }: { ev: EventDetail; lang: Lang }) {
           ) : next ? (
             <>
               <span className="eyebrow text-white/85">{formatLongDay(next.startsAt, lang)}</span>
-              <span className="plakat text-5xl tabular-nums @xl:text-7xl">{next.allDay ? (lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST") : formatTime(next.startsAt, lang)}</span>
+              <span className="plakat text-5xl tabular-nums @xl:text-7xl">{next.allDay ? (say(lang, "Tími ÓSTAÐFEST", "Time TBC")) : formatTime(next.startsAt, lang)}</span>
             </>
           ) : null}
         </div>
@@ -275,14 +275,14 @@ export default async function EventPage({ params }: Props) {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
-              { "@type": "ListItem", position: 1, name: lang === "en" ? "What's on" : "Dagskrá", item: absoluteUrl(localize("/vidburdir", lang)) },
+              { "@type": "ListItem", position: 1, name: say(lang, "Dagskrá", "What's on"), item: absoluteUrl(localize("/vidburdir", lang)) },
               { "@type": "ListItem", position: 2, name: title, item: absoluteUrl(localize(`/vidburdir/${event.slug}`, lang)) },
             ],
           },
         ]}
       />
       <ViewBeacon eventId={event.id} />
-      <nav aria-label={lang === "en" ? "Breadcrumb" : "Slóð"} className="text-sm text-ink-2">
+      <nav aria-label={say(lang, "Slóð", "Breadcrumb")} className="text-sm text-ink-2">
         <Link href="/vidburdir" className="inline-flex min-h-12 min-w-12 items-center justify-center hover:underline">
           {s.nav.events}
         </Link>
@@ -290,7 +290,7 @@ export default async function EventPage({ params }: Props) {
           <>
             {" / "}
             <Link href={def.path} className="inline-flex min-h-12 min-w-12 items-center justify-center hover:underline">
-              {lang === "en" ? def.nameEn : def.name}
+              {categoryLabel(def, lang)}
             </Link>
           </>
         ) : null}
@@ -422,7 +422,7 @@ export default async function EventPage({ params }: Props) {
                 <span className="sr-only">, {s.opensNewTab}</span>
               </TicketLink>
             ) : price || event.isFree ? (
-              <span className="inline-flex h-12 items-center rounded-sm bg-paper-3 px-5 text-base font-semibold">{price ?? NO_ADMISSION[lang]}</span>
+              <span className="inline-flex h-12 items-center rounded-sm bg-paper-3 px-5 text-base font-semibold">{price ?? forLang(lang, NO_ADMISSION)}</span>
             ) : null}
             <SaveButton eventId={event.id} title={title} />
             <ShareButton title={title} text={event.description ? plainDashes(event.description) : undefined} />
@@ -434,7 +434,7 @@ export default async function EventPage({ params }: Props) {
             ) : null}
             {occurrences.length ? (
               <Link href={`/kvoldid-thitt/${event.slug}`} className={buttonClass("secondary", "md")}>
-                {lang === "en" ? "Plan the evening" : "Skipuleggja kvöldið"}
+                {say(lang, "Skipuleggja kvöldið", "Plan the evening")}
               </Link>
             ) : null}
           </div>

@@ -1,6 +1,7 @@
 import type { BookingAction } from "@/lib/booking";
 import { bookingProviderName } from "@/lib/booking";
 import type { Lang } from "@/lib/i18n";
+import { say } from "@/lib/say";
 import { BookingButton, type BookingChoice } from "./booking-button";
 import { LocationChooser } from "./location-chooser";
 
@@ -27,9 +28,12 @@ export function BookingActionButton({
   const choices = (locationChoices ?? []).filter((choice) => choice.href.startsWith("https://") && choice.label.trim());
   const distinct = new Set(choices.map((choice) => choice.href));
   if (action?.kind === "book" && distinct.size > 1 && placeName) {
-    const label = lang === "en" ? action.labelEn : action.labelIs;
+    const label = say(lang, action.labelIs, action.labelEn);
     const providerName = bookingProviderName(provider);
-    const aria = lang === "en" ? `${label} at ${placeName}${providerName ? ` on ${providerName}` : ""} (opens in a new tab)` : `${label} hjá ${placeName}${providerName ? ` á ${providerName}` : ""} (opnast í nýjum flipa)`;
+    const tab = say(lang, "opnast í nýjum flipa", "opens in a new tab");
+    const at = say(lang, "hjá {name}", "at {name}", { name: placeName });
+    const on = providerName ? ` ${say(lang, "á {name}", "on {name}", { name: providerName })}` : "";
+    const aria = `${label} ${at}${on} (${tab})`;
     return <LocationChooser lang={lang} placeName={placeName} choices={choices} size={size} className={className} ariaLabel={aria} />;
   }
   return <BookingButton action={action} lang={lang} className={className} size={size} placeName={placeName} provider={provider} showProvider={showProvider} />;

@@ -6,17 +6,15 @@ import { openGraph } from "@/lib/seo";
 import { digestSettingsAction, unfollowAction, unsubscribeAllAction } from "@/server/email/actions";
 import { getSubscriptions } from "@/server/email/subscriptions";
 import { verifyToken } from "@/server/email/tokens";
+import { forLang, say } from "@/lib/say";
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<{ t?: string; stadfest?: string; vistad?: string; afskrad?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  const en = lang === "en";
   return {
-    title: en ? "Newsletter settings for email from miðar: your list" : "Áskrift að pósti frá miðar: þínar stillingar",
-    description: en
-      ? "Manage your emails from miðar: the weekend email on Thursdays and the venues, categories and organizers you follow. Unsubscribe with one click."
-      : "Stjórnaðu póstinum frá miðar: Helginni á fimmtudögum og stöðum, flokkum og skipuleggjendum sem þú fylgist með. Afskráning með einum smelli.",
+    title: say(lang, "Áskrift að pósti frá miðar: þínar stillingar", "Newsletter settings for email from miðar: your list"),
+    description: say(lang, "Stjórnaðu póstinum frá miðar: Helginni á fimmtudögum og stöðum, flokkum og skipuleggjendum sem þú fylgist með. Afskráning með einum smelli.", "Manage your emails from miðar: the weekend email on Thursdays and the venues, categories and organizers you follow. Unsubscribe with one click."),
     openGraph: openGraph({ path: "/askrift", lang }),
     robots: { index: false, follow: false },
   };
@@ -57,11 +55,18 @@ const COPY = {
     all: "Unsubscribe from everything",
     kinds: { venue: "Venue", category: "Category", organizer: "Organizer" },
   },
+  de: { title: "Ihre Abos", confirmed: "Danke, das ist bestätigt.", saved: "Einstellungen gespeichert.", gone: "Sie sind abgemeldet. Es kommen keine weiteren E-Mails.", bad: "Dieser Link ist ungültig", badSub: "Nutzen Sie den Link unten in unserer letzten E-Mail.", digest: "Die Wochenend-Mail", digestOn: "Die Wochenend-Mail am Donnerstag erhalten", pending: "Wartet auf Bestätigung", save: "Speichern", follows: "Folgen", none: "Sie folgen nichts.", stop: "Beenden", all: "Alles abbestellen", kinds: { venue: "Ort", category: "Rubrik", organizer: "Veranstalter" } },
+  fr: { title: "Vos abonnements", confirmed: "Merci, c'est confirmé.", saved: "Réglages enregistrés.", gone: "Vous êtes désabonné. Plus aucun e-mail ne sera envoyé.", bad: "Ce lien n'est pas valide", badSub: "Utilisez le lien en bas de notre dernier e-mail.", digest: "L'e-mail du week-end", digestOn: "Recevoir l'e-mail du week-end le jeudi", pending: "En attente de confirmation", save: "Enregistrer", follows: "Abonnements", none: "Vous ne suivez rien.", stop: "Arrêter", all: "Tout désabonner", kinds: { venue: "Lieu", category: "Catégorie", organizer: "Organisateur" } },
+  es: { title: "Tus suscripciones", confirmed: "Gracias, está confirmado.", saved: "Ajustes guardados.", gone: "Te has dado de baja. No se enviarán más correos.", bad: "Este enlace no es válido", badSub: "Usa el enlace al final de nuestro último correo.", digest: "El correo del fin de semana", digestOn: "Recibir el correo del fin de semana los jueves", pending: "Pendiente de confirmación", save: "Guardar", follows: "Siguiendo", none: "No sigues nada.", stop: "Dejar de seguir", all: "Darse de baja de todo", kinds: { venue: "Lugar", category: "Categoría", organizer: "Organizador" } },
+  it: { title: "I tuoi abbonamenti", confirmed: "Grazie, è confermato.", saved: "Impostazioni salvate.", gone: "Sei disiscritto. Non arriveranno altre email.", bad: "Questo link non è valido", badSub: "Usa il link in fondo alla nostra ultima email.", digest: "L'email del fine settimana", digestOn: "Ricevere l'email del fine settimana il giovedì", pending: "In attesa di conferma", save: "Salva", follows: "Seguiti", none: "Non segui nulla.", stop: "Smetti", all: "Disiscriviti da tutto", kinds: { venue: "Luogo", category: "Categoria", organizer: "Organizzatore" } },
+  pl: { title: "Twoje subskrypcje", confirmed: "Dziękujemy, to jest potwierdzone.", saved: "Ustawienia zapisane.", gone: "Wypisano Cię. Nie wyślemy więcej maili.", bad: "Ten link jest nieważny", badSub: "Użyj linku na dole naszego ostatniego maila.", digest: "Mail weekendowy", digestOn: "Dostawać mail weekendowy w czwartki", pending: "Czeka na potwierdzenie", save: "Zapisz", follows: "Obserwowane", none: "Nic nie obserwujesz.", stop: "Przestań", all: "Wypisz się ze wszystkiego", kinds: { venue: "Miejsce", category: "Kategoria", organizer: "Organizator" } },
+  zh: { title: "你的订阅", confirmed: "谢谢，已确认。", saved: "设置已保存。", gone: "你已退订。不会再发送邮件。", bad: "此链接无效", badSub: "请使用我们最近一封邮件底部的链接。", digest: "周末邮件", digestOn: "每周四接收周末邮件", pending: "等待确认", save: "保存", follows: "正在关注", none: "你还没有关注任何内容。", stop: "停止", all: "全部退订", kinds: { venue: "场地", category: "类别", organizer: "主办方" } },
+  ja: { title: "購読の設定", confirmed: "確認できました。", saved: "設定を保存しました。", gone: "配信を停止しました。これ以上メールは届きません。", bad: "このリンクは無効です", badSub: "最新のメール末尾のリンクを使ってください。", digest: "週末メール", digestOn: "木曜日に週末メールを受け取る", pending: "確認待ち", save: "保存", follows: "フォロー中", none: "まだ何もフォローしていません。", stop: "やめる", all: "すべて解除", kinds: { venue: "会場", category: "カテゴリ", organizer: "主催者" } },
 };
 
 export default async function ManagePage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   const s = t(lang);
   const q = await searchParams;
   const p = verifyToken(q.t);

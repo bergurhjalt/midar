@@ -1,3 +1,5 @@
+import type { Lang } from "@/lib/locale";
+import { forLang } from "../../lib/say";
 import "server-only";
 import { safeLinkHref } from "@/lib/safe-url";
 import { categories, eventCategories, eventOccurrences as o, events as e, getDb, images, venues } from "@midar/db";
@@ -111,19 +113,19 @@ export async function listCities(now = new Date()): Promise<{ city: string; coun
   return rows.filter((r): r is { city: string; count: number } => r.city !== null);
 }
 
-const REGION_NAMES: Record<string, { is: string; en: string }> = {
-  hofudborgarsvaedid: { is: "Höfuðborgarsvæðið", en: "Capital region" },
-  reykjanes: { is: "Reykjanes", en: "Reykjanes" },
-  vesturland: { is: "Vesturland", en: "West" },
-  vestfirdir: { is: "Vestfirðir", en: "Westfjords" },
-  nordurland: { is: "Norðurland", en: "North" },
-  austurland: { is: "Austurland", en: "East" },
-  sudurland: { is: "Suðurland", en: "South" },
+const REGION_NAMES: Record<string, Record<Lang, string>> = {
+  hofudborgarsvaedid: { is: "Höfuðborgarsvæðið", en: "Capital region", de: "Hauptstadtregion", fr: "Région de la capitale", es: "Área de la capital", it: "Area della capitale", pl: "Region stołeczny", zh: "首都地区", ja: "首都圏" },
+  reykjanes: { is: "Reykjanes", en: "Reykjanes", de: "Reykjanes", fr: "Reykjanes", es: "Reykjanes", it: "Reykjanes", pl: "Reykjanes", zh: "雷克雅内斯", ja: "レイキャネス" },
+  vesturland: { is: "Vesturland", en: "West", de: "Westisland", fr: "Ouest", es: "Oeste", it: "Ovest", pl: "Zachód", zh: "西部", ja: "西部" },
+  vestfirdir: { is: "Vestfirðir", en: "Westfjords", de: "Westfjorde", fr: "Fjords de l'Ouest", es: "Fiordos del oeste", it: "Fiordi occidentali", pl: "Fiordy Zachodnie", zh: "西峡湾", ja: "西フィヨルド" },
+  nordurland: { is: "Norðurland", en: "North", de: "Nordisland", fr: "Nord", es: "Norte", it: "Nord", pl: "Północ", zh: "北部", ja: "北部" },
+  austurland: { is: "Austurland", en: "East", de: "Ostisland", fr: "Est", es: "Este", it: "Est", pl: "Wschód", zh: "东部", ja: "東部" },
+  sudurland: { is: "Suðurland", en: "South", de: "Südisland", fr: "Sud", es: "Sur", it: "Sud", pl: "Południe", zh: "南部", ja: "南部" },
 };
 const REGION_ORDER = Object.keys(REGION_NAMES);
 
 /** Regions with at least one upcoming event, in geographic order. */
-export async function listRegions(lang: "is" | "en" = "is", now = new Date()): Promise<{ slug: string; name: string; count: number }[]> {
+export async function listRegions(lang: Lang, now = new Date()): Promise<{ slug: string; name: string; count: number }[]> {
   const db = getDb();
   const rows = await db
     .select({ region: venues.region, count: sql<number>`count(distinct ${e.id})::int` })
@@ -135,5 +137,5 @@ export async function listRegions(lang: "is" | "en" = "is", now = new Date()): P
   return rows
     .filter((r): r is { region: string; count: number } => r.region !== null && r.region in REGION_NAMES)
     .sort((a, b) => REGION_ORDER.indexOf(a.region) - REGION_ORDER.indexOf(b.region))
-    .map((r) => ({ slug: r.region, name: REGION_NAMES[r.region]![lang], count: r.count }));
+    .map((r) => ({ slug: r.region, name: forLang(lang, REGION_NAMES[r.region]!), count: r.count }));
 }

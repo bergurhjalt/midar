@@ -5,6 +5,7 @@ import { Chip, Container, PageTitle } from "@/components/ui";
 import { localize, t, toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 import { listRegions, listVenues } from "@/server/data/places";
+import { say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -13,11 +14,9 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<s
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "Venues: halls, theatres and museums in Iceland" : "Staðir: tónleikahús, leikhús og söfn á Íslandi",
+    title: say(lang, "Staðir: tónleikahús, leikhús og söfn á Íslandi", "Venues: halls, theatres and museums in Iceland"),
     description:
-      lang === "en"
-        ? "Concert halls, theatres, bars, museums and sports halls around Iceland, with everything on their programme. Open a venue for its dates."
-        : "Tónleikahús, leikhús, barir, söfn og íþróttahús um allt land, með öllu sem er á dagskrá. Opnaðu stað til að sjá dagskrá hans.",
+      say(lang, "Tónleikahús, leikhús, barir, söfn og íþróttahús um allt land, með öllu sem er á dagskrá. Opnaðu stað til að sjá dagskrá hans.", "Concert halls, theatres, bars, museums and sports halls around Iceland, with everything on their programme. Open a venue for its dates."),
     alternates: alternates("/stadir", lang), openGraph: openGraph({ path: "/stadir", lang }),
   };
 }
@@ -37,7 +36,7 @@ export default async function VenuesPage({ params, searchParams }: Props) {
 
   return (
     <Container>
-      <PageTitle sub={lang === "en" ? "Every venue holding events, the busiest first." : "Allir staðir sem halda viðburði, þeir með flest á dagskrá fyrst."}>{s.nav.venues}</PageTitle>
+      <PageTitle sub={say(lang, "Allir staðir sem halda viðburði, þeir með flest á dagskrá fyrst.", "Every venue holding events, the busiest first.")}>{s.nav.venues}</PageTitle>
       <nav aria-label={s.filters.region} className="rail -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
         <Chip href="/stadir" active={!region}>
           {s.filters.anyRegion}
@@ -48,7 +47,7 @@ export default async function VenuesPage({ params, searchParams }: Props) {
           </Chip>
         ))}
       </nav>
-      <LazyMap points={points} frameClassName="h-72 sm:h-96" summary={lang === "en" ? `${points.length} venues on the map` : `${points.length} staðir á korti`} />
+      <LazyMap points={points} frameClassName="h-72 sm:h-96" summary={say(lang, "{n} staðir á korti", "{n} venues on the map", { n: points.length })} />
       <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {venues.map((v) => (
           <li key={v.id}>

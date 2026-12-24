@@ -5,6 +5,7 @@ import type { EmailEvent } from "@/emails/components";
 import { DigestEmail, emailCopy } from "@/emails/templates";
 import { formatPrice } from "@/lib/format";
 import { eventTitle, localize, t, type Lang } from "@/lib/i18n";
+import { isLang } from "@/lib/locale";
 import { absoluteUrl } from "@/lib/site";
 import { formatDate, formatWhen, rangeFor } from "@/lib/time";
 import { largestUrl } from "@/lib/images";
@@ -76,7 +77,7 @@ export async function sendDigest(now = new Date(), only?: string[]): Promise<Dig
   const cache = new Map<DigestRegion, DigestContent>();
   for (const sub of subs.rows) {
     if (only && !only.includes(sub.email)) continue;
-    const lang: Lang = sub.locale === "en" ? "en" : "is";
+    const lang: Lang = isLang(sub.locale) ? sub.locale : "is";
     let content = cache.get(sub.region);
     if (!content) {
       content = await buildDigest(sub.region, now);

@@ -1,6 +1,6 @@
 import { Ticket } from "lucide-react";
 import type { CSSProperties } from "react";
-import { categoryDef, inkFor, onInkFor } from "@/lib/categories";
+import { categoryDef, categoryLabel, inkFor, onInkFor } from "@/lib/categories";
 import { formatPrice, formatScore, scoreLabel } from "@/lib/format";
 import { formatPlace } from "@/lib/place-name";
 import { eventTitle, t, type Lang } from "@/lib/i18n";
@@ -17,6 +17,7 @@ import { GeneratedPoster } from "./generated-poster";
 import { StoredImage } from "./stored-image";
 import { CutBadges } from "./cut-badges";
 import { ImageCredit } from "./image-credit";
+import { say } from "@/lib/say";
 
 /**
  * The four card variants (DESIGN.md §6), chosen from events.kind. Every card is one stretched link
@@ -65,7 +66,7 @@ function Band({ category, lang, label }: { category: string | null; lang: Lang; 
   return (
     <div className="flex min-h-6 items-center gap-1.5 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider" style={{ background: inkFor(category), color: onInkFor(category) }}>
       {def ? <def.icon aria-hidden className="size-3.5 shrink-0" strokeWidth={2.25} /> : null}
-      <span className="min-w-0 break-words">{label ?? (def ? (lang === "en" ? def.nameEn : def.name) : "")}</span>
+      <span className="min-w-0 break-words">{label ?? (def ? categoryLabel(def, lang) : "")}</span>
     </div>
   );
 }
@@ -244,7 +245,7 @@ export function MatchCard({ event, lang, className, day, now }: CardProps) {
             ) : (
               <>
                 <span className="eyebrow text-ink-2">{formatDayLabel(first, now, lang, untimed)}</span>
-                <span className="plakat text-3xl tabular-nums sm:text-4xl">{untimed ? (lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST") : formatTime(first, lang)}</span>
+                <span className="plakat text-3xl tabular-nums sm:text-4xl">{untimed ? (say(lang, "Tími ÓSTAÐFEST", "Time TBC")) : formatTime(first, lang)}</span>
               </>
             )}
             {played ? <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">{s.sports.finished}</span> : null}

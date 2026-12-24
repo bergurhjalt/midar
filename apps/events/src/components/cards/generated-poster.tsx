@@ -1,10 +1,12 @@
-import { categoryDef, inkFor, onInkFor } from "@/lib/categories";
+import { categoryDef, categoryLabel, inkFor, onInkFor } from "@/lib/categories";
 import type { Lang } from "@/lib/i18n";
+import { forLang } from "@/lib/say";
 import { cn } from "../ui";
 
-const DAY = { is: new Intl.DateTimeFormat("is-IS", { day: "numeric", timeZone: "UTC" }), en: new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "UTC" }) };
-const MONTH = { is: new Intl.DateTimeFormat("is-IS", { month: "short", timeZone: "UTC" }), en: new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }) };
-const WEEKDAY = { is: new Intl.DateTimeFormat("is-IS", { weekday: "long", timeZone: "UTC" }), en: new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }) };
+const DATE_LOCALE: Record<Lang, string> = { is: "is-IS", en: "en-GB", de: "de-DE", fr: "fr-FR", es: "es-ES", it: "it-IT", pl: "pl-PL", zh: "zh-Hans", ja: "ja-JP" };
+const DAY = Object.fromEntries(Object.entries(DATE_LOCALE).map(([lang, locale]) => [lang, new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: "UTC" })])) as Record<Lang, Intl.DateTimeFormat>;
+const MONTH = Object.fromEntries(Object.entries(DATE_LOCALE).map(([lang, locale]) => [lang, new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" })])) as Record<Lang, Intl.DateTimeFormat>;
+const WEEKDAY = Object.fromEntries(Object.entries(DATE_LOCALE).map(([lang, locale]) => [lang, new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" })])) as Record<Lang, Intl.DateTimeFormat>;
 
 /**
  * The poster drawn when no real picture exists (DESIGN.md §6, "Generated poster"): the category ink
@@ -45,13 +47,13 @@ export function GeneratedPoster({
 }) {
   const def = categoryDef(category);
   const ink = inkFor(category);
-  const label = def ? (lang === "en" ? def.nameEn : def.name) : "";
+  const label = def ? categoryLabel(def, lang) : "";
   const style = { background: ink, color: onInkFor(category) };
 
   if (variant === "thumb") {
     return (
       <div aria-hidden className={cn("print absolute inset-0 grid place-items-center", className)} style={style}>
-        {date ? <span className="plakat text-2xl tabular-nums leading-none">{DAY[lang].format(date)}</span> : def ? <def.icon className="size-6" strokeWidth={1.75} /> : null}
+        {date ? <span className="plakat text-2xl tabular-nums leading-none">{forLang(lang, DAY).format(date)}</span> : def ? <def.icon className="size-6" strokeWidth={1.75} /> : null}
       </div>
     );
   }
@@ -69,9 +71,9 @@ export function GeneratedPoster({
         <div className="flex min-w-0 flex-1 flex-col justify-end gap-1 p-3 pe-12 pt-16 sm:p-4 sm:pe-14 sm:pt-16">
           {date ? (
             <>
-              <p className="max-w-full break-words font-serif text-[13px] italic leading-tight first-letter:uppercase">{WEEKDAY[lang].format(date)}</p>
-              <p className="plakat text-5xl tabular-nums leading-none sm:text-6xl">{DAY[lang].format(date)}</p>
-              <p className="plakat text-xl leading-none">{MONTH[lang].format(date).replace(/\.$/, "")}</p>
+              <p className="max-w-full break-words font-serif text-[13px] italic leading-tight first-letter:uppercase">{forLang(lang, WEEKDAY).format(date)}</p>
+              <p className="plakat text-5xl tabular-nums leading-none sm:text-6xl">{forLang(lang, DAY).format(date)}</p>
+              <p className="plakat text-xl leading-none">{forLang(lang, MONTH).format(date).replace(/\.$/, "")}</p>
             </>
           ) : (
             <>

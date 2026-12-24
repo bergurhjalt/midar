@@ -17,11 +17,12 @@ import { ButtonLink, Container, EmptyState } from "@/components/ui";
 import { categoryName, localize, t, toLang } from "@/lib/i18n";
 import { largestUrl, pictureCredit } from "@/lib/images";
 import { absoluteImage, alternates, buildDescription, fitTitle, openGraph } from "@/lib/seo";
-import { textLang } from "@/lib/text-lang";
+import { venueDescription } from "@/lib/festival-copy";
 import { venueFacts } from "@/server/data/seo-facts";
 import { absoluteUrl } from "@/lib/site";
 import { listByDay, listOngoing, searchEvents } from "@/server/data/events";
 import { getVenueBySlug } from "@/server/data/places";
+import { say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -31,20 +32,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
   const v = await getVenueBySlug(slug);
-  if (!v) return { title: lang === "en" ? "Venue not found" : "Staður fannst ekki" };
-  const en = lang === "en";
+  if (!v) return { title: say(lang, "Staður fannst ekki", "Venue not found") };
   const facts = await venueFacts(v.id);
-  const cats = facts.categories.slice(0, 2).map((c) => categoryName(c, lang).toLocaleLowerCase(en ? "en-GB" : "is-IS"));
-  const what = cats.length === 0 ? (en ? "what’s on" : "dagskrá") : facts.categories.length > 1 ? `${cats[0]} ${en ? "and more" : "og fleira"}` : cats[0];
+  const locale = lang === "zh" ? "zh-Hans" : lang === "ja" ? "ja-JP" : lang === "en" ? "en-GB" : lang === "is" ? "is-IS" : lang;
+  const cats = facts.categories.slice(0, 2).map((c) => categoryName(c, lang).toLocaleLowerCase(locale));
+  const what = cats.length === 0 ? (say(lang, "dagskrá", "what’s on")) : facts.categories.length > 1 ? `${cats[0]} ${say(lang, "og fleira", "and more")}` : cats[0];
   const city = v.city && !v.name.includes(v.city) ? v.city : null;
-  const title = fitTitle([v.name, cats[0] ? (en ? `${cats[0]} and events${city ? ` in ${city}` : ""}` : `${cats[0]} og viðburðir${city ? ` í ${city}` : ""}`) : what, city]);
+  const title = fitTitle([v.name, cats[0] ? say(lang, city ? "{cat} og viðburðir í {city}" : "{cat} og viðburðir", city ? "{cat} and events in {city}" : "{cat} and events", { cat: cats[0], city: city ?? "" }) : what, city]);
   const address = [v.address, [v.postalCode, v.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const description = buildDescription([
     // Our own sentence; the venue description can come from a source and stays on the page.
-    en ? `Events at ${v.name}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.` : `${placedPhrase("Viðburðir", v.name, "is")}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.`,
-    facts.upcoming ? `${t(lang).vertical.count(facts.upcoming)}${cats.length ? (en ? `, including ${cats.join(" and ")}` : `, meðal annars ${cats.join(" og ")}`) : ""}.` : null,
+    lang === "is"
+      ? `${placedPhrase("Viðburðir", v.name, "is")}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.`
+      : `${say(lang, "Viðburðir á {name}", "Events at {name}", { name: v.name })}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.`,
+    facts.upcoming ? `${t(lang).vertical.count(facts.upcoming)}${cats.length ? ` ${say(lang, ", meðal annars {cats}", ", including {cats}", { cats: cats.join(say(lang, " og ", " and ")) })}` : ""}.` : null,
     address ? `${address}.` : null,
-    en ? "Dates, times and links to tickets." : "Dagsetningar, tímar og hlekkir á miðasölu.",
+    say(lang, "Dagsetningar, tímar og hlekkir á miðasölu.", "Dates, times and links to tickets."),
   ]);
   const path = `/stadir/${slug}`;
   return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description, image: largestUrl(v.picture) }) };
@@ -53,7 +56,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function VenuePage({ params }: Props) {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
-  const en = lang === "en";
   const s = t(lang);
   const now = new Date();
   const venue = await getVenueBySlug(slug);
@@ -79,7 +81,7 @@ export default async function VenuePage({ params }: Props) {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
-              { "@type": "ListItem", position: 1, name: lang === "en" ? "Venues" : "Staðir", item: absoluteUrl(localize("/stadir", lang)) },
+              { "@type": "ListItem", position: 1, name: say(lang, "Staðir", "Venues"), item: absoluteUrl(localize("/stadir", lang)) },
               { "@type": "ListItem", position: 2, name: venue.name, item: absoluteUrl(localize(`/stadir/${venue.slug}`, lang)) },
             ],
           },
@@ -110,15 +112,15 @@ export default async function VenuePage({ params }: Props) {
               <MapPin aria-hidden className="size-4" /> {address}
             </p>
           ) : null}
-          {venue.description ? (
-            <p className="mt-4 max-w-prose text-lg leading-relaxed" lang={textLang(venue.description)}>
-              {venue.description}
+          {venueDescription(venue, lang) ? (
+            <p className="mt-4 max-w-prose text-lg leading-relaxed" lang={venueDescription(venue, lang)!.lang}>
+              {venueDescription(venue, lang)!.text}
             </p>
           ) : null}
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-semibold">
             {venue.url ? (
               <OutLink href={venue.url} lang={lang} className="inline-flex min-h-12 items-center gap-1.5 underline underline-offset-4">
-                {en ? "Venue website" : "Vefsíða staðarins"} <ExternalLink aria-hidden className="size-3.5" />
+                {say(lang, "Vefsíða staðarins", "Venue website")} <ExternalLink aria-hidden className="size-3.5" />
               </OutLink>
             ) : null}
           </div>
@@ -131,10 +133,10 @@ export default async function VenuePage({ params }: Props) {
 
       <section className="mt-12" aria-labelledby="a-dagskra">
         <h2 id="a-dagskra" className="sr-only">
-          {en ? "On the programme" : "Á dagskrá"}
+          {say(lang, "Á dagskrá", "On the programme")}
         </h2>
         {days.groups.length === 0 && all.items.length === 0 ? (
-          <EmptyState title={en ? "Nothing on at the moment" : "Ekkert á dagskrá í augnablikinu"} />
+          <EmptyState title={say(lang, "Ekkert á dagskrá í augnablikinu", "Nothing on at the moment")} />
         ) : days.groups.length ? (
           <DayList groups={days.groups} lang={lang} now={now} dayHref={(day) => `/vidburdir?stadur=${venue.slug}&dagur=${day}`} />
         ) : (
@@ -143,7 +145,7 @@ export default async function VenuePage({ params }: Props) {
         {all.hasMore || all.total > days.total ? (
           <div className="mt-10 flex justify-center">
             <ButtonLink variant="secondary" href={`/vidburdir?stadur=${venue.slug}&igangi=1`}>
-              {en ? `See everything at ${venue.name}` : placedPhrase("Sjá allt", venue.name, "is")}
+              {lang === "is" ? placedPhrase("Sjá allt", venue.name, "is") : say(lang, "Sjá allt á {name}", "See everything at {name}", { name: venue.name })}
             </ButtonLink>
           </div>
         ) : null}

@@ -2,6 +2,8 @@ import { buildCalendar } from "@/lib/ical";
 import { eveningPath, parseEveningQuery } from "@/lib/evening-plan";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { loadEveningPlan } from "@/server/evening-plan";
+import { isLang, type Lang } from "@/lib/locale";
+import { say } from "@/lib/say";
 
 export const dynamic = "force-dynamic";
 
@@ -14,14 +16,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (loaded.plan.kind === "missing") return new Response("Not found", { status: 404 });
   if (loaded.plan.kind !== "plan") return new Response("Not found", { status: 404 });
   const plan = loaded.plan;
-  const lang = url.searchParams.get("lang") === "en" ? "en" : "is";
+  const requested = url.searchParams.get("lang") ?? "is";
+  const lang: Lang = isLang(requested) ? requested : "is";
   const events = [];
   if (plan.dinner && plan.dinnerStart && plan.dinnerEnd) {
     events.push({
       uid: `dinner-${plan.dinner.id}-${plan.showing.start.toISOString()}@midar`,
       start: plan.dinnerStart,
       end: plan.dinnerEnd,
-      title: lang === "en" ? `Dinner: ${plan.dinner.name}` : `Kvöldverður: ${plan.dinner.name}`,
+      title: `${say(lang, "Kvöldverður", "Dinner")}: ${plan.dinner.name}`,
       location: plan.dinner.name,
       url: plan.dinner.action?.href ?? plan.dinner.href ?? undefined,
     });
@@ -40,13 +43,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       uid: `after-${plan.after.id}-${plan.showing.start.toISOString()}@midar`,
       start: plan.afterStart,
       end: plan.afterEnd,
-      title: lang === "en" ? `After: ${plan.after.name}` : `Eftir á: ${plan.after.name}`,
+      title: `${say(lang, "Eftir á", "After")}: ${plan.after.name}`,
       location: plan.after.name,
       url: plan.after.action?.href ?? plan.after.href ?? undefined,
     });
   }
   const body = buildCalendar({
-    name: lang === "en" ? `Your evening · ${SITE_NAME}` : `Kvöldið þitt · ${SITE_NAME}`,
+    name: `${say(lang, "Kvöldið þitt", "Your evening")} · ${SITE_NAME}`,
     url: absoluteUrl(eveningPath(slug, parseEveningQuery(Object.fromEntries(url.searchParams)))),
     events,
   });

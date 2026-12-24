@@ -7,6 +7,7 @@ import { CLOCK_RE, isCalendarDay, submittedTimes } from "@/lib/submit-time";
 import { createSubmission, MAX_UPLOAD, rateLimited, sniffImage, storeUpload } from "./data/submissions";
 import { readDeviceId } from "./device";
 import { hmac } from "./secret";
+import { say } from "../lib/say";
 
 export type SubmitState = { status: "idle" | "ok" | "error"; errors?: string[] };
 
@@ -33,7 +34,7 @@ const schema = z.object({
 });
 
 export async function submitEventAction(_prev: SubmitState, form: FormData): Promise<SubmitState> {
-  const en = toLang(form.get("lang")) === "en";
+  const lang = toLang(form.get("lang"));
   if (String(form.get("website") ?? "").trim()) return { status: "ok" }; // honeypot
   const parsed = schema.safeParse(Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === "string")));
   if (!parsed.success) {
@@ -49,7 +50,7 @@ export async function submitEventAction(_prev: SubmitState, form: FormData): Pro
   const day = new Date().toISOString().slice(0, 10);
   const who = (await readDeviceId()) ?? `${h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? ""}|${h.get("user-agent") ?? ""}`;
   const submitter = hmac(`submit|${day}|${who}`).slice(0, 22);
-  if (await rateLimited(submitter)) return { status: "error", errors: [en ? "rate" : "rate"] };
+  if (await rateLimited(submitter)) return { status: "error", errors: [say(lang, "rate", "rate")] };
 
   let uploadId: string | undefined;
   const file = form.get("image");
