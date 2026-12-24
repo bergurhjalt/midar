@@ -87,7 +87,7 @@ test("submit forms use a 24-hour clock in an en-US browser", async ({ browser })
     await page.goto(`${BASE}${path}`);
     await expect(page.locator('input[type="time"]')).toHaveCount(0);
     await expect(page.locator('input[type="datetime-local"]')).toHaveCount(0);
-    const text = await page.locator('form[enctype="multipart/form-data"]').innerText();
+    const text = await page.locator('form[enctype="multipart/form-data"]').first().innerText();
     expect(text).not.toMatch(/\bAM\b|\bPM\b/);
     await expect(page.getByLabel(/Klukkustund|Hour/).first()).toBeVisible();
   }
