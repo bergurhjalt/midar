@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { submitEventAction, type SubmitState } from "@/server/submit-actions";
 import { useLang } from "./lang";
-import { TimeSelect } from "./time-select";
+import { TimeField } from "./time-select";
 import { cn } from "./ui";
 
 const COPY = {
@@ -186,8 +186,8 @@ export function SubmitForm({ categories }: { categories: { slug: string; name: s
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <DateSelects c={c} lang={lang} bad={bad("date")} />
-          <TimeSelect name="time" label={c.time} hourLabel={c.hour} minuteLabel={c.minute} required invalid={bad("time")} fieldClass={field} />
-          <TimeSelect name="endTime" label={c.endTime} hourLabel={c.hour} minuteLabel={c.minute} invalid={bad("endTime")} fieldClass={field} />
+          <TimeField name="time" label={c.time} hourLabel={c.hour} minuteLabel={c.minute} required invalid={bad("time")} fieldClass={field} />
+          <TimeField name="endTime" label={c.endTime} hourLabel={c.hour} minuteLabel={c.minute} invalid={bad("endTime")} fieldClass={field} />
         </div>
         <div>
           <label htmlFor="s-category" className={label}>

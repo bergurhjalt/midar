@@ -11,7 +11,7 @@ export async function loadEveningPlans(query: DateQuery, now = new Date()): Prom
       sort: "dags",
       page: 1,
       limit: 40,
-    }, now, undefined, query.when === "ikvold" ? { stillOn: true } : undefined);
+    }, now, undefined, { skipCount: true, ...(query.when === "ikvold" ? { stillOn: true } : {}) });
     const events: PlanEvent[] = result.items.map((item) => ({
       slug: item.slug,
       title: item.title,

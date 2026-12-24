@@ -7,7 +7,7 @@ const MONTHS: Record<string, number> = {
   Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
 };
 
-type Span = { open: number; close: number };
+type Span = { open: number; close: number | null };
 type DayHours = { closed: boolean; spans: Span[] };
 
 const DAY_TOKEN = "(?:Mo|Tu|We|Th|Fr|Sa|Su)";
@@ -67,7 +67,8 @@ function parseSpans(text: string): { closed: boolean; spans: Span[] } | null {
     if (openEnded) {
       const open = minutes(openEnded[1]!);
       if (open == null) return null;
-      spans.push({ open, close: open + 4 * 60 });
+      // OSM "17:00+" states the opening only. A closing time is not invented.
+      spans.push({ open, close: null });
       continue;
     }
     return null;
@@ -136,7 +137,12 @@ function clock(total: number): string {
 function spanText(spans: Span[], lang: Lang): string {
   const joiner = lang === "en" ? " and " : " og ";
   const to = lang === "en" ? " to " : " til ";
-  return spans.map((span) => `${clock(span.open)}${to}${clock(span.close)}`).join(joiner);
+  return spans
+    .map((span) => {
+      if (span.close == null) return lang === "en" ? `Opens ${clock(span.open)}, closing UNCONFIRMED` : `Opnar ${clock(span.open)}, lokun ÓSTAÐFEST`;
+      return `${clock(span.open)}${to}${clock(span.close)}`;
+    })
+    .join(joiner);
 }
 
 function dayRange(start: number, end: number, lang: Lang): string {
@@ -184,5 +190,20 @@ export function sittingFits(raw: string | null | undefined, when: Date, mealMinu
   if (day.closed) return false;
   const start = when.getUTCHours() * 60 + when.getUTCMinutes();
   const end = start + mealMinutes;
-  return day.spans.some((span) => start >= span.open && end <= span.close);
+  if (day.spans.some((span) => span.close != null && start >= span.open && end <= span.close)) return true;
+  // Opening is known and closing is not: the sitting is not confirmed.
+  if (day.spans.some((span) => span.close == null && start >= span.open)) return null;
+  return false;
+}
+
+/** Opening and closing minutes for one UTC day. Null when the hours cannot be read. Close is null when the source only states an opening. */
+export function hoursOnDay(raw: string | null | undefined, when: Date): { open: number; close: number | null } | null {
+  if (!raw) return null;
+  const days = parseOpeningHours(raw, when);
+  if (!days) return null;
+  const weekday = (when.getUTCDay() + 6) % 7;
+  const day = days[weekday]!;
+  if (day.closed || day.spans.length === 0) return null;
+  const span = day.spans[0]!;
+  return { open: span.open, close: span.close };
 }

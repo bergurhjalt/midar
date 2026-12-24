@@ -65,6 +65,13 @@ const COPY: Record<Lang, { title: string; intro: string; sections: Section[] }> 
         ],
       },
       {
+        h: "Talning á Kvöldið þitt",
+        body: [
+          { text: "Þegar kvöldplan er opnað, skipt er um stað, plani er deilt eða það sett í dagatal er skráður sami dulkóðaði lykill dagsins og við talningu á áhuga. Engin ný vafarakaka. Hrá IP-tala er ekki geymd." },
+          { text: "Þessum færslum er eytt eftir 400 daga." },
+        ],
+      },
+      {
         h: "Aðrir aðilar",
         body: [
           { text: "Kort: þegar þú opnar kort sækir vafrinn kortaflísar frá OpenStreetMap (tile.openstreetmap.org), sem sér þá IP-tölu þína." },
@@ -117,6 +124,13 @@ const COPY: Record<Lang, { title: string; intro: string; sections: Section[] }> 
         body: [
           { text: "When an event is viewed, saved or its ticket link clicked, a keyed hash for the day is recorded (of the device id, or of IP address and browser when there is no cookie). The raw IP is not stored and each day gives a new hash." },
           { text: "These records are deleted after 30 days." },
+        ],
+      },
+      {
+        h: "Counting Your evening",
+        body: [
+          { text: "When an evening plan is opened, a place is swapped, a plan is shared or added to a calendar, the same keyed hash for the day is stored as for interest counts. No new cookie. The raw IP is not stored." },
+          { text: "These records are deleted after 400 days." },
         ],
       },
       {

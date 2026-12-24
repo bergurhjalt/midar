@@ -85,9 +85,17 @@ test("submit forms use a 24-hour clock in an en-US browser", async ({ browser })
   for (const path of ["/senda-inn", "/en/submit"]) {
     await page.goto(`${BASE}${path}`);
     await expect(page.locator('input[type="time"]')).toHaveCount(0);
+    await expect(page.locator('input[type="datetime-local"]')).toHaveCount(0);
     const text = await page.locator("form").innerText();
     expect(text).not.toMatch(/\bAM\b|\bPM\b/);
+    await expect(page.getByLabel(/Klukkustund|Hour/).first()).toBeVisible();
   }
+  await page.goto(`${BASE}/vidburdir`);
+  const href = await page.locator('a[href^="/vidburdir/"]').first().getAttribute("href");
+  const slug = href?.split("/").pop();
+  await page.goto(`${BASE}/kvoldid-thitt/${slug}`);
+  await expect(page.locator('input[type="time"]')).toHaveCount(0);
+  expect(await page.locator("main").innerText()).not.toMatch(/\bAM\b|\bPM\b/);
   await context.close();
 });
 

@@ -105,13 +105,16 @@ export async function proxy(request: NextRequest) {
     url.pathname = `/${lang}/_ekki-til`;
     return flagSaved(request, NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
   }
+  const planQuery = /^\/kvoldid-thitt\/([^/]+)\/?$/.exec(rest);
+  const swapped = Boolean(planQuery && ["matur", "eftir", "syning", "byrjar", "dagur"].some((key) => request.nextUrl.searchParams.has(key)));
+  const planPath = swapped && planQuery ? `/kvoldid-thitt/${planQuery[1]}/breyting` : rest;
   if (lang === "en") {
     const url = request.nextUrl.clone();
-    url.pathname = `/en${rest === "/" ? "" : rest}`;
+    url.pathname = `/en${planPath === "/" ? "" : planPath}`;
     return flagSaved(request, NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
   }
   const url = request.nextUrl.clone();
-  url.pathname = `/is${rest === "/" ? "" : rest}`;
+  url.pathname = `/is${planPath === "/" ? "" : planPath}`;
   return flagSaved(request, NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
 }
 

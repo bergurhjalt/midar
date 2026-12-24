@@ -133,6 +133,7 @@ test("old English URLs redirect to the English slug", async ({ request }) => {
 
 test("English food cards credit photos in English", async ({ page }) => {
   await page.goto("/en/matur-og-drykkur");
+  await expect(page.locator("main")).toContainText("Photo:");
   const text = await page.locator("main").innerText();
   expect(text).toContain("Photo:");
   expect(text).not.toContain("Mynd:");

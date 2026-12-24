@@ -8,6 +8,7 @@ import { dateQueryString, parseDateQuery, type DateQuery } from "@/lib/date-plan
 import { toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 import { loadEveningPlans } from "@/server/date-plan";
+import { listTonight, searchEvents } from "@/server/data/events";
 
 export const revalidate = 300;
 
@@ -49,11 +50,23 @@ export default async function IdeasPage({ params, searchParams }: Props) {
   const plans = fallback ? await loadEveningPlans({ ...query, when: "helgin", day: null }) : tonightPlans;
   const otherDayHref = query.when === "helgin" ? hrefFor(query, { when: "ikvold", day: null }) : hrefFor(query, { when: "helgin", day: null });
   const otherTypeHref = hrefFor({ ...query, vibe: "allt", idea: null, budget: "skiptir-ekki" }, {});
+  const now = new Date();
+  const tonight = await listTonight({}, now, 1);
+  const later = tonight[0] ? null : await searchEvents({ sort: "dags", page: 1, limit: 1 }, now, { from: now, to: new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000) }, { skipCount: true });
+  const eveningSlug = tonight[0]?.slug ?? later?.items[0]?.slug ?? null;
+  const eveningHref = eveningSlug ? `/kvoldid-thitt/${eveningSlug}` : null;
   return (
     <Container className="pb-16 sm:pb-8">
       <PageTitle sub={en ? "Three evenings from published listings. No table is held here." : "Þrjú kvöld úr birtum færslum. Borð er ekki tekið frá hér."}>
         {en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
       </PageTitle>
+      <p className="mb-4">
+        {eveningHref ? (
+          <Link href={eveningHref} className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4">
+            {en ? "Your evening" : "Kvöldið þitt"}
+          </Link>
+        ) : null}
+      </p>
 
       <ChipRow label={en ? "Filters" : "Síur"}>
         {chip(hrefFor(query, { when: "ikvold", day: null }), en ? "Tonight" : "Í kvöld", query.when === "ikvold")}
