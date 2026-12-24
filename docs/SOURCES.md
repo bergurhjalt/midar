@@ -156,6 +156,19 @@ The footer says pictures appear only when the source and licence are recorded.
 
 Holiday hours are not in OSM. No municipality holiday table was curated for this change, so OSM hours are used as stored. That gap is ÓSTAÐFEST.
 
+## Weather and aurora, checked 24 December 2026
+
+| Source | URL | robots.txt | Terms | Verdict |
+|---|---|---|---|---|
+| vedur.is forecast XML | `https://xmlweather.vedur.is/?op_w=xml&type=forec&lang=is&view=xml&ids=1&params=F;D;T;W;N;R` | 404 JSON, treated as no disallow. The service asks clients not to fetch too often. | https://eldri.vedur.is/um-vi/vefurinn/notkunarskilmalar/ : free use, including commercial, if the source is credited with where and when it was downloaded. Do not change the data without saying what comes from IMO. | **use**. Server fetch at most once an hour. Credit: Veðurspá: Veðurstofa Íslands / Forecast: Icelandic Met Office, with the fetch clock. |
+| vedur.is aurora XML | `https://xmlweather.vedur.is/aurora?op=xml&type=index` | same host, no robots.txt | same terms | **use**. Activity 0 to 9, sunset, darkness, sunrise and moon for Reykjavík. |
+| NOAA SWPC Kp | `https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json` | public US government product | public domain | **fallback only**, labelled as NOAA Kp. |
+| Visit Reykjavík aurora spots | `https://visitreykjavik.is/top-spots-northern-lights-reykjavik` | editorial page | link only | **link only**. Place names stored. Coordinates from OpenStreetMap, ODbL. |
+
+Station ids that returned a forecast on 24 December 2026: 1 Reykjavík, 3471 Akureyri - Krossanesbraut, 571 Egilsstaðaflugvöllur, 5544 Höfn í Hornafirði, 990 Keflavíkurflugvöllur, 178 Stykkishólmur, 6300 Selfoss. Ids 422 (timeout), 570, 254 and 6016 returned no forecast. Id 1350 returned valid=0. Ísafjörður and Vestmannaeyjar have no verified town station in this check, so those towns show no forecast. Capital-area towns use station 1.
+
+On 24 December 2026 the aurora feed gave sunset 15:33, darkness 16:50, sunrise 11:22 and activity 3 for that night.
+
 ## Rules used for every source
 
 - GET only, one request at a time per host, at least one second apart, or the host crawl-delay.

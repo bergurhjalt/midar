@@ -13,6 +13,9 @@ import { formatTime } from "@/lib/time";
 import { venueInPhrase } from "@/lib/venue-case";
 import { loadEveningPlans } from "@/server/date-plan";
 import { listTonight, searchEvents } from "@/server/data/events";
+import { loadWeatherSnapshot } from "@/server/weather";
+import { WeatherBlock } from "@/components/weather-block";
+import { orderByMood, settingOf, warmUpPlaces } from "@/lib/weather";
 
 export const revalidate = 300;
 
@@ -48,10 +51,16 @@ function hrefFor(query: DateQuery, patch: Partial<DateQuery>): string {
 export default async function IdeasPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
   const en = lang === "en";
-  const query = parseDateQuery(await searchParams);
-  const plans = await loadEveningPlans(query);
+  const raw = await searchParams;
+  const query = parseDateQuery(raw);
   const now = new Date();
-  const tonight = await listTonight({}, now, 1);
+  const [plansRaw, tonight, weather] = await Promise.all([
+    loadEveningPlans(query),
+    listTonight({}, now, 1),
+    loadWeatherSnapshot({ lang, area: query.area, now, fixture: raw.vedur }),
+  ]);
+  if (weather.aurora) weather.aurora.warm = warmUpPlaces(query.area, now, lang, tonight);
+  const plans = orderByMood(plansRaw, weather.mood, (plan) => settingOf({ categorySlug: plan.categorySlug, title: plan.eventTitle }));
   const later = tonight[0] ? null : await searchEvents({ sort: "dags", page: 1, limit: 1 }, now, { from: now, to: new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000) }, { skipCount: true });
   const eveningSlug = tonight[0]?.slug ?? later?.items[0]?.slug ?? null;
   const eveningHref = eveningSlug ? `/kvoldid-thitt/${eveningSlug}` : null;
@@ -61,6 +70,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
       <PageTitle sub={en ? "Three evenings from published listings. No table is held here." : "Þrjú kvöld úr birtum færslum. Borð er ekki tekið frá hér."}>
         {en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
       </PageTitle>
+      <WeatherBlock weather={weather} lang={lang} />
       <p className="mb-4">
         {eveningHref ? (
           <Link href={eveningHref} className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4">

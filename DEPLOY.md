@@ -25,11 +25,21 @@ Remove from Production if present: `SITE_URL=http://localhost:3000` (copied from
 
 Vercel sets `VERCEL_ENV`, `VERCEL_URL` and `VERCEL_PROJECT_PRODUCTION_URL` itself. Turbo passes them through (`turbo.json` `globalEnv`).
 
+## Database migrations on the Vercel build
+
+Production and preview share one `DATABASE_URL`. The `vercel-build` script runs `packages/db/scripts/vercel-migrate.mjs` before `next build` when `DATABASE_URL` is set. The migrator uses the drizzle journal, so a migration that already ran is skipped. A Postgres advisory lock keeps two concurrent builds from applying the same migration at once. A failed migration fails the build. The connection string is never printed. The build log lists applied migration names only.
+
+`pnpm check` runs `packages/db/scripts/check-migrations.mjs`. A migration that contains `DROP`, `TRUNCATE`, `RENAME`, `ALTER ... TYPE`, or `DROP DEFAULT` fails unless the file name ends in `_destructive.sql`, which needs a separate owner decision. `0003_source_name.sql` already ran on production and is the only historical exception: renaming it would apply the drop again.
+
+`0011_usage_counters` and `0012_link_check_prev` are additive and idempotent (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`).
+
+Manual `pnpm db:migrate` is still available for a local database.
+
 ## Database, once per release with schema changes
 
-Run from a machine whose `DATABASE_URL` is the production branch:
+Run from a machine whose `DATABASE_URL` is the production branch when a data pass is needed. Schema migrations themselves run on the Vercel build.
 
-Migrate **before** the deploy: `next build` prerenders the home and festival pages from the database, so a build against a schema without `images` fails with `relation "images" does not exist` and the deploy never goes live.
+`next build` prerenders the home and festival pages from the database, so a build against a schema without `images` fails with `relation "images" does not exist` and the deploy never goes live.
 
 ```powershell
 pnpm db:migrate                   # 0008_plakat (kinds, images, films, teams, matches, geocode cache) and 0009_image_credit, after 0007_retention

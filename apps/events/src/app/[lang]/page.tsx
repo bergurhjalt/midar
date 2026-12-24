@@ -33,6 +33,9 @@ import { cuisineLabel, restaurantSnapshot } from "@/lib/restaurants";
 import { placeHomeItems } from "@/lib/tonight";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
 import { loadHomeBoardData } from "@/server/home-board";
+import { loadWeatherSnapshot } from "@/server/weather";
+import { WeatherBlock } from "@/components/weather-block";
+import { orderByMood, settingOf, warmUpPlaces } from "@/lib/weather";
 import type { EventSummary } from "@/server/data/events";
 
 export const revalidate = 300;
@@ -106,20 +109,32 @@ export default async function HomePage({ params, searchParams }: Props) {
   const parsedClock = clockRaw && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(clockRaw) ? new Date(clockRaw) : null;
   const now = parsedClock && !Number.isNaN(parsedClock.getTime()) ? parsedClock : new Date();
   const area = filters.city || "Reykjavík";
+  const weatherArea = filters.city || (filters.region ? null : "Reykjavík");
   const shared = { q: filters.q, region: filters.region, city: filters.city, postal: filters.postal, price: filters.price, kids: filters.kids, age: filters.age, accessible: filters.accessible };
-  const { rawToday, regions, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansTonight, plansWeekend } = await loadHomeBoardData({
-    lang,
-    shared,
-    dinner,
-    area,
-    now,
-    frozenClock: Boolean(parsedClock && !Number.isNaN(parsedClock.getTime())),
-  });
+  const [{ rawToday, regions, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansTonight, plansWeekend }, weather] = await Promise.all([
+    loadHomeBoardData({
+      lang,
+      shared,
+      dinner,
+      area,
+      now,
+      frozenClock: Boolean(parsedClock && !Number.isNaN(parsedClock.getTime())),
+    }),
+    loadWeatherSnapshot({
+      lang,
+      area: weatherArea,
+      region: filters.region,
+      now,
+      fixture: raw.vedur,
+    }),
+  ]);
+  if (weather.aurora) weather.aurora.warm = warmUpPlaces(weatherArea, now, lang, rawTonight);
   // One picture on two different events (a hall's photo on each of its events) is the venue's, not either event's: those cards get the poster.
   const marked = new Map(markSharedPictures([...new Map([rawToday, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy].flat().map((e) => [e.id, e])).values()], (e) => workKey(e.title)).map((e) => [e.id, e]));
   const fix = (list: EventSummary[]) => list.map((e) => marked.get(e.id) ?? e);
-  const [today, tonight, tomorrow, weekend, music, films, kids, theatre, comedy] = [rawToday, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy].map(fix) as [EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[]];
-  const plans = plansTonight.length ? plansTonight : plansWeekend;
+  const [today, tonightRaw, tomorrow, weekend, music, films, kids, theatre, comedy] = [rawToday, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy].map(fix) as [EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[]];
+  const tonight = orderByMood(tonightRaw, weather.mood, settingOf);
+  const plans = orderByMood(plansTonight.length ? plansTonight : plansWeekend, weather.mood, (plan) => settingOf({ categorySlug: plan.categorySlug, title: plan.eventTitle }));
   const countFor = (key: WhenKey) => (key === "ikvold" ? tonight : key === "helgin" ? weekend : today).length;
   const when: WhenKey = explicitWhen ?? (WHEN.find((key) => countFor(key) > 0) ?? "idag");
   filters.when = when;
@@ -251,6 +266,7 @@ export default async function HomePage({ params, searchParams }: Props) {
             </Link>
           </EmptyState>
         )}
+        <WeatherBlock weather={weather} lang={lang} />
         {plans.length && parsed.view !== "kort" ? (
           <Link href="/hugmyndir" className="group mt-4 flex min-h-16 items-center justify-between gap-4 rounded-[16px] border border-line bg-paper-2 px-4 py-3 hover:bg-paper-3">
             <span className="min-w-0">
