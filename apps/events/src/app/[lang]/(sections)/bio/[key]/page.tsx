@@ -12,6 +12,7 @@ import { TicketLink } from "@/components/signals";
 import { Badge, Container } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
 import { formatAgeRating, formatGenreList } from "@/lib/format";
+import { plainDashes } from "@/lib/plain-dashes";
 import { t, toLang } from "@/lib/i18n";
 import { isLandscape, largestUrl, pictureCredit } from "@/lib/images";
 import { townSuffix } from "@/lib/place-name";
@@ -68,7 +69,7 @@ export default async function FilmPage({ params }: Props) {
 
   return (
     <Container className="pt-6 sm:pt-10">
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "Movie", name: f.title, alternateName: f.originalTitle ?? undefined, image: absoluteImage(largestUrl(f.poster)), description: lang === "is" ? f.description ?? undefined : undefined, duration: f.runtimeMinutes ? `PT${f.runtimeMinutes}M` : undefined }} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "Movie", name: f.title, alternateName: f.originalTitle ?? undefined, image: absoluteImage(largestUrl(f.poster)), description: lang === "is" && f.description ? plainDashes(f.description) : undefined, duration: f.runtimeMinutes ? `PT${f.runtimeMinutes}M` : undefined }} />
       <nav aria-label={lang === "en" ? "Breadcrumb" : "Slóð"} className="text-sm text-ink-2">
         <Link href="/bio" className="inline-flex min-h-12 min-w-12 items-center justify-center hover:underline">
           {s.film.title}
@@ -89,7 +90,7 @@ export default async function FilmPage({ params }: Props) {
           ) : null}
         </figure>
         <div>
-          <h1 className="plakat text-4xl sm:text-5xl">{f.title}</h1>
+          <h1 className="plakat text-4xl sm:text-5xl" lang={lang}>{plainDashes(f.title)}</h1>
           {f.originalTitle && f.originalTitle !== f.title ? <p className="mt-1 text-ink-2">{f.originalTitle}</p> : null}
           {facts.length ? (
             <ul className="mt-4 flex flex-wrap gap-1.5">

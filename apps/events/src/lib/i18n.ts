@@ -4,13 +4,14 @@
  * paths to /is/... internally, so every page lives under app/[lang] and stays statically cached
  * per language. No cookie: the language is in the URL, so links can be shared.
  */
+import { plainDashes } from "./plain-dashes";
 import { DEFAULT_LANG, LANGS, isLang, localize, switchLanguage, toLang, type Lang } from "./locale";
 
 export { DEFAULT_LANG, LANGS, isLang, localize, switchLanguage, toLang, type Lang };
 
 /** Title in the reader's language when the event has one. */
 export function eventTitle(e: { title: string; titleEn?: string | null }, lang: Lang): string {
-  return lang === "en" && e.titleEn ? e.titleEn : e.title;
+  return plainDashes(lang === "en" && e.titleEn ? e.titleEn : e.title);
 }
 
 const CATEGORY_EN: Record<string, string> = {

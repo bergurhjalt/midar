@@ -10,10 +10,10 @@ import { ADAPTERS } from "./registry";
 
 /**
  * Applies the content policy to data ingested before it existed: events linked to a facts-only
- * source lose description and image (unless an admin locked them), the raw payloads of those
- * source rows lose their text and image fields, and the content hash of every full-policy
- * source row on the same events is cleared so the next run of that source writes its own
- * description and image back.
+ * source lose the editorial description (unless an admin locked it). The listing image stays,
+ * because the card shows the picture the source itself publishes. The raw payloads of those
+ * source rows lose their text fields, and the content hash of every full-policy source row on
+ * the same events is cleared so the next run of that source writes its own description back.
  */
 export async function stripEditorialContent(db: Database = getDb()): Promise<{ events: number; rows: number; refill: number }> {
   const facts = ADAPTERS.filter((a) => a.contentPolicy === "facts").map((a) => a.name);
@@ -23,10 +23,9 @@ export async function stripEditorialContent(db: Database = getDb()): Promise<{ e
   const fullList = sql.join(full.map((f) => sql`${f}`), sql`, `);
   const ev = await db.execute(sql`
     update events e set
-      description = case when 'description' = any(e.locked_fields) then e.description else null end,
-      image_url = case when 'imageUrl' = any(e.locked_fields) then e.image_url else null end
+      description = case when 'description' = any(e.locked_fields) then e.description else null end
     where exists (select 1 from sources s where s.event_id = e.id and s.source_name in (${list}))
-      and (e.description is not null or e.image_url is not null)`);
+      and e.description is not null`);
   const rows = await db.select({ id: sources.id, raw: sources.raw }).from(sources).where(sql`${sources.sourceName} in (${list}) and ${sources.kind} = 'event'`);
   for (const r of rows) await db.update(sources).set({ raw: stripEditorial(r.raw) as Record<string, unknown> }).where(eq(sources.id, r.id));
   const refill = await db.execute(sql`

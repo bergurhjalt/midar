@@ -95,7 +95,7 @@
     },
     {
       "path": "/api/cron/images",
-      "schedule": "30 6 * * 1"
+      "schedule": "*/30 * * * *"
     }
   ]
 }

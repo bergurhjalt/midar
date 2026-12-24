@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { plainDashes } from "./plain-dashes";
 import { localize, t, type Lang } from "./i18n";
 import { SITE_NAME, absoluteUrl } from "./site";
 
@@ -16,7 +17,7 @@ export const TITLE_MAX = 60;
 /** The layout template adds " · miðar" to every page title. */
 const TITLE_SUFFIX = ` · ${SITE_NAME}`.length;
 
-const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+const squash = (s: string) => plainDashes(s).replace(/\s+/g, " ").trim();
 
 /** Cuts at the last word boundary at or before `max`, without a dangling comma or colon. */
 export function trimAtWord(text: string, max = DESCRIPTION_MAX): string {
@@ -68,8 +69,7 @@ export function fitTitle(parts: (string | null | undefined | false)[]): string {
   const suffix = ` · ${SITE_NAME}`;
   let out = buildTitle(parts, TITLE_MAX);
   if (out.length + suffix.length > TITLE_MAX) out = trimAtWord(out, TITLE_MAX - suffix.length);
-  // Source names can carry a long dash. The document title does not.
-  return out.replaceAll("—", ", ").replaceAll("–", ", ").replace(/\s+,/g, ",").replace(/\s+/g, " ").trim();
+  return plainDashes(out).replace(/\s+/g, " ").trim();
 }
 
 /**
