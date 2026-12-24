@@ -99,6 +99,7 @@ export async function proxy(request: NextRequest) {
   const missing = Boolean(category) || (await unknownSlug(rest));
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-midar-lang", lang);
+  requestHeaders.set("x-midar-path", rest);
   if (missing) {
     // No route matches this path, so Next renders the not-found page with status 404.
     const url = request.nextUrl.clone();

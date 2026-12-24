@@ -87,8 +87,8 @@ export default async function LastChancePage({ params, searchParams }: Props) {
         })),
       }
     : null;
-  const lcp = leadSame ? imgAttrs(leadSame, 640) : null;
-  const sizes = "(min-width: 768px) 33vw, calc(100vw - 32px)";
+  const lcp = leadSame ? imgAttrs(leadSame, 480) : null;
+  const sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
   if (lcp) preload(lcp.src, { as: "image", fetchPriority: "high", imageSrcSet: lcp.srcSet, imageSizes: sizes });
 
   return (
@@ -96,7 +96,7 @@ export default async function LastChancePage({ params, searchParams }: Props) {
       <UsageBeacon kind="last_chance_view" subject="" />
       {lcp ? <link rel="preload" as="image" href={lcp.src} imageSrcSet={lcp.srcSet} imageSizes={sizes} fetchPriority="high" /> : null}
       <link rel="preconnect" href="https://drf0ac4rmxopl6ny.public.blob.vercel-storage.com" />
-      <PageTitle lang={lang} sub={INTRO[lang]}>
+      <PageTitle lang={lang} sub={INTRO[lang]} subClassName="intro-lcp">
         {en ? "Last chance" : "Síðasti séns"}
       </PageTitle>
       <div className="mb-2">
@@ -129,8 +129,8 @@ export default async function LastChancePage({ params, searchParams }: Props) {
       {items.length ? (
         <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-4">
           {items.map((item, index) => (
-            <li key={item.key} className={index === 0 ? "col-span-2 md:col-span-1" : index > 3 ? "[content-visibility:auto] [contain-intrinsic-size:auto_18rem]" : undefined}>
-              <LastChanceCard item={item} lang={lang} priority={index < 2} lead={index === 0} />
+            <li key={item.key} className={index > 3 ? "[content-visibility:auto] [contain-intrinsic-size:auto_18rem]" : undefined}>
+              <LastChanceCard item={item} lang={lang} priority={index < 2} />
             </li>
           ))}
         </ul>
