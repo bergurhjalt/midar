@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { List, Map as MapIcon } from "lucide-react";
 import { BookingButton } from "@/components/booking-button";
 import { PlaceCard } from "@/components/cards/place-card";
@@ -108,39 +108,31 @@ export default async function HomePage({ params, searchParams }: Props) {
   const now = parsedClock && !Number.isNaN(parsedClock.getTime()) ? parsedClock : new Date();
   const area = filters.city || "Reykjavík";
   const shared = { q: filters.q, region: filters.region, city: filters.city, postal: filters.postal, price: filters.price, kids: filters.kids, age: filters.age, accessible: filters.accessible };
-  const [rawToday, regions, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansTonight, plansWeekend] = await Promise.all([
+  // The hero only needs today's list, tonight, and the regions. Rails and evening plans stream after it.
+  const [rawToday, regions, rawTonight, rawTomorrow, rawWeekend] = await Promise.all([
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "idag", sort: "mikilvaegt" }, 24, undefined, now),
     listRegions(lang, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listTonight({ ...shared, sort: "dags" }, now, 24),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "amorgun", sort: "mikilvaegt" }, 8, undefined, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "helgin", sort: "mikilvaegt" }, 24, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "tonlist", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kinds: ["film"], when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kids: true, when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "leikhus", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "uppistand", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    loadEveningPlans({ when: "ikvold", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }, now),
-    loadEveningPlans({ when: "helgin", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }, now),
   ]);
   // One picture on two different events (a hall's photo on each of its events) is the venue's, not either event's: those cards get the poster.
-  const marked = new Map(markSharedPictures([...new Map([rawToday, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy].flat().map((e) => [e.id, e])).values()], (e) => workKey(e.title)).map((e) => [e.id, e]));
+  const marked = new Map(markSharedPictures([...new Map([rawToday, rawTonight, rawTomorrow, rawWeekend].flat().map((e) => [e.id, e])).values()], (e) => workKey(e.title)).map((e) => [e.id, e]));
   const fix = (list: EventSummary[]) => list.map((e) => marked.get(e.id) ?? e);
-  const [today, tonight, tomorrow, weekend, music, films, kids, theatre, comedy] = [rawToday, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy].map(fix) as [EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[]];
-  const plans = plansTonight.length ? plansTonight : plansWeekend;
+  const [today, tonight, tomorrow, weekend] = [rawToday, rawTonight, rawTomorrow, rawWeekend].map(fix) as [EventSummary[], EventSummary[], EventSummary[], EventSummary[]];
   const countFor = (key: WhenKey) => (key === "ikvold" ? tonight : key === "helgin" ? weekend : today).length;
   const when: WhenKey = explicitWhen ?? (WHEN.find((key) => countFor(key) > 0) ?? "idag");
   filters.when = when;
   const featured = when === "ikvold" ? tonight : when === "helgin" ? weekend : today;
   // 360px on a phone keeps Lighthouse (1.75x) on the 640 px file. A 3x phone still asks for 960.
   const heroSizes = "(min-width: 1440px) 720px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), 360px";
-  const stage = [...theatre, ...comedy].filter(isStage).sort((a, b) => a.nextStart.getTime() - b.nextStart.getTime());
   const placed = placeHomeItems({
     keyOf: (event) => workKey(event.title),
     tonight: groupListings(tonight),
     tomorrow: groupWorks(tomorrow),
     weekend: groupWorks(weekend),
     mosaic: pickMosaic(when === "ikvold" ? tonight : featured),
-    rails: [groupWorks(music), groupWorks(films), groupWorks(kids), groupWorks(stage)].map((rail) => rail.filter(hasOwnPicture)),
+    rails: [],
   });
   // One layout for every width (no hidden phone copy): the columns are tabs under 820 px and side by side above.
   const layout = placed.wide;
@@ -154,18 +146,6 @@ export default async function HomePage({ params, searchParams }: Props) {
     { key: "amorgun", title: en ? "Tomorrow" : "Á morgun", href: "/vidburdir?hvenaer=amorgun", items: layout.tomorrow },
     { key: "helgin", title: en ? "This weekend" : "Um helgina", href: "/vidburdir?hvenaer=helgin", items: layout.weekend },
   ];
-  const rails = layout.rails.map((rail) => (rail.length >= 3 ? rail : []));
-  const musicRail = rails[0] ?? [];
-  const filmRail = rails[1] ?? [];
-  const kidsRail = rails[2] ?? [];
-  const stageRail = rails[3] ?? [];
-  const bookable = (place: (typeof restaurantSnapshot.places)[number]) => {
-    const book = bookingAction(place);
-    return (place.bookingProvider === "dineout" || place.bookingProvider === "noona") && book?.kind === "book" && restaurantPicture(place.image ?? committedRestaurant(place.id), place.name);
-  };
-  const localTables = restaurantSnapshot.places.filter((place) => bookable(place) && placeName(place.city) === placeName(area));
-  const tables = (localTables.length >= 3 ? localTables : restaurantSnapshot.places.filter((place) => bookable(place))).slice(0, 12);
-
   const href = (patch: Partial<EventFilters> & { view?: PageView }) => {
     const q = toPageParams({ ...filters, q: parsed.filters.q, page: undefined, view: parsed.view, ...patch }).toString();
     return q ? `/?${q}` : "/";
@@ -181,9 +161,6 @@ export default async function HomePage({ params, searchParams }: Props) {
       </Link>
     </div>
   );
-  const bySlug = new Map<string, EventSummary>();
-  for (const event of [...featured, ...today, ...tonight, ...tomorrow, ...weekend, ...music, ...films, ...kids, ...theatre, ...comedy]) bySlug.set(event.slug, event);
-
   // Each part of the home is its own Suspense boundary. Nothing inside suspends (the data is awaited
   // above), so the HTML streams inline and visible; the boundaries only matter at hydration: a
   // mismatch re-renders that part on the client instead of the whole page (and with it the hero picture).
@@ -259,17 +236,9 @@ export default async function HomePage({ params, searchParams }: Props) {
             </Link>
           </EmptyState>
         )}
-        {plans.length && parsed.view !== "kort" ? (
-          <div className="mt-4 flex min-h-16 items-center justify-between gap-4 rounded-md border border-line bg-paper-2 px-4 py-3">
-            <span className="min-w-0">
-              <span className="display block break-words text-lg leading-snug">{en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}</span>
-              <span className="block text-sm text-ink-2">{en ? "Three evenings from published restaurants and events." : "Þrjú kvöld úr birtum veitingastöðum og viðburðum."}</span>
-            </span>
-            <Link href="/hugmyndir" className="inline-flex min-h-12 shrink-0 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3">
-              {en ? "See ideas" : "Skoða hugmyndir"}
-            </Link>
-          </div>
-        ) : null}
+        <Suspense fallback={null}>
+          <HomePlansBanner lang={lang} area={area} now={now} view={parsed.view} />
+        </Suspense>
       </Container>
       </Suspense>
 
@@ -312,107 +281,186 @@ export default async function HomePage({ params, searchParams }: Props) {
           </section>
         ) : null}
 
-        {musicRail.length ? (
-          <HomeRail title={en ? "Concerts" : "Tónleikar"} href="/tonlist" label="rail-tonleikar" seeAll={s.seeAll} lang={lang}>
-            {musicRail.slice(0, 12).map((event) => (
-              <li key={event.id} className="w-[240px] shrink-0 snap-start sm:w-[280px]">
-                <BleedCard event={event} lang={lang} now={now} sizes="(min-width: 640px) 280px, 240px" rail />
+        <Suspense fallback={null}>
+          <HomeRails lang={lang} area={area} now={now} dinner={dinner} core={[...today, ...tonight, ...tomorrow, ...weekend]} usedKeys={columns.flatMap((col) => col.items.map((event) => workKey(event.title))).concat(mosaic.map((event) => workKey(event.title)))} />
+        </Suspense>
+      </Container>
+      </Suspense>
+    </>
+  );
+}
+
+const homePlans = cache(async (area: string, at: number) => {
+  const now = new Date(at);
+  const [tonight, weekend] = await Promise.all([
+    loadEveningPlans({ when: "ikvold", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }, now),
+    loadEveningPlans({ when: "helgin", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }, now),
+  ]);
+  return tonight.length ? tonight : weekend;
+});
+
+async function HomePlansBanner({ lang, area, now, view }: { lang: Lang; area: string; now: Date; view: PageView }) {
+  const plans = await homePlans(area, now.getTime());
+  if (!plans.length || view === "kort") return null;
+  const en = lang === "en";
+  return (
+    <div className="mt-4 flex min-h-16 items-center justify-between gap-4 rounded-md border border-line bg-paper-2 px-4 py-3">
+      <span className="min-w-0">
+        <span className="display block break-words text-lg leading-snug">{en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}</span>
+        <span className="block text-sm text-ink-2">{en ? "Three evenings from published restaurants and events." : "Þrjú kvöld úr birtum veitingastöðum og viðburðum."}</span>
+      </span>
+      <Link href="/hugmyndir" className="inline-flex min-h-12 shrink-0 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3">
+        {en ? "See ideas" : "Skoða hugmyndir"}
+      </Link>
+    </div>
+  );
+}
+
+async function HomeRails({
+  lang,
+  area,
+  now,
+  dinner,
+  core,
+  usedKeys,
+}: {
+  lang: Lang;
+  area: string;
+  now: Date;
+  dinner: boolean;
+  core: EventSummary[];
+  usedKeys: string[];
+}) {
+  const en = lang === "en";
+  const s = t(lang);
+  const [rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plans] = await Promise.all([
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "tonlist", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kinds: ["film"], when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kids: true, when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "leikhus", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
+    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "uppistand", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
+    homePlans(area, now.getTime()),
+  ]);
+  const marked = new Map(markSharedPictures([...new Map([...core, ...rawMusic, ...rawFilms, ...rawKids, ...rawTheatre, ...rawComedy].map((e) => [e.id, e])).values()], (e) => workKey(e.title)).map((e) => [e.id, e]));
+  const fix = (list: EventSummary[]) => list.map((e) => marked.get(e.id) ?? e);
+  const music = fix(rawMusic);
+  const films = fix(rawFilms);
+  const kids = fix(rawKids);
+  const stage = [...fix(rawTheatre), ...fix(rawComedy)].filter(isStage).sort((a, b) => a.nextStart.getTime() - b.nextStart.getTime());
+  const used = new Set(usedKeys);
+  const take = (items: EventSummary[]) => {
+    const out: EventSummary[] = [];
+    for (const event of items.filter(hasOwnPicture)) {
+      const key = workKey(event.title);
+      if (used.has(key)) continue;
+      used.add(key);
+      out.push(event);
+      if (out.length >= 12) break;
+    }
+    return out.length >= 3 ? out : [];
+  };
+  const musicRail = take(groupWorks(music));
+  const filmRail = take(groupWorks(films));
+  const kidsRail = take(groupWorks(kids));
+  const stageRail = take(groupWorks(stage));
+  const bookable = (place: (typeof restaurantSnapshot.places)[number]) => {
+    const book = bookingAction(place);
+    return (place.bookingProvider === "dineout" || place.bookingProvider === "noona") && book?.kind === "book" && restaurantPicture(place.image ?? committedRestaurant(place.id), place.name);
+  };
+  const localTables = restaurantSnapshot.places.filter((place) => bookable(place) && placeName(place.city) === placeName(area));
+  const tables = (localTables.length >= 3 ? localTables : restaurantSnapshot.places.filter((place) => bookable(place))).slice(0, 12);
+  const bySlug = new Map<string, EventSummary>();
+  for (const event of [...core, ...music, ...films, ...kids, ...stage]) bySlug.set(event.slug, event);
+
+  return (
+    <>
+      {musicRail.length ? (
+        <HomeRail title={en ? "Concerts" : "Tónleikar"} href="/tonlist" label="rail-tonleikar" seeAll={s.seeAll} lang={lang}>
+          {musicRail.map((event) => (
+            <li key={event.id} className="w-[240px] shrink-0 snap-start sm:w-[280px]">
+              <BleedCard event={event} lang={lang} now={now} sizes="(min-width: 640px) 280px, 240px" rail />
+            </li>
+          ))}
+        </HomeRail>
+      ) : null}
+      {filmRail.length ? (
+        <HomeRail title={en ? "At the cinema" : "Í bíó"} href="/bio" label="rail-bio" seeAll={s.seeAll} lang={lang}>
+          {filmRail.map((event) => (
+            <PosterTile key={event.id} event={event} lang={lang} now={now} />
+          ))}
+        </HomeRail>
+      ) : null}
+      {tables.length >= 3 ? (
+        <HomeRail title={en ? "Book a table tonight" : "Panta borð í kvöld"} href="/matur-og-drykkur" label="rail-bord" seeAll={s.seeAll} lang={lang}>
+          {tables.map((place) => {
+            const action = bookingAction(place);
+            const picture = restaurantPicture(place.image ?? committedRestaurant(place.id), `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`);
+            const slug = slugForRestaurant(place);
+            if (!picture) return null;
+            return (
+              <li key={place.id} className="w-[280px] shrink-0 snap-start">
+                <PlaceCard
+                  href={slug ? `/matur-og-drykkur/${slug}` : place.website}
+                  external={!slug}
+                  lang={lang}
+                  title={place.name}
+                  lines={[[place.city, place.cuisine ? cuisineLabel(place.cuisine.split(";")[0]!, lang) : null].filter(Boolean).join(" · ") || restaurantLine(place, lang)]}
+                  picture={picture}
+                  poster={{ category: "matur-og-drykkur", line: placeName(place.city) }}
+                  card="restaurant"
+                  sizes="260px"
+                  actions={
+                    action ? (
+                      <BookingButton action={action} lang={lang} placeName={place.name} provider={bookingProviderOf(place)} locationChoices={separateBookingLocations(place)} showProvider />
+                    ) : null
+                  }
+                />
               </li>
-            ))}
-          </HomeRail>
-        ) : null}
-
-        {filmRail.length ? (
-          <HomeRail title={en ? "At the cinema" : "Í bíó"} href="/bio" label="rail-bio" seeAll={s.seeAll} lang={lang}>
-            {filmRail.slice(0, 12).map((event) => (
-              <PosterTile key={event.id} event={event} lang={lang} now={now} />
-            ))}
-          </HomeRail>
-        ) : null}
-
-        {tables.length >= 3 ? (
-          <HomeRail title={en ? "Book a table tonight" : "Panta borð í kvöld"} href="/matur-og-drykkur" label="rail-bord" seeAll={s.seeAll} lang={lang}>
-            {tables.map((place) => {
-              const action = bookingAction(place);
-              const picture = restaurantPicture(place.image ?? committedRestaurant(place.id), `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`);
-              const slug = slugForRestaurant(place);
-              if (!picture) return null;
+            );
+          })}
+        </HomeRail>
+      ) : null}
+      {kidsRail.length ? (
+        <HomeRail title={en ? "For kids" : "Fyrir börn"} href="/fyrir-born" label="rail-born" seeAll={s.seeAll} lang={lang}>
+          {kidsRail.map((event) => (
+            <li key={event.id} className="w-[240px] shrink-0 snap-start">
+              <BleedCard event={event} lang={lang} now={now} sizes="240px" rail />
+            </li>
+          ))}
+        </HomeRail>
+      ) : null}
+      {stageRail.length ? (
+        <HomeRail title={en ? "Theatre and comedy" : "Leikhús og uppistand"} href="/leikhus" label="rail-leikhus" seeAll={s.seeAll} lang={lang}>
+          {stageRail.map((event) => (
+            <li key={event.id} className="w-[240px] shrink-0 snap-start">
+              <BleedCard event={event} lang={lang} now={now} sizes="240px" rail />
+            </li>
+          ))}
+        </HomeRail>
+      ) : null}
+      {plans.length ? (
+        <section className="mt-10 mb-4" aria-labelledby="hugmyndir">
+          <div className="mb-4 flex items-end justify-between gap-4">
+            <h2 id="hugmyndir" className="plakat text-2xl sm:text-3xl">
+              {en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
+            </h2>
+            <Link href="/hugmyndir" className="inline-flex h-12 shrink-0 items-center text-sm font-semibold">
+              {s.seeAll} →
+            </Link>
+          </div>
+          <ol className="grid gap-6 min-[820px]:grid-cols-3">
+            {plans.map((plan) => {
+              const event = plan.steps.find((step) => step.kind === "event");
+              const slug = event?.href.match(/\/vidburdir\/([^/?#]+)/)?.[1];
               return (
-                <li key={place.id} className="w-[280px] shrink-0 snap-start">
-                  <PlaceCard
-                    href={slug ? `/matur-og-drykkur/${slug}` : place.website}
-                    external={!slug}
-                    lang={lang}
-                    title={place.name}
-                    lines={[[place.city, place.cuisine ? cuisineLabel(place.cuisine.split(";")[0]!, lang) : null].filter(Boolean).join(" · ") || restaurantLine(place, lang)]}
-                    picture={picture}
-                    poster={{ category: "matur-og-drykkur", line: placeName(place.city) }}
-                    card="restaurant"
-                    sizes="260px"
-                    actions={
-                      action ? (
-                        <BookingButton
-                          action={action}
-                          lang={lang}
-                          placeName={place.name}
-                          provider={bookingProviderOf(place)}
-                          locationChoices={separateBookingLocations(place)}
-                          showProvider
-                        />
-                      ) : null
-                    }
-                  />
+                <li key={plan.id}>
+                  <PlanCard plan={plan} lang={lang} heading="h3" eventPicture={slug ? bySlug.get(slug)?.picture ?? null : null} />
                 </li>
               );
             })}
-          </HomeRail>
-        ) : null}
-
-        {kidsRail.length ? (
-          <HomeRail title={en ? "For kids" : "Fyrir börn"} href="/fyrir-born" label="rail-born" seeAll={s.seeAll} lang={lang}>
-            {kidsRail.slice(0, 12).map((event) => (
-              <li key={event.id} className="w-[240px] shrink-0 snap-start">
-                <BleedCard event={event} lang={lang} now={now} sizes="240px" rail />
-              </li>
-            ))}
-          </HomeRail>
-        ) : null}
-
-        {stageRail.length ? (
-          <HomeRail title={en ? "Theatre and comedy" : "Leikhús og uppistand"} href="/leikhus" label="rail-leikhus" seeAll={s.seeAll} lang={lang}>
-            {stageRail.slice(0, 12).map((event) => (
-              <li key={event.id} className="w-[240px] shrink-0 snap-start">
-                <BleedCard event={event} lang={lang} now={now} sizes="240px" rail />
-              </li>
-            ))}
-          </HomeRail>
-        ) : null}
-
-        {plans.length ? (
-          <section className="mt-10 mb-4" aria-labelledby="hugmyndir">
-            <div className="mb-4 flex items-end justify-between gap-4">
-              <h2 id="hugmyndir" className="plakat text-2xl sm:text-3xl">
-                {en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
-              </h2>
-              <Link href="/hugmyndir" className="inline-flex h-12 shrink-0 items-center text-sm font-semibold">
-                {s.seeAll} →
-              </Link>
-            </div>
-            <ol className="grid gap-6 min-[820px]:grid-cols-3">
-              {plans.map((plan) => {
-                const event = plan.steps.find((step) => step.kind === "event");
-                const slug = event?.href.match(/\/vidburdir\/([^/?#]+)/)?.[1];
-                return (
-                  <li key={plan.id}>
-                    <PlanCard plan={plan} lang={lang} heading="h3" eventPicture={slug ? bySlug.get(slug)?.picture ?? null : null} />
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        ) : null}
-      </Container>
-      </Suspense>
+          </ol>
+        </section>
+      ) : null}
     </>
   );
 }
