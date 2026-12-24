@@ -111,7 +111,8 @@ export async function loadWeatherSnapshot(opts: {
     auroraXml = fixtureAurora(fixture);
     noaaJson = readFixture("noaa-kp.json");
   } else {
-    [forecastXml, auroraXml] = await Promise.all([fetchForecastXml(stationId, opts.lang), fetchAuroraXml(opts.lang)]);
+    // One cached forecast per station. Mood reads both Icelandic and English weather words.
+    [forecastXml, auroraXml] = await Promise.all([fetchForecastXml(stationId, "is"), fetchAuroraXml("is")]);
     noaaJson = null;
   }
 
