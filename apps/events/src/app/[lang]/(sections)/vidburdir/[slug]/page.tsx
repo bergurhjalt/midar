@@ -111,7 +111,9 @@ function OccurrenceRow({ o, eventId, mainVenue, now, lang }: { o: Occurrence; ev
           <time dateTime={o.startsAt.toISOString()}>
             {formatWeekdayDate(o.startsAt, lang)}
           </time>
-          {o.allDay ? null : (
+          {o.allDay ? (
+            <span className="eyebrow ml-2 text-ink-2">{lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST"}</span>
+          ) : (
             <span className="eyebrow ml-2 text-ink-2">
               {s.at} {formatTime(o.startsAt, lang)}
             </span>
@@ -150,7 +152,7 @@ function jsonLdFor(ev: EventDetail, now: number, lang: Lang) {
     image: absoluteImage(image),
     url: absoluteUrl(localize(`/vidburdir/${event.slug}`, lang)),
     inLanguage: lang,
-    startDate: isoOffset(o.startsAt),
+    startDate: o.allDay ? o.startsAt.toISOString().slice(0, 10) : isoOffset(o.startsAt),
     endDate: isoOffset(o.endsAt),
     eventStatus: `https://schema.org/${o.status === "postponed" ? "EventPostponed" : "EventScheduled"}`,
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
@@ -213,7 +215,7 @@ function MatchHero({ ev, lang }: { ev: EventDetail; lang: Lang }) {
           ) : next ? (
             <>
               <span className="eyebrow text-white/85">{formatLongDay(next.startsAt, lang)}</span>
-              <span className="plakat text-5xl tabular-nums @xl:text-7xl">{next.allDay ? "–" : formatTime(next.startsAt, lang)}</span>
+              <span className="plakat text-5xl tabular-nums @xl:text-7xl">{next.allDay ? (lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST") : formatTime(next.startsAt, lang)}</span>
             </>
           ) : null}
         </div>

@@ -77,7 +77,7 @@ export default async function FestivalPage({ params }: Props) {
           inLanguage: about?.lang,
           eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
           location: { "@type": "Place", name: "Reykjavík", address: { "@type": "PostalAddress", addressLocality: "Reykjavík", addressCountry: "IS" } },
-          subEvent: slots.slice(0, 50).map((x) => ({ "@type": "Event", name: x.title, startDate: isoOffset(x.startsAt), url: absoluteUrl(localize(`/vidburdir/${x.slug}`, lang)), location: { "@type": "Place", name: x.venueName } })),
+          subEvent: slots.slice(0, 50).map((x) => ({ "@type": "Event", name: x.title, startDate: x.allDay ? x.startsAt.toISOString().slice(0, 10) : isoOffset(x.startsAt), url: absoluteUrl(localize(`/vidburdir/${x.slug}`, lang)), location: { "@type": "Place", name: x.venueName } })),
         }}
       />
       <header className="poster relative mt-4 overflow-hidden rounded-sm border border-line bg-paper-2" style={{ background: f.picture?.dominant ?? undefined }}>
@@ -154,7 +154,7 @@ export default async function FestivalPage({ params }: Props) {
                     {v.items.map((x) => (
                       <li key={x.occurrenceId} className="flex gap-3 py-2.5">
                         <span className="eyebrow w-16 shrink-0 tabular-nums" style={{ color: textInk(ink) }}>
-                          {x.allDay ? (en ? "All day" : "Allan d.") : formatTime(x.startsAt, lang)}
+                          {x.allDay ? (en ? "Time TBC" : "Tími ÓSTAÐFEST") : formatTime(x.startsAt, lang)}
                         </span>
                         <span className="min-w-0">
                           <Link href={`/vidburdir/${x.slug}`} className="font-semibold leading-snug hover:underline">

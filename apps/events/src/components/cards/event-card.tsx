@@ -8,7 +8,7 @@ import { isLandscape, pictureCredit, type Picture } from "@/lib/images";
 import { groupListings } from "@/lib/group-listings";
 import { markSharedPictures } from "@/lib/images";
 import { isUntimed, showingsLabel, timesForDay } from "@/lib/showings";
-import { formatDayLabel, formatRange, formatTime, formatWhen } from "@/lib/time";
+import { formatDayLabel, formatRange, formatTime, formatWhen, timeTbc } from "@/lib/time";
 import type { EventSummary } from "@/server/data/events";
 import { Link } from "../lang";
 import { SaveButton } from "../saved";
@@ -85,7 +85,7 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
   const clock = times.filter((d) => !isUntimed(event, d));
   const when = day
     ? clock.length === 0
-      ? formatDayLabel(first, now, lang, untimed)
+      ? `${formatDayLabel(first, now, lang, untimed)} · ${timeTbc(lang)}`
       : `${formatDayLabel(first, now, lang, untimed)} ${s.at} ${clock.slice(0, 3).map((d) => formatTime(d, lang)).join(", ")}`
     : formatWhen(first, now, lang, untimed);
   const showingLine = showingsLabel(event, lang, day, now);
@@ -181,7 +181,7 @@ export function FilmCard({ event, lang, priority = false, className, sizes = "(m
             {title}
           </Link>
         </h3>
-        {!day ? <p className="text-xs font-semibold tabular-nums text-ink">{formatDayLabel(first, now, lang, times[0] ? isUntimed(event, first) : event.allDay)}</p> : null}
+        {!day ? <p className="text-xs font-semibold tabular-nums text-ink">{times[0] && isUntimed(event, first) ? timeTbc(lang) : formatDayLabel(first, now, lang, times[0] ? isUntimed(event, first) : event.allDay)}</p> : null}
         {placeLine(event) ? <p className="text-xs break-words text-ink-2">{placeLine(event)}</p> : null}
         {showingLine ? <p className="text-xs text-ink-2">{showingLine}</p> : null}
         {shown.length ? (
@@ -244,7 +244,7 @@ export function MatchCard({ event, lang, className, day, now }: CardProps) {
             ) : (
               <>
                 <span className="eyebrow text-ink-2">{formatDayLabel(first, now, lang, untimed)}</span>
-                <span className="plakat text-3xl tabular-nums sm:text-4xl">{untimed ? "–" : formatTime(first, lang)}</span>
+                <span className="plakat text-3xl tabular-nums sm:text-4xl">{untimed ? (lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST") : formatTime(first, lang)}</span>
               </>
             )}
             {played ? <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">{s.sports.finished}</span> : null}

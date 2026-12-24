@@ -59,7 +59,7 @@ function groupByVenue(items: EventSummary[], lang: Lang): MapPoint[] {
   const byVenue = new Map<string, MapPoint>();
   for (const e of items) {
     if (e.lat == null || e.lng == null || !e.venueSlug) continue;
-    const line = e.allDay ? eventTitle(e, lang) : `${eventTitle(e, lang)} · ${formatTime(e.nextStart, lang)}`;
+    const line = e.allDay ? `${eventTitle(e, lang)} · ${lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST"}` : `${eventTitle(e, lang)} · ${formatTime(e.nextStart, lang)}`;
     const p = byVenue.get(e.venueSlug);
     if (p) {
       if (p.lines && p.lines.length < 5) p.lines.push(line);

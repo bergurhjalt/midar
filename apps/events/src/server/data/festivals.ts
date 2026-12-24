@@ -4,6 +4,7 @@ import { festivals, getDb, type Festival } from "@midar/db";
 import { asc, eq, getTableColumns, sql } from "drizzle-orm";
 import { pictureFrom, type Picture } from "@/lib/images";
 import { hideSeedEvents } from "@/lib/seed";
+import { startTimeUnconfirmed } from "@/lib/time";
 
 export type FestivalSummary = Festival & { eventCount: number; picture: Picture | null };
 
@@ -90,7 +91,7 @@ export async function getFestival(slug: string) {
       occurrenceId: x.occurrence_id,
       startsAt: new Date(x.starts_at),
       endsAt: x.ends_at ? new Date(x.ends_at) : null,
-      allDay: x.all_day === true,
+      allDay: startTimeUnconfirmed(new Date(x.starts_at), x.all_day === true, x.ends_at ? new Date(x.ends_at) : null),
       eventId: x.event_id,
       slug: x.slug,
       title: x.title,

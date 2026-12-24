@@ -200,6 +200,10 @@ html:has([data-restaurant-bar]) footer {
   padding-bottom: calc(3.5rem + var(--book-bar-h) + 1.5rem + env(safe-area-inset-bottom));
 }
 
+html:has([data-plan-bar]) footer {
+  padding-bottom: calc(3.5rem + 4.5rem + env(safe-area-inset-bottom));
+}
+
 body {
   background: var(--paper);
   color: var(--ink);

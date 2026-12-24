@@ -2,7 +2,7 @@ import { categoryDef } from "@/lib/categories";
 import { formatKr, formatPrice } from "@/lib/format";
 import { eventTitle, t, type Lang } from "@/lib/i18n";
 import { filePicture, isLandscape, pictureCredit, type Picture } from "@/lib/images";
-import { formatTime, formatWhen } from "@/lib/time";
+import { formatTime, formatWhen, timeTbc } from "@/lib/time";
 import { formatPlace } from "@/lib/place-name";
 import type { EventSummary } from "@/server/data/events";
 import { Link } from "./lang";
@@ -24,7 +24,7 @@ export function statedPrice(event: Pick<EventSummary, "priceMin" | "priceMax">, 
 }
 
 function whenChip(event: EventSummary, lang: Lang): string {
-  if (event.allDay) return t(lang).today;
+  if (event.allDay) return timeTbc(lang);
   return formatTime(event.nextStart, lang);
 }
 
