@@ -9,16 +9,18 @@ import "./globals.css";
 // Plakat type (DESIGN.md §1): Archivo on the width axis for posters, Instrument Sans for text,
 // Instrument Serif italic for dates and accents. Every Icelandic letter (á ð é í ó ú ý þ æ ö) is in
 // the latin subset (U+00C0-00FF), so latin-ext is not loaded: three fewer font files before the first picture.
-// All three faces are above the fold on the home (dateline, search and tabs, mosaic titles), so all three stay preloaded.
+// The body face stays preloaded. The display and date faces still load with font-display: swap,
+// but they are not preloaded: on a phone those two files were competing with the home hero picture.
 const display = Archivo({
   subsets: ["latin"],
   variable: "--ff-display",
   display: "swap",
   weight: "variable",
   axes: ["wdth"],
+  preload: false,
 });
 const text = Instrument_Sans({ subsets: ["latin"], variable: "--ff-text", display: "swap", weight: "variable" });
-const serif = Instrument_Serif({ subsets: ["latin"], variable: "--ff-serif", display: "swap", weight: "400", style: "italic" });
+const serif = Instrument_Serif({ subsets: ["latin"], variable: "--ff-serif", display: "swap", weight: "400", style: "italic", preload: false });
 
 /** Defaults in the request's language. Unknown paths (the 404) render here, outside app/[lang]. */
 export async function generateMetadata(): Promise<Metadata> {
