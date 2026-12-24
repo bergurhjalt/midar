@@ -9,7 +9,7 @@ import "./globals.css";
 // Plakat type (DESIGN.md §1): Archivo on the width axis for posters, Instrument Sans for text,
 // Instrument Serif italic for dates and accents. Every Icelandic letter (á ð é í ó ú ý þ æ ö) is in
 // the latin subset (U+00C0-00FF), so latin-ext is not loaded: three fewer font files before the first picture.
-// Instrument Sans and Instrument Serif stay preloaded. Archivo is the mosaic title face and loads without a preload so it does not share the LCP image download.
+// Faces use font-display: swap and are not preloaded, so the LCP image is not sharing the first download window with three font files.
 const display = Archivo({
   subsets: ["latin"],
   variable: "--ff-display",
@@ -20,8 +20,8 @@ const display = Archivo({
   // The hero picture is the LCP element; the face still loads with font-display: swap.
   preload: false,
 });
-const text = Instrument_Sans({ subsets: ["latin"], variable: "--ff-text", display: "swap", weight: "variable" });
-const serif = Instrument_Serif({ subsets: ["latin"], variable: "--ff-serif", display: "swap", weight: "400", style: "italic" });
+const text = Instrument_Sans({ subsets: ["latin"], variable: "--ff-text", display: "swap", weight: "variable", preload: false });
+const serif = Instrument_Serif({ subsets: ["latin"], variable: "--ff-serif", display: "swap", weight: "400", style: "italic", preload: false });
 
 /** Defaults in the request's language. Unknown paths (the 404) render here, outside app/[lang]. */
 export async function generateMetadata(): Promise<Metadata> {
