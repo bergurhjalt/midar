@@ -15,6 +15,8 @@ import { listRegions } from "@/server/data/places";
 
 export const revalidate = 300;
 
+const INTRO_FONT = "/fonts/instrument-sans-latin.woff2";
+
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const TITLE = {
@@ -89,14 +91,16 @@ export default async function LastChancePage({ params, searchParams }: Props) {
     : null;
   const lcp = leadSame ? imgAttrs(leadSame, 480) : null;
   const sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
+  preload(INTRO_FONT, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
   if (lcp) preload(lcp.src, { as: "image", fetchPriority: "high", imageSrcSet: lcp.srcSet, imageSizes: sizes });
 
   return (
     <Container className="pb-16 sm:pb-8">
       <UsageBeacon kind="last_chance_view" subject="" />
+      <link rel="preload" as="font" type="font/woff2" href={INTRO_FONT} crossOrigin="anonymous" />
       {lcp ? <link rel="preload" as="image" href={lcp.src} imageSrcSet={lcp.srcSet} imageSizes={sizes} fetchPriority="high" /> : null}
       <link rel="preconnect" href="https://drf0ac4rmxopl6ny.public.blob.vercel-storage.com" />
-      <PageTitle lang={lang} sub={INTRO[lang]}>
+      <PageTitle lang={lang} sub={INTRO[lang]} subClassName="intro-lcp">
         {en ? "Last chance" : "Síðasti séns"}
       </PageTitle>
       <div className="mb-2">
@@ -104,11 +108,11 @@ export default async function LastChancePage({ params, searchParams }: Props) {
       </div>
       {regions.length ? (
         <ChipRow label={en ? "Area" : "Svæði"}>
-          <Chip href={href({ svaedi: "" })} active={!region}>
+          <Chip href={href({ svaedi: "" })} active={!region} prefetch={false}>
             {en ? "All of Iceland" : "Allt landið"}
           </Chip>
           {regions.map((item) => (
-            <Chip key={item.slug} href={href({ svaedi: item.slug })} active={region === item.slug}>
+            <Chip key={item.slug} href={href({ svaedi: item.slug })} active={region === item.slug} prefetch={false}>
               {item.name}
             </Chip>
           ))}
@@ -116,11 +120,11 @@ export default async function LastChancePage({ params, searchParams }: Props) {
       ) : null}
       {types.length ? (
         <ChipRow label={en ? "Type" : "Tegund"}>
-          <Chip href={href({ tegund: "" })} active={!type}>
+          <Chip href={href({ tegund: "" })} active={!type} prefetch={false}>
             {en ? "All" : "Allt"}
           </Chip>
           {types.map((key) => (
-            <Chip key={key} href={href({ tegund: key })} active={type === key}>
+            <Chip key={key} href={href({ tegund: key })} active={type === key} prefetch={false}>
               {typeLabel[key]}
             </Chip>
           ))}
@@ -129,7 +133,7 @@ export default async function LastChancePage({ params, searchParams }: Props) {
       {items.length ? (
         <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-4">
           {items.map((item, index) => (
-            <li key={item.key}>
+            <li key={item.key} className={index > 3 ? "[content-visibility:auto] [contain-intrinsic-size:auto_18rem]" : undefined}>
               <LastChanceCard item={item} lang={lang} priority={index < 2} />
             </li>
           ))}
