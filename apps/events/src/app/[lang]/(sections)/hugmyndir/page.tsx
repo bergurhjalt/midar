@@ -7,7 +7,7 @@ import { ChipRow } from "@/components/chip-row";
 import { Container, PageTitle } from "@/components/ui";
 import { dateQueryString, parseDateQuery, walkLabel, type DateQuery } from "@/lib/date-plan";
 import { formatPrice } from "@/lib/format";
-import { toLang, type Lang } from "@/lib/i18n";
+import { toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 import { formatTime } from "@/lib/time";
 import { venueInPhrase } from "@/lib/venue-case";

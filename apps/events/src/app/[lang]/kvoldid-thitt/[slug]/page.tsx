@@ -25,6 +25,7 @@ import { loadEveningPlan } from "@/server/evening-plan";
 import { listEventSlugs } from "@/server/data/events";
 import { goneUrls } from "@/server/link-check";
 
+export const dynamic = "force-static";
 export const revalidate = 300;
 export const dynamicParams = true;
 

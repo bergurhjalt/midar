@@ -269,7 +269,7 @@ export function bookingMatchesPlace(name: string, bookingUrl: string | null | un
   try {
     slug = decodeURIComponent(rawSlug);
   } catch {
-    slug = rawSlug;
+    // Keep the raw path segment when it is not valid percent-encoding.
   }
   const book = foldSlug(slug.replace(/-/g, " "));
   if (!book || book === "restaurant" || book === "book" || book === "panta") return false;

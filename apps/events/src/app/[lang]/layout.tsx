@@ -9,7 +9,9 @@ import { isLang, LANGS, t, toLang } from "@/lib/i18n";
 import { SITE_DEFAULTS, SITE_NAME } from "@/lib/site";
 
 // Only /is (internal, via the proxy rewrite) and /en exist; anything else is a 404.
-export const dynamicParams = false;
+// dynamicParams stays true so a plan slug that was not built yet can be generated on demand.
+// An unknown language still calls notFound() below.
+export const dynamicParams = true;
 export function generateStaticParams() {
   return LANGS.map((lang) => ({ lang }));
 }

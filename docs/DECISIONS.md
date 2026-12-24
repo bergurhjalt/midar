@@ -476,7 +476,7 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Afturkallanlegt:** Já.
 
 ### 2026-12-24: Default evening plans are cached, swap URLs are not crawled
-- **Ákvörðun:** `/kvoldid-thitt/[slug]` and `/en/your-evening/[slug]` do not read the query string. They revalidate every 300 seconds and prerender upcoming event slugs. A request with `matur`, `eftir`, `syning`, `byrjar` or `dagur` is rewritten to a dynamic page so the shared URL still works. `robots.txt` disallows `/*?*matur=` and `/*?*eftir=`.
+- **Ákvörðun:** `/kvoldid-thitt/[slug]` and `/en/your-evening/[slug]` do not read the query string. They are force-static, revalidate every 300 seconds, and prerender upcoming event slugs. The language layout allows a slug that was not built yet to be generated on the first visit and then cached. An unknown language still answers 404. A request with `matur`, `eftir`, `syning`, `byrjar` or `dagur` is rewritten to a dynamic page so the shared URL still works. `robots.txt` disallows `/*?*matur=` and `/*?*eftir=`. A static English plan cannot read `x-midar-lang`, so the early theme script sets `<html lang="en">` from the path.
 - **Ástæða:** Each plan view was a fresh function, and crawlers can mint endless swap URLs. Preview checks stay to a small sample.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
