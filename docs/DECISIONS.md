@@ -666,3 +666,27 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ástæða:** Production og preview deila einu `DATABASE_URL`, og 0011 og 0012 höfðu ekki verið keyrðar handvirkt.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
+
+### 2026-12-24: Síðasti séns window is 7 days
+- **Ákvörðun:** `/sidasti-sens` and `/en/last-chance` list exhibitions, final showings and films whose end falls from today through today plus 7 days, inclusive, in Atlantic/Reykjavik. Day 8 is out. A missing `range_end` keeps an exhibition off the list.
+- **Ástæða:** A week is long enough to act and short enough that the list stays a last chance, not a general programme.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Næstum uppselt only when a source states it
+- **Ákvörðun:** "Næstum uppselt" / "Almost sold out" appears only when a source field or text states it, for example "fáir miðar eftir" or "almost sold out". Sold out, popularity and saves are not used as a stand-in. No current source states it, so the rule is ready and the list stays empty under that reason.
+- **Ástæða:** Inferring scarcity would invent a fact the ticket seller did not publish.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Film last week only when cinema data reaches past the last showing
+- **Ákvörðun:** A film is in its last week only when its latest listed showing is within 7 days and every cinema that lists it has schedule data at least 7 days beyond that showing. If the horizon check cannot be met, the film is left out.
+- **Ástæða:** Cinema adapters read 14 days ahead. A missing later showing is only real when the cinema schedule itself reaches further.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Sold out items are not listed as last chance
+- **Ákvörðun:** An event or film whose remaining showings are sold out stays off Síðasti séns. Sold out cards keep the existing Uppselt ribbon on the rest of the site.
+- **Ástæða:** Last chance is for something a visitor can still attend. Sold out is a different state.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.

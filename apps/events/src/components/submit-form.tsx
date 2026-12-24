@@ -161,7 +161,7 @@ export function SubmitForm({ categories }: { categories: { slug: string; name: s
   }
   const bad = (name: string) => (state.errors?.includes(name) ? true : undefined);
   return (
-    <form action={action} className="flex flex-col gap-8">
+    <form action={action} encType="multipart/form-data" className="flex flex-col gap-8">
       <input type="hidden" name="lang" value={lang} />
       <div aria-hidden className="absolute -left-[9999px] size-px overflow-hidden">
         <label>

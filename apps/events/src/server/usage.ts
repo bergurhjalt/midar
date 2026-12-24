@@ -2,7 +2,7 @@ import "server-only";
 import { getDb, usageCounters } from "@midar/db";
 import { sql } from "drizzle-orm";
 
-export const USAGE_KINDS = ["plan_open", "plan_swap", "plan_share", "plan_calendar", "aurora_banner_view", "aurora_spot_click", "weather_line_view"] as const;
+export const USAGE_KINDS = ["plan_open", "plan_swap", "plan_share", "plan_calendar", "aurora_banner_view", "aurora_spot_click", "weather_line_view", "last_chance_view", "last_chance_click"] as const;
 export type UsageKind = (typeof USAGE_KINDS)[number];
 
 const EMPTY_TOTALS = { today: [], last7: [], last30: [], byDay: [] };

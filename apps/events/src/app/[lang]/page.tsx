@@ -33,8 +33,10 @@ import { slugForRestaurant } from "@/lib/restaurant-slug";
 import { placeHomeItems } from "@/lib/tonight";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
 import { orderByMood, settingOf, warmUpPlaces, type Mood } from "@/lib/weather";
+import { LastChanceCard } from "@/components/last-chance-card";
 import { loadEveningPlans } from "@/server/date-plan";
 import { listEvents, listTonight, type EventSummary } from "@/server/data/events";
+import { listLastChance } from "@/server/data/last-chance";
 import { listRegions } from "@/server/data/places";
 import { loadWeatherSnapshot } from "@/server/weather";
 
@@ -187,6 +189,7 @@ export default async function HomePage({ params, searchParams }: Props) {
     mood: weather.mood,
     core: [...today, ...tonight, ...tomorrow, ...weekend],
     usedKeys: columns.flatMap((col) => col.items.map((event) => workKey(event.title))).concat(mosaic.map((event) => workKey(event.title))),
+    region: filters.region,
   });
   const viewClass = "inline-flex size-12 items-center justify-center rounded-md aria-[current=true]:bg-ink aria-[current=true]:text-paper";
   const viewToggle = (
@@ -351,6 +354,7 @@ async function HomeRails({
   mood,
   core,
   usedKeys,
+  region,
 }: {
   lang: Lang;
   area: string;
@@ -359,16 +363,18 @@ async function HomeRails({
   mood: Mood | null;
   core: EventSummary[];
   usedKeys: string[];
+  region?: string;
 }) {
   const en = lang === "en";
   const s = t(lang);
-  const [rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansRaw] = await Promise.all([
+  const [rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansRaw, lastChance] = await Promise.all([
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "tonlist", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kinds: ["film"], when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kids: true, when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "leikhus", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "uppistand", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     homePlans(area, now.getTime()),
+    dinner ? Promise.resolve([]) : listLastChance({ now, region }),
   ]);
   const plans = orderByMood(plansRaw, mood, (plan) => settingOf({ categorySlug: plan.categorySlug, title: plan.eventTitle }));
   const marked = new Map(markSharedPictures([...new Map([...core, ...rawMusic, ...rawFilms, ...rawKids, ...rawTheatre, ...rawComedy].map((e) => [e.id, e])).values()], (e) => workKey(e.title)).map((e) => [e.id, e]));
@@ -393,6 +399,15 @@ async function HomeRails({
   const filmRail = take(groupWorks(films));
   const kidsRail = take(groupWorks(kids));
   const stageRail = take(groupWorks(stage));
+  const shownTitles = new Set(usedKeys);
+  for (const event of [...musicRail, ...filmRail, ...kidsRail, ...stageRail]) shownTitles.add(workKey(event.title));
+  for (const plan of plans) shownTitles.add(workKey(plan.eventTitle));
+  const lastChanceRail = lastChance.filter((item) => {
+    const key = workKey(item.event.title);
+    if (shownTitles.has(key)) return false;
+    shownTitles.add(key);
+    return true;
+  }).slice(0, 12);
   const bookable = (place: (typeof restaurantSnapshot.places)[number]) => {
     const book = bookingAction(place);
     return (place.bookingProvider === "dineout" || place.bookingProvider === "noona") && book?.kind === "book" && restaurantPicture(place.image ?? committedRestaurant(place.id), place.name);
@@ -464,6 +479,15 @@ async function HomeRails({
           {stageRail.map((event) => (
             <li key={event.id} className="w-[240px] shrink-0 snap-start">
               <BleedCard event={event} lang={lang} now={now} sizes="240px" rail />
+            </li>
+          ))}
+        </HomeRail>
+      ) : null}
+      {lastChanceRail.length ? (
+        <HomeRail title={en ? "Last chance" : "Síðasti séns"} href="/sidasti-sens" label="rail-sidasti-sens" seeAll={s.seeAll} lang={lang}>
+          {lastChanceRail.map((item) => (
+            <li key={item.key} className="w-[240px] shrink-0 snap-start">
+              <LastChanceCard item={item} lang={lang} rail />
             </li>
           ))}
         </HomeRail>
