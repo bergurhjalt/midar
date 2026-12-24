@@ -88,7 +88,7 @@ export function BleedCard({
   return (
     <article data-card="event" className={cn("group relative flex flex-col justify-end rounded-md bg-ink", rail ? "aspect-[4/3] overflow-hidden" : "overflow-clip", className)}>
       {photo ? (
-        <StoredImage picture={event.picture!} sizes={sizes} priority={priority} targetWidth={480} alt="" mark="event" />
+        <StoredImage picture={event.picture!} sizes={sizes} priority={priority} targetWidth={priority ? 960 : 480} alt="" mark="event" />
       ) : (
         <GeneratedPoster title={title} line={place} category={event.categorySlug} lang={lang} size={rail ? "card" : "hero"} clearTop />
       )}

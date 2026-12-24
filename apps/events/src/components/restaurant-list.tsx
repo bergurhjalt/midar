@@ -8,7 +8,7 @@ import { formatNumericDate } from "@/lib/format";
 import { formatOpeningHours } from "@/lib/opening-hours";
 import { committedRestaurant } from "@/lib/image-manifest";
 import { filePicture } from "@/lib/images";
-import { cuisineLabel, locationCount, restaurantLine, restaurantSnapshot, restaurantsByCity } from "@/lib/restaurants";
+import { cuisineLabel, restaurantLine, restaurantSnapshot, restaurantsByCity, separateBookingLocations } from "@/lib/restaurants";
 import { ChipRow } from "@/components/chip-row";
 import { placeName, rankAreas } from "@/lib/place-name";
 import { slugForRestaurant } from "@/lib/restaurant-slug";
@@ -100,7 +100,7 @@ export function RestaurantList({ lang, area, cuisine, all = false }: { lang: Lan
                             lang={lang}
                             placeName={place.name}
                             provider={bookingProviderOf(place)}
-                            locationCount={locationCount(place.street) ?? locationCount(place.city)}
+                            locationChoices={separateBookingLocations(place)}
                             showProvider
                           />
                         ) : null

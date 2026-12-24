@@ -6,6 +6,8 @@ import { ExternalLink } from "./external-link";
 import { LocationChooser } from "./location-chooser";
 import { buttonClass, cn } from "./ui";
 
+export type BookingChoice = { label: string; href: string };
+
 function visibleLabel(action: BookingAction, lang: Lang): string {
   return lang === "en" ? action.labelEn : action.labelIs;
 }
@@ -34,7 +36,7 @@ export function BookingButton({
   size = "md",
   placeName,
   provider = null,
-  locationCount = null,
+  locationChoices = null,
   showProvider = false,
 }: {
   action: BookingAction | null;
@@ -43,7 +45,8 @@ export function BookingButton({
   size?: "md" | "lg";
   placeName?: string;
   provider?: "dineout" | "noona" | null;
-  locationCount?: number | null;
+  /** Separate booking URLs. A location count alone does not open a chooser. */
+  locationChoices?: BookingChoice[] | null;
   showProvider?: boolean;
 }) {
   if (!action) return null;
@@ -60,10 +63,12 @@ export function BookingButton({
       <ExternalIcon aria-hidden className="size-4" strokeWidth={1.75} />
     );
   const providerLine = showProvider && action.kind === "book" ? bookingProviderLine(provider, lang) : null;
-  const multi = action.kind === "book" && (locationCount ?? 0) > 1 && placeName;
+  const choices = (locationChoices ?? []).filter((choice) => choice.href.startsWith("https://") && choice.label.trim());
+  const distinct = new Set(choices.map((choice) => choice.href));
+  const multi = action.kind === "book" && distinct.size > 1 && placeName;
 
   const control = multi ? (
-    <LocationChooser href={action.href} lang={lang} placeName={placeName} count={locationCount!} provider={bookingProviderName(provider)} size={size} className={className} ariaLabel={aria} />
+    <LocationChooser lang={lang} placeName={placeName} choices={choices} size={size} className={className} ariaLabel={aria} />
   ) : action.href.startsWith("http") ? (
     <ExternalLink href={action.href} lang={lang} newTab={action.kind === "book" || action.kind === "website"} className={classes} aria-label={aria}>
       {icon}

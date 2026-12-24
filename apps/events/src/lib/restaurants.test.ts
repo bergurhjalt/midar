@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { cuisineLabel, locationCount, restaurantLine, restaurantSnapshot } from "./restaurants";
+import { cuisineLabel, locationCount, restaurantLine, restaurantSnapshot, separateBookingLocations } from "./restaurants";
 import { placeName } from "./place-name";
 
 describe("restaurants", () => {
@@ -103,6 +103,20 @@ describe("restaurants", () => {
     assert.match(restaurantLine(guys!, "is"), /2 staðsetningar/);
     assert.match(restaurantLine(guys!, "en"), /2 locations/);
     assert.equal(restaurantLine(guys!, "en").includes("staðsetningar"), false);
+    assert.deepEqual(separateBookingLocations(guys!), []);
+    assert.deepEqual(
+      separateBookingLocations({
+        bookingLocations: [
+          { label: "Miðborg", href: "https://www.dineout.is/a" },
+          { label: "Miðborg aftur", href: "https://www.dineout.is/a" },
+          { label: "Hlíðar", href: "https://www.dineout.is/b" },
+        ],
+      }),
+      [
+        { label: "Miðborg", href: "https://www.dineout.is/a" },
+        { label: "Hlíðar", href: "https://www.dineout.is/b" },
+      ],
+    );
   });
 
   it("lists only places in Iceland", () => {

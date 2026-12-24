@@ -6,24 +6,20 @@ import type { Lang } from "@/lib/locale";
 import { buttonClass, cn } from "./ui";
 
 /**
- * A restaurant with more than one location shares one booking page in the stored data.
- * The chooser names the count, then opens that page. Individual addresses are not invented.
+ * Shown only when a listing stores a separate booking URL for each location.
+ * A shared URL skips this step: the count stays plain text beside the address.
  */
 export function LocationChooser({
-  href,
   lang,
   placeName,
-  count,
-  provider,
+  choices,
   size = "md",
   className,
   ariaLabel,
 }: {
-  href: string;
   lang: Lang;
   placeName: string;
-  count: number;
-  provider: string | null;
+  choices: { label: string; href: string }[];
   size?: "md" | "lg";
   className?: string;
   ariaLabel: string;
@@ -31,7 +27,6 @@ export function LocationChooser({
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const en = lang === "en";
-  const locations = en ? `${count} locations` : `${count} staðsetningar`;
   return (
     <>
       <button type="button" className={cn(buttonClass("book", size), "min-w-[136px] px-5", className)} aria-haspopup="dialog" aria-label={ariaLabel} onClick={() => dialog.current?.showModal()}>
@@ -40,23 +35,22 @@ export function LocationChooser({
       </button>
       <dialog ref={dialog} aria-labelledby={titleId} className="w-[min(100%-2rem,24rem)] rounded-md border border-line bg-paper p-6 text-ink shadow-none backdrop:bg-overlay">
         <h2 id={titleId} className="display text-[22px] leading-[26px]">
-          {en ? "Choose a location" : "Veldu staðsetningu"}
+          {en ? `Choose a location at ${placeName}` : `Veldu staðsetningu hjá ${placeName}`}
         </h2>
-        <p className="mt-3 text-sm leading-5 text-ink-2">
-          {en
-            ? `${placeName} has ${locations}. The listing does not name each address. The booking page${provider ? ` on ${provider}` : ""} shows the locations.`
-            : `${placeName} er með ${locations}. Listinn nefnir ekki hvert heimilisfang. Bókunarsíðan${provider ? ` hjá ${provider}` : ""} sýnir staðsetningarnar.`}
-        </p>
-        <div className="mt-5 flex flex-col gap-2">
-          <a href={href} target="_blank" rel="noopener noreferrer" className={cn(buttonClass("book", "lg"), "w-full")}>
-            <CalendarCheck aria-hidden className="size-5" strokeWidth={1.75} />
-            {en ? "Book a table" : "Panta borð"}
-            <span className="sr-only"> {en ? "(opens in a new tab)" : "(opnast í nýjum flipa)"}</span>
-          </a>
-          <button type="button" className={cn(buttonClass("call", "md"), "w-full")} onClick={() => dialog.current?.close()}>
-            {en ? "Close" : "Loka"}
-          </button>
-        </div>
+        <ul className="mt-4 flex flex-col gap-2">
+          {choices.map((choice) => (
+            <li key={choice.href}>
+              <a href={choice.href} target="_blank" rel="noopener noreferrer" className={cn(buttonClass("book", "md"), "w-full")}>
+                <CalendarCheck aria-hidden className="size-5" strokeWidth={1.75} />
+                {choice.label}
+                <span className="sr-only"> {en ? "(opens in a new tab)" : "(opnast í nýjum flipa)"}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className={cn(buttonClass("call", "md"), "mt-3 w-full")} onClick={() => dialog.current?.close()}>
+          {en ? "Close" : "Loka"}
+        </button>
       </dialog>
     </>
   );

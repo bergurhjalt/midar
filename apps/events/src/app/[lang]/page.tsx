@@ -16,7 +16,8 @@ import { SearchForm } from "@/components/site-chrome";
 import { Container, EmptyState } from "@/components/ui";
 import { bookingAction, bookingProviderOf } from "@/lib/booking";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
-import { markSharedPictures } from "@/lib/images";
+import { imgAttrs, markSharedPictures } from "@/lib/images";
+import { preload } from "react-dom";
 import { parsePageParams, toPageParams, type EventFilters, type PageView } from "@/lib/filters";
 import { groupListings, groupWorks, isStage, workKey } from "@/lib/group-listings";
 import { applyIntent, parseIntent } from "@/lib/intent";
@@ -26,7 +27,7 @@ import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { localize } from "@/lib/i18n";
 import { placeName } from "@/lib/place-name";
 import { committedRestaurant } from "@/lib/image-manifest";
-import { cuisineLabel, locationCount, restaurantLine, restaurantSnapshot } from "@/lib/restaurants";
+import { cuisineLabel, restaurantLine, restaurantSnapshot, separateBookingLocations } from "@/lib/restaurants";
 import { slugForRestaurant } from "@/lib/restaurant-slug";
 import { placeHomeItems } from "@/lib/tonight";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
@@ -130,6 +131,7 @@ export default async function HomePage({ params, searchParams }: Props) {
   const when: WhenKey = explicitWhen ?? (WHEN.find((key) => countFor(key) > 0) ?? "idag");
   filters.when = when;
   const featured = when === "ikvold" ? tonight : when === "helgin" ? weekend : today;
+  const heroSizes = "(min-width: 1440px) 720px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
   const stage = [...theatre, ...comedy].filter(isStage).sort((a, b) => a.nextStart.getTime() - b.nextStart.getTime());
   const placed = placeHomeItems({
     keyOf: (event) => workKey(event.title),
@@ -143,6 +145,9 @@ export default async function HomePage({ params, searchParams }: Props) {
   const layout = placed.wide;
   const mosaic = layout.mosaic;
   const [hero, ...rest] = mosaic;
+  // Start the LCP image from the document head. On the preview the hero tag sits ~39 KB into a streamed page, and Lighthouse mobile counted 1.3 to 2.1 s of resource-load delay before that request started.
+  const lcp = hero?.picture && !hero.picture.fromVenue ? imgAttrs(hero.picture, 960) : null;
+  if (lcp) preload(lcp.src, { as: "image", fetchPriority: "high", imageSrcSet: lcp.srcSet, imageSizes: heroSizes });
   const columns = [
     { key: "ikvold", title: en ? "Tonight" : "Í kvöld", href: "/vidburdir?hvenaer=ikvold", items: layout.tonight },
     { key: "amorgun", title: en ? "Tomorrow" : "Á morgun", href: "/vidburdir?hvenaer=amorgun", items: layout.tomorrow },
@@ -185,6 +190,7 @@ export default async function HomePage({ params, searchParams }: Props) {
     <>
       {/* Marks the home for CSS: the header search hides itself here (globals.css), decided on the server. */}
       <span data-home hidden />
+      {lcp ? <link rel="preload" as="image" href={lcp.src} imageSrcSet={lcp.srcSet} imageSizes={heroSizes} fetchPriority="high" /> : null}
       <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: absoluteUrl(localize("/", lang)), inLanguage: lang }} />
       <Suspense fallback={null}>
       <Container className="pt-3 pb-2">
@@ -228,7 +234,7 @@ export default async function HomePage({ params, searchParams }: Props) {
           </div>
         ) : hero ? (
           <div className="mt-2 flex flex-col gap-2 min-[1440px]:grid min-[1440px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <BleedCard event={hero} lang={lang} now={now} priority large heading="h2" sizes="(min-width: 1440px) 720px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)" className="aspect-[4/3] min-[820px]:aspect-[16/9] min-[1440px]:aspect-auto min-[1440px]:h-full min-[1440px]:min-h-[440px]" />
+            <BleedCard event={hero} lang={lang} now={now} priority large heading="h2" sizes={heroSizes} className="aspect-[4/3] min-[820px]:aspect-[16/9] min-[1440px]:aspect-auto min-[1440px]:h-full min-[1440px]:min-h-[440px]" />
             {rest.length ? (
               <div className="min-[1440px]:h-full">
                 {/* One list for every width (unique heading ids): a swipe row under 820 px, two cards at 820, a 2 × 2 grid from 1440. */}
@@ -348,7 +354,7 @@ export default async function HomePage({ params, searchParams }: Props) {
                           lang={lang}
                           placeName={place.name}
                           provider={bookingProviderOf(place)}
-                          locationCount={locationCount(place.street) ?? locationCount(place.city)}
+                          locationChoices={separateBookingLocations(place)}
                           showProvider
                         />
                       ) : null

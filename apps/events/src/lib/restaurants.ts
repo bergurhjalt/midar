@@ -24,6 +24,8 @@ export type Restaurant = {
   imageSource?: string | null;
   lat: number | null;
   lon: number | null;
+  /** Separate booking pages, only when each location has its own stored URL. */
+  bookingLocations?: { label: string; href: string }[] | null;
 };
 
 type BookingPlace = {
@@ -237,6 +239,20 @@ export function locationCount(value: string | null | undefined): number | null {
 export function locationCountLabel(count: number, lang: Lang): string {
   if (lang === "en") return `${count} ${count === 1 ? "location" : "locations"}`;
   return `${count} ${count === 1 ? "staðsetning" : "staðsetningar"}`;
+}
+
+/** Distinct https booking pages for separate locations. A shared URL is not a choice. */
+export function separateBookingLocations(place: Pick<Restaurant, "bookingLocations">): { label: string; href: string }[] {
+  const seen = new Set<string>();
+  const rows: { label: string; href: string }[] = [];
+  for (const row of place.bookingLocations ?? []) {
+    const href = row.href?.trim();
+    const label = row.label?.trim();
+    if (!href?.startsWith("https://") || !label || seen.has(href)) continue;
+    seen.add(href);
+    rows.push({ label, href });
+  }
+  return rows.length > 1 ? rows : [];
 }
 
 /** One line from facts the listing actually contains. A known postcode sits between the street and the town. */

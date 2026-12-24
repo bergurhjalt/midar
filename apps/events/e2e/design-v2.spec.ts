@@ -21,6 +21,9 @@ test("the sticky booking bar does not cover the last section at 390 px", async (
   const bar = page.getByRole("region", { name: /Borðapöntun hjá 2Guys/ });
   await expect(bar).toBeVisible();
   await expect(bar.getByText("2Guys", { exact: true })).toBeVisible();
+  const book = bar.getByRole("link", { name: /Panta borð hjá 2Guys/ });
+  await expect(book).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const lastNearby = page.locator("[data-nearby] li").last();
   await lastNearby.scrollIntoViewIfNeeded();
   const lastBox = await lastNearby.boundingBox();

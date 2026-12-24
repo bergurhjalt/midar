@@ -28,7 +28,7 @@ export function RestaurantBookingPanel({
   action,
   lang,
   provider,
-  locationCount,
+  locationChoices,
   phone,
   website,
   address,
@@ -37,7 +37,7 @@ export function RestaurantBookingPanel({
   action: BookingAction | null;
   lang: Lang;
   provider: "dineout" | "noona" | null;
-  locationCount: number | null;
+  locationChoices: { label: string; href: string }[];
   phone: string | null;
   website: string | null;
   address: string | null;
@@ -54,7 +54,7 @@ export function RestaurantBookingPanel({
       </h2>
       {action ? (
         <div className="mt-4">
-          <BookingButton action={action} lang={lang} size="lg" className="w-full" placeName={name} provider={provider} locationCount={locationCount} />
+          <BookingButton action={action} lang={lang} size="lg" className="w-full" placeName={name} provider={provider} locationChoices={locationChoices} />
         </div>
       ) : (
         <p className="mt-4 text-sm text-ink-2">{en ? "No booking link, phone number or website is stored for this place." : "Enginn bókunarhlekkur, símanúmer eða vefsíða er skráð fyrir þennan stað."}</p>
@@ -94,14 +94,14 @@ export function RestaurantBookingBar({
   action,
   lang,
   provider,
-  locationCount,
+  locationChoices,
   phone,
 }: {
   name: string;
   action: BookingAction;
   lang: Lang;
   provider: "dineout" | "noona" | null;
-  locationCount: number | null;
+  locationChoices: { label: string; href: string }[];
   phone: string | null;
 }) {
   const en = lang === "en";
@@ -132,7 +132,7 @@ export function RestaurantBookingBar({
           <p className="break-words text-sm font-semibold leading-[18px]">{name}</p>
           {sub ? <p className="break-words text-[13px] leading-4 text-ink-2">{sub}</p> : null}
         </div>
-        <BookingButton action={action} lang={lang} size="lg" className="min-w-[168px] shrink-0" placeName={name} provider={provider} locationCount={locationCount} />
+        <BookingButton action={action} lang={lang} size="lg" className="min-w-[168px] shrink-0" placeName={name} provider={provider} locationChoices={locationChoices} />
       </div>
     </div>
   );

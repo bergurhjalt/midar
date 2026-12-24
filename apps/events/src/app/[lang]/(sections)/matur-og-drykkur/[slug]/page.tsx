@@ -18,7 +18,7 @@ import { localize, toLang } from "@/lib/i18n";
 import { committedRestaurant } from "@/lib/image-manifest";
 import { filePicture } from "@/lib/images";
 import { absoluteUrl } from "@/lib/site";
-import { locationCount, restaurantLine, restaurantSnapshot } from "@/lib/restaurants";
+import { restaurantLine, restaurantSnapshot, separateBookingLocations } from "@/lib/restaurants";
 import { committedPhoto } from "@/lib/venue-photos";
 import { listedRestaurantSlugs, restaurantBySlug, slugForRestaurant } from "@/lib/restaurant-slug";
 import { absoluteImage, alternates, buildDescription, fitTitle, openGraph } from "@/lib/seo";
@@ -79,7 +79,7 @@ export default async function RestaurantPage({ params }: Props) {
   if (!place) notFound();
   const action = bookingAction(place);
   const provider = bookingProviderOf(place);
-  const locations = locationCount(place.street) ?? locationCount(place.city);
+  const locationChoices = separateBookingLocations(place);
   const en = lang === "en";
   const hours = openingHoursParts(place.openingHours, lang);
   const photo = place.image ? { variants: [{ url: place.image, w: 960, h: 540 }], width: 960, height: 540, dominant: null, sourceUrl: place.imageSource ?? place.bookingUrl ?? place.website, origin: "restaurant", license: null, credit: `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`, creditUrl: safeLinkHref(place.imageSource) } : committedPhoto(place.name);
@@ -163,7 +163,7 @@ export default async function RestaurantPage({ params }: Props) {
           ) : null}
         </div>
         <div className="hidden sm:block">
-          <RestaurantBookingPanel name={place.name} action={action} lang={lang} provider={provider} locationCount={locations} phone={place.phone} website={place.website} address={where} />
+          <RestaurantBookingPanel name={place.name} action={action} lang={lang} provider={provider} locationChoices={locationChoices} phone={place.phone} website={place.website} address={where} />
         </div>
       </div>
 
@@ -220,7 +220,7 @@ export default async function RestaurantPage({ params }: Props) {
                           lang={lang}
                           placeName={other.name}
                           provider={bookingProviderOf(other)}
-                          locationCount={locationCount(other.street) ?? locationCount(other.city)}
+                          locationChoices={separateBookingLocations(other)}
                           showProvider
                         />
                       ) : null
@@ -244,7 +244,7 @@ export default async function RestaurantPage({ params }: Props) {
       {action ? (
         <>
           <div className="h-[calc(var(--book-bar-h)+3.5rem)] sm:hidden" aria-hidden />
-          <RestaurantBookingBar name={place.name} action={action} lang={lang} provider={provider} locationCount={locations} phone={place.phone} />
+          <RestaurantBookingBar name={place.name} action={action} lang={lang} provider={provider} locationChoices={locationChoices} phone={place.phone} />
         </>
       ) : null}
     </Container>

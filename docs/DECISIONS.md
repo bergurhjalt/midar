@@ -522,3 +522,9 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ástæða:** Á breiðum skjá var bókunarhnappurinn lítill og án samhengis.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
+
+### 24.12.2026: Staðsetningaval aðeins þegar hver staðsetning hefur eigin bókunarslóð
+- **Ákvörðun:** Þegar allar staðsetningar deila einni bókunarslóð og hvert heimilisfang er ekki skráð, opnar „Panta borð“ bókunarsíðuna beint. Fjöldi staðsetninga stendur einu sinni sem venjulegur texti við heimilisfangið. Staðsetningaval helst aðeins fyrir staði sem hafa aðskilda bókunarslóð fyrir hverja staðsetningu.
+- **Ástæða:** Valgluggi sem endar á sömu slóð bætir við skrefi sem breytir engu. Eigandi ákvað þetta 24.12.2026.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
