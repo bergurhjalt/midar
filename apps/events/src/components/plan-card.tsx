@@ -45,7 +45,7 @@ export function PlanCard({
   return (
     <article data-card="plan" className="place-lift relative flex h-full flex-col overflow-hidden rounded-md border border-line bg-paper-2">
       <div className="relative aspect-[3/2] bg-paper-3">
-        {picture ? <StoredImage picture={picture} sizes="(min-width: 1024px) 380px, 100vw" alt="" priority={priority} mark={restaurantPicture ? "restaurant" : "event"} /> : <GeneratedPoster title={en ? plan.titleEn : plan.titleIs} category={plan.categorySlug ?? "matur-og-drykkur"} lang={lang} />}
+        {picture ? <StoredImage picture={picture} sizes="(min-width: 1024px) 380px, (min-width: 820px) 45vw, 360px" alt="" priority={priority} mark={restaurantPicture ? "restaurant" : "event"} /> : <GeneratedPoster title={en ? plan.titleEn : plan.titleIs} category={plan.categorySlug ?? "matur-og-drykkur"} lang={lang} />}
         {category ? (
           <span className="absolute left-3 top-3">
             <Badge>{categoryLabel(category, lang)}</Badge>

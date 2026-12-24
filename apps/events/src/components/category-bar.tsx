@@ -78,6 +78,7 @@ export function CategoryBar({ lang }: { lang: Lang }) {
               <li key={c.slug || "all"} data-cat="" className="shrink-0 snap-start">
                 <NextLink
                   href={localize(c.path, lang)}
+                  prefetch={false}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "relative flex h-12 items-center gap-1.5 whitespace-nowrap px-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:text-ink",
@@ -102,7 +103,7 @@ export function CategoryBar({ lang }: { lang: Lang }) {
                 <ul className="absolute right-0 z-40 mt-1 min-w-48 border border-line bg-paper p-2 shadow-sm">
                   {more.map((c) => (
                     <li key={c.slug || "all"}>
-                      <NextLink href={localize(c.path, lang)} className="flex h-12 items-center px-3 text-sm font-semibold" onClick={() => setOpen(false)}>
+                      <NextLink href={localize(c.path, lang)} prefetch={false} className="flex h-12 items-center px-3 text-sm font-semibold" onClick={() => setOpen(false)}>
                         {categoryLabel(c, lang)}
                       </NextLink>
                     </li>
