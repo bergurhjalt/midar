@@ -25,11 +25,21 @@ Remove from Production if present: `SITE_URL=http://localhost:3000` (copied from
 
 Vercel sets `VERCEL_ENV`, `VERCEL_URL` and `VERCEL_PROJECT_PRODUCTION_URL` itself. Turbo passes them through (`turbo.json` `globalEnv`).
 
+## Database migrations on the Vercel build
+
+Production and preview share one `DATABASE_URL`. The `vercel-build` script runs `packages/db/scripts/vercel-migrate.mjs` before `next build` when `DATABASE_URL` is set. The migrator uses the drizzle journal, so a migration that already ran is skipped. A Postgres advisory lock keeps two concurrent builds from applying the same migration at once. A failed migration fails the build. The connection string is never printed. The build log lists applied migration names only.
+
+`pnpm check` runs `packages/db/scripts/check-migrations.mjs`. A migration that contains `DROP`, `TRUNCATE`, `RENAME`, `ALTER ... TYPE`, or `DROP DEFAULT` fails unless the file name ends in `_destructive.sql`, which needs a separate owner decision. `0003_source_name.sql` already ran on production and is the only historical exception: renaming it would apply the drop again.
+
+`0011_usage_counters` and `0012_link_check_prev` are additive and idempotent (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`).
+
+Manual `pnpm db:migrate` is still available for a local database.
+
 ## Database, once per release with schema changes
 
-Run from a machine whose `DATABASE_URL` is the production branch:
+Run from a machine whose `DATABASE_URL` is the production branch when a data pass is needed. Schema migrations themselves run on the Vercel build.
 
-Migrate **before** the deploy: `next build` prerenders the home and festival pages from the database, so a build against a schema without `images` fails with `relation "images" does not exist` and the deploy never goes live.
+`next build` prerenders the home and festival pages from the database, so a build against a schema without `images` fails with `relation "images" does not exist` and the deploy never goes live.
 
 ```powershell
 pnpm db:migrate                   # 0008_plakat (kinds, images, films, teams, matches, geocode cache) and 0009_image_credit, after 0007_retention
@@ -42,7 +52,7 @@ pnpm ingest -- importance
 pnpm ingest -- fix-data           # round 4: alias venues, kinds, coordinates, dedupe, pictures (Blob), coverage. 20–40 minutes the first time.
 ```
 
-The image pass downloads every picture once and writes to the production Blob store. Run it from a machine, not a cron: the first pass is long, later crons only top up.
+The image pass downloads every picture once and writes to the production Blob store. Production does this by itself: after the deploy, `/api/cron/images` runs every 30 minutes, tries 20 upcoming events per call, and stops contacting hosts once every candidate has been tried. A read of production on 24.12.2026 found 246 upcoming events without their own picture, so the backfill needs 13 invocations and finishes in about seven hours. Later calls return immediately until the weekly refresh. `pnpm ingest -- images` is the laptop pass for a local database. Do not point it at production.
 
 ## Blob from a laptop (OIDC)
 
@@ -78,4 +88,22 @@ Then run each new adapter once instead of waiting for its cron: `icelandairwaves
 
 ## Crons
 
-`apps/events/vercel.json`: one ingest cron per source every six hours (21 sources, kki included), the weekend email on Thursdays at 10:00 UTC (`/api/cron/digest`) and follow alerts daily at 09:00 UTC (`/api/cron/alerts`). 23 crons, and six-hourly ones, need Vercel Pro.
+`apps/events/vercel.json`: one ingest cron per source every six hours (21 sources, kki included), the weekend email on Thursdays at 10:00 UTC (`/api/cron/digest`), follow alerts daily at 09:00 UTC (`/api/cron/alerts`), and the image backfill every 30 minutes (`/api/cron/images`). 24 crons, six-hourly ones, and a 30-minute schedule need Vercel Pro.
+
+## Image backfill on Vercel
+
+Vercel Cron calls `GET /api/cron/images` with `Authorization: Bearer $CRON_SECRET`. The route writes only on production. Preview deployments share the production database, so a preview call returns without fetching.
+
+Each invocation:
+
+1. On the first run, clears old `event:` failure markers once, so events marked tried under the previous rules get one new try.
+2. Detaches a venue photo stored on an event. A venue photo is not the event picture.
+3. Tries up to 20 upcoming events that still have no own picture and no failure marker. The feed image, then the event page (`og:image`, `twitter:image`, JSON-LD, main image). `robots.txt` is honoured. At most two requests are in flight per host, and requests to the same host are at least 500 ms apart. Logos, placeholders, venue photos and a URL reused across three or more different titles are rejected.
+4. Stores a usable picture in Vercel Blob (`BLOB_STORE_ID`, with the OIDC token Vercel injects). A miss writes an `event:<id>` failure marker, so the next run continues with the next events.
+5. If time remains, stores up to 10 club crests.
+
+The function limit is 300 seconds. The batch stops starting new downloads after 240 seconds. A batch that runs out of time leaves the rest for the next invocation.
+
+When no upcoming event is left to try, the route records the finish and later calls return without contacting hosts. Seven days after that finish, one refresh clears the failure markers and the same 20-event batches run again for new events and sources that later published a picture.
+
+No laptop step is required. The progress row is `images.source_url = cron:image-backfill`.

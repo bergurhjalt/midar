@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cache, Suspense } from "react";
+import { cache } from "react";
 import { List, Map as MapIcon } from "lucide-react";
 import { BookingButton } from "@/components/booking-button";
 import { PlaceCard } from "@/components/cards/place-card";
@@ -14,6 +14,7 @@ import { Link } from "@/components/lang";
 import { LazyMap, type MapPoint } from "@/components/map";
 import { SearchForm } from "@/components/site-chrome";
 import { Container, EmptyState } from "@/components/ui";
+import { WeatherBlock } from "@/components/weather-block";
 import { bookingAction, bookingProviderOf } from "@/lib/booking";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
 import { imgAttrs, markSharedPictures } from "@/lib/images";
@@ -31,10 +32,12 @@ import { cuisineLabel, restaurantLine, restaurantSnapshot } from "@/lib/restaura
 import { slugForRestaurant } from "@/lib/restaurant-slug";
 import { placeHomeItems } from "@/lib/tonight";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
+import { orderByMood, settingOf, warmUpPlaces, type Mood } from "@/lib/weather";
 import { loadEveningPlans } from "@/server/date-plan";
 import { listEvents, listTonight, type EventSummary } from "@/server/data/events";
 import { listRegions } from "@/server/data/places";
 import { say } from "@/lib/say";
+import { loadWeatherSnapshot } from "@/server/weather";
 
 export const revalidate = 300;
 
@@ -118,19 +121,30 @@ export default async function HomePage({ params, searchParams }: Props) {
   const parsedClock = clockRaw && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(clockRaw) ? new Date(clockRaw) : null;
   const now = parsedClock && !Number.isNaN(parsedClock.getTime()) ? parsedClock : new Date();
   const area = filters.city || "Reykjavík";
+  const weatherArea = filters.city || (filters.region ? null : "Reykjavík");
   const shared = { q: filters.q, region: filters.region, city: filters.city, postal: filters.postal, price: filters.price, kids: filters.kids, age: filters.age, accessible: filters.accessible };
   // The hero only needs today's list, tonight, and the regions. Rails and evening plans stream after it.
-  const [rawToday, regions, rawTonight, rawTomorrow, rawWeekend] = await Promise.all([
+  // Weather stays in this first wait so the daylight and mood lines are in the first HTML.
+  const [rawToday, regions, rawTonight, rawTomorrow, rawWeekend, weather] = await Promise.all([
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "idag", sort: "mikilvaegt" }, 24, undefined, now),
     listRegions(lang, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listTonight({ ...shared, sort: "dags" }, now, 24),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "amorgun", sort: "mikilvaegt" }, 8, undefined, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "helgin", sort: "mikilvaegt" }, 24, undefined, now),
+    loadWeatherSnapshot({
+      lang,
+      area: weatherArea,
+      region: filters.region,
+      now,
+      fixture: raw.vedur,
+    }),
   ]);
+  if (weather.aurora) weather.aurora.warm = warmUpPlaces(weatherArea, now, lang, rawTonight);
   // One picture on two different events (a hall's photo on each of its events) is the venue's, not either event's: those cards get the poster.
   const marked = new Map(markSharedPictures([...new Map([rawToday, rawTonight, rawTomorrow, rawWeekend].flat().map((e) => [e.id, e])).values()], (e) => workKey(e.title)).map((e) => [e.id, e]));
   const fix = (list: EventSummary[]) => list.map((e) => marked.get(e.id) ?? e);
-  const [today, tonight, tomorrow, weekend] = [rawToday, rawTonight, rawTomorrow, rawWeekend].map(fix) as [EventSummary[], EventSummary[], EventSummary[], EventSummary[]];
+  const [today, tonightRaw, tomorrow, weekend] = [rawToday, rawTonight, rawTomorrow, rawWeekend].map(fix) as [EventSummary[], EventSummary[], EventSummary[], EventSummary[]];
+  const tonight = orderByMood(tonightRaw, weather.mood, settingOf);
   const countFor = (key: WhenKey) => (key === "ikvold" ? tonight : key === "helgin" ? weekend : today).length;
   const when: WhenKey = explicitWhen ?? (WHEN.find((key) => countFor(key) > 0) ?? "idag");
   filters.when = when;
@@ -162,6 +176,16 @@ export default async function HomePage({ params, searchParams }: Props) {
     const q = toPageParams({ ...filters, q: parsed.filters.q, page: undefined, view: parsed.view, ...patch }).toString();
     return q ? `/?${q}` : "/";
   };
+  const plansBanner = await HomePlansBanner({ lang, area, now, view: parsed.view });
+  const rails = await HomeRails({
+    lang,
+    area,
+    now,
+    dinner,
+    mood: weather.mood,
+    core: [...today, ...tonight, ...tomorrow, ...weekend],
+    usedKeys: columns.flatMap((col) => col.items.map((event) => workKey(event.title))).concat(mosaic.map((event) => workKey(event.title))),
+  });
   const viewClass = "inline-flex size-12 items-center justify-center rounded-md aria-[current=true]:bg-ink aria-[current=true]:text-paper";
   const viewToggle = (
     <div role="group" aria-label={s.map} className="flex gap-2">
@@ -173,9 +197,7 @@ export default async function HomePage({ params, searchParams }: Props) {
       </Link>
     </div>
   );
-  // Each part of the home is its own Suspense boundary. Nothing inside suspends (the data is awaited
-  // above), so the HTML streams inline and visible; the boundaries only matter at hydration: a
-  // mismatch re-renders that part on the client instead of the whole page (and with it the hero picture).
+  // Home data is awaited above, including the rails, so the first HTML already has the weather line.
   return (
     <>
       {/* Marks the home for CSS: the header search hides itself here (globals.css), decided on the server. */}
@@ -183,7 +205,6 @@ export default async function HomePage({ params, searchParams }: Props) {
       <link rel="preconnect" href="https://drf0ac4rmxopl6ny.public.blob.vercel-storage.com" />
       {lcp ? <link rel="preload" as="image" href={lcp.src} imageSrcSet={lcp.srcSet} imageSizes={heroSizes} fetchPriority="high" /> : null}
       <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: absoluteUrl(localize("/", lang)), inLanguage: lang }} />
-      <Suspense fallback={null}>
       <Container className="pt-3 pb-2">
         <div className="flex flex-col gap-3 min-[1440px]:flex-row min-[1440px]:items-center">
           <div className="flex items-center justify-between gap-2">
@@ -212,12 +233,10 @@ export default async function HomePage({ params, searchParams }: Props) {
           </p>
         ) : null}
       </Container>
-      </Suspense>
 
       <p className="sr-only" aria-live="polite">
         {parsed.filters.q || filters.region || filters.price || filters.kids ? (en ? `${featured.length} events` : `${featured.length} viðburðir`) : ""}
       </p>
-      <Suspense fallback={null}>
       <Container>
         {parsed.view === "kort" && !dinner ? (
           <div className="mt-4">
@@ -248,17 +267,14 @@ export default async function HomePage({ params, searchParams }: Props) {
             </Link>
           </EmptyState>
         )}
-        <Suspense fallback={null}>
-          <HomePlansBanner lang={lang} area={area} now={now} view={parsed.view} />
-        </Suspense>
+        <WeatherBlock weather={weather} lang={lang} />
+        {plansBanner}
       </Container>
-      </Suspense>
 
-      <Suspense fallback={null}>
       <Container>
         {columns.length ? (
           <section className="mt-10" aria-labelledby="haegt-ad-gera">
-            <h2 id="haegt-ad-gera" className="plakat mb-4 text-2xl sm:text-3xl">
+            <h2 id="haegt-ad-gera" className="plakat mb-4 text-2xl sm:text-3xl" lang={lang}>
               {say(lang, "Hvað er hægt að gera", "What you can do")}
             </h2>
             <DoColumns labels={columns.map((col) => col.title)} label={say(lang, "Hvenær", "When")}>
@@ -293,11 +309,8 @@ export default async function HomePage({ params, searchParams }: Props) {
           </section>
         ) : null}
 
-        <Suspense fallback={null}>
-          <HomeRails lang={lang} area={area} now={now} dinner={dinner} core={[...today, ...tonight, ...tomorrow, ...weekend]} usedKeys={columns.flatMap((col) => col.items.map((event) => workKey(event.title))).concat(mosaic.map((event) => workKey(event.title)))} />
-        </Suspense>
+        {rails}
       </Container>
-      </Suspense>
     </>
   );
 }
@@ -317,7 +330,7 @@ async function HomePlansBanner({ lang, area, now, view }: { lang: Lang; area: st
   return (
     <div className="mt-4 flex min-h-16 items-center justify-between gap-4 rounded-md border border-line bg-paper-2 px-4 py-3">
       <span className="min-w-0">
-        <span className="display block break-words text-lg leading-snug">{say(lang, "Hugmyndir fyrir kvöldið", "Ideas for tonight")}</span>
+        <span className="display block break-words text-lg leading-snug" lang={lang}>{say(lang, "Hugmyndir fyrir kvöldið", "Ideas for tonight")}</span>
         <span className="block text-sm text-ink-2">{say(lang, "Þrjú kvöld úr birtum veitingastöðum og viðburðum.", "Three evenings from published restaurants and events.")}</span>
       </span>
       <Link href="/hugmyndir" className="inline-flex min-h-12 shrink-0 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3">
@@ -332,6 +345,7 @@ async function HomeRails({
   area,
   now,
   dinner,
+  mood,
   core,
   usedKeys,
 }: {
@@ -339,11 +353,12 @@ async function HomeRails({
   area: string;
   now: Date;
   dinner: boolean;
+  mood: Mood | null;
   core: EventSummary[];
   usedKeys: string[];
 }) {
   const s = t(lang);
-  const [rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plans] = await Promise.all([
+  const [rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansRaw] = await Promise.all([
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "tonlist", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kinds: ["film"], when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kids: true, when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
@@ -351,6 +366,7 @@ async function HomeRails({
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "uppistand", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     homePlans(area, now.getTime()),
   ]);
+  const plans = orderByMood(plansRaw, mood, (plan) => settingOf({ categorySlug: plan.categorySlug, title: plan.eventTitle }));
   const marked = new Map(markSharedPictures([...new Map([...core, ...rawMusic, ...rawFilms, ...rawKids, ...rawTheatre, ...rawComedy].map((e) => [e.id, e])).values()], (e) => workKey(e.title)).map((e) => [e.id, e]));
   const fix = (list: EventSummary[]) => list.map((e) => marked.get(e.id) ?? e);
   const music = fix(rawMusic);
@@ -474,4 +490,3 @@ async function HomeRails({
     </>
   );
 }
-

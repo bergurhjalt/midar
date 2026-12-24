@@ -82,7 +82,7 @@ export async function VerticalPage({
               <span className="grid size-9 place-items-center rounded-sm sm:size-10" style={{ background: category.ink, color: onInkFor(category.slug) }}>
                 <category.icon aria-hidden className="size-5 sm:size-6" strokeWidth={2} />
               </span>
-              <h1 id="cat-title" className="plakat hyphens-auto text-[40px] leading-[42px] sm:text-[56px] sm:leading-[56px]" style={{ color: textInk(category.ink) }}>
+              <h1 id="cat-title" className="plakat text-[40px] leading-[42px] sm:text-[56px] sm:leading-[56px]" lang={lang} style={{ color: textInk(category.ink) }}>
                 {label}
               </h1>
             </div>

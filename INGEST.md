@@ -6,7 +6,7 @@ Research date: 3–4 November 2026. Every probe was a read-only GET with the Use
 
 ## 0. Content rights (per source)
 
-Organizer and venue sources publish their descriptions and images so they get spread; we keep them. Editorial sources (a magazine) and aggregators (regional tourism offices) wrote or curated text and photos themselves; from those we keep only facts: title, dates, venue, price, categories and a link to the source page. For those events the site shows its own one-line summary built from the facts (category · day and time · place · price) and a "Nánari upplýsingar" link, and the card gets the category artwork instead of a photo.
+Organizer and venue sources publish their descriptions and images so they get spread; we keep them. Editorial sources (a magazine) and aggregators (regional tourism offices) wrote the listing text themselves; from those we keep facts (title, dates, venue, price, categories, a link) and the image the listing itself publishes. For those events the site shows its own one-line summary built from the facts (category · day and time · place · price) and a "Nánari upplýsingar" link. The card shows the listing image when the source published one, otherwise the typographic poster. A venue photo is not used as the event image.
 
 | Source | Kind | Policy | What is stored |
 |--------|------|--------|----------------|
@@ -18,11 +18,11 @@ Organizer and venue sources publish their descriptions and images so they get sp
 | hsi.is (disabled since 2026-12-22), ksi.is | The federations' own fixtures | full | Facts (teams, competition, hall, time) and the club crests the federations publish |
 | bioparadis.is, sambio.is, smarabio.is, laugarasbio.is | The cinemas themselves | full | Synopsis, poster, every showtime |
 | graenihatturinn.is | The venue itself (own ticketing) | full | Description, poster, everything |
-| grapevine.is | Editorial magazine | facts | Title, dates, venue, price, categories, link. No description, no image, and the cached JSON-LD has both removed. |
+| grapevine.is | Editorial magazine | facts | Title, dates, venue, price, categories, link, and the listing image. No description. |
 | visitakureyri.is | Regional tourism office (aggregator) | facts | As above |
 | northiceland.is, westfjords.is, west.is, south.is, east.is, visitreykjanes.is | Regional tourism offices (aggregators) | facts | As above |
 
-Enforcement is in code, not in each adapter: every adapter declares `contentPolicy`, and the runner passes events from a `facts` source through `applyContentPolicy()` (drops description and image, strips text and image keys from `raw`). A facts-only source never writes description or image on an existing event, so when a Grapevine listing is merged with the same Tix event, the Tix text and picture stay. `pnpm ingest -- strip-editorial` applied the rule to data ingested before it existed (240 events, 258 source rows) and queued the organizer sources to refill text and images on merged events.
+Enforcement is in code, not in each adapter: every adapter declares `contentPolicy`, and the runner passes events from a `facts` source through `applyContentPolicy()` (drops the editorial description and strips text keys from `raw`, keeps the listing image). A facts-only source never writes description on an existing event, and writes an image only when the event still has none, so when a Grapevine listing is merged with the same Tix event, the Tix text and picture stay.
 
 ## 1. Source survey
 
@@ -157,12 +157,12 @@ Adapters yield `IngestEvent` (see `types.ts`): source, externalId, title, descri
 
 ### Pictures, coordinates, kinds
 
-After every run the runner classifies kinds, detects ages and access, geocodes up to 15 venues and stores up to 40 pictures within what is left of its time budget. The full passes are CLI commands:
+After every CLI run the runner classifies kinds, detects ages and access, geocodes up to 15 venues and stores up to 40 pictures. A Vercel cron ingest does not download pictures: that fetch is the batched `pnpm ingest -- images` script. The full passes are CLI commands:
 
 ```powershell
 pnpm ingest -- classify            # kinds, ranges, cadences, ages, access, film posters
 pnpm ingest -- geocode --limit 200 # drop coordinates outside Iceland, Nominatim for the rest, regions
-pnpm ingest -- images --limit 400  # feed images, og:image, venue photos (own site, Wikimedia), crests; prints coverage
+pnpm ingest -- images --limit 400  # batched: feed image, event-page image, venue photos, crests; prints coverage
 pnpm ingest -- coverage            # image coverage per source, category and kind
 pnpm ingest -- upload-local [--dry-run]  # move pictures a run wrote to apps/events/public/media into Blob and rewrite their URLs (DEPLOY.md)
 pnpm ingest -- images-widths [--dry-run] # add 320 and 640 px files to pictures stored before round 34, in the same store (DEPLOY.md)
@@ -171,7 +171,7 @@ pnpm ingest -- fix-data            # alias venues, classify, geocode, dedupe, im
 
 Environment: `BLOB_STORE_ID` with Vercel's OIDC token `VERCEL_OIDC_TOKEN` (Vercel Blob; both come from Vercel, locally via `vercel env pull`, see DEPLOY.md; without them on Vercel nothing is stored and cards use generated posters), `BLOB_READ_WRITE_TOKEN` (classic token, optional), `MEDIA_DIR` (development folder, default `apps/events/public/media`), `MEDIA_DISABLED=1`.
 
-Rights: og:image is read only from organizer, venue and ticketing pages (every `full` policy adapter's host and known ticketing hosts), never from grapevine.is or the regional Visit sites, and never from social networks. Wikimedia Commons photos carry their licence and author in `images.credit`, shown under the picture. Pictures are stored once, resized, and served from our own storage; the original URL is kept only as the identity.
+Rights: the event page image is read from the event's own URL, including grapevine.is and the regional Visit sites, and never from social networks. robots.txt is honoured. The batch allows at most two requests at a time per host and at least 500 ms between them (or the host Crawl-delay). A logo, a placeholder, or a picture shared by three or more events of one source is rejected. Wikimedia Commons photos stay on venues and carry their licence and author in `images.credit`. Pictures are stored once, resized, and served from our own storage; the original URL is kept only as the identity. The credit on an event picture is the source name.
 
 ### KKÍ: applying for API access
 

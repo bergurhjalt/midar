@@ -553,6 +553,18 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 
+### 24.12.2026: Lang strik í titlum og lýsingum verða bandstrik við birtingu
+- **Ákvörðun:** Við birtingu verður biluðu en- eða em-striki breytt í biluð bandstrik, og óbiluðu striki í bandstrik, í titlum, lýsingum og meta. Geymd gögn haldast óbreytt.
+- **Ástæða:** Heimildir birta löng strik, til dæmis „BEILI LIU – BREATHING WATER“, og síðan á ekki að sýna þau.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** já
+
+### 24.12.2026: Myndir viðburða sækjast í litlum cron-lotum
+- **Ákvörðun:** Framleiðsla sækir mynd hvers viðburðar sjálf. `GET /api/cron/images` er varið með `CRON_SECRET` og keyrir á 30 mínútna fresti. Hver keyrsla reynir 20 viðburði, virðir `robots.txt`, heldur mest tveimur beiðnum í gangi á hvern host og 500 ms á milli. Merki, staðarmyndir og myndir sem margir ólíkir titlar deila eru hafnað. Framvinda er geymd svo næsta keyrsla heldur áfram. Þegar allir hafa verið reyndir hættir leiðin að kalla á hosta, og vikuleg endurnýjun tekur við. Forskoðun skrifar ekki, því hún deilir gagnagrunni framleiðslu.
+- **Ástæða:** Eftir-þekjan var aðeins til staðbundið, og Bergur á ekki að þurfa að keyra skriftu á fartölvu. Framleiðsla og forskoðun deila `DATABASE_URL`, og Blob-skilríki eru þegar umhverfisbreytur á Vercel.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** já
+
 ### 2026-12-24: Titlar, ensk vikudagaheiti og gömlu flokkaslóðirnar
 - **Ákvörðun:** Listasíður fá lýsandi titil, 50 til 60 stafi með „ · miðar“. Titill viðburðar, staðar, veitingastaðar og gistingar tekur með stað, bæ og dag þegar þau gögn eru til, og er styttur við orð ef hann fer yfir 60. „Ísland“ bætist aðeins við þegar titillinn er enn undir 50 og orðið kemst fyrir. Vikuleg dagskrá á ensku er „Weekly, Tue at 13:00“. „2 staðsetningar“ er fjöldi, ekki gata og bær, og á ensku „2 locations“. Úrslit eru „3 : 8“ með aðgengilegu merki „Fjölnir 3, Valur 8“. `/flokkar/bio`, `/en/categories/music` og `/en/flokkar/tonlist` svara 308 á núverandi síðu í einu stökki. `/matur-og-drykkur` er einu sinni í vefkortinu.
 - **Ástæða:** Prófun á eftir sameiningu á PR #36.
@@ -616,5 +628,47 @@ A published image URL is not shown. The preview had no `/media` files because th
 ### 24.12.2026: Fleiri tungumál með föstum forskeytum
 - **Ákvörðun:** Auk íslensku á rótinni og ensku á `/en` eru þýska, franska, spænska, ítalska, pólska, einfölduð kínverska og japanska á `/de`, `/fr`, `/es`, `/it`, `/pl`, `/zh` og `/ja`. Slóðir nota sömu ensku hluta og `/en`, svo slóðir breytast ekki síðar. Gömul íslensk hluti undir forskeyti svara 308. Vafrinn má stinga upp á tungumáli, en vísar aldrei sjálfkrafa. Viðmótsstrengir eru þýddir. Heiti viðburða, staða og lýsingar heimilda haldast á frummáli. Klukka er alltaf 24 stunda. Verð er með ISK og staðbundinni þúsundaskiptingu, nema íslenska sem notar kr. Kínverska og japanska nota kerfisletur, ekki niðurhalað CJK-letur. Pólskir stafir koma úr latin-ext.
 - **Ástæða:** Ferðamenn koma frá þessum löndum og hálfkláruð þýðing er verri en engin. Eigandi ákvað þetta 24.12.2026.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Veðurspá frá xmlweather.vedur.is, NOAA aðeins sem varaleið
+- **Ákvörðun:** Spáin kemur úr XML-þjónustu Veðurstofu Íslands (`xmlweather.vedur.is`, tegund `forec` og norðurljós `aurora`). NOAA SWPC Kp er aðeins notuð þegar norðurljósastraumurinn bregst eða `activity_forecast` er tóm, og þá stendur „Byggt á Kp-spá NOAA“. Sótt er á þjóni með `revalidate: 3600`, ekki fyrir hvern gest. Bær án staðfests stöðvarnúmers fær enga spá.
+- **Ástæða:** Þjónustan er án lykils og skilmálar leyfa notkun með tilvísun. Gestir eiga ekki að kalla á vedur.is.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Norðurljós í kvöld aðeins við virkni 4 og skýjahulu 40%
+- **Ákvörðun:** Borðinn „Norðurljós í kvöld“ sést aðeins þegar virkni er 4 eða hærri á kvarðanum 0 til 9, miðgildi skýjahulu frá myrkri til 01:00 er 40% eða lægra, og engin blaut klukkustund er í þeim glugga. Ef tunglaldur er 12 til 18 og tungl sest ekki, sést borðinn samt með línu um bjart tungl.
+- **Ástæða:** Veðurstofan kallar 2 lága virkni og 3 miðlungs, svo 4 og upp er yfir miðlungs. Ský og úrkoma fela ljósin.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Veðurskap fyrir kvöldið
+- **Ákvörðun:** Blautt er úrkoma 0,5 mm eða meira, eða veðurtexti með rigningu, slyddu, snjókomu, súld, skúrum eða éli. Stormur er vindur 15 m/s eða meira. Bjart er miðgildi skýjahulu 30% eða lægra og hámarksvindur undir 10 m/s. Annars er skapið hlutlaust og röðunin óbreytt.
+- **Ástæða:** Kvöldval á að fylgja spánni án þess að fullyrða að viðburður falli niður.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Birta dagsins reiknuð á staðnum
+- **Ákvörðun:** Sólarupprás og sólarlag eru reiknuð með NOAA-jöfnum. Valinn bær notar sín hnit. Valið svæði notar viðmiðunarbæ: Vestfirðir Ísafjörð, Norðurland Akureyri, Austurland Egilsstaði, Suðurland Selfoss, Vesturland Borgarnes, Reykjanes Reykjanesbæ, Höfuðborgarsvæðið Reykjavík. Línan nefnir bæinn, til dæmis „Birta í dag (Ísafjörður)“. Hún sést frá 1. október til 31. mars. Á 24.12.2026 gaf straumurinn 11:22 og 15:33 fyrir Reykjavík, og formúlan má víkja um mest 3 mínútur.
+- **Ástæða:** Vetrargestir þurfa birtutíma án aukaþjónustu, og tíminn á að fylgja svæðinu sem þeir völdu.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Sjö dimmir staðir við Reykjavík
+- **Ákvörðun:** Grótta, Búrfellsgjá, Rauðhólar, Úlfarsfell, Straumsvík, Elliðaárdalur og Kleifarvatn eru nöfn af síðu Visit Reykjavík. Hnit og OSM-auðkenni eru úr OpenStreetMap. Lýsingar og myndir Visit Reykjavík eru ekki afritaðar.
+- **Ástæða:** Norðurljósaborðinn þarf staðreyndir um staði, ekki ritstjórnartexta.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Titill á breyttu kvöldplani
+- **Ákvörðun:** Slóðir með `?dagur=`, `?byrjar=` eða `?syning=` fá sama titil og sjálfgefna planið, með „ · miðar“ einu sinni.
+- **Ástæða:** Endurritun á `/breyting` setti sjálfgefinn titil vefsins, svo titillinn varð „miðar · Allir viðburðir á Íslandi · miðar“.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Migrations run on build, additive only
+- **Ákvörðun:** Migrations run on build, additive only. `vercel-build` keyrir drizzle migrator á undan `next build` þegar `DATABASE_URL` er sett. Journal sleppir þegar keyrðum skrám. Advisory lock kemur í veg fyrir að preview og production keyri sömu migration samtímis. Guard fellir `DROP`, `TRUNCATE`, `RENAME`, `ALTER ... TYPE` og `DROP DEFAULT` nema skráin endi á `_destructive.sql`. `0011_usage_counters` og `0012_link_check_prev` eru additive og idempotent.
+- **Ástæða:** Production og preview deila einu `DATABASE_URL`, og 0011 og 0012 höfðu ekki verið keyrðar handvirkt.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.

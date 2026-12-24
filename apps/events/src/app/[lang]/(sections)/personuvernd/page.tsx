@@ -73,9 +73,17 @@ const COPY: { is: { title: string; intro: string; sections: Section[] }; en: { t
         ],
       },
       {
+        h: "Talning á veðri og norðurljósum",
+        body: [
+          { text: "Þegar veðurlínan eða norðurljósaborðinn sést, eða smellt er á dimman stað, er skráður sami dulkóðaði lykill dagsins. Engin ný vafarakaka. Staðsetning gestsins er ekki send á þjóninn: svæðið er það sem þú velur á síðunni." },
+          { text: "Þessum færslum er eytt eftir 400 daga." },
+        ],
+      },
+      {
         h: "Aðrir aðilar",
         body: [
           { text: "Kort: þegar þú opnar kort sækir vafrinn kortaflísar frá OpenStreetMap (tile.openstreetmap.org), sem sér þá IP-tölu þína." },
+          { text: "Veðurspá og norðurljósaspá eru sóttar af þjóni miðar frá Veðurstofu Íslands, ekki af vafranum. NOAA er aðeins varaleið fyrir norðurljós." },
           { text: "Myndir af viðburðum eru geymdar í Vercel Blob og sóttar þaðan." },
           { text: "Miðar og borðapantanir opnast á vef söluaðilans, sem hefur sína eigin persónuverndarstefnu." },
           { text: "Hýsing vefsins og gagnagrunns.", unconfirmed: true },
@@ -135,9 +143,17 @@ const COPY: { is: { title: string; intro: string; sections: Section[] }; en: { t
         ],
       },
       {
+        h: "Counting weather and northern lights",
+        body: [
+          { text: "When the weather line or the northern lights banner is shown, or a darker spot is clicked, the same keyed hash for the day is stored. No new cookie. The visitor location is not sent to the server: the area is the one chosen on the page." },
+          { text: "These records are deleted after 400 days." },
+        ],
+      },
+      {
         h: "Other parties",
         body: [
           { text: "Maps: when you open a map, your browser loads map tiles from OpenStreetMap (tile.openstreetmap.org), which sees your IP address." },
+          { text: "The weather and aurora forecasts are fetched by the miðar server from the Icelandic Met Office, not by the browser. NOAA is only a fallback for aurora." },
           { text: "Event pictures are stored in and loaded from Vercel Blob." },
           { text: "Tickets and table bookings open on the seller's site, which has its own privacy policy." },
           { text: "Where the site and database are hosted.", unconfirmed: true },

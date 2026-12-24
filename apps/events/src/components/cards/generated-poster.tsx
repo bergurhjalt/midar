@@ -99,7 +99,7 @@ export function GeneratedPoster({
     <div aria-hidden className={cn("print absolute inset-0 flex overflow-hidden", className)} style={style}>
       {spine}
       <div className={cn("flex min-w-0 flex-1 flex-col justify-end gap-2 p-3 sm:p-4", clearTop && "pt-16 sm:pt-16")}>
-        <p className="plakat hyphens-none text-balance [overflow-wrap:normal] [word-break:normal]" style={{ fontSize, lineHeight: 1.08 }} lang={lang}>
+        <p className="plakat text-balance" style={{ fontSize, lineHeight: 1.08 }} lang={lang}>
           {title}
         </p>
         {line ? <p className="eyebrow break-words text-[0.95rem]">{line}</p> : null}

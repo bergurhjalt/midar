@@ -13,6 +13,9 @@ const KINDS = [
   ["plan_swap", "Skipt um stað"],
   ["plan_share", "Plani deilt"],
   ["plan_calendar", "Sett í dagatal"],
+  ["aurora_banner_view", "Norðurljósaborði séður"],
+  ["aurora_spot_click", "Smellt á dimman stað"],
+  ["weather_line_view", "Veðurlína séð"],
 ] as const;
 
 export default async function UsagePage() {

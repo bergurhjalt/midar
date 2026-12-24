@@ -259,6 +259,8 @@ body::before {
   font-weight: 700;
   font-stretch: 100%;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .eyebrow {
   font-family: var(--font-serif);

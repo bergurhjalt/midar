@@ -210,7 +210,16 @@
     "Nothing more on tonight. ": "Heute Abend steht nichts Weiteres an. ",
     "Nothing on tonight. ": "Heute Abend steht nichts an. ",
     "See all": "Alle anzeigen",
-    "Restaurants that take bookings online. Food events are further down the page.": "Restaurants mit Online-Reservierung. Essensveranstaltungen stehen weiter unten."
+    "Restaurants that take bookings online. Food events are further down the page.": "Restaurants mit Online-Reservierung. Essensveranstaltungen stehen weiter unten.",
+    "Rain tonight: indoor picks first": "Regen heute Abend: zuerst drinnen",
+    "Windy tonight: indoor picks first": "Wind heute Abend: zuerst drinnen",
+    "Clear and calm: good to be outside": "Klar und ruhig: gut für draußen",
+    "Northern lights tonight": "Nordlichter heute Abend",
+    "Based on the NOAA Kp forecast": "Nach der Kp-Vorhersage der NOAA",
+    "Bright moon, faint lights may be lost in the glow": "Heller Mond, schwache Lichter können im Schein untergehen",
+    "Darker spots nearby": "Dunklere Orte in der Nähe",
+    "Warm up after": "Danach aufwärmen",
+    "Forecast: Icelandic Met Office": "Vorhersage: Isländischer Wetterdienst"
   },
   "fr": {
     "Close": "Fermer",
@@ -424,7 +433,16 @@
     "Nothing on tonight. ": "Rien au programme ce soir. ",
     "Restaurant": "Restaurant",
     "Café": "Café",
-    "Restaurants that take bookings online. Food events are further down the page.": "Restaurants qui réservent en ligne. Les événements culinaires sont plus bas sur la page."
+    "Restaurants that take bookings online. Food events are further down the page.": "Restaurants qui réservent en ligne. Les événements culinaires sont plus bas sur la page.",
+    "Rain tonight: indoor picks first": "Pluie ce soir : d'abord à l'intérieur",
+    "Windy tonight: indoor picks first": "Vent ce soir : d'abord à l'intérieur",
+    "Clear and calm: good to be outside": "Clair et calme : bien pour sortir",
+    "Northern lights tonight": "Aurores ce soir",
+    "Based on the NOAA Kp forecast": "D'après la prévision Kp de la NOAA",
+    "Bright moon, faint lights may be lost in the glow": "Lune claire, les lueurs faibles peuvent se perdre",
+    "Darker spots nearby": "Lieux plus sombres à proximité",
+    "Warm up after": "Se réchauffer ensuite",
+    "Forecast: Icelandic Met Office": "Prévision : service météo islandais"
   },
   "es": {
     "Close": "Cerrar",
@@ -638,7 +656,16 @@
     "Plan an evening on miðar: ask about an event": "Planear una noche en miðar: preguntar por un evento",
     "Nothing more on tonight. ": "No queda nada más esta noche. ",
     "Nothing on tonight. ": "Nada en la agenda esta noche. ",
-    "Restaurants that take bookings online. Food events are further down the page.": "Restaurantes que reservan en línea. Los eventos de comida están más abajo."
+    "Restaurants that take bookings online. Food events are further down the page.": "Restaurantes que reservan en línea. Los eventos de comida están más abajo.",
+    "Rain tonight: indoor picks first": "Lluvia esta noche: primero en interior",
+    "Windy tonight: indoor picks first": "Viento esta noche: primero en interior",
+    "Clear and calm: good to be outside": "Despejado y en calma: bien para estar fuera",
+    "Northern lights tonight": "Auroras esta noche",
+    "Based on the NOAA Kp forecast": "Según la previsión Kp de NOAA",
+    "Bright moon, faint lights may be lost in the glow": "Luna brillante, las luces débiles pueden perderse",
+    "Darker spots nearby": "Sitios más oscuros cerca",
+    "Warm up after": "Entrar en calor después",
+    "Forecast: Icelandic Met Office": "Previsión: servicio meteorológico islandés"
   },
   "it": {
     "Close": "Chiudi",
@@ -851,7 +878,16 @@
     "Nothing more on tonight. ": "Nient'altro in programma stasera. ",
     "Nothing on tonight. ": "Niente in programma stasera. ",
     "See all": "Vedi tutto",
-    "Restaurants that take bookings online. Food events are further down the page.": "Ristoranti che prenotano online. Gli eventi gastronomici sono più in basso."
+    "Restaurants that take bookings online. Food events are further down the page.": "Ristoranti che prenotano online. Gli eventi gastronomici sono più in basso.",
+    "Rain tonight: indoor picks first": "Pioggia stasera: prima al chiuso",
+    "Windy tonight: indoor picks first": "Vento stasera: prima al chiuso",
+    "Clear and calm: good to be outside": "Sereno e calmo: bene stare fuori",
+    "Northern lights tonight": "Aurore stasera",
+    "Based on the NOAA Kp forecast": "In base alla previsione Kp NOAA",
+    "Bright moon, faint lights may be lost in the glow": "Luna chiara, le luci deboli possono perdersi",
+    "Darker spots nearby": "Luoghi più bui vicini",
+    "Warm up after": "Riscaldarsi dopo",
+    "Forecast: Icelandic Met Office": "Previsione: servizio meteorologico islandese"
   },
   "pl": {
     "Close": "Zamknij",
@@ -1064,7 +1100,16 @@
     "Nothing more on tonight. ": "Dziś wieczorem nic więcej w programie. ",
     "Nothing on tonight. ": "Dziś wieczorem nic w programie. ",
     "See all": "Zobacz wszystko",
-    "Restaurants that take bookings online. Food events are further down the page.": "Restauracje z rezerwacją online. Wydarzenia kulinarne są niżej na stronie."
+    "Restaurants that take bookings online. Food events are further down the page.": "Restauracje z rezerwacją online. Wydarzenia kulinarne są niżej na stronie.",
+    "Rain tonight: indoor picks first": "Deszcz dziś wieczorem: najpierw w środku",
+    "Windy tonight: indoor picks first": "Wiatr dziś wieczorem: najpierw w środku",
+    "Clear and calm: good to be outside": "Pogodnie i spokojnie: dobrze być na zewnątrz",
+    "Northern lights tonight": "Zorza dziś wieczorem",
+    "Based on the NOAA Kp forecast": "Na podstawie prognozy Kp NOAA",
+    "Bright moon, faint lights may be lost in the glow": "Jasny księżyc, słabsze światła mogą zniknąć w blasku",
+    "Darker spots nearby": "Ciemniejsze miejsca w pobliżu",
+    "Warm up after": "Potem się ogrzać",
+    "Forecast: Icelandic Met Office": "Prognoza: islandzka służba meteorologiczna"
   },
   "zh": {
     "Close": "关闭",
@@ -1277,7 +1322,16 @@
     "Nothing more on tonight. ": "今晚没有更多安排。 ",
     "Nothing on tonight. ": "今晚没有安排。 ",
     "See all": "查看全部",
-    "Restaurants that take bookings online. Food events are further down the page.": "可在线订位的餐厅。饮食活动在页面下方。"
+    "Restaurants that take bookings online. Food events are further down the page.": "可在线订位的餐厅。饮食活动在页面下方。",
+    "Rain tonight: indoor picks first": "今晚有雨：先看室内",
+    "Windy tonight: indoor picks first": "今晚有风：先看室内",
+    "Clear and calm: good to be outside": "晴朗无风：适合出门",
+    "Northern lights tonight": "今晚的北极光",
+    "Based on the NOAA Kp forecast": "依据 NOAA 的 Kp 预报",
+    "Bright moon, faint lights may be lost in the glow": "月亮很亮，较弱的光可能被淹没",
+    "Darker spots nearby": "附近较暗的地点",
+    "Warm up after": "之后取暖",
+    "Forecast: Icelandic Met Office": "预报：冰岛气象局"
   },
   "ja": {
     "Close": "閉じる",
@@ -1490,6 +1544,15 @@
     "Nothing more on tonight. ": "今夜の予定はこれ以上ありません。 ",
     "Nothing on tonight. ": "今夜の予定はありません。 ",
     "See all": "すべて見る",
-    "Restaurants that take bookings online. Food events are further down the page.": "オンライン予約できるレストラン。食のイベントはページの下にあります。"
+    "Restaurants that take bookings online. Food events are further down the page.": "オンライン予約できるレストラン。食のイベントはページの下にあります。",
+    "Rain tonight: indoor picks first": "今夜は雨：屋内を先に",
+    "Windy tonight: indoor picks first": "今夜は風：屋内を先に",
+    "Clear and calm: good to be outside": "晴れで穏やか：外に出やすい",
+    "Northern lights tonight": "今夜のオーロラ",
+    "Based on the NOAA Kp forecast": "NOAA の Kp 予報による",
+    "Bright moon, faint lights may be lost in the glow": "月が明るいと、弱い光は見えにくくなります",
+    "Darker spots nearby": "近くの暗い場所",
+    "Warm up after": "そのあと温まる",
+    "Forecast: Icelandic Met Office": "予報：アイスランド気象庁"
   }
 }

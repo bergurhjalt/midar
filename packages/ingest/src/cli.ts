@@ -13,7 +13,7 @@
  *   pnpm ingest -- importance          recompute every event's importance score
  *   pnpm ingest -- classify            set event kinds (film, match, exhibition, programme), ages, access, film posters
  *   pnpm ingest -- geocode [--limit N] drop coordinates outside Iceland, geocode venues (Nominatim), set regions
- *   pnpm ingest -- images [--limit N]  download, resize and store pictures (feed, og:image, venue, crests)
+ *   pnpm ingest -- images [--limit N]  batched picture pass: feed, event page, venue, crests
  *   pnpm ingest -- coverage            image coverage per source, category and kind
  *   pnpm ingest -- upload-local [--dry-run] [--limit N]   move pictures a run wrote to apps/events/public/media into Blob and rewrite their URLs
  *   pnpm ingest -- images-widths [--dry-run] [--limit N]   add the 320 and 640 px files to pictures stored before those widths existed

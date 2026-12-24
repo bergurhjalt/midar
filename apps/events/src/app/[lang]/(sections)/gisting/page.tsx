@@ -6,6 +6,7 @@ import { PlaceCard } from "@/components/cards/place-card";
 import { ExternalLink } from "@/components/external-link";
 import { formatNumericDate } from "@/lib/format";
 import { toLang } from "@/lib/i18n";
+import { plainDashes } from "@/lib/plain-dashes";
 import { alternates, openGraph } from "@/lib/seo";
 import { slugForStay } from "@/lib/stay-slug";
 import { ChipRow } from "@/components/chip-row";
@@ -75,7 +76,7 @@ export default async function StaysPage({ params, searchParams }: Props) {
               href={slug ? `/gisting/${slug}` : place.website}
               external={!slug}
               lang={lang}
-              title={place.name.replaceAll("—", ", ").replaceAll("–", ", ")}
+              title={plainDashes(place.name)}
               lines={[stayLine(place, lang)]}
               poster={{ category: "gisting", line: placeName(place.city) }}
               card="stay"

@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
-import { EveningPlanView } from "../page";
+import { EveningPlanView, generateMetadata as planMetadata } from "../page";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { robots: { index: false, follow: true } };
+export const generateMetadata = planMetadata;
 
 type Props = { params: Promise<{ lang: string; slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 

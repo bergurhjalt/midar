@@ -36,7 +36,7 @@ export function NotFoundPoster({ lang }: { lang: Lang }) {
     <Container className="pt-16">
       <div className="print mx-auto max-w-md rounded-sm bg-ink p-8 text-paper" style={{ boxShadow: "var(--shadow-pin)" }}>
         <p className="eyebrow opacity-80">404</p>
-        <h1 className="plakat mt-2 text-5xl">{c.title}</h1>
+        <h1 className="plakat mt-2 text-5xl" lang={lang}>{c.title}</h1>
         <p className="mt-4 opacity-85">{c.sub}</p>
         <form action={localize("/leit", lang)} role="search" className="mt-6 flex flex-col gap-3">
           <label htmlFor="nf-search" className="sr-only">

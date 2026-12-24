@@ -3,6 +3,7 @@ import { inIceland } from "./in-iceland";
 import { safeLinkHref } from "./safe-url";
 import snapshot from "../data/stays.json";
 import { formatAddress } from "./place-name";
+import { plainDashes } from "./plain-dashes";
 import { say } from "./say";
 
 export type Stay = {
@@ -30,5 +31,5 @@ export const staySnapshot = { ...raw, places: stayCatalogPlaces.filter((place) =
 export function stayLine(place: Stay, lang: Lang): string {
   const kind = place.kind === "hotel" ? (say(lang, "Hótel", "Hotel")) : say(lang, "Gistiheimili", "Guest house");
   const where = formatAddress(place.street, place.housenumber, place.postcode, place.city);
-  return [kind, where || null].filter(Boolean).join(" · ").replaceAll("—", ", ").replaceAll("–", ", ");
+  return plainDashes([kind, where || null].filter(Boolean).join(" · "));
 }

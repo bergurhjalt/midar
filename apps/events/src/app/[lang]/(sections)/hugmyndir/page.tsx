@@ -4,12 +4,15 @@ import { PlanCard } from "@/components/plan-card";
 import { Link } from "@/components/lang";
 import { ChipRow } from "@/components/chip-row";
 import { Container, EmptyState, PageTitle, buttonClass } from "@/components/ui";
+import { WeatherBlock } from "@/components/weather-block";
 import { dateQueryString, parseDateQuery, type DateQuery } from "@/lib/date-plan";
 import { toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
+import { orderByMood, settingOf, warmUpPlaces } from "@/lib/weather";
 import { loadEveningPlans } from "@/server/date-plan";
 import { listTonight, searchEvents } from "@/server/data/events";
 import { say } from "@/lib/say";
+import { loadWeatherSnapshot } from "@/server/weather";
 
 export const revalidate = 300;
 
@@ -45,14 +48,20 @@ function hrefFor(query: DateQuery, patch: Partial<DateQuery>): string {
 export default async function IdeasPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
   const en = lang === "en";
-  const query = parseDateQuery(await searchParams);
-  const tonightPlans = await loadEveningPlans(query);
+  const raw = await searchParams;
+  const query = parseDateQuery(raw);
+  const now = new Date();
+  const [tonightPlans, tonight, weather] = await Promise.all([
+    loadEveningPlans(query),
+    listTonight({}, now, 1),
+    loadWeatherSnapshot({ lang, area: query.area, now, fixture: raw.vedur }),
+  ]);
   const fallback = query.when === "ikvold" && tonightPlans.length === 0;
-  const plans = fallback ? await loadEveningPlans({ ...query, when: "helgin", day: null }) : tonightPlans;
+  const plansRaw = fallback ? await loadEveningPlans({ ...query, when: "helgin", day: null }) : tonightPlans;
+  const plans = orderByMood(plansRaw, weather.mood, (plan) => settingOf({ categorySlug: plan.categorySlug, title: plan.eventTitle }));
+  if (weather.aurora) weather.aurora.warm = warmUpPlaces(query.area, now, lang, tonight);
   const otherDayHref = query.when === "helgin" ? hrefFor(query, { when: "ikvold", day: null }) : hrefFor(query, { when: "helgin", day: null });
   const otherTypeHref = hrefFor({ ...query, vibe: "allt", idea: null, budget: "skiptir-ekki" }, {});
-  const now = new Date();
-  const tonight = await listTonight({}, now, 1);
   const later = tonight[0] ? null : await searchEvents({ sort: "dags", page: 1, limit: 1 }, now, { from: now, to: new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000) }, { skipCount: true });
   const eveningSlug = tonight[0]?.slug ?? later?.items[0]?.slug ?? null;
   const eveningHref = eveningSlug ? `/kvoldid-thitt/${eveningSlug}` : null;
@@ -61,6 +70,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
       <PageTitle sub={say(lang, "Þrjú kvöld úr birtum færslum. Borð er ekki tekið frá hér.", "Three evenings from published listings. No table is held here.")}>
         {say(lang, "Hugmyndir fyrir kvöldið", "Ideas for tonight")}
       </PageTitle>
+      <WeatherBlock weather={weather} lang={lang} />
       <p className="mb-4">
         {eveningHref ? (
           <Link href={eveningHref} className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4">

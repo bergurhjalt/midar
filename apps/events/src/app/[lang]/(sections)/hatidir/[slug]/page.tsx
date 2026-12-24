@@ -13,6 +13,7 @@ import { Link } from "@/components/lang";
 import { Badge, Chip, Container, EmptyState, buttonClass } from "@/components/ui";
 import { categoryDef, textInk } from "@/lib/categories";
 import { formatDateRange, formatPrice } from "@/lib/format";
+import { plainDashes } from "@/lib/plain-dashes";
 import { festivalDescription } from "@/lib/festival-copy";
 import { eventTitle, localize, t, toLang, type Lang } from "@/lib/i18n";
 import { largestUrl } from "@/lib/images";
@@ -87,7 +88,7 @@ export default async function FestivalPage({ params }: Props) {
           {f.picture ? <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/5" /> : null}
           <div className={`absolute inset-x-0 bottom-0 p-6 sm:p-10 ${f.picture ? "text-white" : "sr-only"}`}>
             <p className="eyebrow text-white/85">{dateLine}</p>
-            <h1 className="plakat mt-1 text-4xl sm:text-6xl">{f.name}</h1>
+            <h1 className="plakat mt-1 text-4xl sm:text-6xl" lang={lang}>{plainDashes(f.name)}</h1>
           </div>
         </div>
       </header>
@@ -95,7 +96,7 @@ export default async function FestivalPage({ params }: Props) {
       {!f.picture ? (
         <>
           <p className="eyebrow mt-6 text-ink-2">{dateLine}</p>
-          <h1 className="plakat mt-1 text-4xl sm:text-6xl">{f.name}</h1>
+          <h1 className="plakat mt-1 text-4xl sm:text-6xl" lang={lang}>{plainDashes(f.name)}</h1>
         </>
       ) : null}
 

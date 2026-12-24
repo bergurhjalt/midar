@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "cross-env NEXT_TELEMETRY_DISABLED=1 next dev --port 3000",
     "build": "cross-env NEXT_TELEMETRY_DISABLED=1 next build && node scripts/check-build.mjs",
+    "vercel-build": "node ../../packages/db/scripts/check-migrations.mjs && node ../../packages/db/scripts/vercel-migrate.mjs && cross-env NEXT_TELEMETRY_DISABLED=1 next build && node scripts/check-build.mjs",
     "start": "cross-env NEXT_TELEMETRY_DISABLED=1 next start --port 3000",
     "typecheck": "tsc --noEmit"
   },

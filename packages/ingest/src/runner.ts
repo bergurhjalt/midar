@@ -225,7 +225,8 @@ export async function runSource(adapterOrName: Adapter | string, opts: RunOption
       await fillFilmAges(db);
       const left = () => ctx.deadline + 50_000 - Date.now();
       if (left() > 15_000) await geocodeVenues(db, { limit: 15, deadline: Date.now() + Math.min(30_000, left() / 2), log: emit });
-      if (left() > 10_000) await enrichImages(db, { limit: 40, deadline: Date.now() + left() - 5_000, log: emit });
+      // Image downloads run from `pnpm ingest -- images`, not from a Vercel function.
+      if (!process.env.VERCEL && left() > 10_000) await enrichImages(db, { limit: 40, deadline: Date.now() + left() - 5_000, log: emit });
       await fillFilmPosters(db);
       const imp = await recomputeImportance(db);
       if (imp.updated) emit(`importance recomputed for ${imp.updated} event(s)`);

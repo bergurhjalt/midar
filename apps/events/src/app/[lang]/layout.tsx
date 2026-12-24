@@ -43,7 +43,8 @@ export default async function SiteLayout({ children, params }: { children: React
           </a>
           {/* Header and bottom nav read the pathname on the client; their own boundaries keep a mismatch there out of the page. */}
           <LanguageHint lang={lang} />
-          <Suspense fallback={null}>
+          {/* Same height as the painted header, so the home does not jump when the bar arrives. */}
+          <Suspense fallback={<div className="h-[110px] border-b border-line" aria-hidden />}>
             <Header lang={lang} />
           </Suspense>
           <main id="efni" className="pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">{children}</main>

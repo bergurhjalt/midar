@@ -95,11 +95,13 @@ function makeAdapter(r: Region): Adapter {
         o.priceMax = price?.[1];
       }
       const venueName = detail?.location?.split("\n")[0]?.trim();
+      const image = /(?:data-src|src)="([^"]*\/static\/calendar\/images\/[^"]+)"/.exec(block)?.[1];
       const ev: IngestEvent = {
         source: r.name,
         externalId,
         title,
         url: internal ? `${r.base}${href}` : href,
+        imageUrl: image && !/1\.png(?:$|\?)/.test(image) ? `${r.base}${image.replace("/images/xs/", "/images/lg/")}` : undefined,
         isFree: price?.[1] === 0,
         priceMin: price?.[0],
         priceMax: price?.[1],
