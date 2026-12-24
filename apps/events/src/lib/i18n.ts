@@ -4,9 +4,16 @@
  * paths to /is/... internally, so every page lives under app/[lang] and stays statically cached
  * per language. No cookie: the language is in the URL, so links can be shared.
  */
-import { DEFAULT_LANG, LANGS, isLang, localize, switchLanguage, toLang, type Lang } from "./locale";
+import { DEFAULT_LANG, HTML_LANG, LANG_NAME, LANG_PREFIX, LANGS, barePath, isLang, langFromPath, localize, switchLanguage, toLang, type Lang } from "./locale";
+import { de } from "../messages/de";
+import { es } from "../messages/es";
+import { fr } from "../messages/fr";
+import { it } from "../messages/it";
+import { ja } from "../messages/ja";
+import { pl } from "../messages/pl";
+import { zh } from "../messages/zh";
 
-export { DEFAULT_LANG, LANGS, isLang, localize, switchLanguage, toLang, type Lang };
+export { DEFAULT_LANG, HTML_LANG, LANG_NAME, LANG_PREFIX, LANGS, barePath, isLang, langFromPath, localize, switchLanguage, toLang, type Lang };
 
 /** Title in the reader's language when the event has one. */
 export function eventTitle(e: { title: string; titleEn?: string | null }, lang: Lang): string {
@@ -247,7 +254,7 @@ const is = {
   serverError: { title: "Eitthvað fór úrskeiðis", sub: "Síðan opnaðist ekki í þetta sinn. Reyndu aftur eftir smástund.", retry: "Reyna aftur", home: "Á forsíðu" },
 };
 
-type Dict = typeof is;
+export type Dict = typeof is;
 
 const en: Dict = {
   htmlLang: "en",
@@ -464,7 +471,7 @@ const en: Dict = {
   serverError: { title: "Something went wrong", sub: "The page did not open this time. Try again in a moment.", retry: "Try again", home: "Home" },
 };
 
-const DICTS: Record<Lang, Dict> = { is, en };
+const DICTS: Record<Lang, Dict> = { is, en, de, fr, es, it, pl, zh, ja };
 export const t = (lang: Lang): Dict => DICTS[lang];
 
 /** Icelandic plural for counts: 1 sýning, 2 sýningar, 21 sýning. */
@@ -473,6 +480,8 @@ export function plural(n: number, one: string, many: string): string {
 }
 
 /** 1 234 → "1.234" (is) / "1,234" (en). */
+const COUNT_LOCALE: Record<Lang, string> = { is: "is-IS", en: "en-GB", de: "de-DE", fr: "fr-FR", es: "es-ES", it: "it-IT", pl: "pl-PL", zh: "zh-Hans", ja: "ja-JP" };
+
 export function formatCount(n: number, lang: Lang): string {
-  return new Intl.NumberFormat(lang === "en" ? "en-GB" : "is-IS").format(n);
+  return new Intl.NumberFormat(COUNT_LOCALE[lang]).format(n);
 }

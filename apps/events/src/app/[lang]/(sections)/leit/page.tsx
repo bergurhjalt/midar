@@ -6,11 +6,12 @@ import { SearchForm } from "@/components/site-chrome";
 import { ChipRow } from "@/components/chip-row";
 import { ButtonLink, Chip, Container, PageTitle } from "@/components/ui";
 import { parsePageParams } from "@/lib/filters";
-import { formatCount, plural, t, toLang, type Lang } from "@/lib/i18n";
+import { formatCount, plural, t, toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 import { searchEvents } from "@/server/data/events";
 import { listCategories } from "@/server/data/places";
 import { suggestTerm } from "@/server/data/search";
+import { forLang, say } from "@/lib/say";
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -31,18 +32,18 @@ const COPY = {
     all: "See all results in Events",
     results_h: "Results",
   },
-} satisfies Record<Lang, unknown>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: lang === "en" ? "Search events, venues and artists in Iceland now" : "Leita að viðburðum, stöðum og listamönnum á miðar", description: lang === "en" ? "Search events, venues and artists in Iceland." : "Leitaðu að viðburðum, stöðum og listamönnum á Íslandi.", alternates: alternates("/leit", lang), openGraph: openGraph({ path: "/leit", lang }), robots: { index: false, follow: true } };
+  return { title: say(lang, "Leita að viðburðum, stöðum og listamönnum á miðar", "Search events, venues and artists in Iceland now"), description: say(lang, "Leitaðu að viðburðum, stöðum og listamönnum á Íslandi.", "Search events, venues and artists in Iceland."), alternates: alternates("/leit", lang), openGraph: openGraph({ path: "/leit", lang }), robots: { index: false, follow: true } };
 }
 
 /** The search page behind the mobile tab: a big field, results for ?q= rendered on the server, shortcuts and the categories. */
 export default async function SearchPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
   const s = t(lang);
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   const { filters } = parsePageParams(await searchParams);
   const q = filters.q;
   const now = new Date();

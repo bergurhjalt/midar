@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useLang } from "@/components/lang";
 import { cn } from "@/components/ui";
 import type { MapPoint } from "./map-view";
+import { say } from "@/lib/say";
 
 export type { MapPoint };
 
@@ -32,9 +33,9 @@ export function LazyMap({ frameClassName, initiallyOpen = false, summary, classN
   if (!open) {
     return (
       <div className="flex min-h-14 items-center justify-between gap-3 rounded-md border border-line bg-paper-2 px-4 py-1">
-        <p className="min-w-0 break-words text-sm text-ink-2">{summary ?? (lang === "en" ? "Map" : "Kort")}</p>
+        <p className="min-w-0 break-words text-sm text-ink-2">{summary ?? (say(lang, "Kort", "Map"))}</p>
         <button type="button" className="inline-flex min-h-12 shrink-0 items-center text-sm font-semibold underline underline-offset-4" onClick={() => setOpen(true)} aria-expanded={false}>
-          {lang === "en" ? "Show map" : "Sýna kort"}
+          {say(lang, "Sýna kort", "Show map")}
         </button>
       </div>
     );

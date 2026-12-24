@@ -17,6 +17,7 @@ import { hasBookingLink } from "@/lib/date-plan";
 import { restaurantSnapshot } from "@/lib/restaurants";
 import { slugForRestaurant } from "@/lib/restaurant-slug";
 import { cuisineLabel } from "@/lib/restaurants";
+import { say } from "@/lib/say";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<{ q?: st
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   const copy = conciergeCopy(lang);
-  return { title: lang === "en" ? "Plan an evening on miðar: ask about an event" : "Skipuleggja kvöld á miðar: spurðu um viðburði", description: copy.intro, alternates: alternates("/spjall", lang), openGraph: openGraph({ path: "/spjall", lang }) };
+  return { title: say(lang, "Skipuleggja kvöld á miðar: spurðu um viðburði", "Plan an evening on miðar: ask about an event"), description: copy.intro, alternates: alternates("/spjall", lang), openGraph: openGraph({ path: "/spjall", lang }) };
 }
 
 function arvoEnabled() {
@@ -59,7 +60,7 @@ export default async function ConciergePage({ params, searchParams }: Props) {
   const q = ((await searchParams).q ?? "").trim();
   const plan = q ? planFromMessage(q) : null;
   const picks = q && plan && !plan.dinner ? await picksFor(q, lang) : [];
-  const tonight = !q ? (await picksFor(lang === "en" ? "tonight" : "í kvöld", lang)).slice(0, 3) : [];
+  const tonight = !q ? (await picksFor(say(lang, "í kvöld", "tonight"), lang)).slice(0, 3) : [];
   const intro = q && picks.length ? await writeConciergeIntro(q, picks, lang) : null;
   const arvo = q && plan?.dinner && arvoEnabled() ? await searchArvo({ query: "veitingastaður", limit: 5 }).catch(() => []) : [];
   const dinnerPlaces = plan?.dinner
@@ -75,12 +76,12 @@ export default async function ConciergePage({ params, searchParams }: Props) {
     <Container className="max-w-2xl">
       <PageTitle>{copy.title}</PageTitle>
       <p className="mt-3 text-ink-2">{copy.intro}</p>
-      <nav aria-label={lang === "en" ? "Common questions" : "Algengar spurningar"} className="mt-4 flex flex-wrap gap-2">
+      <nav aria-label={say(lang, "Algengar spurningar", "Common questions")} className="mt-4 flex flex-wrap gap-2">
         {[
-          lang === "en" ? "What is on tonight" : "Hvað er í gangi í kvöld",
-          lang === "en" ? "Concerts this weekend" : "Tónleikar um helgina",
-          lang === "en" ? "Cinema for kids" : "Bíó fyrir börn",
-          lang === "en" ? "A table for two downtown" : "Borð fyrir tvo í miðbænum",
+          say(lang, "Hvað er í gangi í kvöld", "What is on tonight"),
+          say(lang, "Tónleikar um helgina", "Concerts this weekend"),
+          say(lang, "Bíó fyrir börn", "Cinema for kids"),
+          say(lang, "Borð fyrir tvo í miðbænum", "A table for two downtown"),
         ].map((phrase) => (
           <Link key={phrase} href={`/spjall?q=${encodeURIComponent(phrase)}`} className="inline-flex h-12 items-center rounded-sm border border-line-strong px-3 text-sm font-semibold">
             {phrase}
@@ -101,7 +102,7 @@ export default async function ConciergePage({ params, searchParams }: Props) {
 
       {eveningPlans.length ? (
         <section className="mt-8">
-          <p>{lang === "en" ? "Evening plans from published listings." : "Kvöldáætlanir úr birtum færslum."}</p>
+          <p>{say(lang, "Kvöldáætlanir úr birtum færslum.", "Evening plans from published listings.")}</p>
           <ol className="mt-4 grid gap-3">
             {eveningPlans.map((item) => (
               <li key={item.id} className="border border-line p-4">
@@ -120,7 +121,7 @@ export default async function ConciergePage({ params, searchParams }: Props) {
             ))}
           </ol>
           <Link className="mt-3 inline-flex h-12 items-center font-semibold underline" href="/hugmyndir">
-            {lang === "en" ? "Change the plan" : "Breyta áætluninni"}
+            {say(lang, "Breyta áætluninni", "Change the plan")}
           </Link>
         </section>
       ) : null}
@@ -138,7 +139,7 @@ export default async function ConciergePage({ params, searchParams }: Props) {
                     <p className="font-semibold">{place.name}</p>
                     <p className="text-sm text-ink-2">{[place.city, place.cuisine ? cuisineLabel(place.cuisine, lang) : null].filter(Boolean).join(" · ")}</p>
                     {action?.kind === "book" ? <div className="mt-2"><BookingButton action={action} lang={lang} /></div> : null}
-                    {slug ? <Link className="mt-1 inline-flex h-12 items-center font-semibold underline" href={`/matur-og-drykkur/${slug}`}>{lang === "en" ? "Restaurant page" : "Síða staðarins"}</Link> : null}
+                    {slug ? <Link className="mt-1 inline-flex h-12 items-center font-semibold underline" href={`/matur-og-drykkur/${slug}`}>{say(lang, "Síða staðarins", "Restaurant page")}</Link> : null}
                   </li>
                 );
               })}
@@ -193,7 +194,7 @@ export default async function ConciergePage({ params, searchParams }: Props) {
       ) : null}
       {tonight.length ? (
         <section className="mt-8" aria-labelledby="i-kvold">
-          <h2 id="i-kvold" className="text-lg font-semibold">{lang === "en" ? "Tonight" : "Í kvöld"}</h2>
+          <h2 id="i-kvold" className="text-lg font-semibold">{say(lang, "Í kvöld", "Tonight")}</h2>
           <ul className="mt-3 space-y-3">
             {tonight.map((pick) => (
               <li key={pick.href + pick.title} className="border border-line p-4">

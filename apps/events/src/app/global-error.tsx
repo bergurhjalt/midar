@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import "./globals.css";
+import { forLang } from "@/lib/say";
 
 // Its own strings (same text as serverError in lib/i18n.ts): Next loads this file on every page, so
 // importing the dictionary here would ship all of it to every visitor.
@@ -20,7 +21,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   useEffect(() => {
     console.error(error);
   }, [error]);
-  const s = COPY[lang];
+  const s = forLang(lang, COPY);
   return (
     <html lang={lang}>
       <body>

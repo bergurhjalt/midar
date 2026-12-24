@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { localize, t, type Lang } from "./i18n";
+import { LANGS, localize, t, type Lang } from "./i18n";
 import { SITE_NAME, absoluteUrl } from "./site";
 
 /** Canonical for this language plus hreflang alternates. `path` is the Icelandic (unprefixed) path. */
 export function alternates(path: string, lang: Lang): Metadata["alternates"] {
   return {
     canonical: localize(path, lang),
-    languages: { is: path, en: localize(path, "en"), "x-default": path },
+    languages: Object.fromEntries([...LANGS.map((code) => [code === "zh" ? "zh-Hans" : code, localize(path, code)]), ["x-default", path]]),
   };
 }
 

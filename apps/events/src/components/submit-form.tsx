@@ -1,10 +1,12 @@
 "use client";
 
+import type { Lang } from "@/lib/locale";
 import { useActionState, useState } from "react";
 import { submitEventAction, type SubmitState } from "@/server/submit-actions";
 import { useLang } from "./lang";
 import { TimeField } from "./time-select";
 import { cn } from "./ui";
+import { forLang } from "@/lib/say";
 
 const COPY = {
   is: {
@@ -105,7 +107,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
  * Day, month and year as three selects, in the Icelandic order (dd.mm.yyyy), instead of the browser
  * date picker that follows the device locale. The server still receives one yyyy-mm-dd "date" field.
  */
-function DateSelects({ c, lang, bad }: { c: (typeof COPY)["is"]; lang: "is" | "en"; bad: true | undefined }) {
+function DateSelects({ c, lang, bad }: { c: (typeof COPY)["is"]; lang: Lang; bad: true | undefined }) {
   const [d, setD] = useState("");
   const [m, setM] = useState("");
   const [y, setY] = useState("");
@@ -127,7 +129,7 @@ function DateSelects({ c, lang, bad }: { c: (typeof COPY)["is"]; lang: "is" | "e
         </select>
         <select aria-label={c.month} required value={m} onChange={(e) => setM(e.target.value)} aria-invalid={bad} className={select}>
           <option value="">{c.month}</option>
-          {MONTHS[lang].map((name, i) => (
+          {forLang(lang, MONTHS).map((name, i) => (
             <option key={name} value={i + 1}>
               {name}
             </option>
@@ -149,7 +151,7 @@ function DateSelects({ c, lang, bad }: { c: (typeof COPY)["is"]; lang: "is" | "e
 /** Organizer submission, no account. Everything lands in the admin review queue. */
 export function SubmitForm({ categories }: { categories: { slug: string; name: string }[] }) {
   const lang = useLang();
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   const [state, action, pending] = useActionState<SubmitState, FormData>(submitEventAction, { status: "idle" });
   const [fileName, setFileName] = useState<string | null>(null);
   if (state.status === "ok") {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
+import { LanguageHint } from "@/components/language-hint";
 import { LangProvider } from "@/components/lang";
 import { SavedProvider } from "@/components/saved";
 import { BottomNav, Footer, Header } from "@/components/site-chrome";
@@ -41,6 +42,7 @@ export default async function SiteLayout({ children, params }: { children: React
             {s.skip}
           </a>
           {/* Header and bottom nav read the pathname on the client; their own boundaries keep a mismatch there out of the page. */}
+          <LanguageHint lang={lang} />
           <Suspense fallback={null}>
             <Header lang={lang} />
           </Suspense>

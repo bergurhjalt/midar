@@ -12,6 +12,7 @@ import { filePicture } from "./images";
 import type { Lang } from "./i18n";
 import type { Picture } from "./images";
 import { addDays, parseDay, reykjavikDay } from "./time";
+import { say } from "./say";
 
 export const DINNER_MINUTES = 90;
 export const DINNER_BUFFER_MINUTES = 15;
@@ -704,7 +705,7 @@ export function buildEveningPlan(
 export function hoursLine(place: PlanPlace, lang: Lang, when: Date): string {
   const formatted = formatOpeningHours(place.openingHours, lang, when);
   if (formatted) return formatted;
-  return lang === "en" ? "Opening hours UNCONFIRMED" : "Opnunartími ÓSTAÐFEST";
+  return say(lang, "Opnunartími ÓSTAÐFEST", "Opening hours UNCONFIRMED");
 }
 
 export function walkLine(minutes: number | null, lang: Lang): string | null {

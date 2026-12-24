@@ -612,3 +612,9 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ástæða:** Valgluggi sem endar á sömu slóð bætir við skrefi sem breytir engu. Eigandi ákvað þetta 24.12.2026.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
+
+### 24.12.2026: Fleiri tungumál með föstum forskeytum
+- **Ákvörðun:** Auk íslensku á rótinni og ensku á `/en` eru þýska, franska, spænska, ítalska, pólska, einfölduð kínverska og japanska á `/de`, `/fr`, `/es`, `/it`, `/pl`, `/zh` og `/ja`. Slóðir nota sömu ensku hluta og `/en`, svo slóðir breytast ekki síðar. Gömul íslensk hluti undir forskeyti svara 308. Vafrinn má stinga upp á tungumáli, en vísar aldrei sjálfkrafa. Viðmótsstrengir eru þýddir. Heiti viðburða, staða og lýsingar heimilda haldast á frummáli. Klukka er alltaf 24 stunda. Verð er með ISK og staðbundinni þúsundaskiptingu, nema íslenska sem notar kr. Kínverska og japanska nota kerfisletur, ekki niðurhalað CJK-letur. Pólskir stafir koma úr latin-ext.
+- **Ástæða:** Ferðamenn koma frá þessum löndum og hálfkláruð þýðing er verri en engin. Eigandi ákvað þetta 24.12.2026.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.

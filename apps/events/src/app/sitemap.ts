@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { categoryDef } from "@/lib/categories";
-import { localize } from "@/lib/i18n";
+import { LANGS, localize } from "@/lib/i18n";
 import { absoluteUrl } from "@/lib/site";
 import { listEventSlugs } from "@/server/data/events";
 import { listFestivalSlugs } from "@/server/data/festivals";
@@ -18,11 +18,8 @@ type Extra = Omit<Entry, "url" | "alternates">;
  * the Icelandic (unprefixed) path.
  */
 function page(path: string, rest: Extra = {}): Entry[] {
-  const languages = { is: absoluteUrl(path), en: absoluteUrl(localize(path, "en")), "x-default": absoluteUrl(path) };
-  return [
-    { url: languages.is, alternates: { languages }, ...rest },
-    { url: languages.en, alternates: { languages }, ...rest },
-  ];
+  const languages = Object.fromEntries([...LANGS.map((code) => [code === "zh" ? "zh-Hans" : code, absoluteUrl(localize(path, code))]), ["x-default", absoluteUrl(path)]]);
+  return LANGS.map((code) => ({ url: languages[code === "zh" ? "zh-Hans" : code]!, alternates: { languages }, ...rest }));
 }
 
 /** Pages that need no database: the build and a site without DATABASE_URL still get a sitemap. */

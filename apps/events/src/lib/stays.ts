@@ -1,7 +1,9 @@
+import type { Lang } from "@/lib/locale";
 import { inIceland } from "./in-iceland";
 import { safeLinkHref } from "./safe-url";
 import snapshot from "../data/stays.json";
 import { formatAddress } from "./place-name";
+import { say } from "./say";
 
 export type Stay = {
   id: string;
@@ -25,8 +27,8 @@ export const stayCatalog = { ...raw, places: stayCatalogPlaces };
 /** Stays this site lists: in Iceland only. */
 export const staySnapshot = { ...raw, places: stayCatalogPlaces.filter((place) => inIceland(place)) };
 
-export function stayLine(place: Stay, lang: "is" | "en"): string {
-  const kind = place.kind === "hotel" ? (lang === "en" ? "Hotel" : "Hótel") : lang === "en" ? "Guest house" : "Gistiheimili";
+export function stayLine(place: Stay, lang: Lang): string {
+  const kind = place.kind === "hotel" ? (say(lang, "Hótel", "Hotel")) : say(lang, "Gistiheimili", "Guest house");
   const where = formatAddress(place.street, place.housenumber, place.postcode, place.city);
   return [kind, where || null].filter(Boolean).join(" · ").replaceAll("—", ", ").replaceAll("–", ", ");
 }

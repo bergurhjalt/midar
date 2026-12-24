@@ -2,9 +2,10 @@ import { getAdapter } from "@midar/ingest";
 import { formatPrice } from "./format";
 import { t, type Lang } from "./i18n";
 import { formatLongDay, formatTime, timeTbc } from "./time";
+import { forLang } from "./say";
 
 /** When a source says there is no admission charge. We say whose word it is, and never "free". */
-export const NO_ADMISSION: Record<Lang, string> = { is: "Enginn aðgangseyrir (skv. skipuleggjanda)", en: "No admission charge (per organiser)" };
+export const NO_ADMISSION = { is: "Enginn aðgangseyrir (skv. skipuleggjanda)", en: "No admission charge (per organiser)" };
 
 /**
  * Our own one-line summary, written from structured facts only. Used for events whose only
@@ -38,7 +39,7 @@ export function factSummary(
   if (place) parts.push(place);
   const price = formatPrice(input.priceMin ?? null, input.priceMax ?? null, input.isFree, lang);
   if (price) parts.push(price);
-  else if (input.isFree) parts.push(NO_ADMISSION[lang]);
+  else if (input.isFree) parts.push(forLang(lang, NO_ADMISSION));
   const text = parts.join(" · ");
   if (!text) return "";
   const line = `${text.charAt(0).toUpperCase()}${text.slice(1)}`;

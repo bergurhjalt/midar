@@ -10,6 +10,7 @@ import { t, toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 import { formatDateRange } from "@/lib/format";
 import { listFestivals } from "@/server/data/festivals";
+import { forLang, say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -20,8 +21,8 @@ const INTRO = { is: "Tónlistarhátíðir, bæjarhátíðir, aðventan og stærr
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "Festivals in Iceland: the programme by day and venue" : "Hátíðir á Íslandi: dagskrá eftir dögum og stöðum",
-    description: INTRO[lang],
+    title: say(lang, "Hátíðir á Íslandi: dagskrá eftir dögum og stöðum", "Festivals in Iceland: the programme by day and venue"),
+    description: forLang(lang, INTRO),
     alternates: alternates("/hatidir", lang),
     openGraph: openGraph({ path: "/hatidir", lang }),
   };
@@ -29,14 +30,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function FestivalsPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
-  const en = lang === "en";
   const items = await listFestivals();
   return (
-    <VerticalPage category={category} lang={lang} searchParams={await searchParams} intro={INTRO[lang]}>
+    <VerticalPage category={category} lang={lang} searchParams={await searchParams} intro={forLang(lang, INTRO)}>
       <section aria-labelledby="festivals-list" className="mt-10">
-        <SectionHeader id="festivals-list" title={en ? "Festivals with a schedule" : "Hátíðir með dagskrá"} ink={category.ink} />
+        <SectionHeader id="festivals-list" title={say(lang, "Hátíðir með dagskrá", "Festivals with a schedule")} ink={category.ink} />
         {items.length === 0 ? (
-          <EmptyState title={en ? "No festivals listed right now" : "Engar hátíðir á skrá í augnablikinu"} />
+          <EmptyState title={say(lang, "Engar hátíðir á skrá í augnablikinu", "No festivals listed right now")} />
         ) : (
           <ul className="grid gap-5 sm:grid-cols-2">
             {items.map((f) => (

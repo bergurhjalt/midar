@@ -25,6 +25,7 @@ import { absoluteImage, alternates, buildDescription, fitTitle, openGraph } from
 import { formatTime } from "@/lib/time";
 import { placeName } from "@/lib/place-name";
 import { searchEvents } from "@/server/data/events";
+import { say } from "@/lib/say";
 
 export const revalidate = 3600;
 
@@ -37,9 +38,9 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
-  const place = restaurantBySlug(slug);
-  if (!place) return { title: lang === "en" ? "Restaurant not found" : "Staður fannst ekki" };
   const en = lang === "en";
+  const place = restaurantBySlug(slug);
+  if (!place) return { title: say(lang, "Staður fannst ekki", "Restaurant not found") };
   const line = restaurantLine(place, lang);
   const [kind] = line.split(" · ");
   const town = place.city && !/^\d+\s+staðsetningar$/i.test(place.city) ? place.city : null;
@@ -50,9 +51,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const action = bookingAction(place);
   const description = buildDescription([
     `${place.name}: ${line}.`,
-    hours ? `${en ? "Opening hours" : "Opnunartími"}: ${hours}.` : null,
+    hours ? `${say(lang, "Opnunartími", "Opening hours")}: ${hours}.` : null,
     action?.kind === "book" ? `${en ? action.labelEn : action.labelIs}.` : null,
-    en ? "Events nearby tonight are listed on the page." : "Viðburðir í nágrenninu í kvöld eru á síðunni.",
+    say(lang, "Viðburðir í nágrenninu í kvöld eru á síðunni.", "Events nearby tonight are listed on the page."),
   ]);
   const path = `/matur-og-drykkur/${slug}`;
   return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description, image: restaurantPhoto(place)?.variants.at(-1)?.url }) };
@@ -81,7 +82,6 @@ export default async function RestaurantPage({ params }: Props) {
   const action = bookingAction(place);
   const provider = bookingProviderOf(place);
   const locationChoices = separateBookingLocations(place);
-  const en = lang === "en";
   const hours = openingHoursParts(place.openingHours, lang);
   const photo = place.image ? { variants: [{ url: place.image, w: 960, h: 540 }], width: 960, height: 540, dominant: null, sourceUrl: place.imageSource ?? place.bookingUrl ?? place.website, origin: "restaurant", license: null, credit: `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`, creditUrl: safeLinkHref(place.imageSource) } : committedPhoto(place.name);
   const where = restaurantLine(place, lang).split(" · ").slice(1).join(" · ") || null;
@@ -121,14 +121,14 @@ export default async function RestaurantPage({ params }: Props) {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
-              { "@type": "ListItem", position: 1, name: lang === "en" ? "Food and drink" : "Matur og drykkur", item: absoluteUrl(localize("/matur-og-drykkur", lang)) },
+              { "@type": "ListItem", position: 1, name: say(lang, "Matur og drykkur", "Food and drink"), item: absoluteUrl(localize("/matur-og-drykkur", lang)) },
               { "@type": "ListItem", position: 2, name: place.name, item: absoluteUrl(localize(`/matur-og-drykkur/${slug}`, lang)) },
             ],
           },
         ]}
       />
-      <nav aria-label={en ? "Breadcrumb" : "Slóð"} className="mt-4 text-sm text-ink-2">
-        <Link href="/matur-og-drykkur" className="inline-flex min-h-12 items-center hover:underline">{en ? "Food and drink" : "Matur og drykkur"}</Link>
+      <nav aria-label={say(lang, "Slóð", "Breadcrumb")} className="mt-4 text-sm text-ink-2">
+        <Link href="/matur-og-drykkur" className="inline-flex min-h-12 items-center hover:underline">{say(lang, "Matur og drykkur", "Food and drink")}</Link>
         {" / "}
         <span>{place.name}</span>
       </nav>
@@ -154,7 +154,7 @@ export default async function RestaurantPage({ params }: Props) {
           {hours ? (
             <section className="mt-4" aria-labelledby="opnunartimi">
               <h2 id="opnunartimi" className="text-sm font-semibold">
-                {en ? "Opening hours" : "Opnunartími"}
+                {say(lang, "Opnunartími", "Opening hours")}
               </h2>
               <ul className="mt-2 space-y-1 font-serif text-[17px] italic leading-[22px] text-ink-2">
                 {hours.map((line) => (
@@ -171,21 +171,21 @@ export default async function RestaurantPage({ params }: Props) {
 
       {place.lat != null && place.lon != null ? (
         <section className="mt-8">
-          <h2 className="text-lg font-semibold">{en ? "Where it is" : "Hvar staðurinn er"}</h2>
+          <h2 className="text-lg font-semibold">{say(lang, "Hvar staðurinn er", "Where it is")}</h2>
           <MapBar lat={place.lat} lng={place.lon} address={where || place.name} lang={lang} className="mt-3" />
         </section>
       ) : null}
 
       {tonight.length ? (
         <section className="mt-8">
-          <h2 className="plakat text-[28px] leading-8 sm:text-[36px] sm:leading-10">{en ? "Nearby tonight" : "Nálægt í kvöld"}</h2>
+          <h2 className="plakat text-[28px] leading-8 sm:text-[36px] sm:leading-10">{say(lang, "Nálægt í kvöld", "Nearby tonight")}</h2>
           <ul className="mt-3 divide-y divide-line border-y border-line">
             {tonight.map((item) => (
               <li key={item.slug} className="py-1">
                 <Link href={`/vidburdir/${item.slug}`} className="flex min-h-12 items-center justify-between gap-3 py-3">
                   <span className="font-semibold">{item.title}</span>
                   <span className="text-sm text-ink-2">
-                    {item.allDay ? (en ? "Time TBC" : "Tími ÓSTAÐFEST") : formatTime(item.nextStart, lang)}
+                    {item.allDay ? (say(lang, "Tími ÓSTAÐFEST", "Time TBC")) : formatTime(item.nextStart, lang)}
                     {item.venueName ? ` · ${item.venueName}` : ""}
                   </span>
                 </Link>
@@ -197,7 +197,7 @@ export default async function RestaurantPage({ params }: Props) {
 
       {nearbyPlaces.length ? (
         <section className="mt-8" data-nearby="">
-          <h2 className="plakat text-[28px] leading-8 sm:text-[36px] sm:leading-10">{en ? "Other places nearby" : "Aðrir staðir nálægt"}</h2>
+          <h2 className="plakat text-[28px] leading-8 sm:text-[36px] sm:leading-10">{say(lang, "Aðrir staðir nálægt", "Other places nearby")}</h2>
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {nearbyPlaces.map(({ other }) => {
               const otherSlug = slugForRestaurant(other);
@@ -236,7 +236,7 @@ export default async function RestaurantPage({ params }: Props) {
       ) : null}
 
       <p className="mt-8 text-xs text-ink-2">
-        {en ? "Place facts from " : "Staðreyndir um staðinn frá "}
+        {say(lang, "Staðreyndir um staðinn frá ", "Place facts from ")}
         <ExternalLink lang={lang} className="underline" href="https://www.openstreetmap.org/copyright">
           OpenStreetMap
         </ExternalLink>

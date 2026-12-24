@@ -9,6 +9,7 @@ import { formatPrice } from "@/lib/format";
 import type { Lang } from "@/lib/i18n";
 import { pictureCredit, type Picture } from "@/lib/images";
 import { formatTime } from "@/lib/time";
+import { say } from "@/lib/say";
 
 /** One evening idea: a real picture or the typographic poster, and one action that opens the plan. */
 export function PlanCard({
@@ -38,9 +39,9 @@ export function PlanCard({
   const walk = walkLabel(plan.walkMin, lang);
   const price = formatPrice(plan.priceMin, plan.priceMax, false, lang);
   const category = plan.categorySlug ? categoryDef(plan.categorySlug) : null;
-  const eyebrow = [restaurant ? (en ? "Food" : "Matur") : null, category ? categoryLabel(category, lang) : event ? (en ? "an event" : "viðburður") : null].filter(Boolean).join(en ? " and " : " og ");
+  const eyebrow = [restaurant ? (say(lang, "Matur", "Food")) : null, category ? categoryLabel(category, lang) : event ? (say(lang, "viðburður", "an event")) : null].filter(Boolean).join(say(lang, " og ", " and "));
   const timeLine = [dinner && restaurant ? `${dinner} ${restaurant.title}` : restaurant?.title, show && event ? `${show} ${event.title}` : event?.title, walk, price].filter(Boolean).join(" · ");
-  const action = en ? "Your evening" : "Kvöldið þitt";
+  const action = say(lang, "Kvöldið þitt", "Your evening");
 
   return (
     <article data-card="plan" className="place-lift relative flex h-full flex-col overflow-hidden rounded-md border border-line bg-paper-2">
@@ -60,7 +61,7 @@ export function PlanCard({
           </Link>
         </Heading>
         {timeLine ? <p className="break-words text-sm leading-5 text-ink-2">{timeLine}</p> : null}
-        {pictureCredit(restaurantPicture) ? <p data-credit className="text-xs text-ink-2">{en ? "Photo: " : "Mynd: "}{pictureCredit(restaurantPicture)}</p> : null}
+        {pictureCredit(restaurantPicture) ? <p data-credit className="text-xs text-ink-2">{say(lang, "Mynd: ", "Photo: ")}{pictureCredit(restaurantPicture)}</p> : null}
         <div className="relative z-10 mt-auto pt-3">
           <Link href={href} className="inline-flex min-h-12 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3">
             {action}

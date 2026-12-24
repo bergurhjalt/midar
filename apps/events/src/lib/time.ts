@@ -124,7 +124,8 @@ const formatters = (locale: string) => ({
   dayNum: new Intl.DateTimeFormat(locale, { day: "numeric", timeZone: TIME_ZONE }),
   month: new Intl.DateTimeFormat(locale, { month: "short", timeZone: TIME_ZONE }),
 });
-const FMT: Record<Lang, ReturnType<typeof formatters>> = { is: formatters("is-IS"), en: formatters("en-GB") };
+const DATE_LOCALE: Record<Lang, string> = { is: "is-IS", en: "en-GB", de: "de-DE", fr: "fr-FR", es: "es-ES", it: "it-IT", pl: "pl-PL", zh: "zh-Hans", ja: "ja-JP" };
+const FMT = Object.fromEntries(Object.entries(DATE_LOCALE).map(([lang, locale]) => [lang, formatters(locale)])) as Record<Lang, ReturnType<typeof formatters>>;
 
 export const formatTime = (d: Date, lang: Lang = "is") => FMT[lang].time.format(d);
 export const formatDay = (d: Date, lang: Lang = "is") => FMT[lang].day.format(d);
@@ -139,14 +140,14 @@ export const formatMonth = (d: Date, lang: Lang = "is") => FMT[lang].month.forma
 /** Weekday and date: "Þriðjudagur 22. des." The month stays lowercase in Icelandic. */
 export function formatWeekdayDate(d: Date, lang: Lang = "is"): string {
   const weekday = formatWeekdayLong(d, lang);
-  const titled = weekday.charAt(0).toLocaleUpperCase(lang === "is" ? "is-IS" : "en-GB") + weekday.slice(1);
+  const titled = weekday.charAt(0).toLocaleUpperCase(DATE_LOCALE[lang]) + weekday.slice(1);
   return `${titled} ${formatDateHeading(d, lang)}`;
 }
 
 /** Short show day: "Mið. 23. des." in Icelandic and "Wed 23 Dec" in English. */
 export function formatShowDay(d: Date, lang: Lang = "is"): string {
   const raw = formatWeekday(d, lang).replace(/\.$/, "");
-  const titled = raw.charAt(0).toLocaleUpperCase(lang === "is" ? "is-IS" : "en-GB") + raw.slice(1);
+  const titled = raw.charAt(0).toLocaleUpperCase(DATE_LOCALE[lang]) + raw.slice(1);
   const weekday = lang === "is" ? `${titled}.` : titled;
   return `${weekday} ${formatDateHeading(d, lang)}`;
 }
@@ -176,13 +177,26 @@ const isEvening = (d: Date) => d.getUTCHours() >= 17 || d.getUTCHours() < 4;
 export function formatDateHeading(d: Date, lang: Lang = "is"): string {
   const day = formatDayNumber(d, lang).replace(/\.$/, "");
   const month = formatMonth(d, lang);
+  if (lang === "zh" || lang === "ja") return `${month}${day}日`;
   if (lang === "en") return `${day} ${month.replace(/\.$/, "")}`;
   return `${day}. ${month.endsWith(".") ? month : `${month}.`}`;
 }
 
 /** Label for a date whose source gave no usable start time. */
+const TIME_TBC: Record<Lang, string> = {
+  is: "Tími ÓSTAÐFEST",
+  en: "Time TBC",
+  de: "Uhrzeit offen",
+  fr: "Heure à confirmer",
+  es: "Hora por confirmar",
+  it: "Orario da confermare",
+  pl: "Godzina do potwierdzenia",
+  zh: "时间待定",
+  ja: "時刻は未定",
+};
+
 export function timeTbc(lang: Lang = "is"): string {
-  return lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST";
+  return TIME_TBC[lang];
 }
 
 /**

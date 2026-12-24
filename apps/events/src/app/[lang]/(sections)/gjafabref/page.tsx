@@ -6,6 +6,7 @@ import { giftLine } from "@/lib/gifts";
 import { toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 import { loadGiftHighlights } from "@/server/gifts";
+import { say } from "@/lib/say";
 
 export const revalidate = 3600;
 
@@ -14,7 +15,7 @@ type Props = { params: Promise<{ lang: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "Gift cards and gift ideas on miðar: a short list" : "Gjafabréf og gjafahugmyndir á miðar: stutt úrval",
+    title: say(lang, "Gjafabréf og gjafahugmyndir á miðar: stutt úrval", "Gift cards and gift ideas on miðar: a short list"),
     description:
       lang === "en"
         ? "A few gift ideas. The full selection is on gefagjof.is."
@@ -36,17 +37,17 @@ export default async function GiftCardsPage({ params }: Props) {
             : "miðar sýnir aðeins nokkur dæmi. Öll gjafabréf á Íslandi eru á gefagjof.is."
         }
       >
-        {en ? "Gift cards" : "Gjafabréf"}
+        {say(lang, "Gjafabréf", "Gift cards")}
       </PageTitle>
       <p className="mt-6">
         <ExternalLink lang={lang} className="inline-flex h-12 items-center rounded-sm bg-ink px-5 font-semibold text-paper" href="https://gefagjof.is/gjafir">
-          {en ? "See every gift on gefagjof.is" : "Sjá öll gjafabréf á gefagjof.is"}
+          {say(lang, "Sjá öll gjafabréf á gefagjof.is", "See every gift on gefagjof.is")}
         </ExternalLink>
       </p>
       <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {gifts.map((gift) => (
           <li key={gift.id}>
-            <PlaceCard href={gift.url} external lang={lang} title={gift.name} lines={[giftLine(gift, lang), en ? "On gefagjof.is" : "Á gefagjof.is"]} poster={{ category: "hatidir", line: null }} card="gift" />
+            <PlaceCard href={gift.url} external lang={lang} title={gift.name} lines={[giftLine(gift, lang), say(lang, "Á gefagjof.is", "On gefagjof.is")]} poster={{ category: "hatidir", line: null }} card="gift" />
           </li>
         ))}
       </ul>

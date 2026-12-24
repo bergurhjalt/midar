@@ -171,6 +171,14 @@
 
   --font-sans: var(--ff-text), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--ff-display), var(--ff-text), ui-sans-serif, sans-serif;
+}
+
+/* Chinese and Japanese use the device fonts. No CJK web font is downloaded. */
+html[lang="zh-Hans"],
+html[lang="ja"] {
+  --font-sans: "PingFang SC", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK SC", "Noto Sans JP", "Microsoft YaHei", Meiryo, ui-sans-serif, system-ui, sans-serif;
+  --font-display: "PingFang SC", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK SC", "Noto Sans JP", "Microsoft YaHei", Meiryo, ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Songti SC", "Hiragino Mincho ProN", "Noto Serif CJK SC", "Yu Mincho", ui-serif, serif;
   --font-serif: var(--ff-serif), Georgia, "Times New Roman", serif;
 
   --radius-xs: 4px;

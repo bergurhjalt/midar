@@ -52,10 +52,12 @@ export function toIcelandicPath(href: string): string {
   return `${parts.join("/")}${query}`;
 }
 
-/** Old English URLs that still use the Icelandic slug, including nested pages. */
+/** Prefixed URLs that still use the Icelandic slug, including nested pages. English and the later languages share the English segments. */
 export function oldEnglishPath(pathname: string): string | null {
-  if (pathname !== "/en" && !pathname.startsWith("/en/")) return null;
-  const rest = pathname === "/en" ? "/" : pathname.slice(3);
+  const prefixes = ["/en", "/de", "/fr", "/es", "/it", "/pl", "/zh", "/ja"];
+  const prefix = prefixes.find((item) => pathname === item || pathname.startsWith(`${item}/`));
+  if (!prefix) return null;
+  const rest = pathname === prefix ? "/" : pathname.slice(prefix.length);
   const next = toEnglishPath(rest);
-  return next === rest ? null : `/en${next === "/" ? "" : next}`;
+  return next === rest ? null : `${prefix}${next === "/" ? "" : next}`;
 }

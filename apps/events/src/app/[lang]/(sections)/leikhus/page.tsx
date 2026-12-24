@@ -12,6 +12,7 @@ import { eventTitle, formatCount, t, toLang, type Lang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 import { formatDay, formatShortDate, formatTime } from "@/lib/time";
 import { listProductions, listTheatres, type Production } from "@/server/data/theatre";
+import { say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -21,7 +22,7 @@ const theatre = categoryDef("leikhus")!;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "Theatre: productions on stage and every date" : "Leikhús: sýningar á fjölunum með öllum dagsetningum",
+    title: say(lang, "Leikhús: sýningar á fjölunum með öllum dagsetningum", "Theatre: productions on stage and every date"),
     description: lang === "en"
       ? "Every production on stage, with all its dates. Theatres, times and ticket links as each theatre publishes them. Filter by theatre."
       : "Allar sýningar á fjölunum, með öllum dagsetningum. Leikhús, tímar og miðasala eins og hvert leikhús birtir þau. Síaðu eftir leikhúsi.",
@@ -68,13 +69,13 @@ function ProductionCard({ p, lang, priority, now }: { p: Production; lang: Lang;
           {s.theatre.dates(p.dates.length)}
           {last && p.dates.length > 1 ? ` · ${s.theatre.lastDate.toLowerCase()} ${formatShortDate(last, lang)}` : ""}
           {price ? <span className="text-ink"> · {price}</span> : null}
-          {p.soldOutDates ? <span className="text-ink"> · {p.soldOutDates} {lang === "en" ? "sold out" : "uppselt"}</span> : null}
+          {p.soldOutDates ? <span className="text-ink"> · {p.soldOutDates} {say(lang, "uppselt", "sold out")}</span> : null}
         </p>
         <ul className="mt-3 flex flex-wrap gap-2" aria-label={s.datesTitle}>
           {next.map((d) => (
             <li key={d.toISOString()} className="rounded-xs border border-line-strong px-2 py-1 text-xs font-semibold">
               {formatDay(d, lang)}
-              {p.untimed.includes(d.getTime()) ? ` · ${lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST"}` : ` ${formatTime(d, lang)}`}
+              {p.untimed.includes(d.getTime()) ? ` · ${say(lang, "Tími ÓSTAÐFEST", "Time TBC")}` : ` ${formatTime(d, lang)}`}
             </li>
           ))}
           {p.dates.length > next.length ? <li className="rounded-xs bg-paper-3 px-2 py-1 text-xs font-semibold">+{p.dates.length - next.length}</li> : null}
@@ -99,7 +100,7 @@ export default async function TheatrePage({ params, searchParams }: Props) {
       <section className="border-b border-line" aria-labelledby="theatre-title">
         <Container className="pt-8 sm:pt-12">
           <p className="eyebrow text-ink-2">
-            {formatCount(productions.length, lang)} {lang === "en" ? "productions" : "sýningar á fjölunum"} · {formatCount(total, lang)} {lang === "en" ? "performances" : "dagsetningar"}
+            {formatCount(productions.length, lang)} {say(lang, "sýningar á fjölunum", "productions")} · {formatCount(total, lang)} {say(lang, "dagsetningar", "performances")}
           </p>
           <h1 id="theatre-title" className="plakat mt-1 text-hero" style={{ color: theatre.ink }}>
             {s.title}

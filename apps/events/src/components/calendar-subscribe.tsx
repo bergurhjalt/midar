@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { Lang } from "@/lib/locale";
 import { useStrings } from "./lang";
 import { absoluteUrl } from "@/lib/site";
+import { say } from "@/lib/say";
 
 /**
  * One calendar button. The menu offers Google Calendar and the Apple / .ics feed.
@@ -55,7 +56,7 @@ export function CalendarSubscribe({ feed, lang, className }: { feed: string; lan
               Google Calendar
             </ExternalLink>
             <a role="menuitem" href={webcal} className="flex h-12 items-center px-4 font-semibold text-ink hover:bg-paper-2">
-              {lang === "en" ? "Apple Calendar" : "Apple dagatal"}
+              {say(lang, "Apple dagatal", "Apple Calendar")}
             </a>
             <a role="menuitem" href={https} className="flex h-12 items-center px-4 font-semibold text-ink hover:bg-paper-2">
               .ics

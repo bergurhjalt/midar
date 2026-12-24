@@ -22,6 +22,7 @@ import { venueFacts } from "@/server/data/seo-facts";
 import { absoluteUrl } from "@/lib/site";
 import { listByDay, listOngoing, searchEvents } from "@/server/data/events";
 import { getVenueBySlug } from "@/server/data/places";
+import { say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -31,11 +32,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
   const v = await getVenueBySlug(slug);
-  if (!v) return { title: lang === "en" ? "Venue not found" : "Staður fannst ekki" };
+  if (!v) return { title: say(lang, "Staður fannst ekki", "Venue not found") };
   const en = lang === "en";
   const facts = await venueFacts(v.id);
   const cats = facts.categories.slice(0, 2).map((c) => categoryName(c, lang).toLocaleLowerCase(en ? "en-GB" : "is-IS"));
-  const what = cats.length === 0 ? (en ? "what’s on" : "dagskrá") : facts.categories.length > 1 ? `${cats[0]} ${en ? "and more" : "og fleira"}` : cats[0];
+  const what = cats.length === 0 ? (say(lang, "dagskrá", "what’s on")) : facts.categories.length > 1 ? `${cats[0]} ${say(lang, "og fleira", "and more")}` : cats[0];
   const city = v.city && !v.name.includes(v.city) ? v.city : null;
   const title = fitTitle([v.name, cats[0] ? (en ? `${cats[0]} and events${city ? ` in ${city}` : ""}` : `${cats[0]} og viðburðir${city ? ` í ${city}` : ""}`) : what, city]);
   const address = [v.address, [v.postalCode, v.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
@@ -44,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     en ? `Events at ${v.name}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.` : `${placedPhrase("Viðburðir", v.name, "is")}${v.city && !v.name.includes(v.city) ? `, ${v.city}` : ""}.`,
     facts.upcoming ? `${t(lang).vertical.count(facts.upcoming)}${cats.length ? (en ? `, including ${cats.join(" and ")}` : `, meðal annars ${cats.join(" og ")}`) : ""}.` : null,
     address ? `${address}.` : null,
-    en ? "Dates, times and links to tickets." : "Dagsetningar, tímar og hlekkir á miðasölu.",
+    say(lang, "Dagsetningar, tímar og hlekkir á miðasölu.", "Dates, times and links to tickets."),
   ]);
   const path = `/stadir/${slug}`;
   return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description, image: largestUrl(v.picture) }) };
@@ -79,7 +80,7 @@ export default async function VenuePage({ params }: Props) {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
-              { "@type": "ListItem", position: 1, name: lang === "en" ? "Venues" : "Staðir", item: absoluteUrl(localize("/stadir", lang)) },
+              { "@type": "ListItem", position: 1, name: say(lang, "Staðir", "Venues"), item: absoluteUrl(localize("/stadir", lang)) },
               { "@type": "ListItem", position: 2, name: venue.name, item: absoluteUrl(localize(`/stadir/${venue.slug}`, lang)) },
             ],
           },
@@ -118,7 +119,7 @@ export default async function VenuePage({ params }: Props) {
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-semibold">
             {venue.url ? (
               <OutLink href={venue.url} lang={lang} className="inline-flex min-h-12 items-center gap-1.5 underline underline-offset-4">
-                {en ? "Venue website" : "Vefsíða staðarins"} <ExternalLink aria-hidden className="size-3.5" />
+                {say(lang, "Vefsíða staðarins", "Venue website")} <ExternalLink aria-hidden className="size-3.5" />
               </OutLink>
             ) : null}
           </div>
@@ -131,10 +132,10 @@ export default async function VenuePage({ params }: Props) {
 
       <section className="mt-12" aria-labelledby="a-dagskra">
         <h2 id="a-dagskra" className="sr-only">
-          {en ? "On the programme" : "Á dagskrá"}
+          {say(lang, "Á dagskrá", "On the programme")}
         </h2>
         {days.groups.length === 0 && all.items.length === 0 ? (
-          <EmptyState title={en ? "Nothing on at the moment" : "Ekkert á dagskrá í augnablikinu"} />
+          <EmptyState title={say(lang, "Ekkert á dagskrá í augnablikinu", "Nothing on at the moment")} />
         ) : days.groups.length ? (
           <DayList groups={days.groups} lang={lang} now={now} dayHref={(day) => `/vidburdir?stadur=${venue.slug}&dagur=${day}`} />
         ) : (

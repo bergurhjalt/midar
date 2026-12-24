@@ -1,3 +1,5 @@
+import type { Lang } from "@/lib/locale";
+import { forLang } from "../../lib/say";
 import "server-only";
 import { safeLinkHref } from "@/lib/safe-url";
 import { categories, eventCategories, eventOccurrences as o, events as e, getDb, images, venues } from "@midar/db";
@@ -123,7 +125,7 @@ const REGION_NAMES: Record<string, { is: string; en: string }> = {
 const REGION_ORDER = Object.keys(REGION_NAMES);
 
 /** Regions with at least one upcoming event, in geographic order. */
-export async function listRegions(lang: "is" | "en" = "is", now = new Date()): Promise<{ slug: string; name: string; count: number }[]> {
+export async function listRegions(lang: Lang = "is", now = new Date()): Promise<{ slug: string; name: string; count: number }[]> {
   const db = getDb();
   const rows = await db
     .select({ region: venues.region, count: sql<number>`count(distinct ${e.id})::int` })
@@ -135,5 +137,5 @@ export async function listRegions(lang: "is" | "en" = "is", now = new Date()): P
   return rows
     .filter((r): r is { region: string; count: number } => r.region !== null && r.region in REGION_NAMES)
     .sort((a, b) => REGION_ORDER.indexOf(a.region) - REGION_ORDER.indexOf(b.region))
-    .map((r) => ({ slug: r.region, name: REGION_NAMES[r.region]![lang], count: r.count }));
+    .map((r) => ({ slug: r.region, name: forLang(lang, REGION_NAMES[r.region]!), count: r.count }));
 }

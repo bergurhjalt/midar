@@ -11,6 +11,7 @@ import { slugForStay } from "@/lib/stay-slug";
 import { ChipRow } from "@/components/chip-row";
 import { placeName, rankAreas } from "@/lib/place-name";
 import { stayLine, staySnapshot } from "@/lib/stays";
+import { say } from "@/lib/say";
 
 export const revalidate = 3600;
 
@@ -19,7 +20,7 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<s
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "Stays in Iceland: hotels and guest houses listed" : "Gisting á Íslandi: hótel og gistiheimili með vef",
+    title: say(lang, "Gisting á Íslandi: hótel og gistiheimili með vef", "Stays in Iceland: hotels and guest houses listed"),
     description: lang === "en"
       ? "Hotels and guest houses in Iceland that publish their own website. Rooms are not booked here: each page links to the place’s own site."
       : "Hótel og gistiheimili á Íslandi sem birta eigin vef. Herbergi eru ekki bókuð hér: hver síða vísar á vef staðarins sjálfs.",
@@ -29,7 +30,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function StaysPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
-  const en = lang === "en";
   const raw = (await searchParams).svaedi;
   const area = (Array.isArray(raw) ? raw[0] : raw) ?? "Reykjavík";
   const places = staySnapshot.places.filter((place) => area === "allt" || placeName(place.city) === placeName(area));
@@ -47,24 +47,24 @@ export default async function StaysPage({ params, searchParams }: Props) {
           })),
         }}
       />
-      <PageTitle sub={en ? "Hotels and guest houses from OpenStreetMap that publish their own website. No prices or availability are listed." : "Hótel og gistiheimili úr OpenStreetMap sem birta eigin vef. Ekkert verð og ekkert framboð er birt."}>
-        {en ? "Stays" : "Gisting"}
+      <PageTitle sub={say(lang, "Hótel og gistiheimili úr OpenStreetMap sem birta eigin vef. Ekkert verð og ekkert framboð er birt.", "Hotels and guest houses from OpenStreetMap that publish their own website. No prices or availability are listed.")}>
+        {say(lang, "Gisting", "Stays")}
       </PageTitle>
       <p className="mt-3 text-sm text-ink-2">
-        {en ? "Data" : "Gögn"} ©{" "}
+        {say(lang, "Gögn", "Data")} ©{" "}
         <ExternalLink lang={lang} className="underline" href="https://www.openstreetmap.org/copyright">
           OpenStreetMap contributors
         </ExternalLink>
         , ODbL. {formatNumericDate(staySnapshot.extracted)}.
       </p>
-      <ChipRow label={en ? "Area" : "Svæði"}>
+      <ChipRow label={say(lang, "Svæði", "Area")}>
         {cities.map((city) => (
           <Link key={city} href={`/gisting?svaedi=${encodeURIComponent(city)}`} className={`inline-flex h-12 shrink-0 items-center rounded-sm border px-3 text-sm font-semibold ${placeName(area) === city ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{city}</Link>
         ))}
-        <Link href="/gisting?svaedi=allt" className={`inline-flex h-12 shrink-0 items-center rounded-sm border px-3 text-sm font-semibold ${area === "allt" ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{en ? "All areas" : "Öll svæði"}</Link>
+        <Link href="/gisting?svaedi=allt" className={`inline-flex h-12 shrink-0 items-center rounded-sm border px-3 text-sm font-semibold ${area === "allt" ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{say(lang, "Öll svæði", "All areas")}</Link>
       </ChipRow>
       {places.length === 0 ? (
-        <p className="mt-6">{en ? "No stay is listed for that town." : "Engin gisting er skráð á þeim stað."} <Link href="/gisting" className="font-semibold underline">{en ? "Show every stay" : "Sýna alla gistingu"}</Link></p>
+        <p className="mt-6">{say(lang, "Engin gisting er skráð á þeim stað.", "No stay is listed for that town.")} <Link href="/gisting" className="font-semibold underline">{say(lang, "Sýna alla gistingu", "Show every stay")}</Link></p>
       ) : (
       <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {places.map((place) => {
@@ -81,7 +81,7 @@ export default async function StaysPage({ params, searchParams }: Props) {
               card="stay"
               actions={slug ? (
                 <ExternalLink href={place.website} lang={lang} className="inline-flex h-12 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3">
-                  {en ? "Own website" : "Eigin vefur"}
+                  {say(lang, "Eigin vefur", "Own website")}
                 </ExternalLink>
               ) : null}
             />

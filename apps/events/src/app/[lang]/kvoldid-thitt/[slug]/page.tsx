@@ -26,6 +26,7 @@ import { formatTime, formatWeekdayDate, reykjavikClock, reykjavikDay } from "@/l
 import { loadEveningPlan } from "@/server/evening-plan";
 import { listEventSlugs } from "@/server/data/events";
 import { twiceFailedUrls, unhealthyUrls } from "@/server/link-check";
+import { forLang, say } from "@/lib/say";
 
 export const dynamic = "force-static";
 export const revalidate = 300;
@@ -115,28 +116,168 @@ const COPY = {
     noona: "Check table availability on Noona",
     missing: "Event not found",
   },
+  de: {
+    title: "Dein Abend",
+    sub: "Abendessen, die Veranstaltung und etwas danach, nach Zeit und Fußweg geordnet.",
+    dinner: "Abendessen davor",
+    lunch: "Mittagessen oder Kaffee davor",
+    event: "Die Veranstaltung",
+    after: "Danach",
+    swap: "Tauschen",
+    share: "Plan teilen",
+    calendar: "Zum Kalender hinzufügen",
+    copied: "Link kopiert",
+    hoursUnknown: "Öffnungszeiten UNBESTÄTIGT",
+    endUnknown: "Geschätztes Ende UNBESTÄTIGT",
+    noDinner: "Kein Restaurant mit Tischreservierung in Gehweite. Alle Orte in der Nähe ansehen.",
+    noAfter: "Keine Bar und kein Café in Gehweite, die nach der Veranstaltung offen sind. Alle Orte in der Nähe ansehen.",
+    timeUnknown: "Uhrzeit UNBESTÄTIGT",
+    book: "Tisch reservieren",
+    atDineout: "bei Dineout",
+    atNoona: "bei Noona",
+    noPoint: "Der Ort der Veranstaltung ist nicht erfasst, deshalb können wir keine Fußwege berechnen.",
+    fallback: "Ein Ort in diesem Plan ist nicht mehr verfügbar. Wir haben einen anderen eingesetzt.",
+    past: "Diese Vorstellung ist vorbei oder abgesagt.",
+    next: "Nächste Vorstellung",
+    allEvents: "Programm ansehen",
+    nearby: "Essen und Trinken",
+    tickets: "Karten",
+    suggested: "Vorschlag: Beginn um 19:00",
+    noFixed: "Diese Ausstellung hat keine feste Startzeit.",
+    startLabel: "Beginn um",
+    dayLabel: "Tag",
+    apply: "Plan zeigen",
+    dineout: "Freie Tische bei Dineout prüfen",
+    noona: "Freie Tische bei Noona prüfen",
+    missing: "Veranstaltung nicht gefunden",
+  },
+  pl: {
+    title: "Twój wieczór",
+    sub: "Kolacja, wydarzenie i coś potem, ułożone według czasu i drogi pieszo.",
+    dinner: "Kolacja przed",
+    lunch: "Obiad albo kawa przed",
+    event: "Wydarzenie",
+    after: "Potem",
+    swap: "Zamień",
+    share: "Udostępnij plan",
+    calendar: "Dodaj do kalendarza",
+    copied: "Link skopiowany",
+    hoursUnknown: "Godziny otwarcia NIEPOTWIERDZONE",
+    endUnknown: "Szacowany koniec NIEPOTWIERDZONY",
+    noDinner: "Nie znaleźliśmy restauracji z rezerwacją stolika w zasięgu spaceru. Zobacz wszystkie miejsca w pobliżu.",
+    noAfter: "Nie znaleźliśmy baru ani kawiarni w zasięgu spaceru, które są otwarte po wydarzeniu. Zobacz wszystkie miejsca w pobliżu.",
+    timeUnknown: "Godzina NIEPOTWIERDZONA",
+    book: "Zarezerwuj stolik",
+    atDineout: "w Dineout",
+    atNoona: "w Noona",
+    noPoint: "Położenie miejsca nie jest zapisane, więc nie możemy policzyć drogi pieszo.",
+    fallback: "Jedno miejsce w tym planie nie jest już dostępne. Wstawiliśmy inne.",
+    past: "Ten seans już minął albo został odwołany.",
+    next: "Następny seans",
+    allEvents: "Zobacz program",
+    nearby: "Jedzenie i picie",
+    tickets: "Bilety",
+    suggested: "Propozycja: początek o 19:00",
+    noFixed: "Ta wystawa nie ma stałej godziny rozpoczęcia.",
+    startLabel: "Początek o",
+    dayLabel: "Dzień",
+    apply: "Pokaż plan",
+    dineout: "Sprawdź wolne stoliki w Dineout",
+    noona: "Sprawdź wolne stoliki w Noona",
+    missing: "Nie znaleziono wydarzenia",
+  },
+  zh: {
+    title: "你的夜晚",
+    sub: "晚餐、活动和之后的安排，按时间和步行距离排序。",
+    dinner: "之前的晚餐",
+    lunch: "之前的午餐或咖啡",
+    event: "活动",
+    after: "之后",
+    swap: "更换",
+    share: "分享计划",
+    calendar: "加入日历",
+    copied: "链接已复制",
+    hoursUnknown: "营业时间未确认",
+    endUnknown: "预计结束时间未确认",
+    noDinner: "步行范围内没有可订位的餐厅。查看附近的全部场所。",
+    noAfter: "步行范围内没有活动结束后仍营业的酒吧或咖啡馆。查看附近的全部场所。",
+    timeUnknown: "时间未确认",
+    book: "订位",
+    atDineout: "在 Dineout",
+    atNoona: "在 Noona",
+    noPoint: "场所位置没有记录，因此无法计算步行距离。",
+    fallback: "计划中有一个场所已不可用，我们换了另一个。",
+    past: "这场已结束或已取消。",
+    next: "下一场",
+    allEvents: "查看活动",
+    nearby: "餐饮",
+    tickets: "门票",
+    suggested: "建议：19:00 开始",
+    noFixed: "这场展览没有固定开始时间。",
+    startLabel: "开始于",
+    dayLabel: "日期",
+    apply: "显示计划",
+    dineout: "在 Dineout 查看空位",
+    noona: "在 Noona 查看空位",
+    missing: "找不到活动",
+  },
+  ja: {
+    title: "あなたの夜",
+    sub: "夕食、イベント、その後を、時刻と徒歩の距離で並べます。",
+    dinner: "前の夕食",
+    lunch: "前の昼食かコーヒー",
+    event: "イベント",
+    after: "その後",
+    swap: "入れ替え",
+    share: "計画を共有",
+    calendar: "カレンダーに追加",
+    copied: "リンクをコピーしました",
+    hoursUnknown: "営業時間は未確認",
+    endUnknown: "終了見込みは未確認",
+    noDinner: "歩ける距離に席を予約できるレストランが見つかりません。近くの場所をすべて見る。",
+    noAfter: "歩ける距離に、イベントの後も開いているバーやカフェが見つかりません。近くの場所をすべて見る。",
+    timeUnknown: "時刻は未確認",
+    book: "席を予約",
+    atDineout: "Dineout で",
+    atNoona: "Noona で",
+    noPoint: "会場の位置が記録されていないため、徒歩の距離を計算できません。",
+    fallback: "この計画の場所の一つが使えなくなったので、別の場所に替えました。",
+    past: "この回は終了したか中止です。",
+    next: "次の回",
+    allEvents: "予定を見る",
+    nearby: "食事と飲み物",
+    tickets: "チケット",
+    suggested: "提案：19:00 開始",
+    noFixed: "この展覧会に決まった開始時刻はありません。",
+    startLabel: "開始",
+    dayLabel: "日",
+    apply: "計画を表示",
+    dineout: "Dineout で空席を確認",
+    noona: "Noona で空席を確認",
+    missing: "イベントが見つかりません",
+  },
 } as const;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lang: l } = await params;
   const lang = toLang(l);
   const loaded = await loadEveningPlan(slug, {});
-  if (loaded.plan.kind === "missing") return { title: COPY[lang].missing, robots: { index: false, follow: true } };
+  if (loaded.plan.kind === "missing") return { title: forLang(lang, COPY).missing, robots: { index: false, follow: true } };
   const titleName = lang === "en" ? loaded.titleEn ?? loaded.title : loaded.title;
   const title = lang === "en" ? `${titleName}: your evening, dinner, event and after` : `${titleName}: kvöldið þitt, matur, viðburður og eftir á`;
   return {
     title,
-    description: COPY[lang].sub,
+    description: forLang(lang, COPY).sub,
     alternates: alternates(`/kvoldid-thitt/${slug}`, lang),
     robots: { index: false, follow: true },
-    openGraph: { title, description: COPY[lang].sub, url: localize(`/kvoldid-thitt/${slug}`, lang) },
+    openGraph: { title, description: forLang(lang, COPY).sub, url: localize(`/kvoldid-thitt/${slug}`, lang) },
   };
 }
 
 function providerLine(place: PlanPlace, lang: Lang): string | null {
   const href = place.action?.href ?? "";
-  if (href.includes("dineout.is")) return COPY[lang].atDineout;
-  if (href.includes("noona.is")) return COPY[lang].atNoona;
+  if (href.includes("dineout.is")) return forLang(lang, COPY).atDineout;
+  if (href.includes("noona.is")) return forLang(lang, COPY).atNoona;
   return null;
 }
 
@@ -195,7 +336,7 @@ function StepCard({
               </ExternalLink>
             ) : null}
             {book && provider ? <p className="text-center text-xs text-ink-2">{provider}</p> : null}
-            {swapHrefValue ? <PlanSwapLink href={swapHrefValue} subject={subject} label={COPY[lang].swap} /> : null}
+            {swapHrefValue ? <PlanSwapLink href={swapHrefValue} subject={subject} label={forLang(lang, COPY).swap} /> : null}
           </div>
         </div>
       </article>
@@ -210,7 +351,7 @@ export default async function EveningPlanPage({ params }: Props) {
 
 export async function EveningPlanView({ slug, lang: l, raw }: { slug: string; lang: string; raw: Record<string, string | string[] | undefined> }) {
   const lang = toLang(l);
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   const loaded = await loadEveningPlan(slug, raw);
   if (loaded.plan.kind === "missing") notFound();
   const deadSites = await twiceFailedUrls("website");
@@ -285,7 +426,7 @@ export async function EveningPlanView({ slug, lang: l, raw }: { slug: string; la
             minute={plan.showing.timeUnconfirmed ? "" : reykjavikClock(plan.showing.start).slice(3, 5)}
             needTime={plan.showing.timeUnconfirmed}
             syning={query.syning}
-            labels={{ day: c.dayLabel, start: c.startLabel, apply: c.apply, needTime: lang === "en" ? "Choose a start time first." : "Veldu upphafstíma fyrst.", hour: lang === "en" ? "Hour" : "Klukkustund", minute: lang === "en" ? "Minute" : "Mínúta" }}
+            labels={{ day: c.dayLabel, start: c.startLabel, apply: c.apply, needTime: say(lang, "Veldu upphafstíma fyrst.", "Choose a start time first."), hour: say(lang, "Klukkustund", "Hour"), minute: say(lang, "Mínúta", "Minute") }}
           />
         </div>
       ) : null}
@@ -302,7 +443,7 @@ export async function EveningPlanView({ slug, lang: l, raw }: { slug: string; la
             time={formatTime(plan.dinnerStart, lang)}
             kicker={plan.beforeKind === "lunch" ? c.lunch : c.dinner}
             name={plan.dinner.name}
-            range={`${formatTime(plan.dinnerStart, lang)} ${lang === "en" ? "to" : "til"} ${formatTime(plan.dinnerEnd, lang)}`}
+            range={`${formatTime(plan.dinnerStart, lang)} ${say(lang, "til", "to")} ${formatTime(plan.dinnerEnd, lang)}`}
             walk={walkLine(plan.dinnerWalk, lang)}
             hours={hoursLine(plan.dinner, lang, plan.dinnerStart)}
             picture={plan.dinner.picture}
@@ -330,7 +471,7 @@ export async function EveningPlanView({ slug, lang: l, raw }: { slug: string; la
           time={plan.showing.timeUnconfirmed ? "" : formatTime(plan.showing.start, lang)}
           kicker={c.event}
           name={title}
-          range={plan.showing.timeUnconfirmed ? c.timeUnknown : `${formatTime(plan.showing.start, lang)}${plan.eventEnd ? ` ${lang === "en" ? "to" : "til"} ${formatTime(plan.eventEnd, lang)}` : ""}${plan.eventEndEstimated ? ` · ${c.endUnknown}` : ""}`}
+          range={plan.showing.timeUnconfirmed ? c.timeUnknown : `${formatTime(plan.showing.start, lang)}${plan.eventEnd ? ` ${say(lang, "til", "to")} ${formatTime(plan.eventEnd, lang)}` : ""}${plan.eventEndEstimated ? ` · ${c.endUnknown}` : ""}`}
           walk={null}
           hours={[plan.event.venueName, price].filter(Boolean).join(" · ") || null}
           picture={eventPicture}
@@ -347,14 +488,14 @@ export async function EveningPlanView({ slug, lang: l, raw }: { slug: string; la
             time={formatTime(plan.afterStart, lang)}
             kicker={c.after}
             name={plan.after.name}
-            range={`${formatTime(plan.afterStart, lang)} ${lang === "en" ? "to" : "til"} ${formatTime(plan.afterEnd, lang)}`}
+            range={`${formatTime(plan.afterStart, lang)} ${say(lang, "til", "to")} ${formatTime(plan.afterEnd, lang)}`}
             walk={walkLine(plan.afterWalk, lang)}
             hours={hoursLine(plan.after, lang, plan.afterStart)}
             picture={plan.after.picture}
             credit={plan.after.pictureCredit}
             lang={lang}
             actionHref={plan.after.action?.kind === "book" ? bookHref(plan.after.action.href) : liveHref(plan.after.action?.href ?? plan.after.href)}
-            actionLabel={plan.after.action?.kind === "book" ? (bookHref(plan.after.action.href) ? c.book : null) : liveHref(plan.after.action?.href ?? plan.after.href) ? (lang === "en" ? "Website" : "Vefsíða") : null}
+            actionLabel={plan.after.action?.kind === "book" ? (bookHref(plan.after.action.href) ? c.book : null) : liveHref(plan.after.action?.href ?? plan.after.href) ? (say(lang, "Vefsíða", "Website")) : null}
             provider={plan.after.action?.kind === "book" ? providerLine(plan.after, lang) : null}
             book={plan.after.action?.kind === "book"}
             swapHrefValue={afterSwap}

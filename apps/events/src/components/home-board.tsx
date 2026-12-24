@@ -13,6 +13,7 @@ import { CutBadges } from "./cards/cut-badges";
 import { ImageCredit } from "./cards/image-credit";
 import { RailArrows, ScrollFade } from "./scroll-fade";
 import { cn } from "./ui";
+import { say } from "@/lib/say";
 
 export function statedPrice(event: Pick<EventSummary, "priceMin" | "priceMax">, lang: Lang): string | null {
   const n = event.priceMin && event.priceMin > 0 ? event.priceMin : event.priceMax && event.priceMax > 0 ? event.priceMax : null;
@@ -105,7 +106,7 @@ export function BleedCard({
         </Heading>
         <p className="w-full text-sm font-semibold tabular-nums text-white">{whenLine(event, lang, now)}</p>
         {place || price ? <p className="w-full break-words text-sm text-white [overflow-wrap:anywhere]">{[place, price].filter(Boolean).join(" · ")}</p> : null}
-        {credit ? <p data-credit className="w-full text-[11px] leading-snug text-white">{lang === "en" ? "Photo: " : "Mynd: "}{credit}</p> : null}
+        {credit ? <p data-credit className="w-full text-[11px] leading-snug text-white">{say(lang, "Mynd: ", "Photo: ")}{credit}</p> : null}
       </div>
     </article>
   );
@@ -133,7 +134,7 @@ export function CompactRow({ event, lang }: { event: EventSummary; lang: Lang; n
         </h4>
         <p className="text-sm font-semibold tabular-nums">{whenChip(event, lang)}</p>
         {place || price ? <p className="break-words text-sm text-ink-2">{[place, price].filter(Boolean).join(" · ")}</p> : null}
-        {photo && pictureCredit(photo) ? <p data-credit className="text-xs text-ink-2">{lang === "en" ? "Photo: " : "Mynd: "}{pictureCredit(photo)}</p> : null}
+        {photo && pictureCredit(photo) ? <p data-credit className="text-xs text-ink-2">{say(lang, "Mynd: ", "Photo: ")}{pictureCredit(photo)}</p> : null}
       </div>
     </article>
   );
@@ -162,7 +163,7 @@ export function HomeRail({
           {title}
         </h2>
         <span className="flex shrink-0 items-center gap-2">
-          <RailArrows targetId={`${label}-scroll`} prevLabel={lang === "en" ? "Previous" : "Fyrri"} nextLabel={lang === "en" ? "Next" : "Næsta"} />
+          <RailArrows targetId={`${label}-scroll`} prevLabel={say(lang, "Fyrri", "Previous")} nextLabel={say(lang, "Næsta", "Next")} />
           <Link href={href} className="inline-flex h-12 shrink-0 items-center text-sm font-semibold">
             {seeAll} →
           </Link>

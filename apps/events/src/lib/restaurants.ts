@@ -3,6 +3,7 @@ import bookingSnapshot from "../data/booking-restaurants.json";
 import type { Lang } from "./i18n";
 import { inIceland } from "./in-iceland";
 import { formatAddress, placeName } from "./place-name";
+import { forLang, say } from "./say";
 
 export type Restaurant = {
   id: string;
@@ -206,9 +207,9 @@ export function cuisinePhrase(raw: string, lang: Lang): string {
     .map((part) => {
       const key = part.toLowerCase();
       const phrase = CUISINE_PHRASE[key];
-      if (phrase) return { text: phrase[lang], adjective: Boolean(phrase.adjective) };
+      if (phrase) return { text: forLang(lang, phrase), adjective: Boolean(phrase.adjective) };
       const known = CUISINE[key];
-      return { text: known ? known[lang] : part.replaceAll("_", " "), adjective: false };
+      return { text: known ? forLang(lang, known) : part.replaceAll("_", " "), adjective: false };
     });
   if (parts.length === 0) return "";
   const joined =
@@ -217,17 +218,17 @@ export function cuisinePhrase(raw: string, lang: Lang): string {
       : `${parts
           .slice(0, -1)
           .map((part) => part.text)
-          .join(", ")} ${lang === "en" ? "and" : "og"} ${parts.at(-1)!.text}`;
+          .join(", ")} ${say(lang, "og", "and")} ${parts.at(-1)!.text}`;
   const phrase = parts.every((part) => part.adjective) ? (lang === "en" ? `${joined} food` : `${joined} matur`) : joined;
   // A label starts with a capital in both languages: "Borgari", "Burger".
   return phrase.charAt(0).toLocaleUpperCase(lang === "en" ? "en-GB" : "is") + phrase.slice(1);
 }
 
 function kindLabel(place: Restaurant, lang: Lang): string {
-  if (place.kind === "bakari") return lang === "en" ? "Bakery" : "Bakarí";
-  if (place.kind === "kaffihus") return lang === "en" ? "Café" : "Kaffihús";
+  if (place.kind === "bakari") return say(lang, "Bakarí", "Bakery");
+  if (place.kind === "kaffihus") return say(lang, "Kaffihús", "Café");
   if (place.kind === "bar") return "Bar";
-  return lang === "en" ? "Restaurant" : "Veitingastaður";
+  return say(lang, "Veitingastaður", "Restaurant");
 }
 
 /** Dineout writes "2 staðsetningar" when a name has more than one room. That is a count, not a street or a town. */
@@ -237,8 +238,10 @@ export function locationCount(value: string | null | undefined): number | null {
 }
 
 export function locationCountLabel(count: number, lang: Lang): string {
-  if (lang === "en") return `${count} ${count === 1 ? "location" : "locations"}`;
-  return `${count} ${count === 1 ? "staðsetning" : "staðsetningar"}`;
+  if (lang === "is") return `${count} ${count === 1 ? "staðsetning" : "staðsetningar"}`;
+  const words = { en: ["location", "locations"], de: ["Standort", "Standorte"], fr: ["adresse", "adresses"], es: ["ubicación", "ubicaciones"], it: ["sede", "sedi"], pl: ["lokalizacja", "lokalizacje"], zh: ["个地点", "个地点"], ja: ["か所", "か所"] } as const;
+  const pair = words[lang];
+  return `${count} ${count === 1 ? pair[0] : pair[1]}`;
 }
 
 /** Distinct https booking pages for separate locations. A shared URL is not a choice. */

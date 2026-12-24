@@ -6,6 +6,7 @@ import { openGraph } from "@/lib/seo";
 import { digestSettingsAction, unfollowAction, unsubscribeAllAction } from "@/server/email/actions";
 import { getSubscriptions } from "@/server/email/subscriptions";
 import { verifyToken } from "@/server/email/tokens";
+import { forLang, say } from "@/lib/say";
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<{ t?: string; stadfest?: string; vistad?: string; afskrad?: string }> };
 
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   const en = lang === "en";
   return {
-    title: en ? "Newsletter settings for email from miðar: your list" : "Áskrift að pósti frá miðar: þínar stillingar",
+    title: say(lang, "Áskrift að pósti frá miðar: þínar stillingar", "Newsletter settings for email from miðar: your list"),
     description: en
       ? "Manage your emails from miðar: the weekend email on Thursdays and the venues, categories and organizers you follow. Unsubscribe with one click."
       : "Stjórnaðu póstinum frá miðar: Helginni á fimmtudögum og stöðum, flokkum og skipuleggjendum sem þú fylgist með. Afskráning með einum smelli.",
@@ -61,7 +62,7 @@ const COPY = {
 
 export default async function ManagePage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   const s = t(lang);
   const q = await searchParams;
   const p = verifyToken(q.t);

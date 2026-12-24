@@ -3,6 +3,7 @@ import { Container, EmptyState, PageTitle, buttonClass } from "@/components/ui";
 import { toLang } from "@/lib/i18n";
 import { confirmAction } from "@/server/email/actions";
 import { describeToken } from "@/server/email/subscriptions";
+import { forLang } from "@/lib/say";
 
 export const metadata: Metadata = { title: "Staðfesta", robots: { index: false, follow: false } };
 
@@ -30,7 +31,7 @@ const COPY = {
 /** Shows what the link will do and asks for one click; mail scanners that open links confirm nothing. */
 export default async function ConfirmPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   const { t: token, villa } = await searchParams;
   const info = token && !villa ? await describeToken(token) : null;
   return (

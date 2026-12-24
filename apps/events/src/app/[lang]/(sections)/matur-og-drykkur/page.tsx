@@ -7,6 +7,7 @@ import { toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 import { startOfDay } from "@/lib/time";
 import { listByDay } from "@/server/data/events";
+import { forLang, say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -18,7 +19,7 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<s
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "Food and drink: restaurants and food events" : "Matur og drykkur: veitingastaðir og matarviðburðir",
+    title: say(lang, "Matur og drykkur: veitingastaðir og matarviðburðir", "Food and drink: restaurants and food events"),
     description: lang === "en"
       ? "Restaurants that take bookings online, with food events further down the page. A table is not held here: the link opens the restaurant booking page."
       : "Veitingastaðir sem taka við bókunum á netinu. Matarviðburðir eru neðar á síðunni. Borð er ekki tekið frá hér: hlekkurinn fer á bókunarsíðu staðarins.",
@@ -42,13 +43,13 @@ export default async function Page({ params, searchParams }: Props) {
         <h1 className="plakat text-4xl sm:text-5xl" style={{ color: category.ink }}>
           {categoryLabel(category, lang)}
         </h1>
-        <p className="mt-2 max-w-2xl text-ink-2">{INTRO[lang]}</p>
+        <p className="mt-2 max-w-2xl text-ink-2">{forLang(lang, INTRO)}</p>
       </header>
       <RestaurantList lang={lang} area={area === "allt" ? undefined : area} cuisine={one("eldhus")} all={one("allt") === "1"} />
       {events.groups.length ? (
         <section className="mt-12" aria-labelledby="matarvidburdir">
           <h2 id="matarvidburdir" className="text-lg font-semibold">
-            {lang === "en" ? "Food events" : "Matarviðburðir"}
+            {say(lang, "Matarviðburðir", "Food events")}
           </h2>
           <div className="mt-4">
             <DayList groups={events.groups} lang={lang} ink={category.ink} now={new Date()} />

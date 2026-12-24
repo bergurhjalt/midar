@@ -1,7 +1,9 @@
 "use client";
 
+import type { Lang } from "@/lib/locale";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { say } from "@/lib/say";
 
 const TOWNS = [
   { name: "Reykjavík", lat: 64.1466, lon: -21.9426 },
@@ -23,7 +25,7 @@ function nearestTown(lat: number, lon: number): string {
   return best.name;
 }
 
-export function AreaLocate({ lang, query }: { lang: "is" | "en"; query: string }) {
+export function AreaLocate({ lang, query }: { lang: Lang; query: string }) {
   const router = useRouter();
   const [note, setNote] = useState<string | null>(null);
   return (
@@ -33,7 +35,7 @@ export function AreaLocate({ lang, query }: { lang: "is" | "en"; query: string }
         className="inline-flex h-12 items-center rounded-sm border border-line-strong px-3 text-sm font-semibold"
         onClick={() => {
           if (!navigator.geolocation) {
-            setNote(lang === "en" ? "Location is not available. Showing Reykjavík." : "Staðsetning er ekki í boði. Sýni Reykjavík.");
+            setNote(say(lang, "Staðsetning er ekki í boði. Sýni Reykjavík.", "Location is not available. Showing Reykjavík."));
             return;
           }
           navigator.geolocation.getCurrentPosition(
@@ -43,11 +45,11 @@ export function AreaLocate({ lang, query }: { lang: "is" | "en"; query: string }
               params.set("svaedi", town);
               router.push(`${lang === "en" ? "/en/ideas" : "/hugmyndir"}?${params.toString()}`);
             },
-            () => setNote(lang === "en" ? "Location was not shared. Showing Reykjavík." : "Staðsetning var ekki leyfð. Sýni Reykjavík."),
+            () => setNote(say(lang, "Staðsetning var ekki leyfð. Sýni Reykjavík.", "Location was not shared. Showing Reykjavík.")),
           );
         }}
       >
-        {lang === "en" ? "Use my area" : "Nota svæðið mitt"}
+        {say(lang, "Nota svæðið mitt", "Use my area")}
       </button>
       {note ? <p className="mt-2 text-sm text-ink-2">{note}</p> : null}
     </div>

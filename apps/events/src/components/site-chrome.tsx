@@ -6,6 +6,7 @@ import { Link } from "./lang";
 import { LanguageSwitch, NavLink } from "./nav-link";
 import { ThemeToggle } from "./theme-toggle";
 import { Container } from "./ui";
+import { say } from "@/lib/say";
 
 const nav = (lang: Lang) => {
   const n = t(lang).nav;
@@ -126,11 +127,11 @@ export function Footer({ lang }: { lang: Lang }) {
           <Link href="/hatidir" prefetch={false} className="inline-flex h-12 items-center hover:underline">{s.nav.festivals}</Link>
           <Link href="/vistad" prefetch={false} className="inline-flex h-12 items-center hover:underline">{s.nav.saved}</Link>
           <Link href="/senda-inn" prefetch={false} className="inline-flex h-12 items-center hover:underline">{s.nav.submit}</Link>
-          <Link href="/hugmyndir" prefetch={false} className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}</Link>
-          <Link href="/gisting" prefetch={false} className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Stays" : "Gisting"}</Link>
-          <Link href="/salir" prefetch={false} className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Halls" : "Salir"}</Link>
-          <Link href="/gjafabref" prefetch={false} className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Gift cards" : "Gjafabréf"}</Link>
-          <Link href="/personuvernd" prefetch={false} className="inline-flex h-12 items-center hover:underline">{lang === "en" ? "Privacy" : "Persónuvernd"}</Link>
+          <Link href="/hugmyndir" prefetch={false} className="inline-flex h-12 items-center hover:underline">{say(lang, "Hugmyndir fyrir kvöldið", "Ideas for tonight")}</Link>
+          <Link href="/gisting" prefetch={false} className="inline-flex h-12 items-center hover:underline">{say(lang, "Gisting", "Stays")}</Link>
+          <Link href="/salir" prefetch={false} className="inline-flex h-12 items-center hover:underline">{say(lang, "Salir", "Halls")}</Link>
+          <Link href="/gjafabref" prefetch={false} className="inline-flex h-12 items-center hover:underline">{say(lang, "Gjafabréf", "Gift cards")}</Link>
+          <Link href="/personuvernd" prefetch={false} className="inline-flex h-12 items-center hover:underline">{say(lang, "Persónuvernd", "Privacy")}</Link>
         </nav>
       </Container>
       <Container>

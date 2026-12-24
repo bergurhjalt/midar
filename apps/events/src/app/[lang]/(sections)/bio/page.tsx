@@ -1,3 +1,4 @@
+import type { Lang } from "@/lib/locale";
 import type { Metadata } from "next";
 import { Ticket } from "lucide-react";
 import { StoredImage } from "@/components/cards/stored-image";
@@ -16,6 +17,7 @@ import { formatCount, t, toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 import { formatShowDay, formatTime, isoDay, parseDay, showingDay, startOfDay } from "@/lib/time";
 import { filmSlug, listCinemas, listFilms, type CinemaTimes, type FilmCard, type Showtime } from "@/server/data/films";
+import { say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -25,7 +27,7 @@ const film = categoryDef("kvikmyndir")!;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "Film: movies showing and cinema showtimes in Iceland" : "Bíó: kvikmyndir í sýningu og sýningartímar á Íslandi",
+    title: say(lang, "Bíó: kvikmyndir í sýningu og sýningartímar á Íslandi", "Film: movies showing and cinema showtimes in Iceland"),
     description: lang === "en"
       ? "Every film showing in Iceland, with showtimes for each cinema. Titles, ratings and times as the cinemas publish them. Pick a day to see what is on."
       : "Allar kvikmyndir í sýningu á Íslandi, með sýningartímum hvers bíós. Titlar og tímar eins og bíóin birta þá. Veldu dag til að sjá hvað er í sýningu.",
@@ -62,7 +64,7 @@ function cinemaDay(cinema: CinemaTimes, day: string | undefined, later: boolean)
 }
 
 /** One film on the wall: 2:3 poster, rating, title, and one day's times per cinema. */
-function FilmWallCard({ f, lang, day, later, priority }: { f: FilmCard; lang: "is" | "en"; day?: string; later: boolean; priority: boolean }) {
+function FilmWallCard({ f, lang, day, later, priority }: { f: FilmCard; lang: Lang; day?: string; later: boolean; priority: boolean }) {
   const s = t(lang).film;
   const rows = f.cinemas.map((cinema) => ({ cinema, slot: cinemaDay(cinema, day, later) })).filter((row) => row.slot);
   return (
@@ -156,7 +158,7 @@ export default async function CinemaPage({ params, searchParams }: Props) {
       <section className="border-b border-line" aria-labelledby="bio-title">
         <Container className="pt-8 sm:pt-12">
           <p className="eyebrow text-ink-2">
-            {formatCount(films.length, lang)} {lang === "en" ? "films" : "myndir"} · {formatCount(showings, lang)} {lang === "en" ? "showings" : "sýningar"}
+            {formatCount(films.length, lang)} {say(lang, "myndir", "films")} · {formatCount(showings, lang)} {say(lang, "sýningar", "showings")}
           </p>
           <h1 id="bio-title" className="plakat mt-1 text-hero" style={{ color: film.ink }}>
             {s.title}
@@ -202,10 +204,10 @@ export default async function CinemaPage({ params, searchParams }: Props) {
           </Chip>
         </ChipRow>
         <section className="mt-5" aria-label={s.title}>
-          {later && films.length ? <p className="mb-6 text-ink-2">{lang === "en" ? "Nothing on this day. These are the next screenings." : "Ekkert þennan dag. Hér eru næstu sýningar."}</p> : null}
+          {later && films.length ? <p className="mb-6 text-ink-2">{say(lang, "Ekkert þennan dag. Hér eru næstu sýningar.", "Nothing on this day. These are the next screenings.")}</p> : null}
           {films.length === 0 ? (
-            <EmptyState title={day ? s.noFilms : lang === "en" ? "No screenings listed" : "Engar sýningar á skrá"}>
-              <Link href="/bio" className="font-semibold underline">{lang === "en" ? "See today's films" : "Sjá myndir dagsins"}</Link>
+            <EmptyState title={day ? s.noFilms : say(lang, "Engar sýningar á skrá", "No screenings listed")}>
+              <Link href="/bio" className="font-semibold underline">{say(lang, "Sjá myndir dagsins", "See today's films")}</Link>
             </EmptyState>
           ) : (
             <ul className="flex flex-col gap-4 min-[820px]:grid min-[820px]:grid-cols-3 min-[820px]:gap-x-4 min-[820px]:gap-y-8 lg:grid-cols-4 xl:grid-cols-5">

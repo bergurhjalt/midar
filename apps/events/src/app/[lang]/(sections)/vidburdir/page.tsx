@@ -17,6 +17,7 @@ import { PAGE_SIZE, sliceDayGroups } from "@/lib/day-groups";
 import { formatWhen, isoDay, startOfDay, type WhenKey } from "@/lib/time";
 import { daysWithEvents, listByDay, listOngoing, searchEvents, type EventSummary } from "@/server/data/events";
 import { getCategoryBySlug, listRegions } from "@/server/data/places";
+import { forLang, say } from "@/lib/say";
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -76,7 +77,7 @@ const COPY = {
 };
 
 function titleFor(f: EventFilters, lang: Lang, category?: { slug: string; name: string } | null) {
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   if (f.q) return c.search(f.q);
   const parts: string[] = [];
   if (f.kids) parts.push(c.kids);
@@ -87,7 +88,7 @@ function titleFor(f: EventFilters, lang: Lang, category?: { slug: string; name: 
   if (f.when) parts.push(c.when[f.when].toLowerCase());
   const title = parts.join(" ");
   // Icelandic: a colon before the town, so the name needs no dative ("Dagskrá: Hafnarfjörður").
-  return f.city ? `${title}${lang === "en" ? " " : ""}${c.inCity(f.city)}` : title;
+  return f.city ? `${title}${say(lang, "", " ")}${c.inCity(f.city)}` : title;
 }
 
 /** `?dagur=today` is a stable link target; resolve it to the actual day. */
@@ -100,7 +101,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const lang = toLang((await params).lang);
   const { filters } = parsePageParams(normalizeDay(await searchParams, new Date()));
   const category = filters.category ? await getCategoryBySlug(filters.category) : null;
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   const base = titleFor(filters, lang, category);
   // The page heading stays short; the document title says where, so search results read on their own.
   const title = filters.q || filters.city ? base : base === c.events ? c.allTitle : c.country(base);
@@ -133,7 +134,7 @@ const viewLinkClass = "inline-flex h-12 items-center gap-1.5 rounded-xs px-3 tex
 
 export default async function EventsPage({ params, searchParams }: Props) {
   const lang = toLang((await params).lang);
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   const s = t(lang);
   const now = new Date();
   const { filters, view } = parsePageParams(normalizeDay(await searchParams, now));

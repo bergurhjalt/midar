@@ -1,4 +1,5 @@
 import { t, type Lang } from "./i18n";
+import { say } from "./say";
 
 /**
  * The few strings client components show, taken from the dictionary on the server and handed to
@@ -36,7 +37,7 @@ export function clientStrings(lang: Lang) {
     filters: withoutFunctions(s.filters),
     searchLabel: s.searchLabel,
     searchPlaceholder: s.searchPlaceholder,
-    close: lang === "en" ? "Close" : "Loka",
+    close: say(lang, "Loka", "Close"),
   };
 }
 

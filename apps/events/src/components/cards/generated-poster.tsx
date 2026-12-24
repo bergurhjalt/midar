@@ -1,5 +1,6 @@
-import { categoryDef, inkFor, onInkFor } from "@/lib/categories";
+import { categoryDef, categoryLabel, inkFor, onInkFor } from "@/lib/categories";
 import type { Lang } from "@/lib/i18n";
+import { forLang } from "@/lib/say";
 import { cn } from "../ui";
 
 const DAY = { is: new Intl.DateTimeFormat("is-IS", { day: "numeric", timeZone: "UTC" }), en: new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "UTC" }) };
@@ -45,13 +46,13 @@ export function GeneratedPoster({
 }) {
   const def = categoryDef(category);
   const ink = inkFor(category);
-  const label = def ? (lang === "en" ? def.nameEn : def.name) : "";
+  const label = def ? categoryLabel(def, lang) : "";
   const style = { background: ink, color: onInkFor(category) };
 
   if (variant === "thumb") {
     return (
       <div aria-hidden className={cn("print absolute inset-0 grid place-items-center", className)} style={style}>
-        {date ? <span className="plakat text-2xl tabular-nums leading-none">{DAY[lang].format(date)}</span> : def ? <def.icon className="size-6" strokeWidth={1.75} /> : null}
+        {date ? <span className="plakat text-2xl tabular-nums leading-none">{forLang(lang, DAY).format(date)}</span> : def ? <def.icon className="size-6" strokeWidth={1.75} /> : null}
       </div>
     );
   }
@@ -69,9 +70,9 @@ export function GeneratedPoster({
         <div className="flex min-w-0 flex-1 flex-col justify-end gap-1 p-3 pe-12 pt-16 sm:p-4 sm:pe-14 sm:pt-16">
           {date ? (
             <>
-              <p className="max-w-full break-words font-serif text-[13px] italic leading-tight first-letter:uppercase">{WEEKDAY[lang].format(date)}</p>
-              <p className="plakat text-5xl tabular-nums leading-none sm:text-6xl">{DAY[lang].format(date)}</p>
-              <p className="plakat text-xl leading-none">{MONTH[lang].format(date).replace(/\.$/, "")}</p>
+              <p className="max-w-full break-words font-serif text-[13px] italic leading-tight first-letter:uppercase">{forLang(lang, WEEKDAY).format(date)}</p>
+              <p className="plakat text-5xl tabular-nums leading-none sm:text-6xl">{forLang(lang, DAY).format(date)}</p>
+              <p className="plakat text-xl leading-none">{forLang(lang, MONTH).format(date).replace(/\.$/, "")}</p>
             </>
           ) : (
             <>

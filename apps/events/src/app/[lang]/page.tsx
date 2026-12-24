@@ -34,6 +34,7 @@ import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
 import { loadEveningPlans } from "@/server/date-plan";
 import { listEvents, listTonight, type EventSummary } from "@/server/data/events";
 import { listRegions } from "@/server/data/places";
+import { say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -46,11 +47,8 @@ const RAIL_POOL = 36;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "What's on in Iceland today, tonight and this weekend" : "Viðburðir á Íslandi í dag, í kvöld og um helgina",
-    description:
-      lang === "en"
-        ? "Concerts, theatre, comedy, cinema and sport in Iceland today, tonight and this weekend. Times, venues and prices as the organisers publish them."
-        : "Tónleikar, leikhús, uppistand, bíó og íþróttir á Íslandi í dag, í kvöld og um helgina. Tímar, staðir og verð eins og skipuleggjendur birta þau.",
+    title: say(lang, "Viðburðir á Íslandi í dag, í kvöld og um helgina", "What's on in Iceland today, tonight and this weekend"),
+    description: say(lang, "Tónleikar, leikhús, uppistand, bíó og íþróttir á Íslandi í dag, í kvöld og um helgina. Tímar, staðir og verð eins og skipuleggjendur birta þau.", "Concerts, theatre, comedy, cinema and sport in Iceland today, tonight and this weekend. Times, venues and prices as the organisers publish them."),
     alternates: alternates("/", lang), openGraph: openGraph({ path: "/", lang }),
   };
 }
@@ -59,7 +57,7 @@ function groupByVenue(items: EventSummary[], lang: Lang): MapPoint[] {
   const byVenue = new Map<string, MapPoint>();
   for (const e of items) {
     if (e.lat == null || e.lng == null || !e.venueSlug) continue;
-    const line = e.allDay ? `${eventTitle(e, lang)} · ${lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST"}` : `${eventTitle(e, lang)} · ${formatTime(e.nextStart, lang)}`;
+    const line = e.allDay ? `${eventTitle(e, lang)} · ${say(lang, "Tími ÓSTAÐFEST", "Time TBC")}` : `${eventTitle(e, lang)} · ${formatTime(e.nextStart, lang)}`;
     const p = byVenue.get(e.venueSlug);
     if (p) {
       if (p.lines && p.lines.length < 5) p.lines.push(line);
@@ -70,7 +68,7 @@ function groupByVenue(items: EventSummary[], lang: Lang): MapPoint[] {
         lng: e.lng,
         title: e.venueName ?? "",
         lines: [line],
-        href: lang === "en" ? `/en/stadir/${e.venueSlug}` : `/stadir/${e.venueSlug}`,
+        href: localize(`/stadir/${e.venueSlug}`, lang),
       });
     }
   }
@@ -156,9 +154,9 @@ export default async function HomePage({ params, searchParams }: Props) {
   const lcp = heroPicture ? imgAttrs(heroPicture, 640) : null;
   if (lcp) preload(lcp.src, { as: "image", fetchPriority: "high", imageSrcSet: lcp.srcSet, imageSizes: heroSizes });
   const columns = [
-    { key: "ikvold", title: en ? "Tonight" : "Í kvöld", href: "/vidburdir?hvenaer=ikvold", items: layout.tonight },
-    { key: "amorgun", title: en ? "Tomorrow" : "Á morgun", href: "/vidburdir?hvenaer=amorgun", items: layout.tomorrow },
-    { key: "helgin", title: en ? "This weekend" : "Um helgina", href: "/vidburdir?hvenaer=helgin", items: layout.weekend },
+    { key: "ikvold", title: say(lang, "Í kvöld", "Tonight"), href: "/vidburdir?hvenaer=ikvold", items: layout.tonight },
+    { key: "amorgun", title: say(lang, "Á morgun", "Tomorrow"), href: "/vidburdir?hvenaer=amorgun", items: layout.tomorrow },
+    { key: "helgin", title: say(lang, "Um helgina", "This weekend"), href: "/vidburdir?hvenaer=helgin", items: layout.weekend },
   ];
   const href = (patch: Partial<EventFilters> & { view?: PageView }) => {
     const q = toPageParams({ ...filters, q: parsed.filters.q, page: undefined, view: parsed.view, ...patch }).toString();
@@ -210,7 +208,7 @@ export default async function HomePage({ params, searchParams }: Props) {
         </div>
         {intent && parsed.filters.q ? (
           <p className="mt-2 text-sm text-ink-2">
-            {en ? "Understood as" : "Skilið sem"}: {[intent.when === "ikvold" ? s.tonight : intent.when === "helgin" ? s.weekend : intent.when === "idag" ? s.today : null, intent.postal, intent.category ? categoryLabel(CATEGORIES.find((c) => c.slug === intent.category) ?? CATEGORIES[0]!, lang) : null, intent.kids ? s.forKids : null].filter(Boolean).join(" · ") || parsed.filters.q}
+            {say(lang, "Skilið sem", "Understood as")}: {[intent.when === "ikvold" ? s.tonight : intent.when === "helgin" ? s.weekend : intent.when === "idag" ? s.today : null, intent.postal, intent.category ? categoryLabel(CATEGORIES.find((c) => c.slug === intent.category) ?? CATEGORIES[0]!, lang) : null, intent.kids ? s.forKids : null].filter(Boolean).join(" · ") || parsed.filters.q}
           </p>
         ) : null}
       </Container>
@@ -244,9 +242,9 @@ export default async function HomePage({ params, searchParams }: Props) {
             ) : null}
           </div>
         ) : (
-          <EmptyState title={dinner ? s.dinnerSoon : when === "ikvold" ? (today.length ? s.nothingTonight : en ? "Nothing on tonight." : "Ekkert á dagskrá í kvöld.") : s.nothingToday}>
+          <EmptyState title={dinner ? s.dinnerSoon : when === "ikvold" ? (today.length ? s.nothingTonight : say(lang, "Ekkert á dagskrá í kvöld.", "Nothing on tonight.")) : s.nothingToday}>
             <Link href={dinner ? "/matur-og-drykkur" : "/vidburdir?hvenaer=amorgun"} className="inline-flex min-h-12 min-w-12 items-center font-semibold underline underline-offset-4">
-              {dinner ? (en ? "Food and drink" : "Matur og drykkur") : s.seeTomorrow}
+              {dinner ? (say(lang, "Matur og drykkur", "Food and drink")) : s.seeTomorrow}
             </Link>
           </EmptyState>
         )}
@@ -261,18 +259,18 @@ export default async function HomePage({ params, searchParams }: Props) {
         {columns.length ? (
           <section className="mt-10" aria-labelledby="haegt-ad-gera">
             <h2 id="haegt-ad-gera" className="plakat mb-4 text-2xl sm:text-3xl">
-              {en ? "What you can do" : "Hvað er hægt að gera"}
+              {say(lang, "Hvað er hægt að gera", "What you can do")}
             </h2>
-            <DoColumns labels={columns.map((col) => col.title)} label={en ? "When" : "Hvenær"}>
+            <DoColumns labels={columns.map((col) => col.title)} label={say(lang, "Hvenær", "When")}>
               {columns.map((col) => (
                 <div key={col.key}>
                   <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-2">{col.title}</h3>
                   {col.key === "ikvold" && tonight.length === 0 ? (
                     <p className="mb-2 text-sm text-ink-2">
-                      {today.length ? (en ? "Nothing more on tonight. " : "Ekkert meira á dagskrá í kvöld. ") : en ? "Nothing on tonight. " : "Ekkert á dagskrá í kvöld. "}
-                      <Link href="/bio" className="inline-flex min-h-12 min-w-12 items-center justify-center font-semibold underline">{en ? "Cinema" : "Bíó"}</Link>
+                      {today.length ? (say(lang, "Ekkert meira á dagskrá í kvöld. ", "Nothing more on tonight. ")) : say(lang, "Ekkert á dagskrá í kvöld. ", "Nothing on tonight. ")}
+                      <Link href="/bio" className="inline-flex min-h-12 min-w-12 items-center justify-center font-semibold underline">{say(lang, "Bíó", "Cinema")}</Link>
                       {" · "}
-                      <Link href="/matur-og-drykkur" className="inline-flex min-h-12 items-center font-semibold underline">{en ? "Book a table" : "Panta borð"}</Link>
+                      <Link href="/matur-og-drykkur" className="inline-flex min-h-12 items-center font-semibold underline">{say(lang, "Panta borð", "Book a table")}</Link>
                     </p>
                   ) : null}
                   <ol>
@@ -287,7 +285,7 @@ export default async function HomePage({ params, searchParams }: Props) {
                       {s.seeAll} →
                     </Link>
                   ) : col.key !== "ikvold" ? (
-                    <p className="text-sm text-ink-2">{en ? "Nothing listed." : "Ekkert á skrá."}</p>
+                    <p className="text-sm text-ink-2">{say(lang, "Ekkert á skrá.", "Nothing listed.")}</p>
                   ) : null}
                 </div>
               ))}
@@ -316,15 +314,14 @@ const homePlans = cache(async (area: string, at: number) => {
 async function HomePlansBanner({ lang, area, now, view }: { lang: Lang; area: string; now: Date; view: PageView }) {
   const plans = await homePlans(area, now.getTime());
   if (!plans.length || view === "kort") return null;
-  const en = lang === "en";
   return (
     <div className="mt-4 flex min-h-16 items-center justify-between gap-4 rounded-md border border-line bg-paper-2 px-4 py-3">
       <span className="min-w-0">
-        <span className="display block break-words text-lg leading-snug">{en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}</span>
-        <span className="block text-sm text-ink-2">{en ? "Three evenings from published restaurants and events." : "Þrjú kvöld úr birtum veitingastöðum og viðburðum."}</span>
+        <span className="display block break-words text-lg leading-snug">{say(lang, "Hugmyndir fyrir kvöldið", "Ideas for tonight")}</span>
+        <span className="block text-sm text-ink-2">{say(lang, "Þrjú kvöld úr birtum veitingastöðum og viðburðum.", "Three evenings from published restaurants and events.")}</span>
       </span>
       <Link href="/hugmyndir" className="inline-flex min-h-12 shrink-0 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3">
-        {en ? "See ideas" : "Skoða hugmyndir"}
+        {say(lang, "Skoða hugmyndir", "See ideas")}
       </Link>
     </div>
   );
@@ -345,7 +342,6 @@ async function HomeRails({
   core: EventSummary[];
   usedKeys: string[];
 }) {
-  const en = lang === "en";
   const s = t(lang);
   const [rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plans] = await Promise.all([
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "tonlist", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
@@ -389,7 +385,7 @@ async function HomeRails({
   return (
     <>
       {musicRail.length ? (
-        <HomeRail title={en ? "Concerts" : "Tónleikar"} href="/tonlist" label="rail-tonleikar" seeAll={s.seeAll} lang={lang}>
+        <HomeRail title={say(lang, "Tónleikar", "Concerts")} href="/tonlist" label="rail-tonleikar" seeAll={s.seeAll} lang={lang}>
           {musicRail.map((event) => (
             <li key={event.id} className="w-[240px] shrink-0 snap-start sm:w-[280px]">
               <BleedCard event={event} lang={lang} now={now} sizes="(min-width: 640px) 280px, 240px" rail />
@@ -398,14 +394,14 @@ async function HomeRails({
         </HomeRail>
       ) : null}
       {filmRail.length ? (
-        <HomeRail title={en ? "At the cinema" : "Í bíó"} href="/bio" label="rail-bio" seeAll={s.seeAll} lang={lang}>
+        <HomeRail title={say(lang, "Í bíó", "At the cinema")} href="/bio" label="rail-bio" seeAll={s.seeAll} lang={lang}>
           {filmRail.map((event) => (
             <PosterTile key={event.id} event={event} lang={lang} now={now} />
           ))}
         </HomeRail>
       ) : null}
       {tables.length >= 3 ? (
-        <HomeRail title={en ? "Book a table tonight" : "Panta borð í kvöld"} href="/matur-og-drykkur" label="rail-bord" seeAll={s.seeAll} lang={lang}>
+        <HomeRail title={say(lang, "Panta borð í kvöld", "Book a table tonight")} href="/matur-og-drykkur" label="rail-bord" seeAll={s.seeAll} lang={lang}>
           {tables.map((place) => {
             const action = bookingAction(place);
             const picture = restaurantPicture(place.image ?? committedRestaurant(place.id), `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`);
@@ -435,7 +431,7 @@ async function HomeRails({
         </HomeRail>
       ) : null}
       {kidsRail.length ? (
-        <HomeRail title={en ? "For kids" : "Fyrir börn"} href="/fyrir-born" label="rail-born" seeAll={s.seeAll} lang={lang}>
+        <HomeRail title={say(lang, "Fyrir börn", "For kids")} href="/fyrir-born" label="rail-born" seeAll={s.seeAll} lang={lang}>
           {kidsRail.map((event) => (
             <li key={event.id} className="w-[240px] shrink-0 snap-start">
               <BleedCard event={event} lang={lang} now={now} sizes="240px" rail />
@@ -444,7 +440,7 @@ async function HomeRails({
         </HomeRail>
       ) : null}
       {stageRail.length ? (
-        <HomeRail title={en ? "Theatre and comedy" : "Leikhús og uppistand"} href="/leikhus" label="rail-leikhus" seeAll={s.seeAll} lang={lang}>
+        <HomeRail title={say(lang, "Leikhús og uppistand", "Theatre and comedy")} href="/leikhus" label="rail-leikhus" seeAll={s.seeAll} lang={lang}>
           {stageRail.map((event) => (
             <li key={event.id} className="w-[240px] shrink-0 snap-start">
               <BleedCard event={event} lang={lang} now={now} sizes="240px" rail />
@@ -456,7 +452,7 @@ async function HomeRails({
         <section className="mt-10 mb-4" aria-labelledby="hugmyndir">
           <div className="mb-4 flex items-end justify-between gap-4">
             <h2 id="hugmyndir" className="plakat text-2xl sm:text-3xl">
-              {en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
+              {say(lang, "Hugmyndir fyrir kvöldið", "Ideas for tonight")}
             </h2>
             <Link href="/hugmyndir" className="inline-flex h-12 shrink-0 items-center text-sm font-semibold">
               {s.seeAll} →

@@ -1,6 +1,7 @@
 import { Button, EmailLayout, EventItem, Heading, Hr, Link, Text, colors, type EmailEvent } from "./components";
+import { forLang } from "@/lib/say";
 
-type Lang = "is" | "en";
+import type { Lang } from "@/lib/locale";
 
 const COPY = {
   is: {
@@ -47,10 +48,10 @@ const COPY = {
   },
 } as const;
 
-export const emailCopy = (lang: Lang) => COPY[lang];
+export const emailCopy = (lang: Lang) => forLang(lang, COPY);
 
 export function ConfirmEmail({ lang, kind, name, confirmUrl, manageUrl }: { lang: Lang; kind: "digest" | "follow"; name?: string; confirmUrl: string; manageUrl: string }) {
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   const body = kind === "digest" ? c.confirmDigestBody : c.confirmFollowBody(name ?? "");
   return (
     <EmailLayout lang={lang} preview={body} footer={c.footer(manageUrl)}>
@@ -65,7 +66,7 @@ export function ConfirmEmail({ lang, kind, name, confirmUrl, manageUrl }: { lang
 }
 
 export function DigestEmail({ lang, dateLabel, regionLabel, picks, events, seeAllUrl, manageUrl }: { lang: Lang; dateLabel: string; regionLabel: string; picks: EmailEvent[]; events: EmailEvent[]; seeAllUrl: string; manageUrl: string }) {
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   return (
     <EmailLayout lang={lang} preview={c.digestIntro(regionLabel)} footer={c.footer(manageUrl)}>
       <Heading as="h1" style={{ fontSize: 24, margin: "0 0 4px" }}>
@@ -95,7 +96,7 @@ export function DigestEmail({ lang, dateLabel, regionLabel, picks, events, seeAl
 }
 
 export function AlertEmail({ lang, groups, manageUrl }: { lang: Lang; groups: { name: string; events: EmailEvent[] }[]; manageUrl: string }) {
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   const n = groups.reduce((a, g) => a + g.events.length, 0);
   return (
     <EmailLayout lang={lang} preview={c.alertSubject(n)} footer={c.footer(manageUrl)}>

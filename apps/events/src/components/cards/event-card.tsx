@@ -17,6 +17,7 @@ import { GeneratedPoster } from "./generated-poster";
 import { StoredImage } from "./stored-image";
 import { CutBadges } from "./cut-badges";
 import { ImageCredit } from "./image-credit";
+import { say } from "@/lib/say";
 
 /**
  * The four card variants (DESIGN.md §6), chosen from events.kind. Every card is one stretched link
@@ -244,7 +245,7 @@ export function MatchCard({ event, lang, className, day, now }: CardProps) {
             ) : (
               <>
                 <span className="eyebrow text-ink-2">{formatDayLabel(first, now, lang, untimed)}</span>
-                <span className="plakat text-3xl tabular-nums sm:text-4xl">{untimed ? (lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST") : formatTime(first, lang)}</span>
+                <span className="plakat text-3xl tabular-nums sm:text-4xl">{untimed ? (say(lang, "Tími ÓSTAÐFEST", "Time TBC")) : formatTime(first, lang)}</span>
               </>
             )}
             {played ? <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">{s.sports.finished}</span> : null}

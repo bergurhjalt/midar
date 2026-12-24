@@ -1,4 +1,5 @@
 import type { Lang } from "./i18n";
+import { say } from "./say";
 
 const DAY_INDEX: Record<string, number> = { Mo: 0, Tu: 1, We: 2, Th: 3, Fr: 4, Sa: 5, Su: 6 };
 const DAY_IS = ["mánudaga", "þriðjudaga", "miðvikudaga", "fimmtudaga", "föstudaga", "laugardaga", "sunnudaga"];
@@ -135,21 +136,21 @@ function clock(total: number): string {
 }
 
 function spanText(spans: Span[], lang: Lang): string {
-  const joiner = lang === "en" ? " and " : " og ";
-  const to = lang === "en" ? " to " : " til ";
+  const joiner = say(lang, " og ", " and ");
+  const to = say(lang, " til ", " to ");
   return spans
     .map((span) => {
-      if (span.close == null) return lang === "en" ? `Opens ${clock(span.open)}, closing UNCONFIRMED` : `Opnar ${clock(span.open)}, lokun ÓSTAÐFEST`;
+      if (span.close == null) return lang === "is" ? `Opnar ${clock(span.open)}, lokun ÓSTAÐFEST` : `Opens ${clock(span.open)}, closing UNCONFIRMED`;
       return `${clock(span.open)}${to}${clock(span.close)}`;
     })
     .join(joiner);
 }
 
 function dayRange(start: number, end: number, lang: Lang): string {
-  const names = lang === "en" ? DAY_EN : DAY_IS;
+  const names = lang === "is" ? DAY_IS : DAY_EN;
   if (start === end) return names[start]!;
-  if (lang === "en") return `${names[start]} to ${names[end]}`;
-  return `${names[start]} til ${names[end]}`;
+  if (lang === "is") return `${names[start]} til ${names[end]}`;
+  return `${names[start]} to ${names[end]}`;
 }
 
 /** Localised hours, or null when the stored string cannot be read safely. Never returns the raw OSM codes. */
@@ -159,7 +160,7 @@ export function formatOpeningHours(raw: string | null | undefined, lang: Lang, o
   if (!days) return null;
   const key = (day: DayHours) => (day.closed ? "closed" : day.spans.map((span) => `${span.open}-${span.close}`).join(","));
   if (days.every((day) => key(day) === key(days[0]!)) && !days[0]!.closed) {
-    return lang === "en" ? `Daily ${spanText(days[0]!.spans, lang)}` : `Alla daga ${spanText(days[0]!.spans, lang)}`;
+    return lang === "is" ? `Alla daga ${spanText(days[0]!.spans, lang)}` : `Daily ${spanText(days[0]!.spans, lang)}`;
   }
   const parts: string[] = [];
   let start = 0;
@@ -170,14 +171,14 @@ export function formatOpeningHours(raw: string | null | undefined, lang: Lang, o
     if (!day.closed) parts.push(`${dayRange(start, end, lang)} ${spanText(day.spans, lang)}`);
     start = end + 1;
   }
-  return parts.length ? parts.map((part) => part.charAt(0).toLocaleUpperCase(lang === "en" ? "en-GB" : "is-IS") + part.slice(1)).join(lang === "en" ? ". " : ". ") : null;
+  return parts.length ? parts.map((part) => part.charAt(0).toLocaleUpperCase(lang === "en" ? "en-GB" : "is-IS") + part.slice(1)).join(say(lang, ". ", ". ")) : null;
 }
 
 /** Opening-hour lines, one day span per item, each starting with a capital. */
 export function openingHoursParts(raw: string | null | undefined, lang: Lang, on = new Date()): string[] | null {
   const text = formatOpeningHours(raw, lang, on);
   if (!text) return null;
-  return text.split(lang === "en" ? ". " : ". ").map((part) => part.replace(/\.$/, ""));
+  return text.split(say(lang, ". ", ". ")).map((part) => part.replace(/\.$/, ""));
 }
 
 /** True when a sitting that starts at `when` and lasts `mealMinutes` fits inside stated hours. Null if hours are unknown. */

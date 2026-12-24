@@ -4,6 +4,7 @@ import { Container, PageTitle } from "@/components/ui";
 import { t, toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 import { listCategories } from "@/server/data/places";
+import { say } from "@/lib/say";
 
 export const revalidate = 300;
 
@@ -12,7 +13,7 @@ type Props = { params: Promise<{ lang: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "Categories: music, theatre, film and sport" : "Flokkar: tónlist, leikhús, bíó og íþróttir",
+    title: say(lang, "Flokkar: tónlist, leikhús, bíó og íþróttir", "Categories: music, theatre, film and sport"),
     description:
       lang === "en"
         ? "Music, comedy, theatre, film, sports, exhibitions, courses, food, nightlife and festivals in Iceland. Each category lists what is on."
@@ -26,7 +27,7 @@ export default async function CategoriesPage({ params }: Props) {
   const categories = await listCategories();
   return (
     <Container>
-      <PageTitle sub={lang === "en" ? "Every category is its own page, with its programme by day." : "Hver flokkur er sín eigin síða með dagskrá eftir dögum."}>{t(lang).nav.categories}</PageTitle>
+      <PageTitle sub={say(lang, "Hver flokkur er sín eigin síða með dagskrá eftir dögum.", "Every category is its own page, with its programme by day.")}>{t(lang).nav.categories}</PageTitle>
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {categories.map((c) => (
           <li key={c.id}>

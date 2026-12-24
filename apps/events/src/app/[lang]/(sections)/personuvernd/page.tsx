@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Container, PageTitle } from "@/components/ui";
-import { toLang, type Lang } from "@/lib/i18n";
+import { toLang } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
+import { forLang, say } from "@/lib/say";
 
 export const revalidate = 86400;
 
@@ -20,7 +21,7 @@ type Section = { h: string; body: Array<{ text: string; unconfirmed?: boolean }>
  * email in server/email/provider.ts; requests to other sites in components/map. Anything the code
  * cannot show (who runs the site, hosting, retention by policy) is marked ÓSTAÐFEST.
  */
-const COPY: Record<Lang, { title: string; intro: string; sections: Section[] }> = {
+const COPY: { is: { title: string; intro: string; sections: Section[] }; en: { title: string; intro: string; sections: Section[] } } = {
   is: {
     title: "Persónuvernd",
     intro: "Hér stendur hvað vefurinn geymir og sendir, eins og kóðinn gerir það í dag. Það sem kóðinn getur ekki staðfest er merkt.",
@@ -149,12 +150,12 @@ const COPY: Record<Lang, { title: string; intro: string; sections: Section[] }> 
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: lang === "en" ? "Privacy on miðar: what we store and why we store it" : "Persónuvernd á miðar: hvaða gögn við geymum hér", description: COPY[lang].intro, alternates: alternates("/personuvernd", lang) };
+  return { title: say(lang, "Persónuvernd á miðar: hvaða gögn við geymum hér", "Privacy on miðar: what we store and why we store it"), description: forLang(lang, COPY).intro, alternates: alternates("/personuvernd", lang) };
 }
 
 export default async function PrivacyPage({ params }: Props) {
   const lang = toLang((await params).lang);
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   return (
     <Container className="max-w-[65ch]">
       <PageTitle sub={c.intro}>{c.title}</PageTitle>

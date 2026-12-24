@@ -4,10 +4,19 @@ import { formatDate, formatDateHeading } from "./time";
 export { plural } from "./i18n";
 
 /** Króna amounts: "14.999" in Icelandic, "14,999" in English. */
-const ISK: Record<Lang, Intl.NumberFormat> = {
-  is: new Intl.NumberFormat("is-IS", { maximumFractionDigits: 0 }),
-  en: new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }),
+const NUMBER_LOCALE: Record<Lang, string> = {
+  is: "is-IS",
+  en: "en-GB",
+  de: "de-DE",
+  fr: "fr-FR",
+  es: "es-ES",
+  it: "it-IT",
+  pl: "pl-PL",
+  zh: "zh-Hans",
+  ja: "ja-JP",
 };
+
+const ISK = Object.fromEntries(Object.entries(NUMBER_LOCALE).map(([lang, locale]) => [lang, new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })])) as Record<Lang, Intl.NumberFormat>;
 
 /** A genre word is title case when every word starts with a capital, as the source wrote it. */
 function isTitleCase(value: string): boolean {
@@ -88,10 +97,14 @@ export function formatGenreList(genres: string[], lang: Lang = "is"): string {
   return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
 
-/** An ISO day ("2026-12-21") as "21.12.2026", for both languages (never a US date). Anything else is returned as is. */
-export function formatNumericDate(iso: string): string {
+/** An ISO day in the locale's numeric order. Never month-first. Anything else is returned as is. */
+export function formatNumericDate(iso: string, lang: Lang = "is"): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
-  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
+  if (!m) return iso;
+  const [, year, month, day] = m;
+  if (lang === "zh" || lang === "ja") return `${year}/${month}/${day}`;
+  if (lang === "fr" || lang === "es" || lang === "it" || lang === "en") return `${day}/${month}/${year}`;
+  return `${day}.${month}.${year}`;
 }
 
 export function formatKr(n: number, lang: Lang = "is"): string {
@@ -120,7 +133,7 @@ export function formatPrice(min: number | null | undefined, max: number | null |
  */
 export function formatDateRange(from: Date, to: Date, lang: Lang = "is"): string {
   if (from.toISOString().slice(0, 10) === to.toISOString().slice(0, 10)) return formatDate(from, lang);
-  const word = lang === "en" ? "to" : "til";
+  const word = ({ is: "til", en: "to", de: "bis", fr: "au", es: "a", it: "al", pl: "do", zh: "至", ja: "から" } as Record<Lang, string>)[lang];
   if (from.getUTCFullYear() === to.getUTCFullYear() && from.getUTCMonth() === to.getUTCMonth()) {
     const day = from.getUTCDate();
     return `${lang === "en" ? day : `${day}.`} ${word} ${formatDate(to, lang)}`;

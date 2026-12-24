@@ -3,6 +3,7 @@ import { localize, type Lang } from "@/lib/locale";
 import { SITE_NAME } from "@/lib/site";
 import { Link } from "./lang";
 import { buttonClass, Container } from "./ui";
+import { forLang } from "@/lib/say";
 
 const COPY = {
   is: {
@@ -23,14 +24,14 @@ const COPY = {
     home: "Go to the front page",
     tonight: "Tonight",
   },
-} satisfies Record<Lang, Record<string, string>>;
+};
 
 /** The browser tab title for the 404 page, set through generateMetadata in both not-found files. */
-export const notFoundTitle = (lang: Lang) => ({ absolute: COPY[lang].head });
+export const notFoundTitle = (lang: Lang) => ({ absolute: forLang(lang, COPY).head });
 
 /** The 404 poster for both not-found files: translated, with a search field and the way to tonight. Server markup, no client strings. */
 export function NotFoundPoster({ lang }: { lang: Lang }) {
-  const c = COPY[lang];
+  const c = forLang(lang, COPY);
   return (
     <Container className="pt-16">
       <div className="print mx-auto max-w-md rounded-sm bg-ink p-8 text-paper" style={{ boxShadow: "var(--shadow-pin)" }}>
