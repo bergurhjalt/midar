@@ -34,7 +34,6 @@ import { placeHomeItems } from "@/lib/tonight";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
 import { loadHomeBoardData } from "@/server/home-board";
 import type { EventSummary } from "@/server/data/events";
-import { preload } from "react-dom";
 
 export const revalidate = 300;
 
@@ -138,12 +137,11 @@ export default async function HomePage({ params, searchParams }: Props) {
   const layout = placed.wide;
   const mosaic = layout.mosaic;
   const [hero, ...rest] = mosaic;
-  // The hero picture is the LCP element. Preload it from the document head so it does not wait for the card markup.
-  if (hero?.picture && !hero.picture.fromVenue) {
-    const webp = hero.picture.variants.filter((variant) => variant.url.endsWith(".webp"));
-    const attrs = imgAttrs({ ...hero.picture, variants: webp.length ? webp : hero.picture.variants }, 480);
-    preload(attrs.src, { as: "image", imageSrcSet: attrs.srcSet, imageSizes: HERO_SIZES, fetchPriority: "high" });
-  }
+  // The hero picture is the LCP element. A real head preload starts it before the card markup arrives.
+  const heroPicture = hero?.picture && !hero.picture.fromVenue ? hero.picture : null;
+  const heroAttrs = heroPicture
+    ? imgAttrs({ ...heroPicture, variants: heroPicture.variants.filter((variant) => variant.url.endsWith(".webp")).length ? heroPicture.variants.filter((variant) => variant.url.endsWith(".webp")) : heroPicture.variants }, 480)
+    : null;
   const columns = [
     { key: "ikvold", title: en ? "Tonight" : "Í kvöld", href: "/vidburdir?hvenaer=ikvold", items: layout.tonight },
     { key: "amorgun", title: en ? "Tomorrow" : "Á morgun", href: "/vidburdir?hvenaer=amorgun", items: layout.tomorrow },
@@ -184,6 +182,7 @@ export default async function HomePage({ params, searchParams }: Props) {
   // mismatch re-renders that part on the client instead of the whole page (and with it the hero picture).
   return (
     <>
+      {heroAttrs ? <link rel="preload" as="image" href={heroAttrs.src} imageSrcSet={heroAttrs.srcSet} imageSizes={HERO_SIZES} fetchPriority="high" /> : null}
       {/* Marks the home for CSS: the header search hides itself here (globals.css), decided on the server. */}
       <span data-home hidden />
       <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: absoluteUrl(localize("/", lang)), inLanguage: lang }} />
