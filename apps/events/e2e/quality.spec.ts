@@ -22,7 +22,7 @@ test("home card text is not clipped at 390", async ({ page }) => {
   const clipped = await page.locator("main article").evaluateAll((cards) => {
     const bad: string[] = [];
     for (const card of cards) {
-      for (const el of card.querySelectorAll("p, h3, span, li, a")) {
+      for (const el of card.querySelectorAll("p, h2, h3, span, li, a")) {
         if (!(el instanceof HTMLElement)) continue;
         if (el.closest(".sr-only") || el.classList.contains("sr-only")) continue;
         if (el.scrollWidth > el.clientWidth + 1) bad.push((el.textContent ?? "").trim().slice(0, 80));
@@ -141,7 +141,7 @@ test("English food cards credit photos in English", async ({ page }) => {
 
 test("home cards do not repeat the same title on the same day", async ({ page }) => {
   await page.goto("http://localhost:3000/");
-  const titles = await page.locator("main h3").allTextContents();
+  const titles = await page.locator("main article h2, main article h3").allTextContents();
   const keys = titles.map((title) => title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("is").replace(/[^a-z0-9]+/gi, " ").trim()).filter(Boolean);
   expect(keys.length).toBeGreaterThan(0);
   expect(new Set(keys).size).toBe(keys.length);
