@@ -414,3 +414,45 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ástæða:** Ein biluð uppspretta lét alla keyrsluna líta út fyrir að hafa mistekist.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
+
+### 2026-12-24: Kvöldið þitt plans live in the URL
+- **Ákvörðun:** Plan choices (`syning`, `byrjar`, `dagur`, `matur`, `eftir`) are query parameters on `/kvoldid-thitt/<slug>`. No plan row is stored.
+- **Ástæða:** A shared link must show the same plan without an account or a database write.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Unknown opening hours stay on the plan, below verified hours
+- **Ákvörðun:** A dinner or after candidate with unknown or unreadable hours is shown below candidates with verified hours and labelled `Opnunartími ÓSTAÐFEST` / `Opening hours UNCONFIRMED`. It is never labelled open. Hours that say closed exclude the candidate. The curated holiday table is empty until a municipality or venue source states the dates, so OSM hours are used as stored.
+- **Ástæða:** Most booking places have no hours. Hiding them would empty most plans. Inventing holiday dates is not allowed.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Dinner sitting, buffer, and after-step length
+- **Ákvörðun:** Dinner lasts 90 minutes and ends 15 minutes before the walk to the venue. The after step needs the place open for at least 45 minutes.
+- **Ástæða:** The evening needs a fixed sitting and a short gap before the show, and a late stop that is actually open.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Event end fallback is 120 minutes
+- **Ákvörðun:** When the source gives no end time and no film runtime, the plan uses start plus 120 minutes and labels it `Áætluð lok ÓSTAÐFEST` / `Estimated end UNCONFIRMED`.
+- **Ástæða:** The after step needs an end time. A guessed end must stay marked.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: usage_counters with a daily keyed hash
+- **Ákvörðun:** Plan opens, swaps, shares and calendar downloads are counted in `usage_counters`. Visitor is the same daily keyed hash as `event_signals`. No new cookie. Rows older than 400 days are deleted by the ingest cron. `subject` is stored as an empty string when absent, because a primary key cannot hold NULL. Totals are on `/admin/notkun`.
+- **Ástæða:** The product needs first-party counts without a tracking cookie.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Places outside Iceland stay out of evening plans
+- **Ákvörðun:** Dinner and after candidates must have coordinates inside latitude 63 to 67 and longitude -25 to -13.
+- **Ástæða:** The booking snapshot includes places outside Iceland, including Copenhagen.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Plan page sits outside the sections loading boundary
+- **Ákvörðun:** `/kvoldid-thitt/[slug]` lives under `app/[lang]/kvoldid-thitt`, not under `(sections)`, so an unknown slug answers 404. The listing-card button was left off; the event page and `/hugmyndir` carry the entry points. Booking button English copy on the plan page follows this prompt (`Book a table on Dineout`), while `booking.ts` still says `with`.
+- **Ástæða:** `(sections)/loading.tsx` made `notFound()` answer 200. Listing cards are already dense at 390 px.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.

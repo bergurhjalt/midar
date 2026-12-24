@@ -147,6 +147,15 @@ A picture is shown only when the image row records a source and a licence that a
 
 The footer says pictures appear only when the source and licence are recorded.
 
+## Bars, pubs and cafes for evening plans, checked 24 December 2026
+
+| Source | What was checked | Verdict |
+|---|---|---|
+| OpenStreetMap `amenity=bar`, `amenity=pub`, `amenity=cafe` | Geofabrik Iceland extract `https://download.geofabrik.de/europe/iceland-latest.osm.pbf`, filtered with osmium by `packages/ingest/src/osm-bars-cafes.ts`. On 24 December 2026 the extract had 64 named bars (19 with hours), 66 named pubs (25 with hours) and 219 named cafes (131 with hours). The snapshot keeps only named places that publish `opening_hours`: 175 places. `robots.txt` on openstreetmap.org asks clients not to scrape the site and points to bulk data. Terms: Open Database License. Attribution: © OpenStreetMap contributors. | **use**, facts only. Hours appear only when tagged. No copied images. |
+| Dineout and Noona booking snapshot | Existing `apps/events/src/data/booking-restaurants.json`. Places with `kind: "bar"` or `kind: "kaffihus"` can fill an after step. Hours come from a same-name OpenStreetMap match when one exists. | **use**, existing snapshot. |
+
+Holiday hours are not in OSM. No municipality holiday table was curated for this change, so OSM hours are used as stored. That gap is ÓSTAÐFEST.
+
 ## Rules used for every source
 
 - GET only, one request at a time per host, at least one second apart, or the host crawl-delay.

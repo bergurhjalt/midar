@@ -25,6 +25,7 @@ const NAV = [
   { href: "/admin/innsent", label: "Innsent" },
   { href: "/admin/hatidir", label: "Hátíðir" },
   { href: "/admin/postur", label: "Póstur" },
+  { href: "/admin/notkun", label: "Notkun" },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {

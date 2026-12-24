@@ -411,6 +411,11 @@ export default async function EventPage({ params }: Props) {
                 {s.addToCalendar}
               </a>
             ) : null}
+            {occurrences.length ? (
+              <Link href={`/kvoldid-thitt/${event.slug}`} className={buttonClass("secondary", "md")}>
+                {lang === "en" ? "Plan the evening" : "Skipuleggja kvöldið"}
+              </Link>
+            ) : null}
           </div>
           {organizer && event.kind !== "match" ? <FollowForm kind="organizer" targetId={organizer.id} name={organizer.name} className="mt-3" /> : null}
           {ev.film ? (

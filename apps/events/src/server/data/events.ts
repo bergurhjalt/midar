@@ -606,6 +606,56 @@ export async function getEventBySlug(slug: string, now = new Date()) {
 
 export type EventDetail = NonNullable<Awaited<ReturnType<typeof getEventBySlug>>>;
 
+/**
+ * Event plus every stored showing, including cancelled and past ones, so a plan page can say
+ * that a chosen showing is past or cancelled and point at the next one.
+ */
+export async function getPlanEvent(slug: string, now = new Date()) {
+  const db = getDb();
+  const [row] = await db
+    .select({ event: e, venue: v, picture: images })
+    .from(e)
+    .leftJoin(v, eq(v.id, e.venueId))
+    .leftJoin(images, and(eq(images.id, e.imageId), eq(images.status, "ok")))
+    .where(and(eq(e.slug, slug), seedFilter()))
+    .limit(1);
+  if (!row) return null;
+  const occVenue = sql`coalesce(${o.venueId}, ${e.venueId})`;
+  const [occurrences, film] = await Promise.all([
+    db
+      .select({
+        id: o.id,
+        startsAt: o.startsAt,
+        endsAt: o.endsAt,
+        allDay: o.allDay,
+        status: o.status,
+        priceMin: sql<number | null>`coalesce(${o.priceMin}, ${e.priceMin})`,
+        priceMax: sql<number | null>`coalesce(${o.priceMax}, ${e.priceMax})`,
+        ticketUrl: o.ticketUrl,
+        soldOut: o.soldOut,
+        onSaleAt: o.onSaleAt,
+        venueName: v.name,
+        venueSlug: v.slug,
+      })
+      .from(o)
+      .innerJoin(e, eq(e.id, o.eventId))
+      .leftJoin(v, eq(v.id, occVenue))
+      .where(eq(o.eventId, row.event.id))
+      .orderBy(asc(o.startsAt)),
+    row.event.filmId
+      ? db.execute<{ runtime_minutes: number | null }>(sql`select runtime_minutes from films where id = ${row.event.filmId}`).then((r) => r.rows[0] ?? null)
+      : Promise.resolve(null),
+  ]);
+  return {
+    event: { ...row.event, url: safeLinkHref(row.event.url) },
+    venue: row.venue ? { ...row.venue, url: safeLinkHref(row.venue.url) } : null,
+    picture: pictureFrom(row.picture),
+    occurrences: occurrences.map((x) => ({ ...x, ticketUrl: safeLinkHref(x.ticketUrl) })) as Occurrence[],
+    runtimeMinutes: film?.runtime_minutes ?? null,
+    now,
+  };
+}
+
 /** Upcoming events sharing a category, most shared categories first. */
 export async function getSimilarEvents(eventId: string, categorySlugs: string[], limit = 8): Promise<EventSummary[]> {
   if (categorySlugs.length === 0) return [];

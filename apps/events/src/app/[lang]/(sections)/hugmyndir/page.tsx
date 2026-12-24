@@ -56,6 +56,11 @@ export default async function IdeasPage({ params, searchParams }: Props) {
       <PageTitle sub={en ? "Three evenings from published listings. No table is held here." : "Þrjú kvöld úr birtum færslum. Borð er ekki tekið frá hér."}>
         {en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
       </PageTitle>
+      <p className="mb-4">
+        <Link href="/vidburdir" className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4">
+          {en ? "Your evening" : "Kvöldið þitt"}
+        </Link>
+      </p>
 
       <ChipRow label={en ? "Filters" : "Síur"}>
         {chip(hrefFor(query, { when: "ikvold", day: null }), en ? "Tonight" : "Í kvöld", query.when === "ikvold")}

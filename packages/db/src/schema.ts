@@ -516,6 +516,23 @@ export const eventSignals = pgTable(
   ],
 );
 
+/**
+ * First-party usage counts for plan pages. One row per (day, kind, subject, visitor).
+ * `visitor` is the same daily keyed hash as event_signals. No IP, no user agent, no cookie.
+ * Rows older than 400 days are deleted. `subject` is empty when the count has no subject.
+ */
+export const usageCounters = pgTable(
+  "usage_counters",
+  {
+    day: date("day").notNull(),
+    kind: text("kind").notNull(),
+    subject: text("subject").notNull().default(""),
+    visitor: text("visitor").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.kind, t.subject, t.visitor] }), index("usage_counters_day_idx").on(t.day)],
+);
+
 /** A festival with its own page, schedule and calendar feed. Events are linked by hand or by keyword. */
 export const festivals = pgTable(
   "festivals",
