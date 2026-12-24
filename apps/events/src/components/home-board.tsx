@@ -161,7 +161,7 @@ export function HomeRail({
         <h2 id={label} className="plakat break-words text-2xl sm:text-3xl">
           {title}
         </h2>
-        <span className="flex items-center gap-2">
+        <span className="flex shrink-0 items-center gap-2">
           <RailArrows targetId={`${label}-scroll`} prevLabel={lang === "en" ? "Previous" : "Fyrri"} nextLabel={lang === "en" ? "Next" : "Næsta"} />
           <Link href={href} className="inline-flex h-12 shrink-0 items-center text-sm font-semibold">
             {seeAll} →

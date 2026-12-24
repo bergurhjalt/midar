@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import type { NextRequest } from "next/server";
 import { cronGuard } from "@/server/cron";
 import { pruneSignals } from "@/server/signals";
+import { pruneUsage } from "@/server/usage";
 
 /**
  * Cron entry point. Vercel Cron calls it with `Authorization: Bearer $CRON_SECRET`; other schedulers must send the same header (no `?secret=`).
@@ -37,6 +38,7 @@ export async function GET(req: NextRequest) {
   if (ingestChanged(reports)) revalidatePath("/", "layout");
   // Housekeeping that rides along with ingest: popularity signals older than 30 days.
   await pruneSignals().catch(() => 0);
+  await pruneUsage().catch(() => 0);
   const failed = reports.filter((r) => r.status === "failed").length;
   return Response.json(
     {

@@ -415,6 +415,72 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 
+### 2026-12-24: Kvöldið þitt plans live in the URL
+- **Ákvörðun:** Plan choices (`syning`, `byrjar`, `dagur`, `matur`, `eftir`) are query parameters on `/kvoldid-thitt/<slug>`. No plan row is stored.
+- **Ástæða:** A shared link must show the same plan without an account or a database write.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Unknown opening hours stay on the plan, below verified hours
+- **Ákvörðun:** A dinner or after candidate with unknown or unreadable hours is shown below candidates with verified hours and labelled `Opnunartími ÓSTAÐFEST` / `Opening hours UNCONFIRMED`. It is never labelled open. Hours that say closed exclude the candidate. The curated holiday table is empty until a municipality or venue source states the dates, so OSM hours are used as stored.
+- **Ástæða:** Most booking places have no hours. Hiding them would empty most plans. Inventing holiday dates is not allowed.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Dinner sitting, buffer, and after-step length
+- **Ákvörðun:** Dinner lasts 90 minutes and ends 15 minutes before the walk to the venue. The after step needs the place open for at least 45 minutes.
+- **Ástæða:** The evening needs a fixed sitting and a short gap before the show, and a late stop that is actually open.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Event end fallback is 120 minutes
+- **Ákvörðun:** When the source gives no end time and no film runtime, the plan uses start plus 120 minutes and labels it `Áætluð lok ÓSTAÐFEST` / `Estimated end UNCONFIRMED`.
+- **Ástæða:** The after step needs an end time. A guessed end must stay marked.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: usage_counters with a daily keyed hash
+- **Ákvörðun:** Plan opens, swaps, shares and calendar downloads are counted in `usage_counters`. Visitor is the same daily keyed hash as `event_signals`. No new cookie. Rows older than 400 days are deleted by the ingest cron. `subject` is stored as an empty string when absent, because a primary key cannot hold NULL. Totals are on `/admin/notkun`.
+- **Ástæða:** The product needs first-party counts without a tracking cookie.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Places outside Iceland stay out of evening plans
+- **Ákvörðun:** Dinner and after candidates must have coordinates inside latitude 63 to 67 and longitude -25 to -13.
+- **Ástæða:** The booking snapshot includes places outside Iceland, including Copenhagen.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Usage counters fail quietly before the migration
+- **Ákvörðun:** Production migrations are manual: `pnpm db:migrate` with `DATABASE_URL` set to the production database. The Vercel build does not run them. Until `0011_usage_counters` is applied, `POST /api/v1/usage` logs and returns 204, `/admin/notkun` shows an empty state, and the ingest cron skips the prune.
+- **Ástæða:** A deploy can go live before the table exists. A missing counter table must not 500 a page or a cron.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Home listings are cached for five minutes
+- **Ákvörðun:** The home page reads its event rails through `unstable_cache` for 300 seconds, keyed by language, filters and a five-minute clock bucket. A frozen `?nu=` clock skips the cache. Rail queries skip the unused count. The hero picture is preloaded from the document head with the same `srcset` and `sizes` as the card image. The body font stays preloaded; the display and date fonts still swap in, without a preload.
+- **Ástæða:** Production home answered with `cache-control: no-store` and a cache miss on every request. Mobile Lighthouse LCP was about 3.6 s and performance under 95. The preview also requests the Vercel feedback script, which the site CSP blocks.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Plan page sits outside the sections loading boundary
+- **Ákvörðun:** `/kvoldid-thitt/[slug]` lives under `app/[lang]/kvoldid-thitt`, not under `(sections)`, so an unknown slug answers 404. The listing-card button was left off; the event page and `/hugmyndir` carry the entry points. The plan-page booking button is `Panta borð` / `Book a table`, with the provider underneath.
+- **Ástæða:** `(sections)/loading.tsx` made `notFound()` answer 200. Listing cards are already dense at 390 px. Booking a table has to be the obvious action on the plan.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: A default dinner or after step needs that place's own booking link
+- **Ákvörðun:** A restaurant is the default dinner step only when its booking URL names that same place, either on the place's own site or as a Dineout or Noona slug that matches the name. A mismatched link, such as Pizzasmiðjan pointing at Dineout Bautinn, is left out. A place marked closed is left out. On 24.12.2026 the restaurant snapshot has 260 places, 76 with a booking URL, and 8 of those URLs do not name the place. Opening hours are never invented: `17:00+` is shown as `Opnar 17:00, lokun ÓSTAÐFEST`.
+- **Ástæða:** A plan that sends someone to another restaurant's booking page is wrong, even when the stored link exists.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Default evening plans are cached, swap URLs are not crawled
+- **Ákvörðun:** `/kvoldid-thitt/[slug]` and `/en/your-evening/[slug]` do not read the query string. They are force-static, revalidate every 300 seconds, and prerender upcoming event slugs. The language layout allows a slug that was not built yet to be generated on the first visit and then cached. An unknown language still answers 404. A request with `matur`, `eftir`, `syning`, `byrjar` or `dagur` is rewritten to a dynamic page so the shared URL still works. `robots.txt` disallows `/*?*matur=` and `/*?*eftir=`. A static English plan cannot read `x-midar-lang`, so the early theme script sets `<html lang="en">` from the path.
+- **Ástæða:** Each plan view was a fresh function, and crawlers can mint endless swap URLs. Preview checks stay to a small sample.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
 ### 2026-12-22: Verð og bil á ensku og íslensku
 - **Ákvörðun:** Ensk verð eru skrifuð `14,999 ISK`, `From 6,990 ISK` og `Tickets · 4,900 ISK` (talan með enskum þúsundaskilum), íslensk áfram `14.999 kr.`. Verðsíur: „3.000 til 8.000 kr.“ og „Under 3,000 ISK“, „3,000 to 8,000 ISK“, „Over 8,000 ISK“. Dagsetningabil sem kóðinn okkar setur saman eru „5. til 7. nóvember“ og „5 to 7 November“ (yfir mánaðamót „30. okt. til 2. nóv.“). Enginn kóði setur nú saman tímabil; opnunartímar voru þegar „11:00 til 23:00“. Texti sem kemur orðrétt frá heimild er óbreyttur.
 - **Ástæða:** `ISK 14.999` á enskri síðu var íslensk tala með enskri einingu, og langt strik er ekki notað í okkar texta.
@@ -473,6 +539,18 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ákvörðun:** Staðir utan Íslands, flestir í Kaupmannahöfn, eru ekki á síðunni. Þeir hverfa af listum, úr leit, vefkorti, kvöldáætlunum og nálægum listum. Gömul slóð þeirra svarar 410 með noindex. Titill fær hvorki „á Íslandi“ né „á miðar“ til að lengja hann. Stuttur titill má vera undir 50 stöfum þegar staðreyndirnar eru stuttar.
 - **Ástæða:** Prófun á PR #38. Danskir veitingastaðir fengu „á Íslandi“ í titilinn, og hundruð titla enduðu á „á miðar · miðar“.
 - **Ábyrgðaraðili:** Bergur
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Default plan day stays on today in Reykjavik
+- **Ákvörðun:** The default evening plan uses the Atlantic/Reykjavik calendar day. If the run covers today and today's showing, or the untimed evening until 04:00 the next morning, has not passed, the plan, the heading, the swaps and the `.ics` use today. Otherwise they use the next day in the run. A cached default page revalidates every 300 seconds, and the browser moves a stale day to `?dagur=` for today when the run still covers it. An unconfirmed time starts with an empty 24-hour control, and the plan is not built around midnight.
+- **Ástæða:** After 03:00 a run stored at midnight was treated as past, so 24 December plans opened on 25 December.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-24: Link checks stay off the page render
+- **Ákvörðun:** The booking cron checks websites and booking links with HEAD, then GET when HEAD fails, at most two requests at a time per host and 500 ms apart. The last two answers are stored. A website button is hidden after two failed checks. `Panta borð` is shown only while the latest booking check is healthy. A missing `link_checks` column hides nothing.
+- **Ástæða:** Coocoo's Nest answered 404 and the Uppsala website did not answer. Checking during render would slow every plan page.
+- **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 
 ### 2026-12-24: Titlar, ensk vikudagaheiti og gömlu flokkaslóðirnar

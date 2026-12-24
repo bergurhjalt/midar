@@ -18,7 +18,7 @@ import { Container, EmptyState } from "@/components/ui";
 import { bookingAction } from "@/lib/booking";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
 import { walkLabel, type EveningPlan } from "@/lib/date-plan";
-import { markSharedPictures, pictureCredit } from "@/lib/images";
+import { imgAttrs, markSharedPictures, pictureCredit } from "@/lib/images";
 import { ImageCredit } from "@/components/cards/image-credit";
 import { parsePageParams, toPageParams, type EventFilters, type PageView } from "@/lib/filters";
 import { groupListings, groupWorks, isStage, workKey } from "@/lib/group-listings";
@@ -32,17 +32,15 @@ import { committedRestaurant } from "@/lib/image-manifest";
 import { cuisineLabel, restaurantSnapshot } from "@/lib/restaurants";
 import { placeHomeItems } from "@/lib/tonight";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
-import { loadEveningPlans } from "@/server/date-plan";
-import { listEvents, listTonight, type EventSummary } from "@/server/data/events";
-import { listRegions } from "@/server/data/places";
+import { loadHomeBoardData } from "@/server/home-board";
+import type { EventSummary } from "@/server/data/events";
 
 export const revalidate = 300;
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const WHEN: WhenKey[] = ["idag", "ikvold", "helgin"];
-/** Candidates per rail. The mosaic and the columns take their works first, so a rail needs more than the 12 it shows. */
-const RAIL_POOL = 36;
+const HERO_SIZES = "(min-width: 1440px) 720px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
@@ -109,20 +107,14 @@ export default async function HomePage({ params, searchParams }: Props) {
   const now = parsedClock && !Number.isNaN(parsedClock.getTime()) ? parsedClock : new Date();
   const area = filters.city || "Reykjavík";
   const shared = { q: filters.q, region: filters.region, city: filters.city, postal: filters.postal, price: filters.price, kids: filters.kids, age: filters.age, accessible: filters.accessible };
-  const [rawToday, regions, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansTonight, plansWeekend] = await Promise.all([
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "idag", sort: "mikilvaegt" }, 24, undefined, now),
-    listRegions(lang, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listTonight({ ...shared, sort: "dags" }, now, 24),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "amorgun", sort: "mikilvaegt" }, 8, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "helgin", sort: "mikilvaegt" }, 24, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "tonlist", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kinds: ["film"], when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kids: true, when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "leikhus", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "uppistand", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    loadEveningPlans({ when: "ikvold", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }, now),
-    loadEveningPlans({ when: "helgin", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }, now),
-  ]);
+  const { rawToday, regions, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansTonight, plansWeekend } = await loadHomeBoardData({
+    lang,
+    shared,
+    dinner,
+    area,
+    now,
+    frozenClock: Boolean(parsedClock && !Number.isNaN(parsedClock.getTime())),
+  });
   // One picture on two different events (a hall's photo on each of its events) is the venue's, not either event's: those cards get the poster.
   const marked = new Map(markSharedPictures([...new Map([rawToday, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy].flat().map((e) => [e.id, e])).values()], (e) => workKey(e.title)).map((e) => [e.id, e]));
   const fix = (list: EventSummary[]) => list.map((e) => marked.get(e.id) ?? e);
@@ -145,6 +137,11 @@ export default async function HomePage({ params, searchParams }: Props) {
   const layout = placed.wide;
   const mosaic = layout.mosaic;
   const [hero, ...rest] = mosaic;
+  // The hero picture is the LCP element. A real head preload starts it before the card markup arrives.
+  const heroPicture = hero?.picture && !hero.picture.fromVenue ? hero.picture : null;
+  const heroAttrs = heroPicture
+    ? imgAttrs({ ...heroPicture, variants: heroPicture.variants.filter((variant) => variant.url.endsWith(".webp")).length ? heroPicture.variants.filter((variant) => variant.url.endsWith(".webp")) : heroPicture.variants }, 480)
+    : null;
   const columns = [
     { key: "ikvold", title: en ? "Tonight" : "Í kvöld", href: "/vidburdir?hvenaer=ikvold", items: layout.tonight },
     { key: "amorgun", title: en ? "Tomorrow" : "Á morgun", href: "/vidburdir?hvenaer=amorgun", items: layout.tomorrow },
@@ -185,6 +182,7 @@ export default async function HomePage({ params, searchParams }: Props) {
   // mismatch re-renders that part on the client instead of the whole page (and with it the hero picture).
   return (
     <>
+      {heroAttrs ? <link rel="preload" as="image" href={heroAttrs.src} imageSrcSet={heroAttrs.srcSet} imageSizes={HERO_SIZES} fetchPriority="high" /> : null}
       {/* Marks the home for CSS: the header search hides itself here (globals.css), decided on the server. */}
       <span data-home hidden />
       <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: absoluteUrl(localize("/", lang)), inLanguage: lang }} />
@@ -230,7 +228,7 @@ export default async function HomePage({ params, searchParams }: Props) {
           </div>
         ) : hero ? (
           <div className="mt-2 flex flex-col gap-2 min-[1440px]:grid min-[1440px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <BleedCard event={hero} lang={lang} now={now} priority large heading="h2" sizes="(min-width: 1440px) 720px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)" className="aspect-[4/3] min-[820px]:aspect-[16/9] min-[1440px]:aspect-auto min-[1440px]:h-full min-[1440px]:min-h-[440px]" />
+            <BleedCard event={hero} lang={lang} now={now} priority large heading="h2" sizes={HERO_SIZES} className="aspect-[4/3] min-[820px]:aspect-[16/9] min-[1440px]:aspect-auto min-[1440px]:h-full min-[1440px]:min-h-[440px]" />
             {rest.length ? (
               <div className="min-[1440px]:h-full">
                 {/* One list for every width (unique heading ids): a swipe row under 820 px, two cards at 820, a 2 × 2 grid from 1440. */}
@@ -388,14 +386,18 @@ export default async function HomePage({ params, searchParams }: Props) {
   );
 }
 
+function shownPicture<T extends { variants: unknown[] }>(picture: T | null | undefined): T | null {
+  return picture && picture.variants.length > 0 ? picture : null;
+}
+
 function PlanCard({ plan, lang, bySlug }: { plan: EveningPlan; lang: Lang; bySlug: Map<string, EventSummary> }) {
   const en = lang === "en";
   const restaurant = plan.steps.find((step) => step.kind === "restaurant");
   const event = plan.steps.find((step) => step.kind === "event");
   const slug = event?.href.match(/\/vidburdir\/([^/?#]+)/)?.[1];
-  const eventPicture = slug ? bySlug.get(slug)?.picture ?? null : null;
-  const restaurantPicture = plan.picture?.origin === "restaurant" ? plan.picture : null;
-  const book = restaurant?.action?.kind === "book" ? restaurant.action : null;
+  const planHref = slug ? `/kvoldid-thitt/${slug}` : "/hugmyndir";
+  const eventPicture = shownPicture(slug ? bySlug.get(slug)?.picture ?? null : null);
+  const restaurantPicture = shownPicture(plan.picture?.origin === "restaurant" ? plan.picture : null);
   const walk = walkLabel(plan.walkMin, lang);
   const price = statedPrice(plan, lang);
   const dinner = restaurant?.when ? formatTime(new Date(restaurant.when), lang) : null;
@@ -420,7 +422,9 @@ function PlanCard({ plan, lang, bySlug }: { plan: EveningPlan; lang: Lang; bySlu
         {walk || price ? <p className="mt-1 break-words text-sm text-ink-2">{[walk, price].filter(Boolean).join(" · ")}</p> : null}
         {pictureCredit(restaurantPicture) ? <p data-credit className="mt-1 text-xs text-ink-2">{en ? "Photo: " : "Mynd: "}{pictureCredit(restaurantPicture)}</p> : null}
         <div className="mt-3">
-          {book ? <BookingButton action={book} lang={lang} variant="quiet" /> : null}
+          <Link href={planHref} className="inline-flex min-h-12 w-full items-center justify-center rounded-sm bg-red px-4 text-base font-semibold text-red-ink">
+            {en ? "Your evening" : "Kvöldið þitt"}
+          </Link>
         </div>
       </div>
     </li>
