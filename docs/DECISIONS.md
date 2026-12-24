@@ -457,6 +457,12 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 
+### 2026-12-24: Home listings are cached for five minutes
+- **Ákvörðun:** The home page reads its event rails through `unstable_cache` for 300 seconds, keyed by language, filters and a five-minute clock bucket. A frozen `?nu=` clock skips the cache. Rail queries skip the unused count. The hero picture is preloaded with the same `srcset` and `sizes` as the card image.
+- **Ástæða:** Production home answered with `cache-control: no-store` and a cache miss on every request. Mobile Lighthouse LCP was 3.6 s and performance 88, under the 95 target.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
 ### 2026-12-24: Plan page sits outside the sections loading boundary
 - **Ákvörðun:** `/kvoldid-thitt/[slug]` lives under `app/[lang]/kvoldid-thitt`, not under `(sections)`, so an unknown slug answers 404. The listing-card button was left off; the event page and `/hugmyndir` carry the entry points. Booking button copy on the plan page follows round 35: `Skoða laus borð hjá Dineout` / `Check table availability on Dineout`.
 - **Ástæða:** `(sections)/loading.tsx` made `notFound()` answer 200. Listing cards are already dense at 390 px.

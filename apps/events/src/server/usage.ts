@@ -7,9 +7,16 @@ export type UsageKind = (typeof USAGE_KINDS)[number];
 
 const EMPTY_TOTALS = { today: [], last7: [], last30: [], byDay: [] };
 
+function errorText(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  const cause = "cause" in error ? error.cause : undefined;
+  const code = "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
+  return [error.message, code, cause instanceof Error ? cause.message : cause ? String(cause) : "", cause && typeof cause === "object" && "code" in cause ? String((cause as { code?: unknown }).code ?? "") : ""].join(" ");
+}
+
 function missingTable(error: unknown): boolean {
-  const text = error instanceof Error ? error.message : String(error);
-  return /usage_counters/i.test(text) && /does not exist|undefined_table/i.test(text);
+  const text = errorText(error);
+  return /usage_counters/i.test(text) && /does not exist|undefined_table|42P01/i.test(text);
 }
 
 /** Counting must not break a page or a cron when 0011_usage_counters has not been applied yet. */

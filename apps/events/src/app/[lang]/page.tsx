@@ -18,7 +18,7 @@ import { Container, EmptyState } from "@/components/ui";
 import { bookingAction } from "@/lib/booking";
 import { CATEGORIES, categoryLabel } from "@/lib/categories";
 import { walkLabel, type EveningPlan } from "@/lib/date-plan";
-import { markSharedPictures, pictureCredit } from "@/lib/images";
+import { imgAttrs, markSharedPictures, pictureCredit } from "@/lib/images";
 import { ImageCredit } from "@/components/cards/image-credit";
 import { parsePageParams, toPageParams, type EventFilters, type PageView } from "@/lib/filters";
 import { groupListings, groupWorks, isStage, workKey } from "@/lib/group-listings";
@@ -32,17 +32,16 @@ import { committedRestaurant } from "@/lib/image-manifest";
 import { cuisineLabel, restaurantSnapshot } from "@/lib/restaurants";
 import { placeHomeItems } from "@/lib/tonight";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
-import { loadEveningPlans } from "@/server/date-plan";
-import { listEvents, listTonight, type EventSummary } from "@/server/data/events";
-import { listRegions } from "@/server/data/places";
+import { loadHomeBoardData } from "@/server/home-board";
+import type { EventSummary } from "@/server/data/events";
+import { preload } from "react-dom";
 
 export const revalidate = 300;
 
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const WHEN: WhenKey[] = ["idag", "ikvold", "helgin"];
-/** Candidates per rail. The mosaic and the columns take their works first, so a rail needs more than the 12 it shows. */
-const RAIL_POOL = 36;
+const HERO_SIZES = "(min-width: 1440px) 720px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
@@ -109,20 +108,14 @@ export default async function HomePage({ params, searchParams }: Props) {
   const now = parsedClock && !Number.isNaN(parsedClock.getTime()) ? parsedClock : new Date();
   const area = filters.city || "Reykjavík";
   const shared = { q: filters.q, region: filters.region, city: filters.city, postal: filters.postal, price: filters.price, kids: filters.kids, age: filters.age, accessible: filters.accessible };
-  const [rawToday, regions, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansTonight, plansWeekend] = await Promise.all([
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "idag", sort: "mikilvaegt" }, 24, undefined, now),
-    listRegions(lang, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listTonight({ ...shared, sort: "dags" }, now, 24),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "amorgun", sort: "mikilvaegt" }, 8, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "helgin", sort: "mikilvaegt" }, 24, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "tonlist", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kinds: ["film"], when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kids: true, when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "leikhus", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "uppistand", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
-    loadEveningPlans({ when: "ikvold", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }, now),
-    loadEveningPlans({ when: "helgin", day: null, vibe: "allt", area, budget: "skiptir-ekki", idea: null, swap: 0 }, now),
-  ]);
+  const { rawToday, regions, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansTonight, plansWeekend } = await loadHomeBoardData({
+    lang,
+    shared,
+    dinner,
+    area,
+    now,
+    frozenClock: Boolean(parsedClock && !Number.isNaN(parsedClock.getTime())),
+  });
   // One picture on two different events (a hall's photo on each of its events) is the venue's, not either event's: those cards get the poster.
   const marked = new Map(markSharedPictures([...new Map([rawToday, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy].flat().map((e) => [e.id, e])).values()], (e) => workKey(e.title)).map((e) => [e.id, e]));
   const fix = (list: EventSummary[]) => list.map((e) => marked.get(e.id) ?? e);
@@ -145,6 +138,12 @@ export default async function HomePage({ params, searchParams }: Props) {
   const layout = placed.wide;
   const mosaic = layout.mosaic;
   const [hero, ...rest] = mosaic;
+  // The hero picture is the LCP element. Preload it from the document head so it does not wait for the card markup.
+  if (hero?.picture && !hero.picture.fromVenue) {
+    const webp = hero.picture.variants.filter((variant) => variant.url.endsWith(".webp"));
+    const attrs = imgAttrs({ ...hero.picture, variants: webp.length ? webp : hero.picture.variants }, 480);
+    preload(attrs.src, { as: "image", imageSrcSet: attrs.srcSet, imageSizes: HERO_SIZES, fetchPriority: "high" });
+  }
   const columns = [
     { key: "ikvold", title: en ? "Tonight" : "Í kvöld", href: "/vidburdir?hvenaer=ikvold", items: layout.tonight },
     { key: "amorgun", title: en ? "Tomorrow" : "Á morgun", href: "/vidburdir?hvenaer=amorgun", items: layout.tomorrow },
@@ -230,7 +229,7 @@ export default async function HomePage({ params, searchParams }: Props) {
           </div>
         ) : hero ? (
           <div className="mt-2 flex flex-col gap-2 min-[1440px]:grid min-[1440px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <BleedCard event={hero} lang={lang} now={now} priority large heading="h2" sizes="(min-width: 1440px) 720px, (min-width: 1024px) calc(100vw - 64px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)" className="aspect-[4/3] min-[820px]:aspect-[16/9] min-[1440px]:aspect-auto min-[1440px]:h-full min-[1440px]:min-h-[440px]" />
+            <BleedCard event={hero} lang={lang} now={now} priority large heading="h2" sizes={HERO_SIZES} className="aspect-[4/3] min-[820px]:aspect-[16/9] min-[1440px]:aspect-auto min-[1440px]:h-full min-[1440px]:min-h-[440px]" />
             {rest.length ? (
               <div className="min-[1440px]:h-full">
                 {/* One list for every width (unique heading ids): a swipe row under 820 px, two cards at 820, a 2 × 2 grid from 1440. */}

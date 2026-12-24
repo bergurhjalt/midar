@@ -10,7 +10,7 @@ import { slugExists, type SlugKind } from "@/server/known-slugs";
 import { redirectMap, resolveRedirect } from "@/server/redirects";
 
 /** Detail routes whose slug lives in the database or a shipped snapshot, checked here so an unknown one is a real 404. */
-const SLUG_ROUTES: Record<string, SlugKind> = { vidburdir: "event", stadir: "venue", hatidir: "festival", bio: "film", "vid-forum": "plan", "kvoldid-thitt": "event" };
+const SLUG_ROUTES: Record<string, SlugKind> = { vidburdir: "event", stadir: "venue", hatidir: "festival", bio: "film", "vid-forum": "plan" };
 /** Metadata images Next generates under the internal /is prefix; everything else at /is is a copy of a public page. */
 const GENERATED = /\/(opengraph-image|twitter-image|icon|apple-icon)(\/|$|-)/;
 
