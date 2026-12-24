@@ -6,7 +6,7 @@
 /** File names that mean "the site's generic picture", whatever page they came from. */
 export const GENERIC_IMAGE = /logo|placeholder|fallback|default[-_]?(og|share|image)|favicon|sprite|facebook[-_]?share|social[-_]?(image|share)|og[-_]?image|opengraph|share[-_]?(image|grunnur)|grunnur|sitelogo|site-icon|mnlogo|g-crown|1x1|pixel\.gif|spacer/i;
 
-/** Same URL or same bytes on this many different events of one source is treated as generic. */
+/** Same URL or same bytes on this many different titles is treated as generic. Repeats of one title are one work. */
 export const SHARED_EVENT_LIMIT = 3;
 
 export function isGenericImageUrl(url: string | null | undefined): boolean {

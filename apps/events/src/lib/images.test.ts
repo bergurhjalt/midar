@@ -40,6 +40,8 @@ describe("pictureFrom", () => {
   it("shows a source poster under 600 px and still hides a small venue photo", () => {
     const poster = pictureFrom({ variants: [{ url: "/media/poster/368.webp", w: 368, h: 430 }], width: 368, height: 430, origin: "source", sourceUrl: "https://www.graenihatturinn.is/poster.webp" });
     assert.equal(poster?.width, 368);
+    const wide = pictureFrom({ variants: [{ url: "/media/wide/1600.webp", w: 1600, h: 500 }], width: 1600, height: 500, origin: "source", sourceUrl: "https://cdn.tixly.com/Event_1.jpg" });
+    assert.equal(wide?.width, 1600);
     const venue = pictureFrom({ variants: [{ url: "/media/venue/368.webp", w: 368, h: 430 }], width: 368, height: 430, origin: "venue", sourceUrl: "https://example.is/venue.jpg" });
     assert.equal(venue, null);
   });

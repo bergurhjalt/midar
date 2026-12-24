@@ -88,7 +88,7 @@ export function BleedCard({
   return (
     <article data-card="event" className={cn("group relative flex flex-col justify-end rounded-[16px] bg-ink", rail ? "aspect-[4/3] overflow-hidden" : "overflow-clip", className)}>
       {photo ? (
-        <StoredImage picture={event.picture!} sizes={sizes} priority={priority} targetWidth={480} alt="" mark="event" />
+        <StoredImage picture={event.picture!} sizes={sizes} priority={priority} targetWidth={priority ? 640 : 320} alt="" mark="event" />
       ) : (
         <GeneratedPoster title={title} line={place} category={event.categorySlug} lang={lang} size={rail ? "card" : "hero"} clearTop />
       )}
@@ -157,11 +157,11 @@ export function HomeRail({
   return (
     // Below the fold: content-visibility lets the browser skip laying out (and so lazy-loading the pictures of) a rail until it nears the screen.
     <section className="mt-10" aria-labelledby={label}>
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <h2 id={label} className="plakat break-words text-2xl sm:text-3xl">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <h2 id={label} className="plakat min-w-0 break-words text-2xl sm:text-3xl">
           {title}
         </h2>
-        <span className="flex items-center gap-2">
+        <span className="flex shrink-0 items-center gap-2">
           <RailArrows targetId={`${label}-scroll`} prevLabel={lang === "en" ? "Previous" : "Fyrri"} nextLabel={lang === "en" ? "Next" : "Næsta"} />
           <Link href={href} className="inline-flex h-12 shrink-0 items-center text-sm font-semibold">
             {seeAll} →

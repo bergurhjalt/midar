@@ -179,8 +179,9 @@ export async function storeImage(db: Database, sourceUrl: string, origin: string
     // A poster stored earlier under the old 600 px floor is already a real file; keep it.
     return existing.id;
   }
-  if (existing && existing.attempts >= MAX_ATTEMPTS && !(existing.error ?? "").startsWith("too small")) return null;
-  if (existing && (existing.error ?? "").startsWith("too small")) {
+  const retryable = /^(too small|banner)/.test(existing?.error ?? "");
+  if (existing && existing.attempts >= MAX_ATTEMPTS && !retryable) return null;
+  if (existing && retryable) {
     await db.update(images).set({ attempts: 0, status: "failed" }).where(eq(images.id, existing.id));
     existing.attempts = 0;
   }
@@ -203,9 +204,11 @@ export async function storeImage(db: Database, sourceUrl: string, origin: string
     const height = meta.height ?? 0;
     if (!width || !height) throw new Error("no dimensions");
     // Crests are drawn at 40–96 px. Event posters some sources publish at 368–400 px are still the event's picture.
-    const minSide = origin === "crest" ? 48 : origin === "venue" || origin === "venue-og" || origin === "wikimedia" ? 600 : 240;
+    const minSide = origin === "crest" ? 48 : origin === "venue" || origin === "venue-og" || origin === "wikimedia" ? 600 : 200;
     if (width < minSide || height < minSide) throw new Error(`too small (${width}×${height})`);
-    if (origin !== "crest" && width / height > 2.5) throw new Error(`banner (${width}×${height})`);
+    // Some ticket sites publish the event picture as a wide still (about 3:1). Venue photos stay at 2.5:1.
+    const maxRatio = origin === "venue" || origin === "venue-og" || origin === "wikimedia" ? 2.5 : 4;
+    if (origin !== "crest" && width / height > maxRatio) throw new Error(`banner (${width}×${height})`);
     const stats = await base.clone().resize(32, 32, { fit: "cover" }).stats();
     const dominant = `#${hex(stats.channels[0]?.mean ?? 0)}${hex(stats.channels[1]?.mean ?? 0)}${hex(stats.channels[2]?.mean ?? 0)}`;
     const key = createHash("sha1").update(sourceUrl).digest("hex").slice(0, 20);
@@ -408,7 +411,7 @@ export type CoverageRow = { group: string; total: number; withImage: number; pct
 /** URLs already used as the stored picture of several upcoming events. */
 async function sharedImageUrls(db: Database): Promise<Map<string, number>> {
   const rows = await db.execute<{ url: string; n: number }>(sql`
-    select i.source_url as url, count(distinct e.id)::int as n
+    select i.source_url as url, count(distinct lower(e.title))::int as n
     from events e join images i on i.id = e.image_id
     where e.status <> 'cancelled' and i.status = 'ok'
       and exists (select 1 from event_occurrences o where o.event_id = e.id and o.status <> 'cancelled' and o.starts_at >= now())
