@@ -11,6 +11,18 @@ import { formatPlace } from "@/lib/place-name";
 import { formatDateHeading, parseDay } from "@/lib/time";
 import type { LastChanceItem } from "@/server/data/last-chance";
 
+const BLOB_ORIGIN = "https://drf0ac4rmxopl6ny.public.blob.vercel-storage.com/";
+
+function sameOriginPicture(picture: NonNullable<LastChanceItem["event"]["picture"]>) {
+  return {
+    ...picture,
+    variants: picture.variants.map((variant) => ({
+      ...variant,
+      url: variant.url.startsWith(BLOB_ORIGIN) ? `/hero-image/${variant.url.slice(BLOB_ORIGIN.length)}` : variant.url,
+    })),
+  };
+}
+
 function dayLabel(day: string, lang: Lang): string {
   return formatDateHeading(parseDay(day), lang);
 }
@@ -28,7 +40,8 @@ export function LastChanceCard({
 }) {
   const event = item.event;
   const title = eventTitle(event, lang);
-  const photo = event.picture && !event.picture.fromVenue ? event.picture : null;
+  const rawPhoto = event.picture && !event.picture.fromVenue ? event.picture : null;
+  const photo = rawPhoto && priority ? sameOriginPicture(rawPhoto) : rawPhoto;
   const place = formatPlace(event.venueNames?.length ? event.venueNames : event.venueName, event.venueCity);
   const price = formatPrice(event.priceMin, event.priceMax, event.isFree, lang);
   const reason = reasonLabel(item.reason as LastChanceReasonKind, item.endDay, lang, dayLabel);

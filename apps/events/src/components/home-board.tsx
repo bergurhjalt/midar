@@ -157,7 +157,7 @@ export function HomeRail({
 }) {
   return (
     // Below the fold: content-visibility lets the browser skip laying out (and so lazy-loading the pictures of) a rail until it nears the screen.
-    <section className="mt-10" aria-labelledby={label}>
+    <section className="mt-10 [content-visibility:auto] [contain-intrinsic-size:auto_28rem]" aria-labelledby={label}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <h2 id={label} lang={lang} className="plakat min-w-0 break-words text-2xl sm:text-3xl">
           {title}

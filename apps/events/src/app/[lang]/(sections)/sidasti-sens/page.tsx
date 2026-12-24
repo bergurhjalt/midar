@@ -76,7 +76,18 @@ export default async function LastChancePage({ params, searchParams }: Props) {
     bio: en ? "Film" : "Bíó",
   };
   const lead = items.find((item) => item.event.picture && !item.event.picture.fromVenue)?.event.picture ?? null;
-  const lcp = lead ? imgAttrs(lead, 480) : null;
+  const leadSame = lead
+    ? {
+        ...lead,
+        variants: lead.variants.map((variant) => ({
+          ...variant,
+          url: variant.url.startsWith("https://drf0ac4rmxopl6ny.public.blob.vercel-storage.com/")
+            ? `/hero-image/${variant.url.slice("https://drf0ac4rmxopl6ny.public.blob.vercel-storage.com/".length)}`
+            : variant.url,
+        })),
+      }
+    : null;
+  const lcp = leadSame ? imgAttrs(leadSame, 480) : null;
   const sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
   if (lcp) preload(lcp.src, { as: "image", fetchPriority: "high", imageSrcSet: lcp.srcSet, imageSizes: sizes });
 
