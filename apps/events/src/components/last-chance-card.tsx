@@ -32,11 +32,13 @@ export function LastChanceCard({
   lang,
   rail = false,
   priority = false,
+  lead = false,
 }: {
   item: LastChanceItem;
   lang: Lang;
   rail?: boolean;
   priority?: boolean;
+  lead?: boolean;
 }) {
   const event = item.event;
   const title = eventTitle(event, lang);
@@ -51,7 +53,7 @@ export function LastChanceCard({
       <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
         <div className="relative aspect-[4/3]" style={{ background: photo?.dominant ?? undefined }}>
           {photo ? (
-            <StoredImage picture={photo} sizes={rail ? "240px" : "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"} targetWidth={480} mark="event" priority={priority} />
+            <StoredImage picture={photo} sizes={rail ? "240px" : lead ? "(min-width: 768px) 33vw, calc(100vw - 32px)" : "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"} targetWidth={lead ? 640 : 480} mark="event" priority={priority} />
           ) : (
             <GeneratedPoster title={title} category={event.categorySlug} lang={lang} variant="stamp" />
           )}
