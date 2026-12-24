@@ -81,6 +81,19 @@ function hasOwnPicture(event: EventSummary): boolean {
   return Boolean(event.picture && !event.picture.fromVenue);
 }
 
+const BLOB_ORIGIN = "https://drf0ac4rmxopl6ny.public.blob.vercel-storage.com/";
+
+/** The LCP picture is served from this origin, so it reuses the document connection. */
+function sameOriginPicture(picture: NonNullable<EventSummary["picture"]>): NonNullable<EventSummary["picture"]> {
+  return {
+    ...picture,
+    variants: picture.variants.map((variant) => ({
+      ...variant,
+      url: variant.url.startsWith(BLOB_ORIGIN) ? `/hero-image/${variant.url.slice(BLOB_ORIGIN.length)}` : variant.url,
+    })),
+  };
+}
+
 function pickMosaic(items: EventSummary[]): EventSummary[] {
   const show = (e: EventSummary) => (["tonlist", "leikhus", "uppistand", "naeturlif"].includes(e.categorySlug ?? "") ? 1 : 0);
   return [...groupWorks(items)].filter(hasOwnPicture).sort((a, b) => show(b) - show(a) || b.importance - a.importance).slice(0, 5);
@@ -139,7 +152,8 @@ export default async function HomePage({ params, searchParams }: Props) {
   const mosaic = layout.mosaic;
   const [hero, ...rest] = mosaic;
   // Start the LCP image from the document head. On the preview the hero tag sits ~39 KB into a streamed page, and Lighthouse mobile counted 1.3 to 2.1 s of resource-load delay before that request started.
-  const lcp = hero?.picture && !hero.picture.fromVenue ? imgAttrs(hero.picture, 640) : null;
+  const heroPicture = hero?.picture && !hero.picture.fromVenue ? sameOriginPicture(hero.picture) : null;
+  const lcp = heroPicture ? imgAttrs(heroPicture, 640) : null;
   if (lcp) preload(lcp.src, { as: "image", fetchPriority: "high", imageSrcSet: lcp.srcSet, imageSizes: heroSizes });
   const columns = [
     { key: "ikvold", title: en ? "Tonight" : "Í kvöld", href: "/vidburdir?hvenaer=ikvold", items: layout.tonight },
@@ -213,7 +227,7 @@ export default async function HomePage({ params, searchParams }: Props) {
           </div>
         ) : hero ? (
           <div className="mt-2 flex flex-col gap-2 min-[1440px]:grid min-[1440px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <BleedCard event={hero} lang={lang} now={now} priority large heading="h2" sizes={heroSizes} className="aspect-[4/3] min-[820px]:aspect-[16/9] min-[1440px]:aspect-auto min-[1440px]:h-full min-[1440px]:min-h-[440px]" />
+            <BleedCard event={heroPicture ? { ...hero, picture: heroPicture } : hero} lang={lang} now={now} priority large heading="h2" sizes={heroSizes} className="aspect-[4/3] min-[820px]:aspect-[16/9] min-[1440px]:aspect-auto min-[1440px]:h-full min-[1440px]:min-h-[440px]" />
             {rest.length ? (
               <div className="min-[1440px]:h-full">
                 {/* One list for every width (unique heading ids): a swipe row under 820 px, two cards at 820, a 2 × 2 grid from 1440. */}

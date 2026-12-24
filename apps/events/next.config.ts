@@ -58,6 +58,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
+  async rewrites() {
+    return [{ source: "/hero-image/:path*", destination: "https://drf0ac4rmxopl6ny.public.blob.vercel-storage.com/:path*" }];
+  },
   transpilePackages: ["@midar/db", "@midar/ingest"],
   // The worker route reads this file at runtime; keep it in traced deployments (Vercel/standalone).
   outputFileTracingIncludes: { "/maplibre-worker.js": ["./node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs"] },

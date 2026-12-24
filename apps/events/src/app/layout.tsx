@@ -16,8 +16,6 @@ const display = Archivo({
   display: "swap",
   weight: "variable",
   axes: ["wdth"],
-  // The 90 KB display face was preloaded beside the LCP image and stretched that download in Lighthouse.
-  // The hero picture is the LCP element; the face still loads with font-display: swap.
   preload: false,
 });
 const text = Instrument_Sans({ subsets: ["latin"], variable: "--ff-text", display: "swap", weight: "variable", preload: false });
