@@ -19,7 +19,6 @@ export function localize(href: string, lang: Lang): string {
   const qIndex = href.indexOf("?");
   const path = qIndex === -1 ? href : href.slice(0, qIndex);
   const query = qIndex === -1 ? "" : href.slice(qIndex);
-  if (path === "/deit" || path.startsWith("/deit/")) return `/en/ideas${query}`;
   const english = toEnglishPath(path);
   return english === "/" ? `/en${query}` : `/en${english}${query}`;
 }

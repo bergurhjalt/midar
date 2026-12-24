@@ -69,7 +69,7 @@ export function GeneratedPoster({
         <div className="flex min-w-0 flex-1 flex-col justify-end gap-1 p-3 pe-12 pt-16 sm:p-4 sm:pe-14 sm:pt-16">
           {date ? (
             <>
-              <p className="eyebrow break-words text-sm first-letter:uppercase sm:text-base">{WEEKDAY[lang].format(date)}</p>
+              <p className="max-w-full break-words font-serif text-[13px] italic leading-tight first-letter:uppercase">{WEEKDAY[lang].format(date)}</p>
               <p className="plakat text-5xl tabular-nums leading-none sm:text-6xl">{DAY[lang].format(date)}</p>
               <p className="plakat text-xl leading-none">{MONTH[lang].format(date).replace(/\.$/, "")}</p>
             </>

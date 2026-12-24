@@ -4,7 +4,7 @@ import { PlaceCard } from "@/components/cards/place-card";
 import { ExternalLink } from "@/components/external-link";
 import { giftLine } from "@/lib/gifts";
 import { toLang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { loadGiftHighlights } from "@/server/gifts";
 
 export const revalidate = 3600;
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       lang === "en"
         ? "A few gift ideas. The full selection is on gefagjof.is."
         : "Nokkrar gjafahugmyndir. Allt úrvalið er á gefagjof.is.",
-    alternates: alternates("/gjafabref", lang),
+    alternates: alternates("/gjafabref", lang), openGraph: openGraph({ path: "/gjafabref", lang }),
   };
 }
 

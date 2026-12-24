@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CategoryTile } from "@/components/tiles";
 import { Container, PageTitle } from "@/components/ui";
 import { t, toLang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { listCategories } from "@/server/data/places";
 
 export const revalidate = 300;
@@ -12,12 +12,12 @@ type Props = { params: Promise<{ lang: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: t(lang).nav.categories,
+    title: lang === "en" ? "Categories: music, theatre, film and sport" : "Flokkar: tónlist, leikhús, bíó og íþróttir",
     description:
       lang === "en"
-        ? "Music, comedy, theatre, film, sports, exhibitions, courses, food, nightlife and festivals in Iceland."
-        : "Tónlist, uppistand, leikhús, bíó, íþróttir, sýningar, námskeið, matur, næturlíf og hátíðir.",
-    alternates: alternates("/flokkar", lang),
+        ? "Music, comedy, theatre, film, sports, exhibitions, courses, food, nightlife and festivals in Iceland. Each category lists what is on."
+        : "Tónlist, uppistand, leikhús, bíó, íþróttir, sýningar, námskeið, matur, næturlíf og hátíðir á Íslandi. Hver flokkur sýnir það sem er á dagskrá.",
+    alternates: alternates("/flokkar", lang), openGraph: openGraph({ path: "/flokkar", lang }),
   };
 }
 

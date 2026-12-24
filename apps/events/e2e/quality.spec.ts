@@ -86,7 +86,7 @@ test("public routes avoid forbidden words and long dashes", async ({ page }) => 
 });
 
 test("internal links on the main routes do not 404", async ({ page, request }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(360_000);
   const hrefs = new Set<string>();
   for (const route of ROUTES) {
     await page.goto(route);

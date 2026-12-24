@@ -17,6 +17,10 @@ export type FestivalDef = {
   endsOn: string;
   url?: string;
   description?: string;
+  /** Our own English text for the same description, shown on /en. */
+  descriptionEn?: string;
+  /** Earlier versions of our seeded description, replaced on the next run. Text an admin wrote is kept. */
+  replaces?: string[];
   heroImageUrl?: string;
   matchPattern?: string;
 };
@@ -29,17 +33,26 @@ export const KNOWN_FESTIVALS: FestivalDef[] = [
     endsOn: "2026-11-07",
     url: "https://icelandairwaves.is",
     description:
+      "Tónlistarhátíðin Iceland Airwaves í miðborg Reykjavíkur: þrír dagar af nýrri tónlist á tónleikastöðum borgarinnar, og off-venue dagskrá í plötubúðum, kaffihúsum og börum þar sem yfirleitt er enginn aðgangseyrir.",
+    descriptionEn:
+      "The Iceland Airwaves music festival in central Reykjavík: three days of new music at the city’s venues, and an off-venue programme in record shops, cafés and bars where there is usually no admission charge.",
+    replaces: [
       "Tónlistarhátíðin Iceland Airwaves í miðborg Reykjavíkur: þrír dagar af nýrri tónlist á tónleikastöðum borgarinnar, og off-venue dagskrá í plötubúðum, kaffihúsum og börum þar sem aðgangur er yfirleitt ókeypis.",
+    ],
     matchPattern: "airwaves|\\mIA ?26\\M|^IA (off-venue|x )|off-venue",
   },
 ];
 
 const OFF_VENUE = "off-?venue|off venue";
 
-/** Creates (or updates the dates, name and pattern of) the known festivals. Never touches admin-edited text if already set. */
+/**
+ * Creates (or updates the dates, name and pattern of) the known festivals. Never touches text an
+ * admin wrote; a description that is still one of our own earlier versions (`replaces`) is updated.
+ */
 export async function ensureFestivals(db: Database = getDb(), defs: FestivalDef[] = KNOWN_FESTIVALS): Promise<string[]> {
   const ids: string[] = [];
-  for (const f of defs) {
+  for (const { descriptionEn: _en, replaces = [], ...f } of defs) {
+    const stale = replaces.length ? sql`(${festivals.description} is null or ${festivals.description} in (${sql.join(replaces.map((r) => sql`${r}`), sql`, `)}))` : sql`${festivals.description} is null`;
     const [row] = await db
       .insert(festivals)
       .values({ ...f })
@@ -49,7 +62,7 @@ export async function ensureFestivals(db: Database = getDb(), defs: FestivalDef[
           startsOn: f.startsOn,
           endsOn: f.endsOn,
           url: sql`coalesce(${festivals.url}, excluded.url)`,
-          description: sql`coalesce(${festivals.description}, excluded.description)`,
+          description: sql`case when ${stale} then excluded.description else ${festivals.description} end`,
           heroImageUrl: sql`coalesce(${festivals.heroImageUrl}, excluded.hero_image_url)`,
           matchPattern: sql`coalesce(${festivals.matchPattern}, excluded.match_pattern)`,
         },

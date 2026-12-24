@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { PlaceCard } from "@/components/cards/place-card";
 import { ButtonLink, Container, PageTitle } from "@/components/ui";
 import { Link } from "@/components/lang";
-import { toLang } from "@/lib/i18n";
+import { formatKr } from "@/lib/format";
+import { t, toLang } from "@/lib/i18n";
 import { ChipRow } from "@/components/chip-row";
 import { displayName, placeName, rankAreas } from "@/lib/place-name";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { listVenues } from "@/server/data/places";
 import { arvoConciergeEnabled, searchArvo } from "@/server/partners/arvo";
 
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: lang === "en" ? "Halls and venues" : "Salir og hallir",
     description: lang === "en" ? "Published halls and venues. A price appears only when the source states one." : "Birtir salir og hallir. Verð sést aðeins þegar heimildin nefnir það.",
-    alternates: alternates("/salir", lang),
+    alternates: alternates("/salir", lang), openGraph: openGraph({ path: "/salir", lang }),
     robots: { index: false, follow: true },
   };
 }
@@ -86,7 +87,7 @@ export default async function HallsPage({ params, searchParams }: Props) {
                   external
                   lang={lang}
                   title={displayName(venue.name)}
-                  lines={[venue.town ? placeName(venue.town) : null, venue.priceFrom ? (en ? `From ISK ${venue.priceFrom.toLocaleString("en-IS")}` : `Frá ${venue.priceFrom.toLocaleString("is-IS")} kr.`) : null]}
+                  lines={[venue.town ? placeName(venue.town) : null, venue.priceFrom ? t(lang).priceFrom(formatKr(venue.priceFrom, lang)) : null]}
                   poster={{ category: "tonlist", line: venue.town ? placeName(venue.town) : null }}
                   card="hall"
                 />

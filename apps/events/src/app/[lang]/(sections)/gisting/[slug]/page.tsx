@@ -5,7 +5,7 @@ import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/lang";
 import { Container, PageTitle } from "@/components/ui";
 import { localize, toLang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, buildDescription, buildTitle, openGraph } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 import { slugForStay, stayBySlug, staySlugMap } from "@/lib/stay-slug";
 import { placeName } from "@/lib/place-name";
@@ -20,7 +20,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang(l);
   const place = stayBySlug(slug);
   if (!place) return { title: lang === "en" ? "Stay not found" : "Gisting fannst ekki" };
-  return { title: place.name, description: stayLine(place, lang), alternates: alternates(`/gisting/${slug}`, lang) };
+  const en = lang === "en";
+  const name = place.name.replaceAll("—", ", ").replaceAll("–", ", ");
+  const line = stayLine(place, lang);
+  const [kind] = line.split(" · ");
+  const title = buildTitle([name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), place.city]);
+  const description = buildDescription([
+    `${name}: ${line}.`,
+    place.phone ? `${en ? "Phone" : "Sími"} ${place.phone}.` : null,
+    en ? "Rooms are not booked here: the page links to the place’s own website." : "Herbergi eru ekki bókuð hér: síðan vísar á vef staðarins.",
+    staySnapshot.places.some((other) => other.id !== place.id && other.city && other.city === place.city) ? (en ? `Other places to stay in ${place.city} are listed on the page.` : `Aðrir gististaðir í sama bæ eru á síðunni.`) : null,
+  ]);
+  const path = `/gisting/${slug}`;
+  return { title, description, alternates: alternates(path, lang), openGraph: openGraph({ path, lang, title, description }) };
 }
 
 export default async function StayPage({ params }: Props) {
@@ -40,6 +52,9 @@ export default async function StayPage({ params }: Props) {
             name: place.name,
             url: absoluteUrl(localize(`/gisting/${slug}`, lang)),
             address: { "@type": "PostalAddress", streetAddress: [place.street, place.housenumber].filter(Boolean).join(" ") || undefined, postalCode: place.postcode ?? undefined, addressLocality: place.city ?? undefined, addressCountry: "IS" },
+            geo: place.lat != null && place.lon != null ? { "@type": "GeoCoordinates", latitude: place.lat, longitude: place.lon } : undefined,
+            telephone: place.phone ?? undefined,
+            sameAs: place.website || undefined,
           },
           {
             "@context": "https://schema.org",
