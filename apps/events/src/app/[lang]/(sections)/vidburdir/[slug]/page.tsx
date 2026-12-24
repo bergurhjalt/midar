@@ -18,10 +18,10 @@ import { ShareButton } from "@/components/share-button";
 import { TicketLink, ViewBeacon } from "@/components/signals";
 import { Badge, Chip, Container, EmptyState, buttonClass } from "@/components/ui";
 import { categoryDef, inkFor } from "@/lib/categories";
-import { formatAgeRating, formatGenreList, formatPrice } from "@/lib/format";
+import { formatAgeRating, formatGenreList, formatPrice, formatScore, scoreLabel } from "@/lib/format";
 import { categoryName, eventTitle, localize, t, toLang, type Lang } from "@/lib/i18n";
 import { isLandscape, largestUrl, pictureCredit } from "@/lib/images";
-import { absoluteImage, alternates, buildDescription, buildTitle, isoOffset, openGraph } from "@/lib/seo";
+import { absoluteImage, alternates, buildDescription, fitTitle, isoOffset, openGraph } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 import { factSummary, NO_ADMISSION, sourceInfo } from "@/lib/summary";
 import { textLang } from "@/lib/text-lang";
@@ -83,7 +83,8 @@ function describe(ev: EventDetail, lang: Lang) {
 function titleOf(ev: EventDetail, lang: Lang) {
   const next = ev.occurrences[0];
   const ongoing = ev.event.kind === "exhibition" || ev.event.kind === "programme";
-  return buildTitle([eventTitle(ev.event, lang), place(ev)?.name, next && !ongoing ? formatDateHeading(next.startsAt, lang) : null]);
+  const where = place(ev);
+  return fitTitle([eventTitle(ev.event, lang), where?.name, where?.city, next && !ongoing ? formatDateHeading(next.startsAt, lang) : null], lang);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -206,7 +207,8 @@ function MatchHero({ ev, lang }: { ev: EventDetail; lang: Lang }) {
         <div className="flex flex-col items-center">
           {played ? (
             <span className="plakat text-5xl tabular-nums @xl:text-7xl">
-              {m.homeScore}–{m.awayScore}
+              <span aria-hidden>{formatScore(m.homeScore!, m.awayScore!)}</span>
+              <span className="sr-only">{scoreLabel(m.home.name, m.homeScore!, m.away.name, m.awayScore!)}</span>
             </span>
           ) : next ? (
             <>

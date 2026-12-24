@@ -151,6 +151,16 @@ const SELLERS: [string, string][] = [
   ["graenihatturinn.is", "Græni hatturinn"],
 ];
 
+/** A finished score, with no dash: "3 : 8". */
+export function formatScore(home: number, away: number): string {
+  return `${home} : ${away}`;
+}
+
+/** Spoken score: "Fjölnir 3, Valur 8". */
+export function scoreLabel(homeName: string, home: number, awayName: string, away: number): string {
+  return `${homeName} ${home}, ${awayName} ${away}`;
+}
+
 export function sellerName(url: string): string | null {
   try {
     const host = new URL(url).hostname.replace(/^www\./, "");

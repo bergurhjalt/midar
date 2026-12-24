@@ -223,10 +223,23 @@ function kindLabel(place: Restaurant, lang: Lang): string {
   return lang === "en" ? "Restaurant" : "Veitingastaður";
 }
 
+/** Dineout writes "2 staðsetningar" when a name has more than one room. That is a count, not a street or a town. */
+export function locationCount(value: string | null | undefined): number | null {
+  const match = /^(\d+)\s+staðsetningar$/i.exec(value?.trim() ?? "");
+  return match ? Number(match[1]) : null;
+}
+
+export function locationCountLabel(count: number, lang: Lang): string {
+  if (lang === "en") return `${count} ${count === 1 ? "location" : "locations"}`;
+  return `${count} ${count === 1 ? "staðsetning" : "staðsetningar"}`;
+}
+
 /** One line from facts the listing actually contains. A known postcode sits between the street and the town. */
 export function restaurantLine(place: Restaurant, lang: Lang): string {
+  const count = locationCount(place.street) ?? locationCount(place.city);
   const housenumber = place.postcode && place.housenumber ? place.housenumber.replace(new RegExp(`,\\s*${place.postcode}$`), "") : place.housenumber;
-  const where = place.city ? formatAddress(place.street, housenumber, place.postcode, place.city) : [place.street, housenumber].filter(Boolean).join(" ");
+  const town = place.city && !locationCount(place.city) ? place.city : null;
+  const where = count ? locationCountLabel(count, lang) : town ? formatAddress(place.street, housenumber, place.postcode, town) : [place.street, housenumber].filter(Boolean).join(" ");
   const cuisine = place.cuisine ? cuisineLabel(place.cuisine, lang) : null;
   return [kindLabel(place, lang), where || null, cuisine].filter(Boolean).join(" · ");
 }

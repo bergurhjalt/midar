@@ -71,6 +71,11 @@ describe("formatWhen by listing day", () => {
 
 describe("formatRange for runs", () => {
   const now = at("2026-12-22T12:00:00Z");
+  it("writes a weekly programme in English, including the weekday", () => {
+    assert.equal(formatRange({ rangeStart: null, rangeEnd: null, recurrence: "Vikulega, þri. kl. 13:00", kind: "programme" }, now, "en"), "Weekly, Tue at 13:00");
+    assert.equal(formatRange({ rangeStart: null, rangeEnd: null, recurrence: "Vikulega, þri. kl. 13:00", kind: "programme" }, now, "is"), "Vikulega, þri. kl. 13:00");
+  });
+
   it("says until when a run lasts and never that it is open today", () => {
     assert.equal(formatRange({ rangeStart: "2026-12-01", rangeEnd: "2027-01-17", kind: "exhibition" }, now, "is"), "Stendur yfir til 17. jan.");
     assert.equal(formatRange({ rangeStart: "2026-12-01", rangeEnd: "2026-12-30", kind: "exhibition" }, now, "is"), "Stendur yfir til 30. des.");

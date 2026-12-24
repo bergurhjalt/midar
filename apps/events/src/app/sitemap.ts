@@ -57,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticPages(latest),
     ...festivals.flatMap((f) => page(`/hatidir/${f.slug}`, { lastModified: f.updatedAt, changeFrequency: "daily", priority: 0.8 })),
-    ...categories.filter((c) => categoryDef(c.slug) && !["kvikmyndir", "ithrottir", "leikhus", "hatidir"].includes(c.slug)).flatMap((c) => page(categoryDef(c.slug)!.path, { ...changed, changeFrequency: "daily", priority: 0.8 })),
+    ...categories.filter((c) => categoryDef(c.slug) && !["kvikmyndir", "ithrottir", "leikhus", "hatidir", "matur-og-drykkur"].includes(c.slug)).flatMap((c) => page(categoryDef(c.slug)!.path, { ...changed, changeFrequency: "daily", priority: 0.8 })),
     ...venues.flatMap((v) => page(`/stadir/${v.slug}`, { changeFrequency: "daily", priority: 0.6 })),
     ...events.flatMap((e) => page(`/vidburdir/${e.slug}`, { lastModified: e.updatedAt, changeFrequency: "daily", priority: 0.8 })),
   ];

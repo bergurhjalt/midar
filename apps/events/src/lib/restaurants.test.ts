@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { cuisineLabel, restaurantLine, restaurantSnapshot } from "./restaurants";
+import { cuisineLabel, locationCount, restaurantLine, restaurantSnapshot } from "./restaurants";
 import { placeName } from "./place-name";
 
 describe("restaurants", () => {
@@ -78,6 +78,7 @@ describe("restaurants", () => {
     let known = 0;
     for (const place of restaurantSnapshot.places) {
       if (!place.postcode || !/^\d{3}$/.test(place.postcode) || !place.street || !place.city) continue;
+      if (locationCount(place.street) || locationCount(place.city)) continue;
       assert.equal(Number(place.postcode) >= 101 && Number(place.postcode) <= 902, true);
       known += 1;
       const line = restaurantLine(place, "is");
@@ -93,6 +94,15 @@ describe("restaurants", () => {
     assert.match(restaurantLine(ambrosial!, "is"), /Katrínartún 4, 105 Reykjavík/);
     assert.match(restaurantLine(brikk!, "is"), /Norðurbakki 1, 220 Hafnarfjörður/);
     assert.equal(restaurantLine(brikk!, "is").startsWith("Bakarí"), true);
+  });
+
+  it("says a location count once, in the reader's language", () => {
+    const guys = restaurantSnapshot.places.find((place) => place.name === "2Guys");
+    assert.ok(guys);
+    assert.equal(restaurantLine(guys!, "is").includes("2 staðsetningar, 101"), false);
+    assert.match(restaurantLine(guys!, "is"), /2 staðsetningar/);
+    assert.match(restaurantLine(guys!, "en"), /2 locations/);
+    assert.equal(restaurantLine(guys!, "en").includes("staðsetningar"), false);
   });
 });
 

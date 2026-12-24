@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   const en = lang === "en";
   return {
-    title: en ? "Saved" : "Vistað",
+    title: en ? "Saved events on this device, no account needed" : "Vistaðir viðburðir á þessu tæki, án reiknings",
     description: en ? "Events you have saved on this device. No account needed." : "Viðburðir sem þú hefur vistað á þessu tæki. Engin innskráning.",
     openGraph: openGraph({ path: "/vistad", lang }),
     robots: { index: false },

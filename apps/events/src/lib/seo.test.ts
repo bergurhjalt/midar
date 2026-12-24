@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { localize, switchLanguage } from "./i18n";
 import { legacyRedirect } from "./legacy-redirect";
-import { alternates, buildDescription, buildTitle, isoOffset, openGraph, trimAtWord } from "./seo";
+import { alternates, buildDescription, buildTitle, fitTitle, isoOffset, openGraph, trimAtWord } from "./seo";
 
 describe("alternates", () => {
   it("points English pages at /en and keeps Icelandic as the default", () => {
@@ -31,6 +31,15 @@ describe("titles and descriptions", () => {
     assert.ok(`${long} · miðar`.length <= 60, long);
     assert.ok(long.startsWith("Sinfóníuhljómsveit Íslands leikur Beethoven"));
     assert.equal(buildTitle(["Harpa: tónlist", "Harpa"]), "Harpa: tónlist");
+  });
+
+  it("shortens a title over 60 characters and adds Iceland only when that still fits", () => {
+    const long = fitTitle(["Valur – ÍR (Reykjavíkurmót 2026 - Meistaraflokkur karla B riðill)", "Valsvöllur", "21. des."], "is");
+    assert.ok(`${long} · miðar`.length <= 60, long);
+    assert.equal(long.includes("—") || long.includes("–"), false);
+    const short = fitTitle(["Harpa", "tónlist og viðburðir í Reykjavík"], "is");
+    assert.ok(`${short} · miðar`.length >= 50, short);
+    assert.ok(`${short} · miðar`.length <= 60, short);
   });
 
   it("builds a description from whole sentences up to 155 characters and never pads", () => {

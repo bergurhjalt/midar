@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   const en = lang === "en";
   return {
-    title: en ? "Newsletter" : "Áskrift",
+    title: en ? "Newsletter settings for email from miðar: your list" : "Áskrift að pósti frá miðar: þínar stillingar",
     description: en
       ? "Manage your emails from miðar: the weekend email on Thursdays and the venues, categories and organizers you follow. Unsubscribe with one click."
       : "Stjórnaðu póstinum frá miðar: Helginni á fimmtudögum og stöðum, flokkum og skipuleggjendum sem þú fylgist með. Afskráning með einum smelli.",
