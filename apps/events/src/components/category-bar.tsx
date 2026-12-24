@@ -44,7 +44,8 @@ export function CategoryBar({ lang }: { lang: Lang }) {
       if (kids.length === items.length) widths.current = kids.map((kid) => kid.offsetWidth);
       const measured = widths.current;
       if (measured.length !== items.length) return;
-      const limit = el.clientWidth - 128;
+      const moreWidth = Math.ceil(el.querySelector("button")?.getBoundingClientRect().width ?? 0);
+      const limit = el.clientWidth - Math.max(128, moreWidth + 16);
       let used = 0;
       let fit = 0;
       for (const width of measured) {
@@ -56,6 +57,7 @@ export function CategoryBar({ lang }: { lang: Lang }) {
       setEdges({ left: false, right: false });
     };
     update();
+    void document.fonts.ready.then(update);
     el.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
     return () => {

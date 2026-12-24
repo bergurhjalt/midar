@@ -180,16 +180,33 @@ export function formatDateHeading(d: Date, lang: Lang = "is"): string {
   return `${day}. ${month.endsWith(".") ? month : `${month}.`}`;
 }
 
+/** Label for a date whose source gave no usable start time. */
+export function timeTbc(lang: Lang = "is"): string {
+  return lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST";
+}
+
 /**
- * "Í kvöld kl. 21:00", "Á morgun kl. 19:30", "fös. 6. nóv. kl. 20:00"; all-day: "Í dag", "fös. 6. nóv.".
+ * A start is unconfirmed when the source gave a date and no time (`allDay`), or stored 00:00 as a
+ * placeholder: no end, or a window that runs past the night. A 00:00 start that ends before 04:00
+ * stays a clock time, including a source that wrote midnight.
+ */
+export function startTimeUnconfirmed(start: Date, allDay = false, end?: Date | null): boolean {
+  if (allDay) return true;
+  if (start.getUTCHours() !== 0 || start.getUTCMinutes() !== 0) return false;
+  if (!end) return true;
+  return end.getTime() - start.getTime() >= 4 * 60 * 60 * 1000;
+}
+
+/**
+ * "Í kvöld kl. 21:00", "Á morgun kl. 19:30", "fös. 6. nóv. kl. 20:00"; unconfirmed: "Í dag · Tími ÓSTAÐFEST".
  * English likewise. Today and tomorrow are listing days (the night runs to 04:00), the same days the
  * lists group by: at 21:00 a 00:30 showing is "Í kvöld kl. 00:30", and so is a 01:00 showing at 00:30.
- * A clock time is shown unless allDay, including a real "00:00".
+ * A clock time is shown unless the start is unconfirmed, including a real "00:00".
  */
 export function formatWhen(d: Date, now = new Date(), lang: Lang = "is", allDay = false): string {
   const s = t(lang);
   const diff = dayDiff(listingDay(d, allDay), showingDay(now));
-  const time = allDay ? "" : ` ${s.at} ${formatTime(d, lang)}`;
+  const time = allDay ? ` · ${timeTbc(lang)}` : ` ${s.at} ${formatTime(d, lang)}`;
   if (diff === 0) return `${!allDay && isEvening(d) ? s.tonightShort : s.today}${time}`;
   if (diff === 1) return `${s.tomorrowShort}${time}`;
   return `${formatDay(d, lang)}${time}`;

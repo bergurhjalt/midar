@@ -85,19 +85,20 @@ export default async function RestaurantPage({ params }: Props) {
   const hours = openingHoursParts(place.openingHours, lang);
   const photo = place.image ? { variants: [{ url: place.image, w: 960, h: 540 }], width: 960, height: 540, dominant: null, sourceUrl: place.imageSource ?? place.bookingUrl ?? place.website, origin: "restaurant", license: null, credit: `${place.name} / ${place.bookingProvider === "noona" ? "noona.is" : "dineout.is"}`, creditUrl: safeLinkHref(place.imageSource) } : committedPhoto(place.name);
   const where = restaurantLine(place, lang).split(" · ").slice(1).join(" · ") || null;
+  const locationTotal = locationCount(place.street) ?? locationCount(place.city);
   const nearbyPlaces = restaurantSnapshot.places
     .filter((other) => other.website !== place.website && other.lat != null && other.lon != null && place.lat != null && place.lon != null)
     .map((other) => ({ other, distance: km(place.lat!, place.lon!, other.lat!, other.lon!) }))
     .filter((row) => row.distance <= 1.5 && (row.other.city ?? "") === (place.city ?? ""))
     .sort((a, b) => Number(Boolean(bookingAction(b.other)?.kind === "book")) - Number(Boolean(bookingAction(a.other)?.kind === "book")) || a.distance - b.distance)
     .slice(0, 4);
-  let tonight: { slug: string; title: string; nextStart: Date; venueName: string | null }[];
+  let tonight: { slug: string; title: string; nextStart: Date; allDay: boolean; venueName: string | null }[];
   try {
     const result = await searchEvents({ when: "ikvold", city: place.city ?? undefined, sort: "dags", page: 1, limit: 12 });
     tonight = result.items
       .filter((item) => item.lat != null && item.lng != null && place.lat != null && place.lon != null && km(place.lat, place.lon, item.lat, item.lng) <= 2)
       .slice(0, 4)
-      .map((item) => ({ slug: item.slug, title: item.title, nextStart: item.nextStart, venueName: item.venueName }));
+      .map((item) => ({ slug: item.slug, title: item.title, nextStart: item.nextStart, allDay: item.allDay, venueName: item.venueName }));
   } catch {
     tonight = [];
   }
@@ -112,7 +113,7 @@ export default async function RestaurantPage({ params }: Props) {
             name: place.name,
             url: absoluteUrl(localize(`/matur-og-drykkur/${slug}`, lang)),
             image: absoluteImage(photo?.variants.at(-1)?.url),
-            address: { "@type": "PostalAddress", streetAddress: [place.street, place.housenumber].filter(Boolean).join(" ") || undefined, postalCode: place.postcode ?? undefined, addressLocality: place.city ?? undefined, addressCountry: "IS" },
+            address: locationTotal ? undefined : { "@type": "PostalAddress", streetAddress: [place.street, place.housenumber].filter(Boolean).join(" ") || undefined, postalCode: place.postcode ?? undefined, addressLocality: place.city ?? undefined, addressCountry: "IS" },
             geo: place.lat != null && place.lon != null ? { "@type": "GeoCoordinates", latitude: place.lat, longitude: place.lon } : undefined,
             servesCuisine: place.cuisine ?? undefined,
           },
@@ -184,7 +185,7 @@ export default async function RestaurantPage({ params }: Props) {
                 <Link href={`/vidburdir/${item.slug}`} className="flex min-h-12 items-center justify-between gap-3 py-3">
                   <span className="font-semibold">{item.title}</span>
                   <span className="text-sm text-ink-2">
-                    {formatTime(item.nextStart, lang)}
+                    {item.allDay ? (en ? "Time TBC" : "Tími ÓSTAÐFEST") : formatTime(item.nextStart, lang)}
                     {item.venueName ? ` · ${item.venueName}` : ""}
                   </span>
                 </Link>

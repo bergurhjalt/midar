@@ -20,7 +20,10 @@ import { pictureFrom, VENUE_ORIGINS, type Picture } from "@/lib/images";
 import { committedPhoto } from "@/lib/venue-photos";
 import { hideSeedEvents } from "@/lib/seed";
 import { tonightBounds } from "@/lib/tonight";
-import { addDays, isoDay, startOfDay, type Range } from "@/lib/time";
+import { addDays, isoDay, startOfDay, startTimeUnconfirmed, type Range } from "@/lib/time";
+
+/** Date-only starts, and 00:00 placeholders whose window runs past the night. */
+const unconfirmedStart = sql`(${o.allDay} or ((${o.startsAt} at time zone 'UTC')::time = time '00:00' and (${o.endsAt} is null or ${o.endsAt} >= ${o.startsAt} + interval '4 hours')))`;
 
 export const KIDS_CATEGORY = "fjolskyldan";
 const NEW_ON_SALE_DAYS = 7;
@@ -288,9 +291,9 @@ const summaryColumns = () => ({
   lat: v.lat,
   lng: v.lng,
   nextStart: sql`min(${o.startsAt})`.mapWith(o.startsAt),
-  allDay: sql<boolean | null>`(array_agg(${o.allDay} order by ${o.startsAt}, ${o.allDay}))[1]`,
+  allDay: sql<boolean | null>`(array_agg(${unconfirmedStart} order by ${o.startsAt}, ${o.allDay}))[1]`,
   starts: sql<string[]>`(array_agg(${o.startsAt}::text order by ${o.startsAt}))[1:12]`,
-  untimed: sql<string[] | null>`(array_agg(${o.startsAt}::text order by ${o.startsAt}) filter (where ${o.allDay}))[1:12]`,
+  untimed: sql<string[] | null>`(array_agg(${o.startsAt}::text order by ${o.startsAt}) filter (where ${unconfirmedStart}))[1:12]`,
   occurrenceCount: sql<number>`count(${o.id})::int`,
   priceMin: sql<number | null>`min(coalesce(${o.priceMin}, ${e.priceMin}))`,
   priceMax: sql<number | null>`max(coalesce(${o.priceMax}, ${e.priceMax}))`,
@@ -598,7 +601,7 @@ export async function getEventBySlug(slug: string, now = new Date()) {
     organizer: row.organizer ? { ...row.organizer, url: safeLinkHref(row.organizer.url) } : null,
     picture: pictureFrom(row.picture),
     venuePicture: committedPhoto(row.venue?.name) ?? pictureFrom(venuePicture),
-    occurrences: occurrences.map((x) => ({ ...x, ticketUrl: safeLinkHref(x.ticketUrl) })) as Occurrence[],
+    occurrences: occurrences.map((x) => ({ ...x, allDay: startTimeUnconfirmed(x.startsAt, x.allDay, x.endsAt), ticketUrl: safeLinkHref(x.ticketUrl) })) as Occurrence[],
     categories: cats,
     saveCount: saves[0]?.n ?? 0,
     /** Where the listing came from, for attribution links. Seed rows are left out. */
@@ -702,9 +705,9 @@ export async function getEventsByIds(ids: string[], now = new Date()): Promise<E
     .select({
       ...summaryColumns(),
       nextStart: sql`coalesce(min(${o.startsAt}) filter (where ${o.startsAt} >= ${now}), max(${o.startsAt}))`.mapWith(o.startsAt),
-      allDay: sql<boolean | null>`coalesce((array_agg(${o.allDay} order by ${o.startsAt}) filter (where ${o.startsAt} >= ${now}))[1], (array_agg(${o.allDay} order by ${o.startsAt} desc))[1])`,
+      allDay: sql<boolean | null>`coalesce((array_agg(${unconfirmedStart} order by ${o.startsAt}) filter (where ${o.startsAt} >= ${now}))[1], (array_agg(${unconfirmedStart} order by ${o.startsAt} desc))[1])`,
       starts: sql<string[]>`(array_agg(${o.startsAt}::text order by ${o.startsAt}) filter (where ${o.startsAt} >= ${now}))[1:12]`,
-      untimed: sql<string[] | null>`(array_agg(${o.startsAt}::text order by ${o.startsAt}) filter (where ${o.startsAt} >= ${now} and ${o.allDay}))[1:12]`,
+      untimed: sql<string[] | null>`(array_agg(${o.startsAt}::text order by ${o.startsAt}) filter (where ${o.startsAt} >= ${now} and ${unconfirmedStart}))[1:12]`,
       occurrenceCount: sql<number>`(count(${o.id}) filter (where ${o.startsAt} >= ${now}))::int`,
     })
     .from(e)
