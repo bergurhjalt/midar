@@ -1,6 +1,7 @@
 import snapshot from "../data/restaurants.json";
 import bookingSnapshot from "../data/booking-restaurants.json";
 import type { Lang } from "./i18n";
+import { inIceland } from "./in-iceland";
 import { formatAddress, placeName } from "./place-name";
 
 export type Restaurant = {
@@ -112,7 +113,11 @@ const osmSnapshot = snapshot as {
   places: Restaurant[];
 };
 
-export const restaurantSnapshot = { ...osmSnapshot, places: mergeBookings(osmSnapshot.places) };
+const mergedRestaurants = mergeBookings(osmSnapshot.places);
+/** Every merged place, including those outside Iceland, so an old detail URL can answer 410. */
+export const restaurantCatalog = { ...osmSnapshot, places: mergedRestaurants };
+/** Places this site lists: in Iceland only. */
+export const restaurantSnapshot = { ...osmSnapshot, places: mergedRestaurants.filter((place) => inIceland(place)) };
 
 const CUISINE: Record<string, { is: string; en: string }> = {
   pizza: { is: "pítsa", en: "pizza" },

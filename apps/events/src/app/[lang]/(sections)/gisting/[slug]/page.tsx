@@ -7,7 +7,7 @@ import { Container, PageTitle } from "@/components/ui";
 import { localize, toLang } from "@/lib/i18n";
 import { alternates, buildDescription, fitTitle, openGraph } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
-import { slugForStay, stayBySlug, staySlugMap } from "@/lib/stay-slug";
+import { listedStaySlugs, slugForStay, stayBySlug } from "@/lib/stay-slug";
 import { placeName } from "@/lib/place-name";
 import { stayLine, staySnapshot } from "@/lib/stays";
 
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = place.name.replaceAll("—", ", ").replaceAll("–", ", ");
   const line = stayLine(place, lang);
   const [kind] = line.split(" · ");
-  const title = fitTitle([name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), place.city, en ? "a stay in Iceland" : "gisting á Íslandi"], lang);
+  const title = fitTitle([name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), place.city]);
   const description = buildDescription([
     `${name}: ${line}.`,
     place.phone ? `${en ? "Phone" : "Sími"} ${place.phone}.` : null,
@@ -102,5 +102,5 @@ export default async function StayPage({ params }: Props) {
 }
 
 export function generateStaticParams() {
-  return [...staySlugMap().keys()].flatMap((slug) => [{ lang: "is", slug }, { lang: "en", slug }]);
+  return listedStaySlugs().flatMap((slug) => [{ lang: "is", slug }, { lang: "en", slug }]);
 }

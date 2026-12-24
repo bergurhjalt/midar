@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const cats = facts.categories.slice(0, 2).map((c) => categoryName(c, lang).toLocaleLowerCase(en ? "en-GB" : "is-IS"));
   const what = cats.length === 0 ? (en ? "what’s on" : "dagskrá") : facts.categories.length > 1 ? `${cats[0]} ${en ? "and more" : "og fleira"}` : cats[0];
   const city = v.city && !v.name.includes(v.city) ? v.city : null;
-  const title = fitTitle([v.name, cats[0] ? (en ? `${cats[0]} and events${city ? ` in ${city}` : ""}` : `${cats[0]} og viðburðir${city ? ` í ${city}` : ""}`) : null, city, en ? "events" : "viðburðir"], lang);
+  const title = fitTitle([v.name, cats[0] ? (en ? `${cats[0]} and events${city ? ` in ${city}` : ""}` : `${cats[0]} og viðburðir${city ? ` í ${city}` : ""}`) : what, city]);
   const address = [v.address, [v.postalCode, v.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const description = buildDescription([
     // Our own sentence; the venue description can come from a source and stays on the page.

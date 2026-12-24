@@ -1,3 +1,4 @@
+import { inIceland } from "./in-iceland";
 import { safeLinkHref } from "./safe-url";
 import snapshot from "../data/stays.json";
 import { formatAddress } from "./place-name";
@@ -18,7 +19,11 @@ export type Stay = {
 
 const raw = snapshot as { extracted: string; places: Stay[] };
 /** Only places whose website parses as an http(s) link: the page is built around that link. */
-export const staySnapshot = { ...raw, places: raw.places.flatMap((p) => { const website = safeLinkHref(p.website); return website ? [{ ...p, website }] : []; }) };
+const stayCatalogPlaces = raw.places.flatMap((p) => { const website = safeLinkHref(p.website); return website ? [{ ...p, website }] : []; });
+/** Every stay with a usable website, including any outside Iceland. */
+export const stayCatalog = { ...raw, places: stayCatalogPlaces };
+/** Stays this site lists: in Iceland only. */
+export const staySnapshot = { ...raw, places: stayCatalogPlaces.filter((place) => inIceland(place)) };
 
 export function stayLine(place: Stay, lang: "is" | "en"): string {
   const kind = place.kind === "hotel" ? (lang === "en" ? "Hotel" : "Hótel") : lang === "en" ? "Guest house" : "Gistiheimili";

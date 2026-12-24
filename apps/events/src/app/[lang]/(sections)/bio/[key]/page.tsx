@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = t(lang).film;
   const en = lang === "en";
   const path = `/bio/${filmSlug(f.key)}`;
-  const title = fitTitle([f.title, en ? "showtimes in Icelandic cinemas" : "sýningartímar í bíó"], lang);
+  const title = fitTitle([f.title, en ? "showtimes in Icelandic cinemas" : "sýningartímar í bíó"]);
   // Our own facts only; the synopsis is the distributor’s text and stays on the page.
   const facts = [formatGenreList(f.genres, lang), f.runtimeMinutes ? s.runtime(f.runtimeMinutes) : null, formatAgeRating(f.ageRating, lang)].filter(Boolean).join(" · ");
   const description = buildDescription([

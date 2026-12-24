@@ -1,4 +1,5 @@
-import { restaurantSnapshot, type Restaurant } from "./restaurants";
+import { inIceland } from "./in-iceland";
+import { restaurantCatalog, type Restaurant } from "./restaurants";
 
 function slugPart(value: string): string {
   return value
@@ -14,7 +15,7 @@ function slugPart(value: string): string {
 }
 
 /** Stable slug from the published name and town. A repeated pair gets a numeric suffix. */
-export function restaurantSlugMap(places: Restaurant[] = restaurantSnapshot.places): Map<string, Restaurant> {
+export function restaurantSlugMap(places: Restaurant[] = restaurantCatalog.places): Map<string, Restaurant> {
   const used = new Map<string, number>();
   const bySlug = new Map<string, Restaurant>();
   const ordered = [...places].sort((a, b) => `${a.name}|${a.city}|${a.website}`.localeCompare(`${b.name}|${b.city}|${b.website}`, "is"));
@@ -28,7 +29,19 @@ export function restaurantSlugMap(places: Restaurant[] = restaurantSnapshot.plac
 }
 
 export function restaurantBySlug(slug: string): Restaurant | null {
-  return restaurantSlugMap().get(slug) ?? null;
+  const place = restaurantSlugMap().get(slug) ?? null;
+  return place && inIceland(place) ? place : null;
+}
+
+/** A published slug whose place is outside Iceland. The detail URL answers 410. */
+export function restaurantGone(slug: string): boolean {
+  const place = restaurantSlugMap().get(slug);
+  return Boolean(place && !inIceland(place));
+}
+
+/** Slugs that stay on the site, in the same order as the full slug map. */
+export function listedRestaurantSlugs(): string[] {
+  return [...restaurantSlugMap()].filter(([, place]) => inIceland(place)).map(([slug]) => slug);
 }
 
 export function slugForRestaurant(place: Restaurant): string | null {

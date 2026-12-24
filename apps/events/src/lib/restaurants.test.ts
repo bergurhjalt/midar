@@ -104,6 +104,11 @@ describe("restaurants", () => {
     assert.match(restaurantLine(guys!, "en"), /2 locations/);
     assert.equal(restaurantLine(guys!, "en").includes("staðsetningar"), false);
   });
+
+  it("lists only places in Iceland", () => {
+    assert.equal(restaurantSnapshot.places.some((place) => /københavn|frederiksberg/i.test(`${place.city ?? ""}`)), false);
+    assert.ok(restaurantSnapshot.places.some((place) => place.name === "2Guys"));
+  });
 });
 
 describe("cuisine labels", () => {

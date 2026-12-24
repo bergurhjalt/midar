@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const f = data.festival;
   const when = festivalDates(f, lang);
   const img = largestUrl(f.picture) ?? f.heroImageUrl;
-  const title = fitTitle([f.name, when], lang);
+  const title = fitTitle([f.name, when]);
   const offVenue = data.slots.filter((x) => x.offVenue).length;
   const description = buildDescription([
     lang === "en" ? `${f.name}, ${when}: the full schedule by day and venue, including off-venue.` : `${f.name}, ${when}: öll dagskráin eftir dögum og stöðum, líka off-venue.`,

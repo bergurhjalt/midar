@@ -15,7 +15,7 @@ import { localize, toLang } from "@/lib/i18n";
 import { absoluteUrl } from "@/lib/site";
 import { restaurantLine, restaurantSnapshot } from "@/lib/restaurants";
 import { committedPhoto } from "@/lib/venue-photos";
-import { restaurantBySlug, restaurantSlugMap, slugForRestaurant } from "@/lib/restaurant-slug";
+import { listedRestaurantSlugs, restaurantBySlug, slugForRestaurant } from "@/lib/restaurant-slug";
 import { absoluteImage, alternates, buildDescription, fitTitle, openGraph } from "@/lib/seo";
 import { formatTime } from "@/lib/time";
 import { searchEvents } from "@/server/data/events";
@@ -25,7 +25,7 @@ export const revalidate = 3600;
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
 export function generateStaticParams() {
-  return [...restaurantSlugMap().keys()].map((slug) => ({ slug }));
+  return listedRestaurantSlugs().map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [kind] = line.split(" · ");
   const town = place.city && !/^\d+\s+staðsetningar$/i.test(place.city) ? place.city : null;
   const locations = restaurantLine(place, lang).split(" · ").find((part) => /locations?$|staðsetning/.test(part)) ?? null;
-  const title = fitTitle([place.name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), town, locations, place.street && !locations ? place.street : null, en ? "food and drink" : "matur og drykkur"], lang);
+  const title = fitTitle([place.name, kind?.toLocaleLowerCase(en ? "en-GB" : "is-IS"), town, locations, place.street && !locations ? place.street : null]);
   const hours = formatOpeningHours(place.openingHours, lang);
   const action = bookingAction(place);
   const description = buildDescription([

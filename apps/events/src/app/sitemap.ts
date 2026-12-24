@@ -5,8 +5,8 @@ import { absoluteUrl } from "@/lib/site";
 import { listEventSlugs } from "@/server/data/events";
 import { listFestivalSlugs } from "@/server/data/festivals";
 import { listCategories, listVenues } from "@/server/data/places";
-import { restaurantSlugMap } from "@/lib/restaurant-slug";
-import { staySlugMap } from "@/lib/stay-slug";
+import { listedRestaurantSlugs } from "@/lib/restaurant-slug";
+import { listedStaySlugs } from "@/lib/stay-slug";
 
 export const revalidate = 3600;
 
@@ -41,9 +41,9 @@ function staticPages(listsChanged?: Date): Entry[] {
     ...page("/spjall", { changeFrequency: "weekly", priority: 0.4 }),
     ...page("/hugmyndir", { changeFrequency: "hourly", priority: 0.8 }),
     ...page("/matur-og-drykkur", { changeFrequency: "daily", priority: 0.8 }),
-    ...[...restaurantSlugMap().keys()].flatMap((slug) => page(`/matur-og-drykkur/${slug}`, { changeFrequency: "weekly", priority: 0.5 })),
+    ...listedRestaurantSlugs().flatMap((slug) => page(`/matur-og-drykkur/${slug}`, { changeFrequency: "weekly", priority: 0.5 })),
     ...page("/gisting", { changeFrequency: "weekly", priority: 0.6 }),
-    ...[...staySlugMap().keys()].flatMap((slug) => page(`/gisting/${slug}`, { changeFrequency: "weekly", priority: 0.4 })),
+    ...listedStaySlugs().flatMap((slug) => page(`/gisting/${slug}`, { changeFrequency: "weekly", priority: 0.4 })),
     ...page("/gjafabref", { changeFrequency: "monthly", priority: 0.3 }),
   ];
 }

@@ -61,32 +61,15 @@ export function buildTitle(parts: (string | null | undefined | false)[], max = T
 }
 
 /**
- * A document title of 50 to 60 characters including " · miðar", using only the facts given.
- * A first part that is already too long is cut at a word. Nothing is invented to reach 50.
+ * A document title from the facts given, at most 60 characters including " · miðar".
+ * A first part that is already too long is cut at a word. A short title stays short.
  */
-export function fitTitle(parts: (string | null | undefined | false)[], lang: "is" | "en" = "is"): string {
+export function fitTitle(parts: (string | null | undefined | false)[]): string {
   const suffix = ` · ${SITE_NAME}`;
   let out = buildTitle(parts, TITLE_MAX);
   if (out.length + suffix.length > TITLE_MAX) out = trimAtWord(out, TITLE_MAX - suffix.length);
   // Source names can carry a long dash. The document title does not.
-  out = out.replaceAll("—", ", ").replaceAll("–", ", ").replace(/\s+,/g, ",").replace(/\s+/g, " ").trim();
-  if (out.length + suffix.length < 50) {
-    const extras = lang === "en" ? ["in Iceland", "Iceland"] : ["á Íslandi", "Ísland"];
-    const hasCountry = out.toLocaleLowerCase("is").includes("ísland") || out.toLocaleLowerCase("en").includes("iceland");
-    if (!hasCountry) {
-      for (const extra of extras) {
-        if (out.length + 2 + extra.length + suffix.length <= TITLE_MAX) {
-          out = `${out}, ${extra}`;
-          break;
-        }
-      }
-    }
-  }
-  if (out.length + suffix.length < 50) {
-    const site = lang === "en" ? "on miðar" : "á miðar";
-    if (out.length + 2 + site.length + suffix.length <= TITLE_MAX) out = `${out}, ${site}`;
-  }
-  return out;
+  return out.replaceAll("—", ", ").replaceAll("–", ", ").replace(/\s+,/g, ",").replace(/\s+/g, " ").trim();
 }
 
 /**
