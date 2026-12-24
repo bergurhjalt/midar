@@ -54,8 +54,8 @@ const COPY = {
     startLabel: "Byrja kl.",
     dayLabel: "Dagur",
     apply: "Sýna planið",
-    dineout: "Bóka borð hjá Dineout",
-    noona: "Bóka borð hjá Noona",
+    dineout: "Skoða laus borð hjá Dineout",
+    noona: "Skoða laus borð hjá Noona",
     missing: "Viðburður fannst ekki",
   },
   en: {
@@ -84,8 +84,8 @@ const COPY = {
     startLabel: "Start at",
     dayLabel: "Day",
     apply: "Show the plan",
-    dineout: "Book a table on Dineout",
-    noona: "Book a table on Noona",
+    dineout: "Check table availability on Dineout",
+    noona: "Check table availability on Noona",
     missing: "Event not found",
   },
 } as const;
