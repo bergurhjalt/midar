@@ -142,7 +142,7 @@ export default async function HomePage({ params, searchParams }: Props) {
       now,
       fixture: raw.vedur,
     }),
-    dinner ? Promise.resolve([]) : listLastChance({ now, region: filters.region }),
+    dinner ? Promise.resolve([]) : listLastChance({ now, region: filters.region, frozenClock: Boolean(parsedClock && !Number.isNaN(parsedClock.getTime())) }),
   ]);
   if (weather.aurora) weather.aurora.warm = warmUpPlaces(weatherArea, now, lang, rawTonight);
   // One picture on two different events (a hall's photo on each of its events) is the venue's, not either event's: those cards get the poster.

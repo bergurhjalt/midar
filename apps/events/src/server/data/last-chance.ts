@@ -1,7 +1,9 @@
 import "server-only";
 import { getDb } from "@midar/db";
+import { unstable_cache } from "next/cache";
 import { sql } from "drizzle-orm";
 import { filmSlug } from "@/lib/legacy-redirect";
+import { markSharedPictures } from "@/lib/images";
 import {
   dayInWindow,
   exhibitionClosesSoon,
@@ -47,9 +49,12 @@ type OccRow = {
   all_sold_out: boolean;
   film_id: string | null;
   film_key: string | null;
+  venue_id: string | null;
 };
 
 type HorizonRow = { venue_id: string; horizon: string | null };
+
+const BUCKET_MS = 300_000;
 
 function dayOf(value: string | Date | null): string | null {
   if (!value) return null;
@@ -57,19 +62,35 @@ function dayOf(value: string | Date | null): string | null {
   return value.slice(0, 10);
 }
 
-/**
- * Last chance listings from stored facts. Area is a region slug; omitted means all of Iceland.
- */
-export async function listLastChance(opts: { now?: Date; region?: string | null } = {}): Promise<LastChanceItem[]> {
-  const now = opts.now ?? new Date();
+function asDate(value: Date | string | null): Date | null {
+  if (value == null) return null;
+  return value instanceof Date ? value : new Date(value);
+}
+
+function reviveEvent(event: EventSummary): EventSummary {
+  return {
+    ...event,
+    nextStart: asDate(event.nextStart)!,
+    starts: event.starts.map((start) => asDate(start)!),
+    onSaleAt: asDate(event.onSaleAt),
+    latestOnSaleAt: asDate(event.latestOnSaleAt),
+  };
+}
+
+function reviveItems(items: LastChanceItem[]): LastChanceItem[] {
+  return items.map((item) => ({ ...item, event: reviveEvent(item.event) }));
+}
+
+async function loadLastChance(nowIso: string, regionSlug: string | null): Promise<LastChanceItem[]> {
+  const now = new Date(nowIso);
   const window = lastChanceWindow(now);
   const db = getDb();
   const seed = hideSeedEvents() ? sql`and not e.is_seed` : sql``;
-  const region = opts.region ? sql`and v.region = ${opts.region}` : sql``;
+  const region = regionSlug ? sql`and v.region = ${regionSlug}` : sql``;
 
   const rows = await db.execute<OccRow>(sql`
     select e.id, e.slug, e.title, e.title_en, e.kind, e.status, e.range_end::text as range_end, e.importance, e.description,
-      v.region, f.id as film_id, f.key as film_key,
+      v.region, v.id as venue_id, f.id as film_id, f.key as film_key,
       count(o.id) filter (where o.status <> 'cancelled' and o.starts_at >= ${now})::int as upcoming,
       max(o.starts_at) filter (where o.status <> 'cancelled' and o.starts_at >= ${now})::text as last_start,
       coalesce(bool_or(o.status <> 'cancelled' and o.starts_at >= ${now} and (o.starts_at at time zone 'Atlantic/Reykjavik')::date > ${window.lastDay}::date), false) as later,
@@ -82,16 +103,32 @@ export async function listLastChance(opts: { now?: Date; region?: string | null 
       and (
         e.kind = 'film'
         or (e.kind in ('exhibition', 'programme') and e.range_end between ${window.today}::date and ${window.lastDay}::date)
-        or exists (
-          select 1 from event_occurrences ox
-          where ox.event_id = e.id and ox.status <> 'cancelled' and ox.starts_at >= ${now}
+        or (
+          e.kind <> 'film'
+          and exists (
+            select 1 from event_occurrences ox
+            where ox.event_id = e.id and ox.status <> 'cancelled' and ox.starts_at >= ${now}
+          )
+          and not exists (
+            select 1 from event_occurrences oy
+            where oy.event_id = e.id and oy.status <> 'cancelled' and oy.starts_at >= ${now}
+              and (oy.starts_at at time zone 'Atlantic/Reykjavik')::date > ${window.lastDay}::date
+          )
+        )
+        or (
+          e.kind <> 'film'
+          and (
+            e.title ~* 'fáir miðar eftir|almost sold out|næstum uppselt|few tickets left'
+            or coalesce(e.title_en, '') ~* 'fáir miðar eftir|almost sold out|næstum uppselt|few tickets left'
+            or coalesce(e.description, '') ~* 'fáir miðar eftir|almost sold out|næstum uppselt|few tickets left'
+          )
         )
       )
-    group by e.id, v.region, f.id, f.key
+    group by e.id, v.region, v.id, f.id, f.key
   `);
 
   const horizons = await db.execute<HorizonRow>(sql`
-    select e.venue_id, max(o.starts_at)::date::text as horizon
+    select e.venue_id, max((o.starts_at at time zone 'Atlantic/Reykjavik')::date)::text as horizon
     from events e
     join event_occurrences o on o.event_id = e.id and o.status <> 'cancelled' and o.starts_at >= ${now}
     where e.kind = 'film' and e.status <> 'cancelled' and e.venue_id is not null ${seed}
@@ -111,7 +148,7 @@ export async function listLastChance(opts: { now?: Date; region?: string | null 
   };
   const films = new Map<string, FilmAgg>();
   const eventIds = new Set<string>();
-  const pending: Array<Omit<LastChanceItem, "event" | "href"> & { eventId: string; filmKey?: string }> = [];
+  const pending: Array<Omit<LastChanceItem, "event" | "href"> & { eventId: string; filmKey?: string; filmEventIds?: string[] }> = [];
 
   for (const row of rows.rows) {
     const lastDay = dayOf(row.last_start);
@@ -128,6 +165,7 @@ export async function listLastChance(opts: { now?: Date; region?: string | null 
       };
       film.importance = Math.max(film.importance, row.importance);
       film.eventIds.push(row.id);
+      if (row.venue_id) film.venueIds.add(row.venue_id);
       if (lastDay && (!film.latest || lastDay > film.latest)) film.latest = lastDay;
       if (!row.all_sold_out && row.upcoming > 0) film.soldOut = false;
       films.set(row.film_key, film);
@@ -198,18 +236,6 @@ export async function listLastChance(opts: { now?: Date; region?: string | null 
     }
   }
 
-  // Cinema venue ids for each film, from the same event rows.
-  const venueRows = await db.execute<{ film_key: string; venue_id: string }>(sql`
-    select f.key as film_key, e.venue_id
-    from events e
-    join films f on f.id = e.film_id
-    left join venues v on v.id = e.venue_id
-    where e.kind = 'film' and e.status <> 'cancelled' and e.venue_id is not null ${seed} ${region}
-  `);
-  for (const row of venueRows.rows) {
-    films.get(row.film_key)?.venueIds.add(row.venue_id);
-  }
-
   for (const film of films.values()) {
     if (film.soldOut || !film.latest) continue;
     let horizon: string | null = null;
@@ -226,6 +252,7 @@ export async function listLastChance(opts: { now?: Date; region?: string | null 
     if (!isFilmLastWeek({ latestShowingDay: film.latest, cinemaHorizonDay: horizon, window })) continue;
     const eventId = film.eventIds[0];
     if (!eventId) continue;
+    for (const id of film.eventIds) eventIds.add(id);
     pending.push({
       key: `film:${film.key}`,
       type: "bio",
@@ -236,18 +263,34 @@ export async function listLastChance(opts: { now?: Date; region?: string | null 
       slug: film.slug,
       eventId,
       filmKey: film.key,
+      filmEventIds: film.eventIds,
     });
-    eventIds.add(eventId);
   }
 
-  const events = await getEventsByIds([...eventIds], now);
+  const loaded = await getEventsByIds([...eventIds], now);
+  const events = markSharedPictures(loaded, (event) => event.filmId ?? event.id);
   const byId = new Map(events.map((event) => [event.id, event]));
   const items: LastChanceItem[] = [];
   for (const row of pending) {
-    const event = byId.get(row.eventId);
+    const pictured = row.filmEventIds?.map((id) => byId.get(id)).find((event) => event?.picture && !event.picture.fromVenue);
+    const event = pictured ?? byId.get(row.eventId);
     if (!event) continue;
     const href = row.filmKey ? `/bio/${filmSlug(row.filmKey)}` : `/vidburdir/${event.slug}`;
     items.push({ ...row, event, href, slug: row.filmKey ? filmSlug(row.filmKey) : event.slug });
   }
   return selectLastChance(items);
+}
+
+const cachedLastChance = unstable_cache(loadLastChance, ["last-chance-v1"], { revalidate: 300 });
+
+/**
+ * Last chance listings from stored facts. Area is a region slug; omitted means all of Iceland.
+ * A frozen clock (`?nu=`) skips the cache so a test time stays exact.
+ */
+export async function listLastChance(opts: { now?: Date; region?: string | null; frozenClock?: boolean } = {}): Promise<LastChanceItem[]> {
+  const now = opts.now ?? new Date();
+  const region = opts.region ?? null;
+  if (opts.frozenClock) return loadLastChance(now.toISOString(), region);
+  const bucket = new Date(Math.floor(now.getTime() / BUCKET_MS) * BUCKET_MS).toISOString();
+  return reviveItems(await cachedLastChance(bucket, region));
 }

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { preload } from "react-dom";
 import { LastChanceCard } from "@/components/last-chance-card";
 import { ChipRow } from "@/components/chip-row";
 import { Link } from "@/components/lang";
 import { ShareButton } from "@/components/share-button";
 import { UsageBeacon } from "@/components/usage-beacon";
 import { Chip, Container, EmptyState, PageTitle } from "@/components/ui";
-import { toLang } from "@/lib/i18n";
+import { toLang, type Lang } from "@/lib/i18n";
+import { imgAttrs } from "@/lib/images";
 import type { LastChanceType } from "@/lib/last-chance";
 import { alternates, openGraph } from "@/lib/seo";
 import { listLastChance } from "@/server/data/last-chance";
@@ -32,10 +35,11 @@ function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function clockFrom(raw: Record<string, string | string[] | undefined>): Date {
+function clockFrom(raw: Record<string, string | string[] | undefined>): { now: Date; frozenClock: boolean } {
   const clockRaw = first(raw.nu);
   const parsed = clockRaw && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(clockRaw) ? new Date(clockRaw) : null;
-  return parsed && !Number.isNaN(parsed.getTime()) ? parsed : new Date();
+  if (parsed && !Number.isNaN(parsed.getTime())) return { now: parsed, frozenClock: true };
+  return { now: new Date(), frozenClock: false };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -48,14 +52,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function LastChancePage({ params, searchParams }: Props) {
-  const lang = toLang((await params).lang);
+async function LastChanceBody({ lang, searchParams }: { lang: Lang; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const en = lang === "en";
   const raw = await searchParams;
-  const now = clockFrom(raw);
+  const { now, frozenClock } = clockFrom(raw);
   const region = first(raw.svaedi) || undefined;
   const type = first(raw.tegund) as LastChanceType | undefined;
-  const [all, regions] = await Promise.all([listLastChance({ now, region }), listRegions(lang, now)]);
+  const [all, regions] = await Promise.all([listLastChance({ now, region, frozenClock }), listRegions(lang, now)]);
   const items = type && ["syningar", "svid", "bio"].includes(type) ? all.filter((item) => item.type === type) : all;
   const types = (["syningar", "svid", "bio"] as const).filter((key) => all.some((item) => item.type === key));
   const href = (patch: { tegund?: string; svaedi?: string }) => {
@@ -72,16 +75,13 @@ export default async function LastChancePage({ params, searchParams }: Props) {
     svid: en ? "On stage" : "Sýningar á sviði",
     bio: en ? "Film" : "Bíó",
   };
+  const lead = items.find((item) => item.event.picture && !item.event.picture.fromVenue)?.event.picture ?? null;
+  const lcp = lead ? imgAttrs(lead, 480) : null;
+  const sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
+  if (lcp) preload(lcp.src, { as: "image", fetchPriority: "high", imageSrcSet: lcp.srcSet, imageSizes: sizes });
 
   return (
-    <Container className="pb-16 sm:pb-8">
-      <UsageBeacon kind="last_chance_view" subject="" />
-      <PageTitle lang={lang} sub={INTRO[lang]}>
-        {en ? "Last chance" : "Síðasti séns"}
-      </PageTitle>
-      <div className="mb-2">
-        <ShareButton title={en ? "Last chance" : "Síðasti séns"} />
-      </div>
+    <>
       {regions.length ? (
         <ChipRow label={en ? "Area" : "Svæði"}>
           <Chip href={href({ svaedi: "" })} active={!region}>
@@ -108,9 +108,9 @@ export default async function LastChancePage({ params, searchParams }: Props) {
       ) : null}
       {items.length ? (
         <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-4">
-          {items.map((item) => (
+          {items.map((item, index) => (
             <li key={item.key}>
-              <LastChanceCard item={item} lang={lang} priority={items.indexOf(item) < 2} />
+              <LastChanceCard item={item} lang={lang} priority={index < 2} />
             </li>
           ))}
         </ul>
@@ -123,6 +123,25 @@ export default async function LastChancePage({ params, searchParams }: Props) {
           </EmptyState>
         </div>
       )}
+    </>
+  );
+}
+
+export default async function LastChancePage({ params, searchParams }: Props) {
+  const lang = toLang((await params).lang);
+  const en = lang === "en";
+  return (
+    <Container className="pb-16 sm:pb-8">
+      <UsageBeacon kind="last_chance_view" subject="" />
+      <PageTitle lang={lang} sub={INTRO[lang]}>
+        {en ? "Last chance" : "Síðasti séns"}
+      </PageTitle>
+      <div className="mb-2">
+        <ShareButton title={en ? "Last chance" : "Síðasti séns"} />
+      </div>
+      <Suspense fallback={<p className="mt-8 text-ink-2">{en ? "Loading listings." : "Sæki færslur."}</p>}>
+        <LastChanceBody lang={lang} searchParams={searchParams} />
+      </Suspense>
     </Container>
   );
 }

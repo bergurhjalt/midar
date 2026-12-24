@@ -47,6 +47,7 @@ const ROUTES = [
   "/leit",
   "/stadir/harpa",
   "/matur-og-drykkur/101-bistro-reykjavik",
+  "/sidasti-sens",
   "/en",
   "/en/ideas",
   "/en/matur-og-drykkur",
@@ -59,6 +60,7 @@ const ROUTES = [
   "/en/leit",
   "/en/stadir/harpa",
   "/en/matur-og-drykkur/101-bistro-reykjavik",
+  "/en/last-chance",
 ];
 
 test("public routes do not clip text at 390", async ({ page }) => {
