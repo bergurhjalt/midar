@@ -28,8 +28,9 @@ export type UpsertOptions = {
   /** New venues get needs_review = true (default). The seed passes false. */
   flagNewVenues?: boolean;
   /**
-   * Facts-only source (see policy.ts): never writes description or image_url on an existing
-   * event, so a merged event keeps the organizer source's text and picture.
+   * Facts-only source (see policy.ts): never writes description on an existing event, so a
+   * merged event keeps the organizer source's text. The listing's own image is written only
+   * when the event still has none.
    */
   factsOnly?: boolean;
 };
@@ -192,7 +193,7 @@ async function upsertCategory(db: Database, c: { slug: string; name?: string }):
  * Bumped when what an occurrence means changes (v2: all_day, per-source occurrence links), so the
  * next run of every source writes every event again instead of taking the unchanged shortcut.
  */
-export const INGEST_HASH_VERSION = 2;
+export const INGEST_HASH_VERSION = 3;
 
 /**
  * Event fields a second source must never blank out. A merged event (tix and Hvirfill for one concert)
@@ -301,10 +302,10 @@ export async function ingestEvent(input: IngestEvent, db: Database = getDb(), op
   const lockedSkipped: string[] = [];
   if (existing?.eventId) {
     eventId = existing.eventId;
-    const [cur] = await db.select({ locked: events.lockedFields, title: events.title, titleEn: events.titleEn }).from(events).where(eq(events.id, eventId)).limit(1);
+    const [cur] = await db.select({ locked: events.lockedFields, title: events.title, titleEn: events.titleEn, imageUrl: events.imageUrl }).from(events).where(eq(events.id, eventId)).limit(1);
     if (opts.factsOnly) {
       delete values.description;
-      delete values.imageUrl;
+      if (cur?.imageUrl) delete values.imageUrl;
     }
     if (cur && cur.title !== values.title) {
       // A merged event hears from several sources. The Icelandic title wins over an English one

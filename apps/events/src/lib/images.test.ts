@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { filePicture, isLandscape, markSharedPictures, pictureCredit, type Picture } from "./images";
+import { filePicture, isLandscape, markSharedPictures, pictureCredit, pictureFrom, type Picture } from "./images";
 
 const pic = (url: string, extra: Partial<Picture> = {}): Picture => ({ variants: [{ url, w: 960, h: 540 }], width: 960, height: 540, dominant: null, sourceUrl: url, origin: "event", license: null, credit: null, creditUrl: null, ...extra });
 
@@ -33,6 +33,15 @@ describe("markSharedPictures", () => {
     ];
     const out = markSharedPictures(items);
     assert.deepEqual(out.map((i) => Boolean(i.picture?.fromVenue)), [true, true, false, false]);
+  });
+});
+
+describe("pictureFrom", () => {
+  it("shows a source poster under 600 px and still hides a small venue photo", () => {
+    const poster = pictureFrom({ variants: [{ url: "/media/poster/368.webp", w: 368, h: 430 }], width: 368, height: 430, origin: "source", sourceUrl: "https://www.graenihatturinn.is/poster.webp" });
+    assert.equal(poster?.width, 368);
+    const venue = pictureFrom({ variants: [{ url: "/media/venue/368.webp", w: 368, h: 430 }], width: 368, height: 430, origin: "venue", sourceUrl: "https://example.is/venue.jpg" });
+    assert.equal(venue, null);
   });
 });
 

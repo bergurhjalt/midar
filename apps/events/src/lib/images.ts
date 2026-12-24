@@ -109,7 +109,9 @@ export function pictureFrom(row: PictureRow | null | undefined): Picture | null 
   if (!license) return null;
   const width = row.width ?? 0;
   const height = row.height ?? 0;
-  if (row.origin !== "crest" && width > 0 && width < 600) return null;
+  const venueOrigin = row.origin === "venue" || row.origin === "venue-og" || row.origin === "wikimedia";
+  const minSide = row.origin === "crest" ? 48 : venueOrigin ? 600 : 240;
+  if (width > 0 && width < minSide) return null;
   if (width > 0 && height > 0 && width / height > 2.5) return null;
   const variants = Array.isArray(row.variants) ? (row.variants as ImageVariant[]).filter((v) => v && typeof v.url === "string" && v.w > 0 && storedFile(v.url)) : [];
   if (variants.length === 0) return null;

@@ -69,7 +69,7 @@ export async function* fetchLaugarasbio(ctx: AdapterContext): AsyncGenerator<Ing
       title: f.title,
       url: `${BASE}/kvikmynd/${f.slug}`,
       description: truncate(description || undefined, 2000),
-      imageUrl: f.poster,
+      imageUrl: f.poster?.replace("/assets/uploads/movies/400/", "/assets/uploads/movies/600/"),
       venue: VENUE,
       categories: cinemaCategories([f.title]),
       kind: "film",
