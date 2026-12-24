@@ -1,11 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function openLastChance(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(path.startsWith("/en") ? "Last chance" : "Síðasti séns");
+  await expect(page.getByText(/Sæki færslur\.|Loading listings\./)).toHaveCount(0);
+}
 
 test("last chance pages return 200 with the heading", async ({ page, request }) => {
   for (const path of ["/sidasti-sens", "/en/last-chance"]) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
-    await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(path.startsWith("/en") ? "Last chance" : "Síðasti séns");
+    await openLastChance(page, path);
   }
 });
 
@@ -22,7 +27,7 @@ test("the home rail links to the last chance page", async ({ page }) => {
 });
 
 test("every last chance card shows a reason label", async ({ page }) => {
-  await page.goto("/sidasti-sens");
+  await openLastChance(page, "/sidasti-sens");
   const cards = page.locator("[data-card=last-chance]");
   const n = await cards.count();
   test.skip(n === 0, "no last chance items in this database");
@@ -34,15 +39,15 @@ test("every last chance card shows a reason label", async ({ page }) => {
 });
 
 test("empty state text when a future clock has no items", async ({ page }) => {
-  await page.goto("/sidasti-sens?nu=2099-01-01T12:00:00");
+  await openLastChance(page, "/sidasti-sens?nu=2099-01-01T12:00:00");
   await expect(page.getByText("Ekkert er að renna út næstu 7 daga. Skoðaðu hvað er í gangi í kvöld.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Í kvöld" })).toHaveAttribute("href", "/");
-  await page.goto("/en/last-chance?nu=2099-01-01T12:00:00");
+  await openLastChance(page, "/en/last-chance?nu=2099-01-01T12:00:00");
   await expect(page.getByText("Nothing ends in the next 7 days. See what is on tonight.")).toBeVisible();
 });
 
 test("no duplicate titles on the last chance page", async ({ page }) => {
-  await page.goto("/sidasti-sens");
+  await openLastChance(page, "/sidasti-sens");
   const titles = await page.locator("[data-card=last-chance] h2").allTextContents();
   const trimmed = titles.map((title) => title.trim()).filter(Boolean);
   expect(new Set(trimmed).size).toBe(trimmed.length);
