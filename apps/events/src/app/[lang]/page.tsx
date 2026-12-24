@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PlanTitle } from "@/components/plan-title";
-import { Suspense, cache } from "react";
+import { Suspense } from "react";
 import { List, Map as MapIcon } from "lucide-react";
 import { BookingButton } from "@/components/booking-button";
 import { ScrollFade } from "@/components/scroll-fade";
@@ -33,9 +33,7 @@ import { cuisineLabel, restaurantSnapshot } from "@/lib/restaurants";
 import { placeHomeItems } from "@/lib/tonight";
 import { formatTime, formatWeekdayDate, type WhenKey } from "@/lib/time";
 import { loadHomeBoardData } from "@/server/home-board";
-import { loadWeatherSnapshot, type WeatherSnapshot } from "@/server/weather";
-
-const cachedWeather = cache(loadWeatherSnapshot);
+import { loadWeatherSnapshot } from "@/server/weather";
 import { WeatherBlock } from "@/components/weather-block";
 import { orderByMood, settingOf, warmUpPlaces } from "@/lib/weather";
 import type { EventSummary } from "@/server/data/events";
@@ -113,27 +111,30 @@ export default async function HomePage({ params, searchParams }: Props) {
   const area = filters.city || "Reykjavík";
   const weatherArea = filters.city || (filters.region ? null : "Reykjavík");
   const shared = { q: filters.q, region: filters.region, city: filters.city, postal: filters.postal, price: filters.price, kids: filters.kids, age: filters.age, accessible: filters.accessible };
-  const weatherInput = {
-    lang,
-    area: weatherArea,
-    region: filters.region,
-    now,
-    fixture: raw.vedur,
-  };
-  const { rawToday, regions, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansTonight, plansWeekend } = await loadHomeBoardData({
-    lang,
-    shared,
-    dinner,
-    area,
-    now,
-    frozenClock: Boolean(parsedClock && !Number.isNaN(parsedClock.getTime())),
-  });
+  const [{ rawToday, regions, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansTonight, plansWeekend }, weather] = await Promise.all([
+    loadHomeBoardData({
+      lang,
+      shared,
+      dinner,
+      area,
+      now,
+      frozenClock: Boolean(parsedClock && !Number.isNaN(parsedClock.getTime())),
+    }),
+    loadWeatherSnapshot({
+      lang,
+      area: weatherArea,
+      region: filters.region,
+      now,
+      fixture: raw.vedur,
+    }),
+  ]);
+  if (weather.aurora) weather.aurora.warm = warmUpPlaces(weatherArea, now, lang, rawTonight);
   // One picture on two different events (a hall's photo on each of its events) is the venue's, not either event's: those cards get the poster.
   const marked = new Map(markSharedPictures([...new Map([rawToday, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy].flat().map((e) => [e.id, e])).values()], (e) => workKey(e.title)).map((e) => [e.id, e]));
   const fix = (list: EventSummary[]) => list.map((e) => marked.get(e.id) ?? e);
   const [today, tonightRaw, tomorrow, weekend, music, films, kids, theatre, comedy] = [rawToday, rawTonight, rawTomorrow, rawWeekend, rawMusic, rawFilms, rawKids, rawTheatre, rawComedy].map(fix) as [EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[], EventSummary[]];
-  const tonight = tonightRaw;
-  const plans = plansTonight.length ? plansTonight : plansWeekend;
+  const tonight = orderByMood(tonightRaw, weather.mood, settingOf);
+  const plans = orderByMood(plansTonight.length ? plansTonight : plansWeekend, weather.mood, (plan) => settingOf({ categorySlug: plan.categorySlug, title: plan.eventTitle }));
   const countFor = (key: WhenKey) => (key === "ikvold" ? tonight : key === "helgin" ? weekend : today).length;
   const when: WhenKey = explicitWhen ?? (WHEN.find((key) => countFor(key) > 0) ?? "idag");
   filters.when = when;
@@ -265,9 +266,7 @@ export default async function HomePage({ params, searchParams }: Props) {
             </Link>
           </EmptyState>
         )}
-        <Suspense fallback={<div className="mt-3 min-h-16" aria-hidden />}>
-          <HomeWeather weatherInput={weatherInput} events={rawTonight} lang={lang} />
-        </Suspense>
+        <WeatherBlock weather={weather} lang={lang} />
         {plans.length && parsed.view !== "kort" ? (
           <Link href="/hugmyndir" className="group mt-4 flex min-h-16 items-center justify-between gap-4 rounded-[16px] border border-line bg-paper-2 px-4 py-3 hover:bg-paper-3">
             <span className="min-w-0">
@@ -299,19 +298,13 @@ export default async function HomePage({ params, searchParams }: Props) {
                       <Link href="/matur-og-drykkur" className="inline-flex h-12 items-center font-semibold underline">{en ? "Book a table" : "Bóka borð"}</Link>
                     </p>
                   ) : null}
-                  {col.key === "ikvold" ? (
-                    <Suspense fallback={<TonightRows items={col.items} lang={lang} now={now} />}>
-                      <TonightOrdered items={col.items} weatherInput={weatherInput} lang={lang} now={now} />
-                    </Suspense>
-                  ) : (
-                    <ol>
-                      {col.items.map((event) => (
-                        <li key={event.id}>
-                          <CompactRow event={event} lang={lang} now={now} />
-                        </li>
-                      ))}
-                    </ol>
-                  )}
+                  <ol>
+                    {col.items.map((event) => (
+                      <li key={event.id}>
+                        <CompactRow event={event} lang={lang} now={now} />
+                      </li>
+                    ))}
+                  </ol>
                   <Link href={col.href} className="mt-2 inline-flex h-12 items-center text-sm font-semibold">
                     {s.seeAll} →
                   </Link>
@@ -396,59 +389,17 @@ export default async function HomePage({ params, searchParams }: Props) {
                 {s.seeAll} →
               </Link>
             </div>
-            <Suspense fallback={<PlanGrid plans={plans} lang={lang} bySlug={bySlug} />}>
-              <PlansOrdered plans={plans} weatherInput={weatherInput} lang={lang} bySlug={bySlug} />
-            </Suspense>
+            <ol className="grid gap-4 min-[820px]:grid-cols-3">
+              {plans.map((plan) => (
+                <PlanCard key={plan.id} plan={plan} lang={lang} bySlug={bySlug} />
+              ))}
+            </ol>
           </section>
         ) : null}
       </Container>
       </Suspense>
     </>
   );
-}
-
-async function weatherFor(input: Parameters<typeof loadWeatherSnapshot>[0], events: EventSummary[]): Promise<WeatherSnapshot> {
-  const weather = await cachedWeather(input);
-  if (weather.aurora) weather.aurora.warm = warmUpPlaces(input.area, input.now, input.lang, events);
-  return weather;
-}
-
-async function HomeWeather({ weatherInput, events, lang }: { weatherInput: Parameters<typeof loadWeatherSnapshot>[0]; events: EventSummary[]; lang: Lang }) {
-  const weather = await weatherFor(weatherInput, events);
-  return <WeatherBlock weather={weather} lang={lang} />;
-}
-
-function TonightRows({ items, lang, now }: { items: EventSummary[]; lang: Lang; now: Date }) {
-  return (
-    <ol>
-      {items.map((event) => (
-        <li key={event.id}>
-          <CompactRow event={event} lang={lang} now={now} />
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-async function TonightOrdered({ items, weatherInput, lang, now }: { items: EventSummary[]; weatherInput: Parameters<typeof loadWeatherSnapshot>[0]; lang: Lang; now: Date }) {
-  const weather = await cachedWeather(weatherInput);
-  return <TonightRows items={orderByMood(items, weather.mood, settingOf)} lang={lang} now={now} />;
-}
-
-function PlanGrid({ plans, lang, bySlug }: { plans: EveningPlan[]; lang: Lang; bySlug: Map<string, EventSummary> }) {
-  return (
-    <ol className="grid gap-4 min-[820px]:grid-cols-3">
-      {plans.map((plan) => (
-        <PlanCard key={plan.id} plan={plan} lang={lang} bySlug={bySlug} />
-      ))}
-    </ol>
-  );
-}
-
-async function PlansOrdered({ plans, weatherInput, lang, bySlug }: { plans: EveningPlan[]; weatherInput: Parameters<typeof loadWeatherSnapshot>[0]; lang: Lang; bySlug: Map<string, EventSummary> }) {
-  const weather = await cachedWeather(weatherInput);
-  const ordered = orderByMood(plans, weather.mood, (plan) => settingOf({ categorySlug: plan.categorySlug, title: plan.eventTitle }));
-  return <PlanGrid plans={ordered} lang={lang} bySlug={bySlug} />;
 }
 
 function shownPicture<T extends { variants: unknown[] }>(picture: T | null | undefined): T | null {
