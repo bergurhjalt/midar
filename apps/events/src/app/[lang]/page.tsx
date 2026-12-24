@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cache, Suspense } from "react";
+import { cache } from "react";
 import { List, Map as MapIcon } from "lucide-react";
 import { BookingButton } from "@/components/booking-button";
 import { PlaceCard } from "@/components/cards/place-card";
@@ -178,6 +178,16 @@ export default async function HomePage({ params, searchParams }: Props) {
     const q = toPageParams({ ...filters, q: parsed.filters.q, page: undefined, view: parsed.view, ...patch }).toString();
     return q ? `/?${q}` : "/";
   };
+  const plansBanner = await HomePlansBanner({ lang, area, now, view: parsed.view });
+  const rails = await HomeRails({
+    lang,
+    area,
+    now,
+    dinner,
+    mood: weather.mood,
+    core: [...today, ...tonight, ...tomorrow, ...weekend],
+    usedKeys: columns.flatMap((col) => col.items.map((event) => workKey(event.title))).concat(mosaic.map((event) => workKey(event.title))),
+  });
   const viewClass = "inline-flex size-12 items-center justify-center rounded-md aria-[current=true]:bg-ink aria-[current=true]:text-paper";
   const viewToggle = (
     <div role="group" aria-label={s.map} className="flex gap-2">
@@ -189,9 +199,7 @@ export default async function HomePage({ params, searchParams }: Props) {
       </Link>
     </div>
   );
-  // Each part of the home is its own Suspense boundary. Nothing inside suspends (the data is awaited
-  // above), so the HTML streams inline and visible; the boundaries only matter at hydration: a
-  // mismatch re-renders that part on the client instead of the whole page (and with it the hero picture).
+  // Home data is awaited above, including the rails, so the first HTML already has the weather line.
   return (
     <>
       {/* Marks the home for CSS: the header search hides itself here (globals.css), decided on the server. */}
@@ -199,7 +207,6 @@ export default async function HomePage({ params, searchParams }: Props) {
       <link rel="preconnect" href="https://drf0ac4rmxopl6ny.public.blob.vercel-storage.com" />
       {lcp ? <link rel="preload" as="image" href={lcp.src} imageSrcSet={lcp.srcSet} imageSizes={heroSizes} fetchPriority="high" /> : null}
       <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: absoluteUrl(localize("/", lang)), inLanguage: lang }} />
-      <Suspense fallback={null}>
       <Container className="pt-3 pb-2">
         <div className="flex flex-col gap-3 min-[1440px]:flex-row min-[1440px]:items-center">
           <div className="flex items-center justify-between gap-2">
@@ -228,12 +235,10 @@ export default async function HomePage({ params, searchParams }: Props) {
           </p>
         ) : null}
       </Container>
-      </Suspense>
 
       <p className="sr-only" aria-live="polite">
         {parsed.filters.q || filters.region || filters.price || filters.kids ? (en ? `${featured.length} events` : `${featured.length} viðburðir`) : ""}
       </p>
-      <Suspense fallback={null}>
       <Container>
         {parsed.view === "kort" && !dinner ? (
           <div className="mt-4">
@@ -265,13 +270,9 @@ export default async function HomePage({ params, searchParams }: Props) {
           </EmptyState>
         )}
         <WeatherBlock weather={weather} lang={lang} />
-        <Suspense fallback={null}>
-          <HomePlansBanner lang={lang} area={area} now={now} view={parsed.view} />
-        </Suspense>
+        {plansBanner}
       </Container>
-      </Suspense>
 
-      <Suspense fallback={null}>
       <Container>
         {columns.length ? (
           <section className="mt-10" aria-labelledby="haegt-ad-gera">
@@ -310,11 +311,8 @@ export default async function HomePage({ params, searchParams }: Props) {
           </section>
         ) : null}
 
-        <Suspense fallback={null}>
-          <HomeRails lang={lang} area={area} now={now} dinner={dinner} mood={weather.mood} core={[...today, ...tonight, ...tomorrow, ...weekend]} usedKeys={columns.flatMap((col) => col.items.map((event) => workKey(event.title))).concat(mosaic.map((event) => workKey(event.title)))} />
-        </Suspense>
+        {rails}
       </Container>
-      </Suspense>
     </>
   );
 }
