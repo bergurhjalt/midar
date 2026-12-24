@@ -79,6 +79,14 @@ export async function listLastChance(opts: { now?: Date; region?: string | null 
     left join films f on f.id = e.film_id
     left join event_occurrences o on o.event_id = e.id
     where e.status <> 'cancelled' ${seed} ${region}
+      and (
+        e.kind = 'film'
+        or (e.kind in ('exhibition', 'programme') and e.range_end between ${window.today}::date and ${window.lastDay}::date)
+        or exists (
+          select 1 from event_occurrences ox
+          where ox.event_id = e.id and ox.status <> 'cancelled' and ox.starts_at >= ${now}
+        )
+      )
     group by e.id, v.region, f.id, f.key
   `);
 

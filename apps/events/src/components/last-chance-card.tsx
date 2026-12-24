@@ -40,9 +40,9 @@ export function LastChanceCard({
           ) : (
             <GeneratedPoster title={title} category={event.categorySlug} lang={lang} variant="stamp" />
           )}
-          {photo ? <ImageCredit text={pictureCredit(photo)} lang={lang} /> : null}
         </div>
       </div>
+      {photo ? <ImageCredit text={pictureCredit(photo)} lang={lang} variant="caption" /> : null}
       <div className="mt-2.5 flex flex-col gap-0.5 px-0.5">
         <p data-reason-label className="text-sm font-semibold text-red-text">
           {reason}
