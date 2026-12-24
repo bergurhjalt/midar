@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { submitEventAction, type SubmitState } from "@/server/submit-actions";
 import { useLang } from "./lang";
+import { TimeField } from "./time-select";
 import { cn } from "./ui";
 
 const COPY = {
@@ -14,6 +15,8 @@ const COPY = {
     date: "Dagsetning",
     time: "Byrjar kl.",
     endTime: "Lýkur kl. (valfrjálst)",
+    hour: "Klukkustund",
+    minute: "Mínúta",
     place: "Staður",
     venueName: "Heiti staðar",
     venueAddress: "Heimilisfang",
@@ -48,6 +51,8 @@ const COPY = {
     date: "Date",
     time: "Starts at",
     endTime: "Ends at (optional)",
+    hour: "Hour",
+    minute: "Minute",
     place: "Venue",
     venueName: "Venue name",
     venueAddress: "Address",
@@ -181,8 +186,8 @@ export function SubmitForm({ categories }: { categories: { slug: string; name: s
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <DateSelects c={c} lang={lang} bad={bad("date")} />
-          <F bad={bad} name="time" text={c.time} type="time" required />
-          <F bad={bad} name="endTime" text={c.endTime} type="time" />
+          <TimeField name="time" label={c.time} hourLabel={c.hour} minuteLabel={c.minute} required invalid={bad("time")} fieldClass={field} />
+          <TimeField name="endTime" label={c.endTime} hourLabel={c.hour} minuteLabel={c.minute} invalid={bad("endTime")} fieldClass={field} />
         </div>
         <div>
           <label htmlFor="s-category" className={label}>

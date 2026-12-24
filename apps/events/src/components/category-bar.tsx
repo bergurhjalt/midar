@@ -44,7 +44,7 @@ export function CategoryBar({ lang }: { lang: Lang }) {
       if (kids.length === items.length) widths.current = kids.map((kid) => kid.offsetWidth);
       const measured = widths.current;
       if (measured.length !== items.length) return;
-      const limit = el.clientWidth - 88;
+      const limit = el.clientWidth - 128;
       let used = 0;
       let fit = 0;
       for (const width of measured) {
@@ -70,7 +70,7 @@ export function CategoryBar({ lang }: { lang: Lang }) {
   return (
     <nav aria-label={strings.categoryBar} className="relative border-t border-line">
       <div className="relative mx-auto w-full max-w-[1200px]">
-        <ul ref={listRef} className="rail flex gap-2 overflow-x-auto px-4 pt-1 sm:px-6 lg:px-8">
+        <ul ref={listRef} className="rail flex gap-2 overflow-x-auto px-4 pe-10 pt-1 sm:px-6 sm:pe-12 lg:px-8">
           {visible.map((c) => {
             const active = c.path === "/" ? bare === "/" : bare === c.path || bare.startsWith(`${c.path}/`);
             const Icon = c.icon;
@@ -78,11 +78,13 @@ export function CategoryBar({ lang }: { lang: Lang }) {
               <li key={c.slug || "all"} data-cat="" className="shrink-0 snap-start">
                 <NextLink
                   href={localize(c.path, lang)}
+                  prefetch={false}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative flex h-12 items-center gap-1.5 px-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:text-ink",
+                    "relative flex h-12 min-h-12 min-w-12 items-center gap-1.5 whitespace-nowrap px-2.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:text-ink",
                     active && "text-ink",
                   )}
+                  onFocus={(event) => event.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest" })}
                   style={active ? { color: c.slug ? textInk(c.ink) : undefined } : undefined}
                 >
                   <Icon aria-hidden className="size-4" strokeWidth={2} />
@@ -94,14 +96,14 @@ export function CategoryBar({ lang }: { lang: Lang }) {
           })}
           {more.length ? (
             <li className="relative shrink-0">
-              <button type="button" className="flex h-12 items-center px-2.5 text-[13px] font-semibold" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+              <button type="button" className="flex h-12 min-w-12 shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] font-semibold" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
                 {lang === "en" ? "More" : "Meira"}
               </button>
               {open ? (
                 <ul className="absolute right-0 z-40 mt-1 min-w-48 border border-line bg-paper p-2 shadow-sm">
                   {more.map((c) => (
                     <li key={c.slug || "all"}>
-                      <NextLink href={localize(c.path, lang)} className="flex h-12 items-center px-3 text-sm font-semibold" onClick={() => setOpen(false)}>
+                      <NextLink href={localize(c.path, lang)} prefetch={false} className="flex h-12 items-center px-3 text-sm font-semibold" onClick={() => setOpen(false)}>
                         {categoryLabel(c, lang)}
                       </NextLink>
                     </li>
@@ -111,8 +113,8 @@ export function CategoryBar({ lang }: { lang: Lang }) {
             </li>
           ) : null}
         </ul>
-        {edges.left ? <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-paper to-transparent" /> : null}
-        {edges.right ? <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-paper to-transparent" /> : null}
+        {edges.left ? <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-paper via-paper/80 to-transparent" /> : null}
+        {edges.right ? <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-paper via-paper/80 to-transparent" /> : null}
       </div>
     </nav>
   );

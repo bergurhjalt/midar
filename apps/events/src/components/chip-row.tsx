@@ -7,7 +7,7 @@ export function ChipRow({ label, className, children }: { label: string; classNa
   return (
     <ScrollFade
       label={label}
-      className={cn("chip-scroll rail -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pe-8 min-[820px]:mx-0 min-[820px]:flex-wrap min-[820px]:overflow-visible min-[820px]:px-0 min-[820px]:pe-0", className)}
+      className={cn("chip-scroll rail -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pe-10 min-[820px]:mx-0 min-[820px]:flex-wrap min-[820px]:overflow-visible min-[820px]:px-0 min-[820px]:pe-0", className)}
     >
       {children}
     </ScrollFade>

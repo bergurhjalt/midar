@@ -53,26 +53,33 @@ function MatchLine({ m, lang, result }: { m: MatchRow; lang: Lang; result: boole
   return (
     <li className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-sm border border-line bg-paper-2 px-3 py-3 sm:gap-4 sm:px-4">
       <div className="flex min-w-0 items-center justify-end gap-2 text-right">
-        <span className="line-clamp-2 text-sm font-semibold leading-tight [text-wrap:balance] sm:text-base">{m.home.name}</span>
+        <span lang="is" className="min-w-0 hyphens-auto break-words text-sm font-semibold leading-[18px] [overflow-wrap:anywhere] sm:text-base sm:leading-5">{slashBreaks(m.home.name)}</span>
         <Crest picture={m.home.crest} name={m.home.name} />
       </div>
-      <div className="flex w-24 flex-col items-center text-center sm:w-32">
+      <div className="flex w-24 min-w-0 flex-col items-center text-center sm:w-32">
         {result && m.homeScore != null ? (
           <span className="plakat text-2xl tabular-nums sm:text-3xl">
             <span aria-hidden>{formatScore(m.homeScore, m.awayScore!)}</span>
             <span className="sr-only">{scoreLabel(m.home.name, m.homeScore, m.away.name, m.awayScore!)}</span>
           </span>
         ) : (
-          <span className="plakat text-2xl tabular-nums sm:text-3xl">{formatTime(m.startsAt, lang)}</span>
+          m.allDay ? (
+            <span className="text-center text-xs font-semibold leading-4">
+              <span className="block">{lang === "en" ? "Time" : "Tími"}</span>
+              <span className="block">{lang === "en" ? "TBC" : "ÓSTAÐFEST"}</span>
+            </span>
+          ) : (
+            <span className="plakat text-2xl tabular-nums sm:text-3xl">{formatTime(m.startsAt, lang)}</span>
+          )
         )}
-        <span className="line-clamp-2 text-[10px] uppercase leading-tight tracking-wider text-ink-3">{m.competition}</span>
+        <span className="break-words text-xs leading-4 text-ink-2">{m.competition}</span>
       </div>
       <div className="flex min-w-0 items-center gap-2">
         <Crest picture={m.away.crest} name={m.away.name} />
-        <span className="line-clamp-2 text-sm font-semibold leading-tight sm:text-base">{m.away.name}</span>
+        <span lang="is" className="min-w-0 hyphens-auto break-words text-sm font-semibold leading-[18px] [overflow-wrap:anywhere] sm:text-base sm:leading-5">{slashBreaks(m.away.name)}</span>
       </div>
       <div className="col-span-3 mt-1 flex items-center justify-between gap-2 text-xs text-ink-2">
-        <span className="truncate">
+        <span className="break-words">
           {[m.venueName, m.city].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ")}
           {m.national ? ` · ${s.national}` : ""}
         </span>
@@ -87,13 +94,21 @@ function MatchLine({ m, lang, result }: { m: MatchRow; lang: Lang; result: boole
   );
 }
 
+function slashBreaks(name: string) {
+  const parts = name.split("/");
+  return parts.flatMap((part, i) => (i === 0 ? [part] : ["/", <wbr key={`${part}-${i}`} />, part]));
+}
+
 function groupByDay(rows: MatchRow[]): { day: string; items: MatchRow[] }[] {
   const m = new Map<string, MatchRow[]>();
   for (const r of rows) {
     const day = new Date(r.startsAt.getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
     m.set(day, [...(m.get(day) ?? []), r]);
   }
-  return [...m.entries()].map(([day, items]) => ({ day, items }));
+  return [...m.entries()].map(([day, items]) => ({
+    day,
+    items: [...items].sort((a, b) => Number(a.allDay) - Number(b.allDay) || a.startsAt.getTime() - b.startsAt.getTime()),
+  }));
 }
 
 export default async function SportsPage({ params, searchParams }: Props) {
@@ -114,7 +129,7 @@ export default async function SportsPage({ params, searchParams }: Props) {
   const comps = competitions.filter((c) => !sport || c.sport === sport);
   const leagues = splitLeagues(comps, competition);
   const leagueChip = (c: (typeof comps)[number]) => (
-    <Chip key={`${c.sport}-${c.key}`} href={href({ grein: c.sport, mot: c.key })} active={competition === c.key} title={c.name} className="max-w-[18rem] py-1.5 text-left leading-tight">
+    <Chip key={`${c.sport}-${c.key}`} href={href({ grein: c.sport, mot: c.key })} active={competition === c.key} title={c.name} className="h-12 shrink-0 whitespace-nowrap py-1.5 text-left leading-tight">
       {c.name}
     </Chip>
   );
@@ -125,15 +140,15 @@ export default async function SportsPage({ params, searchParams }: Props) {
   return (
     <>
       <section className="border-b border-line" aria-labelledby="sports-title">
-        <Container className="pt-8 sm:pt-12">
+        <Container className="pt-5 sm:pt-8">
           <p className="eyebrow text-ink-2">
             {fixtures.length} {lang === "en" ? "fixtures" : "leikir framundan"} · {results.length} {lang === "en" ? "results" : "úrslit"}
           </p>
-          <h1 id="sports-title" className="plakat mt-1 text-hero" style={{ color: sports.ink }}>
+          <h1 id="sports-title" className="plakat mt-1 text-[40px] leading-[42px] sm:text-[56px] sm:leading-[56px]" style={{ color: sports.ink }}>
             {s.title}
           </h1>
-          <p className="mt-3 max-w-2xl text-ink-2">{s.sub}</p>
-          <InkRule ink={sports.ink} className="mt-5" />
+          <p className="mt-3 max-w-[60ch] text-ink-2">{s.sub}</p>
+          <InkRule ink={sports.ink} className="mt-4" />
           <nav aria-label={s.allSports} className="rail -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-5 sm:mx-0 sm:px-0">
             <Chip href={href({ grein: undefined, mot: undefined })} active={!sport} ink={sports.ink}>
               {s.allSports}
@@ -150,20 +165,20 @@ export default async function SportsPage({ params, searchParams }: Props) {
         {comps.length ? (
           <nav aria-label={s.competition} className="mt-5">
             {/* Top leagues wrap onto lines instead of scrolling out of view; the rest sit behind a native disclosure, no script. */}
-            <div className="flex flex-wrap gap-2">
+            <div className="rail -mx-4 flex gap-2 overflow-x-auto px-4 pe-10 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pe-0">
               <Chip href={href({ mot: undefined })} active={!competition}>
                 {s.allCompetitions}
               </Chip>
               {leagues.top.map(leagueChip)}
+              {leagues.rest.length ? (
+                <details className="group shrink-0">
+                  <summary className="inline-flex min-h-12 cursor-pointer list-none items-center gap-1.5 whitespace-nowrap rounded-sm border border-line-strong bg-paper px-3 text-sm font-semibold hover:bg-paper-3 [&::-webkit-details-marker]:hidden">
+                    {lang === "en" ? "More leagues" : "Fleiri deildir"} <span className="tabular-nums text-ink-2">({leagues.rest.length})</span>
+                  </summary>
+                  <div className="mt-2 flex flex-wrap gap-2">{leagues.rest.map(leagueChip)}</div>
+                </details>
+              ) : null}
             </div>
-            {leagues.rest.length ? (
-              <details className="group mt-2">
-                <summary className="inline-flex min-h-12 cursor-pointer list-none items-center gap-1.5 rounded-sm border border-line-strong bg-paper px-3 text-sm font-semibold hover:bg-paper-3 [&::-webkit-details-marker]:hidden">
-                  {lang === "en" ? "More leagues" : "Fleiri deildir"} <span className="tabular-nums text-ink-2">({leagues.rest.length})</span>
-                </summary>
-                <div className="mt-2 flex flex-wrap gap-2">{leagues.rest.map(leagueChip)}</div>
-              </details>
-            ) : null}
           </nav>
         ) : null}
         {sport === "basketball" && fixtures.length === 0 ? <p className="mt-6 rounded-sm border border-line bg-paper-2 p-4 text-sm text-ink-2">{s.kkiNote}</p> : null}

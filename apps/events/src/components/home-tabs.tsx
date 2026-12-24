@@ -10,7 +10,7 @@ export function DoColumns({ labels, label, children }: { labels: string[]; label
   const items = Children.toArray(children);
   return (
     <div className="do-cols">
-      <fieldset className="do-cols-tabs mb-2 grid gap-2 rounded-[16px] bg-paper-2 p-1 min-[820px]:hidden" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
+      <fieldset className="do-cols-tabs mb-2 grid gap-2 rounded-md bg-paper-2 p-1 min-[820px]:hidden" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
         <legend className="sr-only">{label}</legend>
         {labels.map((text, i) => (
           <label key={text} className="relative inline-flex h-12 cursor-pointer items-center justify-center rounded-[12px] px-2 text-sm font-semibold text-ink has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink">

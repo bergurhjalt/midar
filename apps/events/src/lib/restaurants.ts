@@ -24,6 +24,8 @@ export type Restaurant = {
   imageSource?: string | null;
   lat: number | null;
   lon: number | null;
+  /** Separate booking pages, only when each location has its own stored URL. */
+  bookingLocations?: { label: string; href: string }[] | null;
 };
 
 type BookingPlace = {
@@ -239,12 +241,28 @@ export function locationCountLabel(count: number, lang: Lang): string {
   return `${count} ${count === 1 ? "staðsetning" : "staðsetningar"}`;
 }
 
+/** Distinct https booking pages for separate locations. A shared URL is not a choice. */
+export function separateBookingLocations(place: Pick<Restaurant, "bookingLocations">): { label: string; href: string }[] {
+  const seen = new Set<string>();
+  const rows: { label: string; href: string }[] = [];
+  for (const row of place.bookingLocations ?? []) {
+    const href = row.href?.trim();
+    const label = row.label?.trim();
+    if (!href?.startsWith("https://") || !label || seen.has(href)) continue;
+    seen.add(href);
+    rows.push({ label, href });
+  }
+  return rows.length > 1 ? rows : [];
+}
+
 /** One line from facts the listing actually contains. A known postcode sits between the street and the town. */
 export function restaurantLine(place: Restaurant, lang: Lang): string {
   const count = locationCount(place.street) ?? locationCount(place.city);
   const housenumber = place.postcode && place.housenumber ? place.housenumber.replace(new RegExp(`,\\s*${place.postcode}$`), "") : place.housenumber;
   const town = place.city && !locationCount(place.city) ? place.city : null;
-  const where = count ? locationCountLabel(count, lang) : town ? formatAddress(place.street, housenumber, place.postcode, town) : [place.street, housenumber].filter(Boolean).join(" ");
+  // A count with no street and no town does not carry a postcode: "2 staðsetningar, 101" is not an address.
+  const counted = count ? [locationCountLabel(count, lang), town ? place.postcode : null, town].filter(Boolean).join(", ") : null;
+  const where = counted ?? (town ? formatAddress(place.street, housenumber, place.postcode, town) : [place.street, housenumber].filter(Boolean).join(" "));
   const cuisine = place.cuisine ? cuisineLabel(place.cuisine, lang) : null;
   return [kindLabel(place, lang), where || null, cuisine].filter(Boolean).join(" · ");
 }
