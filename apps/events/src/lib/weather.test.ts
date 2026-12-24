@@ -6,10 +6,12 @@ import { fileURLToPath } from "node:url";
 import { clockMinutes, daylightAt } from "./daylight";
 import {
   classifyMood,
+  daylightLine,
   decideAurora,
   parseAuroraXml,
   parseForecastXml,
   parseNoaaKp,
+  referenceTown,
   settingOf,
   stationForPlace,
   type ForecastHour,
@@ -113,6 +115,34 @@ describe("daylight", () => {
     assert.ok(rise != null && set != null);
     assert.ok(Math.abs(rise - (11 * 60 + 22)) <= 3, `sunrise ${times.sunrise}`);
     assert.ok(Math.abs(set - (15 * 60 + 33)) <= 3, `sunset ${times.sunset}`);
+  });
+
+  it("uses the chosen region's reference town, not Reykjavík", () => {
+    const regions = [
+      ["vestfirdir", "Ísafjörður", 66.075, -23.124],
+      ["nordurland", "Akureyri", 65.683, -18.09],
+      ["austurland", "Egilsstaðir", 65.263, -14.395],
+      ["sudurland", "Selfoss", 63.933, -20.997],
+      ["vesturland", "Borgarnes", 64.538, -21.921],
+      ["reykjanes", "Reykjanesbær", 64.004, -22.563],
+      ["hofudborgarsvaedid", "Reykjavík", 64.1466, -21.9426],
+    ] as const;
+    const reykjavik = daylightLine("2026-12-24", null, "is");
+    assert.ok(reykjavik);
+    assert.match(reykjavik, /Birta í dag \(Reykjavík\)/);
+    for (const [region, town, lat, lng] of regions) {
+      assert.equal(referenceTown(null, region), town);
+      const times = daylightAt("2026-12-24", lat, lng);
+      assert.ok(times);
+      const line = daylightLine("2026-12-24", null, "is", region);
+      assert.equal(line, `Birta í dag (${town}) ${times.sunrise} til ${times.sunset}`);
+      if (town !== "Reykjavík") assert.notEqual(line, reykjavik.replace("Reykjavík", town));
+    }
+    const westfjords = daylightLine("2026-12-24", null, "en", "vestfirdir");
+    const isa = daylightAt("2026-12-24", 66.075, -23.124);
+    assert.ok(isa);
+    assert.equal(westfjords, `Daylight today (Ísafjörður) ${isa.sunrise} to ${isa.sunset}`);
+    assert.notEqual(isa.sunrise, daylightAt("2026-12-24", 64.1466, -21.9426)?.sunrise);
   });
 });
 

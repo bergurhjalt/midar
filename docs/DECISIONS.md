@@ -559,6 +559,60 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 
+### 24.12.2026: Panta borð á korti fer á bókunarsíðu þjónustuveitu
+- **Ákvörðun:** „Panta borð“ / „Book a table“ á veitingakorti fer beint á bókunarsíðu þjónustuveitunnar í nýjum flipa með rel noopener. Nafn staðarins og myndin opna veitingasíðu miðar. Nafn þjónustuveitunnar stendur í smátexta undir hnappnum, „hjá Dineout“ / „via Dineout“. Orðalagið er „Panta borð“ alls staðar, ekki „Bóka borð“ eða „Skoða laus borð hjá Dineout“. Án bókunarhlekkjar er aðalaðgerðin „Hringja“ ef símanúmer er til, annars „Vefsíða“, annars enginn rauður hnappur.
+- **Ástæða:** Eigandi vill að borðapöntun sé augljós og að kortið sjálft sé leiðin á síðu staðarins á miðar.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 24.12.2026: /hugmyndir fellur á helgina og tóm staða býður tvær leiðir
+- **Ákvörðun:** Þegar ekkert par passar í kvöld fellur /hugmyndir sjálfkrafa á helgina og segir það í línu efst. Tóma staðan býður alltaf tvær leiðir áfram: annan dag og aðra tegund.
+- **Ástæða:** Hnappurinn „Panta borð“ og síðan „Hugmyndir fyrir kvöldið“ mega ekki enda á tómri síðu án leiðar áfram.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 24.12.2026: Föst bókunarstika á veitingasíðu í 390 px
+- **Ákvörðun:** Stikan er sýnileg frá byrjun, nefnir staðinn, situr ofan á neðri valmynd og hylur ekki efni. Neðst er bil sem nemur hæð hennar svo „Aðrir staðir nálægt“ og fóturinn haldist aðgengileg. Í skjálestraröð kemur stikan á eftir aðalefninu.
+- **Ástæða:** Notandi þarf að sjá hvaða stað er verið að panta, og efni má ekki hverfa undir stikunni.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 24.12.2026: Flokkaborði, ekki aukatengill í haus
+- **Ákvörðun:** „Matur og drykkur“ bætist ekki í hausinn. Flokkaborðinn sker ekki flokka af: hann skrunar, sýnir dofnun við brún og full heiti, án þriggja punkta.
+- **Ástæða:** Flokkarnir eru þegar í borðanum. Vandinn var að þeir sáust ekki allir og vísbending um skrun vantaði.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 24.12.2026: Staður með fleiri en eina staðsetningu
+- **Ákvörðun:** Á stað eins og 2Guys opnar bókunarhnappurinn fyrst lítinn staðsetningaval, sem síðan vísar út. Tvítekinn textinn „2 staðsetningar“ er fjarlægður. Einstök heimilisföng eru ekki búin til þegar þau eru ekki í gögnunum.
+- **Ástæða:** Notandi á ekki að panta án þess að sjá að staðurinn hefur fleiri en eina staðsetningu. Gögnin geyma eina sameiginlega bókunarsíðu og telja staðsetningarnar, ekki hvert heimilisfang.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 24.12.2026: Plankort hefur eina aðgerð
+- **Ákvörðun:** Plankort hefur eina aðgerð sem opnar planið. Myndreitur sem lítur út eins og biluð mynd er ekki notaður: annaðhvort raunveruleg mynd eða prentaða varamyndin.
+- **Ástæða:** Tvískipt mynd með veggspjaldi á öðrum helmingi leit út eins og villa, og tvær aðgerðir á kortinu kepptu við að opna planið.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 24.12.2026: Hliðarborð fyrir bókun í 820 og 1440 px
+- **Ákvörðun:** Veitingasíður í 820 og 1440 px fá hliðarborðið úr hönnunarforskriftinni, með fyrirsögn, rauðum bókunarhnappi og staðreyndum sem styðja ákvörðun.
+- **Ástæða:** Á breiðum skjá var bókunarhnappurinn lítill og án samhengis.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 24.12.2026: Dagsetning án tíma sýnir Tími ÓSTAÐFEST
+- **Ákvörðun:** Þegar heimild gefur aðeins dagsetningu og 00:00 er staðgengill, er sýnt „Tími ÓSTAÐFEST“ (enska „Time TBC“) í stað 00:00 og atriðið raðast síðast þann dag. 00:00 helst aðeins þegar heimildin segir miðnætti berum orðum.
+- **Ástæða:** 00:00 án tíma í heimild lítur út eins og leikur á miðnætti. Fjórir leikir á /ithrottir voru skráðir með all_day og engum tíma.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 24.12.2026: Staðsetningaval aðeins þegar hver staðsetning hefur eigin bókunarslóð
+- **Ákvörðun:** Þegar allar staðsetningar deila einni bókunarslóð og hvert heimilisfang er ekki skráð, opnar „Panta borð“ bókunarsíðuna beint. Fjöldi staðsetninga stendur einu sinni sem venjulegur texti við heimilisfangið. Staðsetningaval helst aðeins fyrir staði sem hafa aðskilda bókunarslóð fyrir hverja staðsetningu.
+- **Ástæða:** Valgluggi sem endar á sömu slóð bætir við skrefi sem breytir engu. Eigandi ákvað þetta 24.12.2026.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
 ### 2026-12-24: Veðurspá frá xmlweather.vedur.is, NOAA aðeins sem varaleið
 - **Ákvörðun:** Spáin kemur úr XML-þjónustu Veðurstofu Íslands (`xmlweather.vedur.is`, tegund `forec` og norðurljós `aurora`). NOAA SWPC Kp er aðeins notuð þegar norðurljósastraumurinn bregst eða `activity_forecast` er tóm, og þá stendur „Byggt á Kp-spá NOAA“. Sótt er á þjóni með `revalidate: 3600`, ekki fyrir hvern gest. Bær án staðfests stöðvarnúmers fær enga spá.
 - **Ástæða:** Þjónustan er án lykils og skilmálar leyfa notkun með tilvísun. Gestir eiga ekki að kalla á vedur.is.
@@ -578,8 +632,8 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Afturkallanlegt:** Já.
 
 ### 2026-12-24: Birta dagsins reiknuð á staðnum
-- **Ákvörðun:** Sólarupprás og sólarlag eru reiknuð með NOAA-jöfnum fyrir miðju valins svæðis. Línan „Birta í dag“ sést frá 1. október til 31. mars. Á 24.12.2026 gaf straumurinn 11:22 og 15:33, og formúlan má víkja um mest 3 mínútur.
-- **Ástæða:** Vetrargestir þurfa birtutíma án aukaþjónustu.
+- **Ákvörðun:** Sólarupprás og sólarlag eru reiknuð með NOAA-jöfnum. Valinn bær notar sín hnit. Valið svæði notar viðmiðunarbæ: Vestfirðir Ísafjörð, Norðurland Akureyri, Austurland Egilsstaði, Suðurland Selfoss, Vesturland Borgarnes, Reykjanes Reykjanesbæ, Höfuðborgarsvæðið Reykjavík. Línan nefnir bæinn, til dæmis „Birta í dag (Ísafjörður)“. Hún sést frá 1. október til 31. mars. Á 24.12.2026 gaf straumurinn 11:22 og 15:33 fyrir Reykjavík, og formúlan má víkja um mest 3 mínútur.
+- **Ástæða:** Vetrargestir þurfa birtutíma án aukaþjónustu, og tíminn á að fylgja svæðinu sem þeir völdu.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 

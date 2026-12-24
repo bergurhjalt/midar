@@ -58,7 +58,7 @@ export function FilterBar({
       type="button"
       onClick={() => dialog.current?.showModal()}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-[16px] border border-ink bg-paper-2 font-semibold hover:bg-paper-3",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-md border border-ink bg-paper-2 font-semibold hover:bg-paper-3",
         "h-12 px-3 text-sm",
       )}
     >

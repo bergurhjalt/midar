@@ -51,3 +51,9 @@ test("English home shows the weather credit", async ({ page }) => {
   await expect(page.getByText("Rain tonight: indoor picks first")).toBeVisible();
   await expect(page.getByText(/Forecast: Icelandic Met Office/)).toBeVisible();
 });
+
+test("Westfjords daylight uses Ísafjörður, not Reykjavík", async ({ page }) => {
+  await page.goto("/?svaedi=vestfirdir");
+  await expect(page.getByText(/Birta í dag \(Ísafjörður\)/)).toBeVisible();
+  await expect(page.getByText(/Birta í dag \(Reykjavík\)/)).toHaveCount(0);
+});

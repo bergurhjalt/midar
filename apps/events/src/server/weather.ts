@@ -93,7 +93,7 @@ export async function loadWeatherSnapshot(opts: {
   events?: Array<{ slug: string; title: string; categorySlug: string | null; venueName: string | null; lat: number | null; lng: number | null; venueCity?: string | null }>;
 }): Promise<WeatherSnapshot> {
   const day = reykjavikDay(opts.now);
-  const daylight = daylightLine(day, opts.area, opts.lang);
+  const daylight = daylightLine(day, opts.area, opts.lang, opts.region);
   const stationId = stationForPlace(opts.area, opts.region);
   const empty: WeatherSnapshot = { stationId, fetchedClock: null, hours: [], mood: null, moodText: null, credit: null, daylight, aurora: null };
   if (stationId == null) return empty;
@@ -134,7 +134,7 @@ export async function loadWeatherSnapshot(opts: {
   const aurora = decision.show
     ? {
         ...decision,
-        spots: rankedDarkSpots(opts.area, opts.lang),
+        spots: rankedDarkSpots(opts.area, opts.lang, opts.region),
         warm: warmUpPlaces(opts.area, opts.now, opts.lang, opts.events ?? []),
         fallbackHref: "/matur-og-drykkur",
       }

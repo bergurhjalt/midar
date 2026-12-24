@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { cuisineLabel, locationCount, restaurantLine, restaurantSnapshot } from "./restaurants";
+import { cuisineLabel, locationCount, restaurantLine, restaurantSnapshot, separateBookingLocations } from "./restaurants";
 import { placeName } from "./place-name";
 
 describe("restaurants", () => {
@@ -99,10 +99,25 @@ describe("restaurants", () => {
   it("says a location count once, in the reader's language", () => {
     const guys = restaurantSnapshot.places.find((place) => place.name === "2Guys");
     assert.ok(guys);
-    assert.equal(restaurantLine(guys!, "is").includes("2 staðsetningar, 101"), false);
+    assert.equal((restaurantLine(guys!, "is").match(/staðsetningar/g) ?? []).length, 1);
     assert.match(restaurantLine(guys!, "is"), /2 staðsetningar/);
+    assert.equal(restaurantLine(guys!, "is").includes("101"), false);
     assert.match(restaurantLine(guys!, "en"), /2 locations/);
     assert.equal(restaurantLine(guys!, "en").includes("staðsetningar"), false);
+    assert.deepEqual(separateBookingLocations(guys!), []);
+    assert.deepEqual(
+      separateBookingLocations({
+        bookingLocations: [
+          { label: "Miðborg", href: "https://www.dineout.is/a" },
+          { label: "Miðborg aftur", href: "https://www.dineout.is/a" },
+          { label: "Hlíðar", href: "https://www.dineout.is/b" },
+        ],
+      }),
+      [
+        { label: "Miðborg", href: "https://www.dineout.is/a" },
+        { label: "Hlíðar", href: "https://www.dineout.is/b" },
+      ],
+    );
   });
 
   it("lists only places in Iceland", () => {

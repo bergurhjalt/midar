@@ -8,7 +8,7 @@ export function SegmentedTabs({ label, tabs, className }: { label: string; tabs:
   return (
     <nav
       aria-label={label}
-      className={cn("grid h-12 shrink-0 rounded-[16px] border border-line-strong bg-paper-2 p-0.5", className)}
+      className={cn("grid h-12 shrink-0 rounded-md border border-line-strong bg-paper-2 p-0.5", className)}
       style={{ gridTemplateColumns: `repeat(${Math.max(tabs.length, 1)}, minmax(0, 1fr))` }}
     >
       {tabs.map((tab) => (

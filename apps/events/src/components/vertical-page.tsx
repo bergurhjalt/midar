@@ -75,19 +75,21 @@ export async function VerticalPage({
   return (
     <>
       <section className="border-b border-line" aria-labelledby="cat-title">
-        <Container className="pt-8 sm:pt-12">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-sm" style={{ background: category.ink, color: onInkFor(category.slug) }}>
-              <category.icon aria-hidden className="size-6" strokeWidth={2} />
-            </span>
-            <p className="eyebrow text-ink-2">{s.vertical.count(total)}</p>
+        <Container className="pt-5 sm:pt-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 place-items-center rounded-sm sm:size-10" style={{ background: category.ink, color: onInkFor(category.slug) }}>
+                <category.icon aria-hidden className="size-5 sm:size-6" strokeWidth={2} />
+              </span>
+              <h1 id="cat-title" className="plakat hyphens-auto text-[40px] leading-[42px] sm:text-[56px] sm:leading-[56px]" style={{ color: textInk(category.ink) }}>
+                {label}
+              </h1>
+            </div>
+            <p className="max-w-[60ch] text-base leading-6 text-ink-2 sm:text-[17px] sm:leading-6">{intro}</p>
           </div>
-          <h1 id="cat-title" className="plakat mt-3 text-hero" style={{ color: textInk(category.ink) }}>
-            {label}
-          </h1>
-          <p className="mt-3 max-w-2xl text-ink-2">{intro}</p>
-          <InkRule ink={category.ink} className="mt-5" />
-          <DateStrip lang={lang} selectedDay={f.day} selectedWhen={f.when} hrefFor={hrefFor} available={available} now={now} className="mt-6 pb-5" />
+          <p className="eyebrow mt-2 text-ink-2">{s.vertical.count(total)}</p>
+          <InkRule ink={category.ink} className="mt-4" />
+          <DateStrip lang={lang} selectedDay={f.day} selectedWhen={f.when} hrefFor={hrefFor} available={available} now={now} className="mt-4 pb-5" />
         </Container>
       </section>
       <Container>

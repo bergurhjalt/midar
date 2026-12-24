@@ -33,6 +33,8 @@ export type CardProps = {
   now?: Date;
   /** Film cards keep the 2:3 poster frame only on cinema pages; every other grid uses one 4:3 frame. */
   cinema?: boolean;
+  /** A day with one or two events: first poster card lies horizontally from 820 px. */
+  wide?: boolean;
 };
 
 /**
@@ -73,7 +75,7 @@ function placeLine(event: Pick<EventSummary, "venueName" | "venueNames" | "venue
 }
 
 /** Poster card: 3:4 picture with a category band, then date, title, venue, price. */
-export function PosterCard({ event, lang, priority = false, className, sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw", day, now }: CardProps) {
+export function PosterCard({ event, lang, priority = false, className, sizes = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw", day, now, wide = false }: CardProps) {
   const s = t(lang);
   const title = eventTitle(event, lang);
   const price = formatPrice(event.priceMin, event.priceMax, event.isFree, lang);
@@ -89,8 +91,8 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
   const showingLine = showingsLabel(event, lang, day, now);
   const place = placeLine(event);
   return (
-    <article data-card="event" className={cn("lift group relative flex flex-col", className)}>
-      <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
+    <article data-card="event" className={cn("lift group relative flex flex-col", wide && "md:flex-row md:items-stretch md:gap-5", className)}>
+      <div className={cn("poster relative overflow-hidden rounded-sm border border-line bg-paper-2", wide && "md:w-80 md:shrink-0")}>
         {event.picture && !event.picture.fromVenue ? <Band category={event.categorySlug} lang={lang} /> : null}
         <div className="relative aspect-[4/3]" style={{ background: event.picture?.dominant ?? undefined }}>
           {event.picture && !event.picture.fromVenue ? (
@@ -121,16 +123,16 @@ export function PosterCard({ event, lang, priority = false, className, sizes = "
           <SaveButton eventId={event.id} title={title} variant="overlay" />
         </div>
       </div>
-      <div className="mt-2.5 flex flex-col gap-0.5 px-0.5">
-        <p className="eyebrow text-ink-2">{when}</p>
+      <div className={cn("mt-2.5 flex flex-col gap-0.5 px-0.5", wide && "md:mt-0 md:justify-center")}>
+        <p className={cn("eyebrow text-ink-2", wide && "md:text-[18px]")}>{when}</p>
         {showingLine ? <p className="text-xs text-ink-3">{showingLine}</p> : null}
-        <h3 className={cardTitleClass(title)}>
+        <h3 className={cn(cardTitleClass(title), wide && "md:text-[28px] md:leading-8")}>
           <Link href={`/vidburdir/${event.slug}`} className="inline-flex min-h-12 items-center after:absolute after:inset-0 after:content-['']">
             {title}
           </Link>
         </h3>
-        {place ? <p className="text-sm break-words text-ink-2">{place}</p> : null}
-        {price ? <p className="text-sm text-ink">{price}</p> : null}
+        {place ? <p className={cn("text-sm break-words text-ink-2", wide && "md:text-base md:leading-6")}>{place}</p> : null}
+        {price ? <p className={cn("text-sm text-ink", wide && "md:text-base md:leading-6")}>{price}</p> : null}
       </div>
     </article>
   );
@@ -311,15 +313,18 @@ export function ExhibitionCard({ event, lang, priority = false, className, sizes
 }
 
 /** Grid of cards: 2 columns on mobile for posters and films, 1 for match and exhibition cards. */
-export function EventGrid({ events, lang, priorityCount = 0, day, now, cinema = false }: { events: EventSummary[]; lang: Lang; priorityCount?: number; day?: string; now?: Date; cinema?: boolean }) {
+export function EventGrid({ events, lang, priorityCount = 0, day, now, cinema = false, sparse = false }: { events: EventSummary[]; lang: Lang; priorityCount?: number; day?: string; now?: Date; cinema?: boolean; sparse?: boolean }) {
   const grouped = markSharedPictures(groupListings(events, day));
   return (
     <ul className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-4">
-      {grouped.map((e, i) => (
-        <li key={`${e.id}-${day ?? ""}`} className={cn((e.kind === "match" || e.kind === "exhibition" || e.kind === "programme") && "col-span-2 md:col-span-1 lg:col-span-2")}>
-          <EventCard event={e} lang={lang} priority={i < priorityCount} day={day} now={now} cinema={cinema} />
-        </li>
-      ))}
+      {grouped.map((e, i) => {
+        const wide = sparse && i === 0 && e.kind !== "film" && e.kind !== "match";
+        return (
+          <li key={`${e.id}-${day ?? ""}`} className={cn((e.kind === "match" || e.kind === "exhibition" || e.kind === "programme") && "col-span-2 md:col-span-1 lg:col-span-2", wide && "col-span-2")}>
+            <EventCard event={e} lang={lang} priority={i < priorityCount} day={day} now={now} cinema={cinema} wide={wide} />
+          </li>
+        );
+      })}
     </ul>
   );
 }

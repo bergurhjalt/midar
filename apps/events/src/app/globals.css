@@ -19,6 +19,17 @@
   --red-text: #b32617;
   --red-ink: #ffffff;
   --ok: #196934;
+  --book: var(--red);
+  --book-ink: #ffffff;
+  --book-hover: #b32617;
+  --book-active: #8f1d10;
+  --book-disabled-bg: var(--paper-3);
+  --book-disabled-ink: var(--ink-2);
+  --book-h: 48px;
+  --book-h-lg: 56px;
+  --book-bar-h: 80px;
+  --booking-panel-w: 360px;
+  --booking-panel-w-md: 300px;
   --overlay: rgb(22 19 15 / 0.6);
   --grain-opacity: 0.07;
   --grain-blend: multiply;
@@ -57,6 +68,10 @@
     --red-text: #ff6b4f;
     --red-ink: #1a0905;
     --ok: #6fd197;
+    --book: var(--red);
+    --book-ink: #1a0905;
+    --book-hover: #ff8568;
+    --book-active: #e85a40;
     --overlay: rgb(0 0 0 / 0.66);
     --grain-opacity: 0.09;
     --grain-blend: soft-light;
@@ -94,6 +109,10 @@
   --red-text: #ff6b4f;
   --red-ink: #1a0905;
   --ok: #6fd197;
+  --book: var(--red);
+  --book-ink: #1a0905;
+  --book-hover: #ff8568;
+  --book-active: #e85a40;
   --overlay: rgb(0 0 0 / 0.66);
   --grain-opacity: 0.09;
   --grain-blend: soft-light;
@@ -129,6 +148,10 @@
   --color-red-text: var(--red-text);
   --color-red-ink: var(--red-ink);
   --color-ok: var(--ok);
+  --color-book: var(--book);
+  --color-book-ink: var(--book-ink);
+  --color-book-hover: var(--book-hover);
+  --color-book-active: var(--book-active);
   --color-overlay: var(--overlay);
   --color-cat: var(--cat);
 
@@ -167,6 +190,14 @@ html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(8.5rem + env(safe-area-inset-top));
   scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+html:has([data-restaurant-bar]) {
+  scroll-padding-bottom: calc(3.5rem + var(--book-bar-h) + 8px + env(safe-area-inset-bottom));
+}
+
+html:has([data-restaurant-bar]) footer {
+  padding-bottom: calc(3.5rem + var(--book-bar-h) + 1.5rem + env(safe-area-inset-bottom));
 }
 
 body {
@@ -208,6 +239,8 @@ body::before {
   text-transform: uppercase;
   line-height: 1.08;
   padding-top: 0.08em;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .display {
   font-family: var(--font-display);
@@ -295,6 +328,21 @@ body:has([data-home]) .header-search {
 /* Edge fades on horizontally scrolling bars. */
 .fade-x {
   mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 24px), transparent);
+}
+
+/* Restaurant cards lift on hover, pointer devices only. */
+@media (hover: hover) {
+  .place-lift:hover {
+    transform: translate(-2px, -3px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+.place-lift {
+  box-shadow: var(--shadow-pin);
+  transition:
+    transform 250ms var(--ease-plakat),
+    box-shadow 250ms var(--ease-plakat);
 }
 
 /* Fade stored images in from their dominant colour once loaded. */

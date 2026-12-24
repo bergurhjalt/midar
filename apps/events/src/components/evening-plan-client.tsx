@@ -2,6 +2,7 @@
 
 import { CalendarPlus, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { TimeSelect } from "./time-select";
 import { buttonClass } from "./ui";
 
 function send(kind: "plan_open" | "plan_swap" | "plan_share" | "plan_calendar", subject: string) {
@@ -69,9 +70,6 @@ export function PlanCalendarLink({ href, subject, label }: { href: string; subje
   );
 }
 
-const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
-const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
-
 /** 24-hour start control. Native time inputs follow the browser locale and can show AM or PM. */
 export function PlanStartForm({
   day,
@@ -111,24 +109,16 @@ export function PlanStartForm({
       </label>
       <fieldset className="flex flex-col gap-1 text-sm font-semibold">
         <legend>{labels.start}</legend>
-        <span className="flex gap-2">
-          <select aria-label={labels.hour} className="min-h-12 rounded-sm border border-line-strong bg-paper-2 px-3" value={pickedHour} onChange={(event) => setPickedHour(event.target.value)} required={needTime}>
-            <option value="">--</option>
-            {HOURS.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
-          <select aria-label={labels.minute} className="min-h-12 rounded-sm border border-line-strong bg-paper-2 px-3" value={pickedMinute} onChange={(event) => setPickedMinute(event.target.value)} required={needTime}>
-            <option value="">--</option>
-            {MINUTES.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
-        </span>
+        <TimeSelect
+          hour={pickedHour}
+          minute={pickedMinute}
+          onHour={setPickedHour}
+          onMinute={setPickedMinute}
+          hourLabel={labels.hour}
+          minuteLabel={labels.minute}
+          required={needTime}
+          selectClass="min-h-12 rounded-sm border border-line-strong bg-paper-2 px-3"
+        />
       </fieldset>
       <input type="hidden" name="byrjar" value={byrjar} />
       {syning ? <input type="hidden" name="syning" value={syning} /> : null}

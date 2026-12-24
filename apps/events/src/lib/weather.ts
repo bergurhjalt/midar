@@ -85,6 +85,7 @@ export const TOWN_CENTRES: Record<string, { lat: number; lng: number }> = {
   Stykkishólmur: { lat: 65.075, lng: -22.73 },
   Selfoss: { lat: 63.933, lng: -20.997 },
   Ísafjörður: { lat: 66.075, lng: -23.124 },
+  Borgarnes: { lat: 64.538, lng: -21.921 },
   Vestmannaeyjar: { lat: 63.442, lng: -20.273 },
 };
 
@@ -118,6 +119,17 @@ const REGION_STATION: Record<string, number | null> = {
   sudurland: 6300,
 };
 
+/** Reference town for daylight when the visitor picked a region, not a town. */
+const REGION_REFERENCE: Record<string, string> = {
+  hofudborgarsvaedid: "Reykjavík",
+  reykjanes: "Reykjanesbær",
+  vesturland: "Borgarnes",
+  vestfirdir: "Ísafjörður",
+  nordurland: "Akureyri",
+  austurland: "Egilsstaðir",
+  sudurland: "Selfoss",
+};
+
 const WET_WORDS = [
   "rigning",
   "slydda",
@@ -143,9 +155,16 @@ export function stationForPlace(area: string | null | undefined, region?: string
   return 1;
 }
 
-export function centreForPlace(area: string | null | undefined): { lat: number; lng: number } {
-  const town = placeName(area) ?? "Reykjavík";
-  return TOWN_CENTRES[town] ?? TOWN_CENTRES.Reykjavík!;
+/** Town whose coordinates the daylight line uses. A chosen town wins; otherwise the region's reference town. */
+export function referenceTown(area: string | null | undefined, region?: string | null): string {
+  const town = placeName(area);
+  if (town && TOWN_CENTRES[town]) return town;
+  if (region && REGION_REFERENCE[region]) return REGION_REFERENCE[region]!;
+  return "Reykjavík";
+}
+
+export function centreForPlace(area: string | null | undefined, region?: string | null): { lat: number; lng: number } {
+  return TOWN_CENTRES[referenceTown(area, region)] ?? TOWN_CENTRES.Reykjavík!;
 }
 
 function tag(block: string, name: string): string {
@@ -300,12 +319,15 @@ export function forecastCredit(fetchedClock: string, lang: Lang): string {
     : `Veðurspá: Veðurstofa Íslands, sótt ${fetchedClock}`;
 }
 
-export function daylightLine(day: string, area: string | null | undefined, lang: Lang): string | null {
+export function daylightLine(day: string, area: string | null | undefined, lang: Lang, region?: string | null): string | null {
   if (!isWinterDaylightSeason(day)) return null;
-  const centre = centreForPlace(area);
+  const town = referenceTown(area, region);
+  const centre = centreForPlace(area, region);
   const times = daylightAt(day, centre.lat, centre.lng);
   if (!times) return null;
-  return lang === "en" ? `Daylight today ${times.sunrise} to ${times.sunset}` : `Birta í dag ${times.sunrise} til ${times.sunset}`;
+  return lang === "en"
+    ? `Daylight today (${town}) ${times.sunrise} to ${times.sunset}`
+    : `Birta í dag (${town}) ${times.sunrise} til ${times.sunset}`;
 }
 
 function clockToMin(clock: string | null): number | null {
@@ -376,8 +398,8 @@ function nextDay(day: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-export function rankedDarkSpots(area: string | null | undefined, lang: Lang): Array<DarkSpot & { km: string; travel: string | null }> {
-  const centre = centreForPlace(area);
+export function rankedDarkSpots(area: string | null | undefined, lang: Lang, region?: string | null): Array<DarkSpot & { km: string; travel: string | null }> {
+  const centre = centreForPlace(area, region);
   return [...DARK_SPOTS]
     .map((spot) => {
       const metres = metresBetween(centre.lat, centre.lng, spot.lat, spot.lng) * 1.3;
