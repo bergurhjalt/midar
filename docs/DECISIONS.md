@@ -458,8 +458,8 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Afturkallanlegt:** Já.
 
 ### 2026-12-24: Home listings are cached for five minutes
-- **Ákvörðun:** The home page reads its event rails through `unstable_cache` for 300 seconds, keyed by language, filters and a five-minute clock bucket. A frozen `?nu=` clock skips the cache. Rail queries skip the unused count. The hero picture is preloaded with the same `srcset` and `sizes` as the card image.
-- **Ástæða:** Production home answered with `cache-control: no-store` and a cache miss on every request. Mobile Lighthouse LCP was 3.6 s and performance 88, under the 95 target.
+- **Ákvörðun:** The home page reads its event rails through `unstable_cache` for 300 seconds, keyed by language, filters and a five-minute clock bucket. A frozen `?nu=` clock skips the cache. Rail queries skip the unused count. The hero picture is preloaded from the document head with the same `srcset` and `sizes` as the card image. The body font stays preloaded; the display and date fonts still swap in, without a preload.
+- **Ástæða:** Production home answered with `cache-control: no-store` and a cache miss on every request. Mobile Lighthouse LCP was about 3.6 s and performance under 95. The preview also requests the Vercel feedback script, which the site CSP blocks.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
 
