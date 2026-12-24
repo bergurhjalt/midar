@@ -12,7 +12,7 @@ type Props = { params: Promise<{ lang: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: t(lang).nav.submit,
+    title: lang === "en" ? "Submit an event to miðar: no account is needed" : "Senda inn viðburð á miðar: engin innskráning þarf",
     description: lang === "en" ? "Organizers: add your event to miðar. No account needed." : "Skipuleggjendur: bættu viðburðinum þínum á miðar. Engin innskráning.",
     alternates: alternates("/senda-inn", lang), openGraph: openGraph({ path: "/senda-inn", lang }),
   };

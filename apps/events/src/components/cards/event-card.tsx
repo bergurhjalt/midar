@@ -1,7 +1,7 @@
 import { Ticket } from "lucide-react";
 import type { CSSProperties } from "react";
 import { categoryDef, inkFor, onInkFor } from "@/lib/categories";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, formatScore, scoreLabel } from "@/lib/format";
 import { formatPlace } from "@/lib/place-name";
 import { eventTitle, t, type Lang } from "@/lib/i18n";
 import { isLandscape, pictureCredit, type Picture } from "@/lib/images";
@@ -236,7 +236,8 @@ export function MatchCard({ event, lang, className, day, now }: CardProps) {
           <div className="flex flex-col items-center px-1">
             {played ? (
               <span className="plakat text-3xl tabular-nums sm:text-4xl">
-                {m!.homeScore}–{m!.awayScore}
+                <span aria-hidden>{formatScore(m!.homeScore!, m!.awayScore!)}</span>
+                <span className="sr-only">{scoreLabel(m!.home.name, m!.homeScore!, m!.away.name, m!.awayScore!)}</span>
               </span>
             ) : (
               <>

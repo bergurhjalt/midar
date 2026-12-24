@@ -4,6 +4,7 @@ import { StoredImage } from "@/components/cards/stored-image";
 import { Link } from "@/components/lang";
 import { Chip, Container, EmptyState, InkRule } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
+import { formatScore, scoreLabel } from "@/lib/format";
 import { t, toLang, type Lang } from "@/lib/i18n";
 import type { Picture } from "@/lib/images";
 import { splitLeagues } from "@/lib/leagues";
@@ -58,7 +59,8 @@ function MatchLine({ m, lang, result }: { m: MatchRow; lang: Lang; result: boole
       <div className="flex w-24 flex-col items-center text-center sm:w-32">
         {result && m.homeScore != null ? (
           <span className="plakat text-2xl tabular-nums sm:text-3xl">
-            {m.homeScore}–{m.awayScore}
+            <span aria-hidden>{formatScore(m.homeScore, m.awayScore!)}</span>
+            <span className="sr-only">{scoreLabel(m.home.name, m.homeScore, m.away.name, m.awayScore!)}</span>
           </span>
         ) : (
           <span className="plakat text-2xl tabular-nums sm:text-3xl">{formatTime(m.startsAt, lang)}</span>

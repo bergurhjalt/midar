@@ -8,8 +8,36 @@ export const TIME_ZONE = "Atlantic/Reykjavik";
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
+const WEEKDAY_EN: Record<string, string> = { "sun.": "Sun", "mán.": "Mon", "þri.": "Tue", "mið.": "Wed", "fim.": "Thu", "fös.": "Fri", "lau.": "Sat" };
+
+/** "Vikulega, þri. kl. 13:00" → "Weekly, Tue at 13:00". */
+export function englishRecurrence(value: string): string {
+  let out = value.replace(/^Vikulega, /, "Weekly, ").replaceAll(" kl. ", " at ");
+  for (const [is, en] of Object.entries(WEEKDAY_EN)) out = out.replaceAll(is, en);
+  return out;
+}
+
 export function startOfDay(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+}
+
+/** Calendar day in Atlantic/Reykjavik, YYYY-MM-DD. Iceland is UTC+0, and the zone is still named. */
+export function reykjavikDay(d: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+
+/** 24-hour clock in Atlantic/Reykjavik, HH:MM. */
+export function reykjavikClock(d: Date): string {
+  const minutes = reykjavikMinutes(d);
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** Minutes from midnight in Atlantic/Reykjavik. */
+export function reykjavikMinutes(d: Date): number {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
+  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
+  const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
+  return hour * 60 + minute;
 }
 
 export function addDays(d: Date, days: number): Date {
@@ -185,7 +213,7 @@ export function formatRange(input: { rangeStart: string | null; rangeEnd: string
   const s = t(lang);
   if (input.kind === "programme" && input.recurrence) {
     const end = input.rangeEnd ? ` · ${s.until} ${formatShortDate(parseDay(input.rangeEnd), lang)}` : "";
-    return `${lang === "en" ? input.recurrence.replace(/^Vikulega, /, "Weekly, ").replace(" kl. ", " at ") : input.recurrence}${end}`;
+    return `${lang === "en" ? englishRecurrence(input.recurrence) : input.recurrence}${end}`;
   }
   const today = startOfDay(now);
   const start = input.rangeStart ? parseDay(input.rangeStart) : null;

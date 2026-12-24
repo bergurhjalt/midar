@@ -61,6 +61,18 @@ export function buildTitle(parts: (string | null | undefined | false)[], max = T
 }
 
 /**
+ * A document title from the facts given, at most 60 characters including " · miðar".
+ * A first part that is already too long is cut at a word. A short title stays short.
+ */
+export function fitTitle(parts: (string | null | undefined | false)[]): string {
+  const suffix = ` · ${SITE_NAME}`;
+  let out = buildTitle(parts, TITLE_MAX);
+  if (out.length + suffix.length > TITLE_MAX) out = trimAtWord(out, TITLE_MAX - suffix.length);
+  // Source names can carry a long dash. The document title does not.
+  return out.replaceAll("—", ", ").replaceAll("–", ", ").replace(/\s+,/g, ",").replace(/\s+/g, " ").trim();
+}
+
+/**
  * Open Graph for one page. A page that sets openGraph replaces the layout's whole object, so the
  * site name, locale, type and url are always set here. Images must be absolute.
  */

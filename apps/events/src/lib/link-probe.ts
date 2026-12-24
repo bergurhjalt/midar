@@ -20,7 +20,7 @@ export async function probeLink(url: string, opts: { redirect?: RequestRedirect;
     }
   };
   let status = await ask({ method: "HEAD" });
-  if (status === 405 || status === 501) status = await ask({ method: "GET", headers: { range: "bytes=0-0" } });
+  if (status < 200 || status >= 400) status = await ask({ method: "GET", headers: { range: "bytes=0-0" } });
   return { status, ok: status >= 200 && status < 400 };
 }
 

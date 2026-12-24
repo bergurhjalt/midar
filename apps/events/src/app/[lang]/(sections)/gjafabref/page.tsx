@@ -14,7 +14,7 @@ type Props = { params: Promise<{ lang: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "Gift cards" : "Gjafabréf",
+    title: lang === "en" ? "Gift cards and gift ideas on miðar: a short list" : "Gjafabréf og gjafahugmyndir á miðar: stutt úrval",
     description:
       lang === "en"
         ? "A few gift ideas. The full selection is on gefagjof.is."

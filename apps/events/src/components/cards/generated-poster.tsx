@@ -66,10 +66,10 @@ export function GeneratedPoster({
     return (
       <div aria-hidden className={cn("print absolute inset-0 flex overflow-hidden", className)} style={style}>
         {spine}
-        <div className="flex min-w-0 flex-1 flex-col justify-end gap-1 p-3 pe-14 pt-16 sm:p-4 sm:pe-14 sm:pt-16">
+        <div className="flex min-w-0 flex-1 flex-col justify-end gap-1 p-3 pe-12 pt-16 sm:p-4 sm:pe-14 sm:pt-16">
           {date ? (
             <>
-              <p className="max-w-full font-serif text-[13px] italic leading-tight first-letter:uppercase">{WEEKDAY[lang].format(date)}</p>
+              <p className="max-w-full break-words font-serif text-[13px] italic leading-tight first-letter:uppercase">{WEEKDAY[lang].format(date)}</p>
               <p className="plakat text-5xl tabular-nums leading-none sm:text-6xl">{DAY[lang].format(date)}</p>
               <p className="plakat text-xl leading-none">{MONTH[lang].format(date).replace(/\.$/, "")}</p>
             </>

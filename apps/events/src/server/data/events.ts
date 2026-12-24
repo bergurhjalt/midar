@@ -355,7 +355,7 @@ function havingFor(f: EventFilters): SQL | undefined {
   return parts.length ? sql.join(parts, sql` and `) : undefined;
 }
 
-export async function searchEvents(f: EventFilters, now = new Date(), rangeOverride?: Range, opts?: { stillOn?: boolean }): Promise<SearchResult> {
+export async function searchEvents(f: EventFilters, now = new Date(), rangeOverride?: Range, opts?: { stillOn?: boolean; skipCount?: boolean }): Promise<SearchResult> {
   const db = getDb();
   const range = rangeOverride ?? resolveRange(f, now);
   const bounds = opts?.stillOn ? tonightBounds(now) : null;
@@ -388,11 +388,17 @@ export async function searchEvents(f: EventFilters, now = new Date(), rangeOverr
   }[f.sort];
 
   const base = () => db.select(summaryColumns()).from(e).innerJoin(o, occJoin).leftJoin(v, eq(v.id, e.venueId)).where(and(...where)).groupBy(e.id, v.id).having(having);
+  const pageQuery = base()
+    .orderBy(...order)
+    .limit(f.limit + 1)
+    .offset((f.page - 1) * f.limit);
+  // Rails only need the cards. The count query doubles the home page's database work.
+  if (opts?.skipCount) {
+    const rows = await pageQuery;
+    return { items: rows.slice(0, f.limit).map((r) => shape(r as Raw)), hasMore: rows.length > f.limit, page: f.page, total: rows.length };
+  }
   const [rows, totalRow] = await Promise.all([
-    base()
-      .orderBy(...order)
-      .limit(f.limit + 1)
-      .offset((f.page - 1) * f.limit),
+    pageQuery,
     db.execute<{ n: number }>(sql`select count(*)::int as n from (${base()}) t`),
   ]);
   return { items: rows.slice(0, f.limit).map((r) => shape(r as Raw)), hasMore: rows.length > f.limit, page: f.page, total: Number(totalRow.rows[0]?.n ?? 0) };
@@ -400,7 +406,7 @@ export async function searchEvents(f: EventFilters, now = new Date(), rangeOverr
 
 /** Convenience for rails: first N matching events. */
 export async function listEvents(partial: Partial<EventFilters>, limit = 8, range?: Range, now = new Date()): Promise<EventSummary[]> {
-  const r = await searchEvents({ sort: "dags", page: 1, ...partial, limit }, now, range);
+  const r = await searchEvents({ sort: "dags", page: 1, ...partial, limit }, now, range, { skipCount: true });
   return r.items;
 }
 
@@ -416,7 +422,7 @@ function listingDaySql(): SQL {
 
 /** Í kvöld: starts from now (15 min grace) until 04:00, plus shows whose published end is still ahead. */
 export async function listTonight(partial: Partial<EventFilters>, now = new Date(), limit = 8): Promise<EventSummary[]> {
-  const r = await searchEvents({ sort: "dags", page: 1, ...partial, when: undefined, day: undefined, limit }, now, undefined, { stillOn: true });
+  const r = await searchEvents({ sort: "dags", page: 1, ...partial, when: undefined, day: undefined, limit }, now, undefined, { stillOn: true, skipCount: true });
   return r.items;
 }
 
@@ -605,6 +611,57 @@ export async function getEventBySlug(slug: string, now = new Date()) {
 }
 
 export type EventDetail = NonNullable<Awaited<ReturnType<typeof getEventBySlug>>>;
+
+/**
+ * Event plus every stored showing, including cancelled and past ones, so a plan page can say
+ * that a chosen showing is past or cancelled and point at the next one.
+ */
+export async function getPlanEvent(slug: string, now = new Date()) {
+  const db = getDb();
+  const [row] = await db
+    .select({ event: e, venue: v, picture: images, categorySlug: primaryCategorySql })
+    .from(e)
+    .leftJoin(v, eq(v.id, e.venueId))
+    .leftJoin(images, and(eq(images.id, e.imageId), eq(images.status, "ok")))
+    .where(and(eq(e.slug, slug), seedFilter()))
+    .limit(1);
+  if (!row) return null;
+  const occVenue = sql`coalesce(${o.venueId}, ${e.venueId})`;
+  const [occurrences, film] = await Promise.all([
+    db
+      .select({
+        id: o.id,
+        startsAt: o.startsAt,
+        endsAt: o.endsAt,
+        allDay: o.allDay,
+        status: o.status,
+        priceMin: sql<number | null>`coalesce(${o.priceMin}, ${e.priceMin})`,
+        priceMax: sql<number | null>`coalesce(${o.priceMax}, ${e.priceMax})`,
+        ticketUrl: o.ticketUrl,
+        soldOut: o.soldOut,
+        onSaleAt: o.onSaleAt,
+        venueName: v.name,
+        venueSlug: v.slug,
+      })
+      .from(o)
+      .innerJoin(e, eq(e.id, o.eventId))
+      .leftJoin(v, eq(v.id, occVenue))
+      .where(eq(o.eventId, row.event.id))
+      .orderBy(asc(o.startsAt)),
+    row.event.filmId
+      ? db.execute<{ runtime_minutes: number | null }>(sql`select runtime_minutes from films where id = ${row.event.filmId}`).then((r) => r.rows[0] ?? null)
+      : Promise.resolve(null),
+  ]);
+  return {
+    event: { ...row.event, url: safeLinkHref(row.event.url) },
+    categorySlug: row.categorySlug,
+    venue: row.venue ? { ...row.venue, url: safeLinkHref(row.venue.url) } : null,
+    picture: pictureFrom(row.picture),
+    occurrences: occurrences.map((x) => ({ ...x, ticketUrl: safeLinkHref(x.ticketUrl) })) as Occurrence[],
+    runtimeMinutes: film?.runtime_minutes ?? null,
+    now,
+  };
+}
 
 /** Upcoming events sharing a category, most shared categories first. */
 export async function getSimilarEvents(eventId: string, categorySlugs: string[], limit = 8): Promise<EventSummary[]> {

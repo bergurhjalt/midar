@@ -5,8 +5,8 @@ import { absoluteUrl } from "@/lib/site";
 import { listEventSlugs } from "@/server/data/events";
 import { listFestivalSlugs } from "@/server/data/festivals";
 import { listCategories, listVenues } from "@/server/data/places";
-import { restaurantSlugMap } from "@/lib/restaurant-slug";
-import { staySlugMap } from "@/lib/stay-slug";
+import { listedRestaurantSlugs } from "@/lib/restaurant-slug";
+import { listedStaySlugs } from "@/lib/stay-slug";
 
 export const revalidate = 3600;
 
@@ -41,9 +41,9 @@ function staticPages(listsChanged?: Date): Entry[] {
     ...page("/spjall", { changeFrequency: "weekly", priority: 0.4 }),
     ...page("/hugmyndir", { changeFrequency: "hourly", priority: 0.8 }),
     ...page("/matur-og-drykkur", { changeFrequency: "daily", priority: 0.8 }),
-    ...[...restaurantSlugMap().keys()].flatMap((slug) => page(`/matur-og-drykkur/${slug}`, { changeFrequency: "weekly", priority: 0.5 })),
+    ...listedRestaurantSlugs().flatMap((slug) => page(`/matur-og-drykkur/${slug}`, { changeFrequency: "weekly", priority: 0.5 })),
     ...page("/gisting", { changeFrequency: "weekly", priority: 0.6 }),
-    ...[...staySlugMap().keys()].flatMap((slug) => page(`/gisting/${slug}`, { changeFrequency: "weekly", priority: 0.4 })),
+    ...listedStaySlugs().flatMap((slug) => page(`/gisting/${slug}`, { changeFrequency: "weekly", priority: 0.4 })),
     ...page("/gjafabref", { changeFrequency: "monthly", priority: 0.3 }),
   ];
 }
@@ -57,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticPages(latest),
     ...festivals.flatMap((f) => page(`/hatidir/${f.slug}`, { lastModified: f.updatedAt, changeFrequency: "daily", priority: 0.8 })),
-    ...categories.filter((c) => categoryDef(c.slug) && !["kvikmyndir", "ithrottir", "leikhus", "hatidir"].includes(c.slug)).flatMap((c) => page(categoryDef(c.slug)!.path, { ...changed, changeFrequency: "daily", priority: 0.8 })),
+    ...categories.filter((c) => categoryDef(c.slug) && !["kvikmyndir", "ithrottir", "leikhus", "hatidir", "matur-og-drykkur"].includes(c.slug)).flatMap((c) => page(categoryDef(c.slug)!.path, { ...changed, changeFrequency: "daily", priority: 0.8 })),
     ...venues.flatMap((v) => page(`/stadir/${v.slug}`, { changeFrequency: "daily", priority: 0.6 })),
     ...events.flatMap((e) => page(`/vidburdir/${e.slug}`, { lastModified: e.updatedAt, changeFrequency: "daily", priority: 0.8 })),
   ];

@@ -20,6 +20,12 @@ describe("probeLink", () => {
     assert.deepEqual(calls, [{ method: "HEAD", range: undefined, signal: true }]);
   });
 
+  it("falls back to GET when HEAD fails", async () => {
+    const calls: Call[] = [];
+    assert.deepEqual(await probeLink("https://x.is", { fetcher: fake({ HEAD: 404, GET: 200 }, calls) }), { status: 200, ok: true });
+    assert.deepEqual(calls.map((c) => c.method), ["HEAD", "GET"]);
+  });
+
   it("falls back to a one-byte ranged GET when HEAD gives 405", async () => {
     const calls: Call[] = [];
     assert.deepEqual(await probeLink("https://x.is", { fetcher: fake({ HEAD: 405, GET: 206 }, calls) }), { status: 206, ok: true });
@@ -27,7 +33,7 @@ describe("probeLink", () => {
   });
 
   it("reports a network failure as status 0, which is not gone", async () => {
-    const probe = await probeLink("https://x.is", { fetcher: fake({ HEAD: -1 }, []) });
+    const probe = await probeLink("https://x.is", { fetcher: fake({ HEAD: -1, GET: -1 }, []) });
     assert.deepEqual(probe, { status: 0, ok: false });
     assert.equal(isGone(probe), false);
   });

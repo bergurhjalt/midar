@@ -78,6 +78,13 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(url, 308);
     }
   }
+  const gone = await gonePlace(rest);
+  if (gone) {
+    return new NextResponse(lang === "en" ? "This place is outside Iceland and is no longer listed." : "Þessi staður er utan Íslands og er ekki lengur á listanum.", {
+      status: 410,
+      headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex, nofollow", "cache-control": "no-store" },
+    });
+  }
   const missing = Boolean(category) || (await unknownSlug(rest));
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-midar-lang", lang);
@@ -87,13 +94,16 @@ export async function proxy(request: NextRequest) {
     url.pathname = `/${lang}/_ekki-til`;
     return flagSaved(request, NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
   }
+  const planQuery = /^\/kvoldid-thitt\/([^/]+)\/?$/.exec(rest);
+  const swapped = Boolean(planQuery && ["matur", "eftir", "syning", "byrjar", "dagur"].some((key) => request.nextUrl.searchParams.has(key)));
+  const planPath = swapped && planQuery ? `/kvoldid-thitt/${planQuery[1]}/breyting` : rest;
   if (lang === "en") {
     const url = request.nextUrl.clone();
-    url.pathname = `/en${rest === "/" ? "" : rest}`;
+    url.pathname = `/en${planPath === "/" ? "" : planPath}`;
     return flagSaved(request, NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
   }
   const url = request.nextUrl.clone();
-  url.pathname = `/is${rest === "/" ? "" : rest}`;
+  url.pathname = `/is${planPath === "/" ? "" : planPath}`;
   return flagSaved(request, NextResponse.rewrite(url, { request: { headers: requestHeaders } }));
 }
 
@@ -103,6 +113,20 @@ function flagSaved(request: NextRequest, res: NextResponse): NextResponse {
     res.cookies.set(SAVED_FLAG_COOKIE, "1", { path: "/", sameSite: "lax", maxAge: SAVED_FLAG_MAX_AGE, secure: process.env.NODE_ENV === "production" });
   }
   return res;
+}
+
+/** A restaurant or stay whose published URL is outside Iceland. */
+async function gonePlace(rest: string): Promise<boolean> {
+  const m = /^\/(matur-og-drykkur|gisting)\/([^/]+)\/?$/.exec(rest);
+  if (!m) return false;
+  let slug: string;
+  try {
+    slug = decodeURIComponent(m[2]!);
+  } catch {
+    return false;
+  }
+  if (m[1] === "matur-og-drykkur") return (await import("@/lib/restaurant-slug")).restaurantGone(slug);
+  return (await import("@/lib/stay-slug")).stayGone(slug);
 }
 
 /** True only when the path is a database detail page whose slug surely has no page. */
@@ -116,8 +140,16 @@ async function unknownSlug(rest: string): Promise<boolean> {
     return true;
   }
   // Shipped snapshots: loaded only when one of these paths is asked for.
-  if (m[1] === "matur-og-drykkur") return !(await import("@/lib/restaurant-slug")).restaurantSlugMap().has(slug);
-  if (m[1] === "gisting") return !(await import("@/lib/stay-slug")).staySlugMap().has(slug);
+  if (m[1] === "matur-og-drykkur") {
+    const slugs = await import("@/lib/restaurant-slug");
+    if (slugs.restaurantGone(slug)) return false;
+    return !slugs.restaurantBySlug(slug);
+  }
+  if (m[1] === "gisting") {
+    const slugs = await import("@/lib/stay-slug");
+    if (slugs.stayGone(slug)) return false;
+    return !slugs.stayBySlug(slug);
+  }
   const kind = SLUG_ROUTES[m[1]!];
   if (!kind || !process.env.DATABASE_URL) return false;
   if ((await slugExists(kind, slug)) !== false) return false;

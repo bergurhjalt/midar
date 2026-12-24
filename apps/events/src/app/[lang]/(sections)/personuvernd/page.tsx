@@ -65,6 +65,13 @@ const COPY: Record<Lang, { title: string; intro: string; sections: Section[] }> 
         ],
       },
       {
+        h: "Talning á Kvöldið þitt",
+        body: [
+          { text: "Þegar kvöldplan er opnað, skipt er um stað, plani er deilt eða það sett í dagatal er skráður sami dulkóðaði lykill dagsins og við talningu á áhuga. Engin ný vafarakaka. Hrá IP-tala er ekki geymd." },
+          { text: "Þessum færslum er eytt eftir 400 daga." },
+        ],
+      },
+      {
         h: "Aðrir aðilar",
         body: [
           { text: "Kort: þegar þú opnar kort sækir vafrinn kortaflísar frá OpenStreetMap (tile.openstreetmap.org), sem sér þá IP-tölu þína." },
@@ -120,6 +127,13 @@ const COPY: Record<Lang, { title: string; intro: string; sections: Section[] }> 
         ],
       },
       {
+        h: "Counting Your evening",
+        body: [
+          { text: "When an evening plan is opened, a place is swapped, a plan is shared or added to a calendar, the same keyed hash for the day is stored as for interest counts. No new cookie. The raw IP is not stored." },
+          { text: "These records are deleted after 400 days." },
+        ],
+      },
+      {
         h: "Other parties",
         body: [
           { text: "Maps: when you open a map, your browser loads map tiles from OpenStreetMap (tile.openstreetmap.org), which sees your IP address." },
@@ -135,7 +149,7 @@ const COPY: Record<Lang, { title: string; intro: string; sections: Section[] }> 
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: COPY[lang].title, description: COPY[lang].intro, alternates: alternates("/personuvernd", lang) };
+  return { title: lang === "en" ? "Privacy on miðar: what we store and why we store it" : "Persónuvernd á miðar: hvaða gögn við geymum hér", description: COPY[lang].intro, alternates: alternates("/personuvernd", lang) };
 }
 
 export default async function PrivacyPage({ params }: Props) {

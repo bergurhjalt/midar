@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { PlanTitle } from "@/components/plan-title";
 import { AreaLocate } from "@/components/area-locate";
-import { BookingButton } from "@/components/booking-button";
 import { PlaceCard } from "@/components/cards/place-card";
 import { Link } from "@/components/lang";
 import { ChipRow } from "@/components/chip-row";
 import { Container, PageTitle } from "@/components/ui";
 import { dateQueryString, parseDateQuery, walkLabel, type DateQuery } from "@/lib/date-plan";
-import { formatPrice, sellerName } from "@/lib/format";
-import { toLang, type Lang } from "@/lib/i18n";
+import { formatPrice } from "@/lib/format";
+import { toLang } from "@/lib/i18n";
 import { alternates, openGraph } from "@/lib/seo";
 import { formatTime } from "@/lib/time";
 import { venueInPhrase } from "@/lib/venue-case";
 import { loadEveningPlans } from "@/server/date-plan";
+import { listTonight, searchEvents } from "@/server/data/events";
 
 export const revalidate = 300;
 
@@ -41,15 +41,6 @@ function chip(href: string, label: string, active: boolean) {
   );
 }
 
-const quiet = "inline-flex h-12 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3";
-
-/** "Skoða miða á Tix" when the link goes to the seller; our own event page otherwise. */
-function ticketLabel(event: { href: string; external: boolean }, lang: Lang): string {
-  const seller = event.external ? sellerName(event.href) : null;
-  if (seller) return lang === "en" ? `View tickets on ${seller}` : `Skoða miða á ${seller}`;
-  return lang === "en" ? "See the event" : "Skoða viðburðinn";
-}
-
 function hrefFor(query: DateQuery, patch: Partial<DateQuery>): string {
   return `/hugmyndir?${dateQueryString({ ...query, ...patch })}`;
 }
@@ -59,12 +50,24 @@ export default async function IdeasPage({ params, searchParams }: Props) {
   const en = lang === "en";
   const query = parseDateQuery(await searchParams);
   const plans = await loadEveningPlans(query);
+  const now = new Date();
+  const tonight = await listTonight({}, now, 1);
+  const later = tonight[0] ? null : await searchEvents({ sort: "dags", page: 1, limit: 1 }, now, { from: now, to: new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000) }, { skipCount: true });
+  const eveningSlug = tonight[0]?.slug ?? later?.items[0]?.slug ?? null;
+  const eveningHref = eveningSlug ? `/kvoldid-thitt/${eveningSlug}` : null;
   const price = (plan: (typeof plans)[number]) => formatPrice(plan.priceMin, plan.priceMax, false, lang);
   return (
     <Container className="pb-32 sm:pb-8">
       <PageTitle sub={en ? "Three evenings from published listings. No table is held here." : "Þrjú kvöld úr birtum færslum. Borð er ekki tekið frá hér."}>
         {en ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið"}
       </PageTitle>
+      <p className="mb-4">
+        {eveningHref ? (
+          <Link href={eveningHref} className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4">
+            {en ? "Your evening" : "Kvöldið þitt"}
+          </Link>
+        ) : null}
+      </p>
 
       <ChipRow label={en ? "Filters" : "Síur"}>
         {chip(hrefFor(query, { when: "ikvold", day: null }), en ? "Tonight" : "Í kvöld", query.when === "ikvold")}
@@ -93,9 +96,10 @@ export default async function IdeasPage({ params, searchParams }: Props) {
           {plans.map((plan, index) => {
             const restaurant = plan.steps.find((step) => step.kind === "restaurant");
             const event = plan.steps.find((step) => step.kind === "event");
-            const book = restaurant?.action?.kind === "book" ? restaurant.action : null;
             const dinner = restaurant?.when ? formatTime(new Date(restaurant.when), lang) : null;
             const show = event?.when ? formatTime(new Date(event.when), lang) : null;
+            const slug = event?.href.match(/\/vidburdir\/([^/?#]+)/)?.[1];
+            const picture = plan.picture && plan.picture.variants.length > 0 ? plan.picture : null;
             const line = [
               dinner && restaurant ? `${dinner} ${en ? "dinner at" : "matur á"} ${restaurant.title}` : restaurant?.title,
               show && event ? `${show} ${event.title}${event.place ? ` ${venueInPhrase(event.place, lang)}` : ""}` : event?.title,
@@ -106,41 +110,22 @@ export default async function IdeasPage({ params, searchParams }: Props) {
               <li key={plan.id}>
                 <PlaceCard
                   priority={index === 0}
-                  href={restaurant?.href ?? event?.href ?? hrefFor(query, {})}
-                  external={Boolean(!restaurant && event?.external)}
+                  href={slug ? `/kvoldid-thitt/${slug}` : hrefFor(query, {})}
                   lang={lang}
                   heading="h2"
                   title={en ? plan.titleEn : plan.titleIs}
                   titleNode={<PlanTitle plan={plan} en={en} />}
                   lines={[line, [walkLabel(plan.walkMin, lang), price(plan)].filter(Boolean).join(" · ")]}
-                  picture={plan.picture}
-                  credit={plan.picture?.origin === "restaurant" ? plan.picture.credit : undefined}
+                  picture={picture}
+                  credit={picture?.origin === "restaurant" ? picture.credit : undefined}
                   aspect="aspect-[4/3]"
-                  poster={{ category: plan.categorySlug, line: query.area }}
+                  poster={{ category: plan.categorySlug ?? "matur-og-drykkur", line: query.area }}
                   sizes="(min-width: 1024px) 380px, 100vw"
                   card="plan"
                   actions={
-                    <>
-                      {book ? <BookingButton action={book} lang={lang} variant="quiet" /> : null}
-                      {!book && restaurant ? (
-                        <Link className={quiet} href={restaurant.href}>
-                          {en ? "See the restaurant" : "Sjá staðinn"}
-                        </Link>
-                      ) : null}
-                      {!book && restaurant?.action?.kind === "call" ? (
-                        <a className={quiet} href={restaurant.action.href}>
-                          {en ? "Call" : "Hringja"}
-                        </a>
-                      ) : null}
-                      {event ? (
-                        <a className={quiet} href={event.href} rel={event.external ? "noopener noreferrer" : undefined}>
-                          {ticketLabel(event, lang)}
-                        </a>
-                      ) : null}
-                      <Link className="inline-flex h-12 items-center px-1 text-sm font-semibold underline underline-offset-4" href={hrefFor(query, { swap: query.swap + 1 })}>
-                        {en ? "Show another evening" : "Sýna annað kvöld"}
-                      </Link>
-                    </>
+                    <span className="inline-flex min-h-12 w-full items-center justify-center rounded-sm bg-red px-4 text-base font-semibold text-red-ink">
+                      {en ? "Your evening" : "Kvöldið þitt"}
+                    </span>
                   }
                 />
               </li>

@@ -1,4 +1,5 @@
-import { staySnapshot, type Stay } from "./stays";
+import { inIceland } from "./in-iceland";
+import { stayCatalog, type Stay } from "./stays";
 
 function slugPart(value: string): string {
   return value
@@ -13,7 +14,7 @@ function slugPart(value: string): string {
     .slice(0, 60);
 }
 
-export function staySlugMap(places: Stay[] = staySnapshot.places): Map<string, Stay> {
+export function staySlugMap(places: Stay[] = stayCatalog.places): Map<string, Stay> {
   const used = new Map<string, number>();
   const bySlug = new Map<string, Stay>();
   const ordered = [...places].sort((a, b) => `${a.name}|${a.city}|${a.id}`.localeCompare(`${b.name}|${b.city}|${b.id}`, "is"));
@@ -27,7 +28,17 @@ export function staySlugMap(places: Stay[] = staySnapshot.places): Map<string, S
 }
 
 export function stayBySlug(slug: string): Stay | null {
-  return staySlugMap().get(slug) ?? null;
+  const place = staySlugMap().get(slug) ?? null;
+  return place && inIceland(place) ? place : null;
+}
+
+export function stayGone(slug: string): boolean {
+  const place = staySlugMap().get(slug);
+  return Boolean(place && !inIceland(place));
+}
+
+export function listedStaySlugs(): string[] {
+  return [...staySlugMap()].filter(([, place]) => inIceland(place)).map(([slug]) => slug);
 }
 
 export function slugForStay(place: Stay): string | null {

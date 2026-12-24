@@ -23,6 +23,15 @@ describe("legacy redirects", () => {
     assert.equal(legacyRedirect("/bio/%E0%A4%A"), null, "a broken escape is left to the page");
   });
 
+  it("sends old category URLs to the current page in one hop", () => {
+    assert.equal(legacyRedirect("/flokkar/bio"), "/bio");
+    assert.equal(legacyRedirect("/flokkar/tonlist"), "/tonlist");
+    assert.equal(legacyRedirect("/en/categories/music"), "/en/music");
+    assert.equal(legacyRedirect("/en/categories/tonlist"), "/en/music");
+    assert.equal(legacyRedirect("/en/flokkar/tonlist"), "/en/music");
+    assert.equal(legacyRedirect("/en/music"), null);
+  });
+
   it("maps an old English slug and leaves current paths alone", () => {
     assert.equal(legacyRedirect("/en/tonlist"), "/en/music");
     assert.equal(legacyRedirect("/en/matur-og-drykkur/kol"), "/en/food-and-drink/kol");
