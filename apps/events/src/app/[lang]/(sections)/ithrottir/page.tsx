@@ -63,7 +63,14 @@ function MatchLine({ m, lang, result }: { m: MatchRow; lang: Lang; result: boole
             <span className="sr-only">{scoreLabel(m.home.name, m.homeScore, m.away.name, m.awayScore!)}</span>
           </span>
         ) : (
-          <span className="plakat max-w-full text-center text-lg leading-tight tabular-nums [overflow-wrap:anywhere] sm:text-3xl">{m.allDay ? (lang === "en" ? "Time TBC" : "Tími ÓSTAÐFEST") : formatTime(m.startsAt, lang)}</span>
+          m.allDay ? (
+            <span className="text-center text-xs font-semibold leading-4">
+              <span className="block">{lang === "en" ? "Time" : "Tími"}</span>
+              <span className="block">{lang === "en" ? "TBC" : "ÓSTAÐFEST"}</span>
+            </span>
+          ) : (
+            <span className="plakat text-2xl tabular-nums sm:text-3xl">{formatTime(m.startsAt, lang)}</span>
+          )
         )}
         <span className="break-words text-xs leading-4 text-ink-2">{m.competition}</span>
       </div>

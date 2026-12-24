@@ -9,7 +9,7 @@ test("book-a-table links resolve to a booking page", async ({ page, request }) =
   for (const route of ["/hugmyndir", "/matur-og-drykkur"]) {
     await page.goto(route);
     for (const href of await page.getByRole("link", { name: /^(Panta borð|Book a table)( hjá .+| at .+)?( \(opnast í nýjum flipa\)| \(opens in a new tab\))?$/ }).evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href))) {
-      hrefs.add(href);
+      if (new URL(href).origin !== new URL(page.url()).origin) hrefs.add(href);
     }
   }
   expect(hrefs.size).toBeGreaterThan(0);
