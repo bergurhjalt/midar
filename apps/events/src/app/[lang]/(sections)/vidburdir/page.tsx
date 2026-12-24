@@ -12,7 +12,7 @@ import { ButtonLink, Container, EmptyState, PageTitle } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
 import { parsePageParams, toPageParams, type EventFilters, type PageView } from "@/lib/filters";
 import { categoryName, eventTitle, formatCount, t, toLang, type Lang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, buildDescription, openGraph } from "@/lib/seo";
 import { PAGE_SIZE, sliceDayGroups } from "@/lib/day-groups";
 import { formatWhen, isoDay, startOfDay, type WhenKey } from "@/lib/time";
 import { daysWithEvents, listByDay, listOngoing, searchEvents, type EventSummary } from "@/server/data/events";
@@ -29,7 +29,9 @@ const COPY = {
     fresh: "Nýtt í sölu",
     events: "Dagskrá",
     inCity: (c: string) => `: ${c}`,
-    desc: (title: string) => `${title} á Íslandi. Síaðu eftir degi, flokki, svæði og verði.`,
+    desc: (title: string) => `${title}. Síaðu eftir degi, flokki, svæði og verði. Tímar, staðir og verð eins og skipuleggjendur birta þau.`,
+    country: (title: string) => `${title} á Íslandi`,
+    allTitle: "Dagskrá: allir viðburðir á Íslandi næstu daga",
     view: "Sýn",
     list: "Listi",
     map: "Kort",
@@ -53,7 +55,9 @@ const COPY = {
     fresh: "Just on sale",
     events: "What's on",
     inCity: (c: string) => `in ${c}`,
-    desc: (title: string) => `${title} in Iceland. Filter by day, category, region and price.`,
+    desc: (title: string) => `${title}. Filter by day, category, region and price. Times, venues and prices as the organisers publish them.`,
+    country: (title: string) => `${title} in Iceland`,
+    allTitle: "What's on: every event in Iceland in the coming days",
     view: "View",
     list: "List",
     map: "Map",
@@ -96,12 +100,15 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const lang = toLang((await params).lang);
   const { filters } = parsePageParams(normalizeDay(await searchParams, new Date()));
   const category = filters.category ? await getCategoryBySlug(filters.category) : null;
-  const title = titleFor(filters, lang, category);
+  const c = COPY[lang];
+  const base = titleFor(filters, lang, category);
+  // The page heading stays short; the document title says where, so search results read on their own.
+  const title = filters.q || filters.city ? base : base === c.events ? c.allTitle : c.country(base);
   const noindex = Boolean(filters.q) || filters.page > 1 || Boolean(filters.from || filters.to || filters.day);
   return {
     title,
-    description: COPY[lang].desc(title),
-    alternates: alternates("/vidburdir", lang),
+    description: buildDescription([c.desc(title)]),
+    alternates: alternates("/vidburdir", lang), openGraph: openGraph({ path: "/vidburdir", lang }),
     robots: noindex ? { index: false, follow: true } : undefined,
   };
 }

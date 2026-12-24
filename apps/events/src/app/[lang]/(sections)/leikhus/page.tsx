@@ -9,7 +9,7 @@ import { Chip, Container, EmptyState, InkRule } from "@/components/ui";
 import { categoryDef } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
 import { eventTitle, formatCount, t, toLang, type Lang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { formatDay, formatShortDate, formatTime } from "@/lib/time";
 import { listProductions, listTheatres, type Production } from "@/server/data/theatre";
 
@@ -20,7 +20,14 @@ const theatre = categoryDef("leikhus")!;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: t(lang).theatre.title, description: t(lang).theatre.sub, alternates: alternates("/leikhus", lang) };
+  return {
+    title: lang === "en" ? "Theatre: productions on stage and every date" : "Leikhús: sýningar á fjölunum með öllum dagsetningum",
+    description: lang === "en"
+      ? "Every production on stage, with all its dates. Theatres, times and ticket links as each theatre publishes them. Filter by theatre."
+      : "Allar sýningar á fjölunum, með öllum dagsetningum. Leikhús, tímar og miðasala eins og hvert leikhús birtir þau. Síaðu eftir leikhúsi.",
+    alternates: alternates("/leikhus", lang),
+    openGraph: openGraph({ path: "/leikhus", lang }),
+  };
 }
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);

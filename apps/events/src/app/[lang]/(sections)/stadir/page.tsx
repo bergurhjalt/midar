@@ -3,7 +3,7 @@ import { LazyMap, type MapPoint } from "@/components/map";
 import { VenueTile } from "@/components/tiles";
 import { Chip, Container, PageTitle } from "@/components/ui";
 import { localize, t, toLang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { listRegions, listVenues } from "@/server/data/places";
 
 export const revalidate = 300;
@@ -13,12 +13,12 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<s
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: t(lang).nav.venues,
+    title: lang === "en" ? "Venues: halls, theatres and museums in Iceland" : "Staðir: tónleikahús, leikhús og söfn á Íslandi",
     description:
       lang === "en"
-        ? "Concert halls, theatres, bars, museums and sports halls around Iceland, with everything on their programme."
-        : "Tónleikahús, leikhús, barir, söfn og íþróttahús um allt land, með öllu sem er á dagskrá.",
-    alternates: alternates("/stadir", lang),
+        ? "Concert halls, theatres, bars, museums and sports halls around Iceland, with everything on their programme. Open a venue for its dates."
+        : "Tónleikahús, leikhús, barir, söfn og íþróttahús um allt land, með öllu sem er á dagskrá. Opnaðu stað til að sjá dagskrá hans.",
+    alternates: alternates("/stadir", lang), openGraph: openGraph({ path: "/stadir", lang }),
   };
 }
 

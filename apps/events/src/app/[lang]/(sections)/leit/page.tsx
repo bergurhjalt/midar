@@ -7,7 +7,7 @@ import { ChipRow } from "@/components/chip-row";
 import { ButtonLink, Chip, Container, PageTitle } from "@/components/ui";
 import { parsePageParams } from "@/lib/filters";
 import { formatCount, plural, t, toLang, type Lang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { alternates, openGraph } from "@/lib/seo";
 import { searchEvents } from "@/server/data/events";
 import { listCategories } from "@/server/data/places";
 import { suggestTerm } from "@/server/data/search";
@@ -35,7 +35,7 @@ const COPY = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: t(lang).nav.search, description: lang === "en" ? "Search events, venues and artists in Iceland." : "Leitaðu að viðburðum, stöðum og listamönnum á Íslandi.", alternates: alternates("/leit", lang), robots: { index: false, follow: true } };
+  return { title: t(lang).nav.search, description: lang === "en" ? "Search events, venues and artists in Iceland." : "Leitaðu að viðburðum, stöðum og listamönnum á Íslandi.", alternates: alternates("/leit", lang), openGraph: openGraph({ path: "/leit", lang }), robots: { index: false, follow: true } };
 }
 
 /** The search page behind the mobile tab: a big field, results for ?q= rendered on the server, shortcuts and the categories. */

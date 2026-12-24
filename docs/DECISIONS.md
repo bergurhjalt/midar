@@ -414,3 +414,57 @@ A published image URL is not shown. The preview had no `/media` files because th
 - **Ástæða:** Ein biluð uppspretta lét alla keyrsluna líta út fyrir að hafa mistekist.
 - **Ábyrgðaraðili:** Marketplace for everything
 - **Afturkallanlegt:** Já.
+
+### 2026-12-22: Verð og bil á ensku og íslensku
+- **Ákvörðun:** Ensk verð eru skrifuð `14,999 ISK`, `From 6,990 ISK` og `Tickets · 4,900 ISK` (talan með enskum þúsundaskilum), íslensk áfram `14.999 kr.`. Verðsíur: „3.000 til 8.000 kr.“ og „Under 3,000 ISK“, „3,000 to 8,000 ISK“, „Over 8,000 ISK“. Dagsetningabil sem kóðinn okkar setur saman eru „5. til 7. nóvember“ og „5 to 7 November“ (yfir mánaðamót „30. okt. til 2. nóv.“). Enginn kóði setur nú saman tímabil; opnunartímar voru þegar „11:00 til 23:00“. Texti sem kemur orðrétt frá heimild er óbreyttur.
+- **Ástæða:** `ISK 14.999` á enskri síðu var íslensk tala með enskri einingu, og langt strik er ekki notað í okkar texta.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Nöfn haldast eins og heimildin skrifar þau
+- **Ákvörðun:** Titlar viðburða og nöfn seljenda haldast nákvæmlega eins og heimildin skrifar þau, líka strik í þeim, því þau eru nöfn en ekki okkar texti. Okkar eigin aria-merki utan um þau („Vista {titill}“) bæta engu striki við. Ensk flokkanöfn eru „Stays“, „Food and drink“ og „Film“; íslenska heitið er „Matur og drykkur“.
+- **Ástæða:** Ákvörðun sem þegar var tekin; skráð hér svo hún gleymist ekki.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Lýsingar fyrir leitarvélar aðeins úr okkar gögnum
+- **Ákvörðun:** Meta-lýsing viðburðar er sett saman úr okkar skipulögðu gögnum (flokkur, dagur og tími, staður, bær, verð eins og það er birt, skipuleggjandi) og aldrei úr texta heimildar. Það sama gildir um kvikmyndir, staði, veitingastaði og gististaði. `lib/seo.ts` raðar heilum setningum upp að 155 stöfum og fyllir aldrei upp í með tilbúnum texta; stutt lýsing helst stutt þegar gögnin eru fá. Titlar fá stað og dag (`{Viðburður}, {staður}, {21. des.} · miðar`) eins langt og 60 stafir leyfa. Þegar heimild segir að ekki sé tekinn aðgangseyrir segjum við „Enginn aðgangseyrir (skv. skipuleggjanda)“ / „No admission charge (per organiser)“.
+- **Ástæða:** Hrár texti heimildar er þeirra eign og bar orð sem við notum ekki („Ókeypis aðgangur“ á /vidburdir/thorlakstidir-887b43).
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Hátíðartexti okkar á báðum málum
+- **Ákvörðun:** Lýsing Iceland Airwaves er okkar texti og er nú í `KNOWN_FESTIVALS` á íslensku og ensku („… þar sem yfirleitt er enginn aðgangseyrir“ / „… where there is usually no admission charge“). Enska síðan sýnir enska textann. Eldri útgáfa okkar sem enn er í gagnagrunninum er sýnd sem nýi textinn strax og skipt út í næstu keyrslu `ensureFestivals`. Texta sem stjórnandi skrifaði er aldrei skipt út; hann er sýndur eins og hann er og merktur `lang="is"`.
+- **Ástæða:** Íslenskur texti okkar með orðinu „ókeypis“ birtist á /en/hatidir/iceland-airwaves-2026.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Raunveruleg 404 fyrir óþekktar slóðir
+- **Ákvörðun:** `proxy.ts` athugar slóð á undan síðunni: viðburðir, staðir, hátíðir og kvikmyndir eftir mengi úr gagnagrunni (geymt í 5 mínútur og lesið aftur, mest á 30 sekúndna fresti, þegar slóð finnst ekki), sameiginleg plön með einni uppflettingu, veitingastaðir og gisting eftir skránum sem fylgja kóðanum. Óþekkt slóð er endurrituð á leið sem er ekki til og svarar 404. Gamlar flokkaslóðir (`/flokkar/tonlist`) svara 308 í proxy. Viðburðarslóð sem var sameinuð fyrir minna en mínútu fær áfram 308 frá síðunni. 410 fyrir fjarlægðar slóðir er ekki gert: við geymum ekki lista yfir eyddar slóðir.
+- **Ástæða:** `(sections)/loading.tsx` byrjar streymi, svo `notFound()` og `permanentRedirect()` í síðunni komu of seint: 200 með `noindex` og canonical á forsíðu, og 200 með meta refresh í stað 308. `dynamicParams = false` breytti engu um það.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: /is er ekki afrit af vefnum
+- **Ákvörðun:** `/is` og `/is/*` svara 308 á sömu slóð án forskeytis. Myndir sem Next býr til undir innra forskeytinu (`opengraph-image`, `twitter-image`, `icon`) eru áfram afgreiddar.
+- **Ástæða:** `/is` svaraði 200 sem afrit af forsíðunni.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Vefkort, Open Graph og sjálfgefnir titlar á báðum málum
+- **Ákvörðun:** Hver síða er tvisvar í `sitemap.xml`, á íslensku og ensku, og hvor færsla vísar á báðar með hreflang. Listasíður fá dagsetningu nýjustu breytingar á viðburði í stað „núna“. Án `DATABASE_URL` skilar vefkortið föstu slóðunum. Hver listasíða fær eigið `og:url`. Sjálfgefinn titill og lýsing eru á máli síðunnar, líka á ensku 404-síðunni („miðar · Every event in Iceland“). Ekkert vísar á `/dagatal` án skráarnafns, svo þar er áfram 404. JSON-LD: staðir eru `EventVenue`, myndaslóðir eru heilar slóðir og tímar enda á `+00:00`.
+- **Ástæða:** Úttekt á leitarvélabestun (kafli 6).
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Hlekkir sem lofa ekki meiru en þeir gera
+- **Ákvörðun:** „Bóka borð hjá Dineout/Noona“ verður „Skoða laus borð hjá Dineout/Noona“ / „Check table availability on Dineout/Noona“. Á /hugmyndir verður „Miðar á viðburðinn“ að „Skoða miða á {seljandi}“ / „View tickets on {seller}“; seljandinn er lesinn úr léni miðahlekksins (Tix, Sambíóin, Laugarásbíó, Bíó Paradís, Græni hatturinn) og annars er lénið sýnt. Án miðahlekks: „Skoða viðburðinn“.
+- **Ástæða:** Síðan segir sjálf að borð sé ekki tekið frá hér.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.
+
+### 2026-12-22: Nýir strengir og tungumál texta frá heimild
+- **Ákvörðun:** Nýir strengir eru hjá síðunni sem notar þá, eins og síðurnar gera nú þegar; `i18n.ts` breyttist aðeins í verðsniði, verðsíum og `/deit`. Texti frá heimild fær `lang` eftir því á hvaða máli hann er skrifaður (`lib/text-lang.ts`: nær engir íslenskir stafir og algeng ensk orð þýða enska), ekki alltaf `lang="is"`.
+- **Ástæða:** Önnur grein breytir `i18n.ts` á sama tíma; svona verður endurröðun lítil. Enskur texti frá The Reykjavík Grapevine var merktur íslenskur.
+- **Ábyrgðaraðili:** Marketplace for everything
+- **Afturkallanlegt:** Já.

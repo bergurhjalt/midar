@@ -7,9 +7,9 @@ import { Link } from "@/components/lang";
 import { ChipRow } from "@/components/chip-row";
 import { Container, PageTitle } from "@/components/ui";
 import { dateQueryString, parseDateQuery, walkLabel, type DateQuery } from "@/lib/date-plan";
-import { formatPrice } from "@/lib/format";
-import { toLang } from "@/lib/i18n";
-import { alternates } from "@/lib/seo";
+import { formatPrice, sellerName } from "@/lib/format";
+import { toLang, type Lang } from "@/lib/i18n";
+import { alternates, openGraph } from "@/lib/seo";
 import { formatTime } from "@/lib/time";
 import { venueInPhrase } from "@/lib/venue-case";
 import { loadEveningPlans } from "@/server/date-plan";
@@ -21,9 +21,11 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<s
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið",
-    description: lang === "en" ? "Three evenings from published restaurants and events." : "Þrjú kvöld úr birtum veitingastöðum og viðburðum.",
-    alternates: alternates("/hugmyndir", lang),
+    title: lang === "en" ? "Ideas for tonight: dinner and an event together" : "Hugmyndir fyrir kvöldið: matur og viðburður saman",
+    description: lang === "en"
+      ? "Three evenings from published restaurants and events. No table is held here: each plan links to the restaurant and the event. Pick tonight or the weekend."
+      : "Þrjú kvöld úr birtum veitingastöðum og viðburðum. Borð er ekki tekið frá hér: hvert plan vísar á staðinn og viðburðinn. Veldu í kvöld eða helgina.",
+    alternates: alternates("/hugmyndir", lang), openGraph: openGraph({ path: "/hugmyndir", lang }),
   };
 }
 
@@ -40,6 +42,13 @@ function chip(href: string, label: string, active: boolean) {
 }
 
 const quiet = "inline-flex h-12 items-center rounded-sm border border-line-strong bg-paper px-4 text-sm font-semibold hover:bg-paper-3";
+
+/** "Skoða miða á Tix" when the link goes to the seller; our own event page otherwise. */
+function ticketLabel(event: { href: string; external: boolean }, lang: Lang): string {
+  const seller = event.external ? sellerName(event.href) : null;
+  if (seller) return lang === "en" ? `View tickets on ${seller}` : `Skoða miða á ${seller}`;
+  return lang === "en" ? "See the event" : "Skoða viðburðinn";
+}
 
 function hrefFor(query: DateQuery, patch: Partial<DateQuery>): string {
   return `/hugmyndir?${dateQueryString({ ...query, ...patch })}`;
@@ -125,7 +134,7 @@ export default async function IdeasPage({ params, searchParams }: Props) {
                       ) : null}
                       {event ? (
                         <a className={quiet} href={event.href} rel={event.external ? "noopener noreferrer" : undefined}>
-                          {en ? "Event tickets" : "Miðar á viðburðinn"}
+                          {ticketLabel(event, lang)}
                         </a>
                       ) : null}
                       <Link className="inline-flex h-12 items-center px-1 text-sm font-semibold underline underline-offset-4" href={hrefFor(query, { swap: query.swap + 1 })}>
