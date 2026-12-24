@@ -47,7 +47,7 @@ const RAIL_POOL = 36;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "What's on in Iceland today and tonight" : "Viðburðir á Íslandi í dag og í kvöld",
+    title: lang === "en" ? "What's on in Iceland today, tonight and this weekend" : "Viðburðir á Íslandi í dag, í kvöld og um helgina",
     description:
       lang === "en"
         ? "Concerts, theatre, comedy, cinema and sport in Iceland today, tonight and this weekend. Times, venues and prices as the organisers publish them."

@@ -24,7 +24,14 @@ const film = categoryDef("kvikmyndir")!;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: t(lang).film.title, description: t(lang).film.sub, alternates: alternates("/bio", lang), openGraph: openGraph({ path: "/bio", lang }) };
+  return {
+    title: lang === "en" ? "Film: movies showing and cinema showtimes in Iceland" : "Bíó: kvikmyndir í sýningu og sýningartímar á Íslandi",
+    description: lang === "en"
+      ? "Every film showing in Iceland, with showtimes for each cinema. Titles, ratings and times as the cinemas publish them. Pick a day to see what is on."
+      : "Allar kvikmyndir í sýningu á Íslandi, með sýningartímum hvers bíós. Titlar og tímar eins og bíóin birta þá. Veldu dag til að sjá hvað er í sýningu.",
+    alternates: alternates("/bio", lang),
+    openGraph: openGraph({ path: "/bio", lang }),
+  };
 }
 
 function first(v: string | string[] | undefined) {

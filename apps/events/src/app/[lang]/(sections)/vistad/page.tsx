@@ -4,6 +4,7 @@ import { PlanBuilder } from "@/components/plan-builder";
 import { ButtonLink, Container, EmptyState, PageTitle } from "@/components/ui";
 import { plural } from "@/lib/format";
 import { eventTitle, t, toLang } from "@/lib/i18n";
+import { openGraph } from "@/lib/seo";
 import { formatWhen } from "@/lib/time";
 import { listSavedEvents } from "@/server/data/saved";
 import { readDeviceId } from "@/server/device";
@@ -11,10 +12,12 @@ import { readDeviceId } from "@/server/device";
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<{ plan?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const en = toLang((await params).lang) === "en";
+  const lang = toLang((await params).lang);
+  const en = lang === "en";
   return {
     title: en ? "Saved" : "Vistað",
     description: en ? "Events you have saved on this device. No account needed." : "Viðburðir sem þú hefur vistað á þessu tæki. Engin innskráning.",
+    openGraph: openGraph({ path: "/vistad", lang }),
     robots: { index: false },
   };
 }

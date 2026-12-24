@@ -13,11 +13,11 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<s
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: t(lang).nav.venues,
+    title: lang === "en" ? "Venues: halls, theatres and museums in Iceland" : "Staðir: tónleikahús, leikhús og söfn á Íslandi",
     description:
       lang === "en"
-        ? "Concert halls, theatres, bars, museums and sports halls around Iceland, with everything on their programme."
-        : "Tónleikahús, leikhús, barir, söfn og íþróttahús um allt land, með öllu sem er á dagskrá.",
+        ? "Concert halls, theatres, bars, museums and sports halls around Iceland, with everything on their programme. Open a venue for its dates."
+        : "Tónleikahús, leikhús, barir, söfn og íþróttahús um allt land, með öllu sem er á dagskrá. Opnaðu stað til að sjá dagskrá hans.",
     alternates: alternates("/stadir", lang), openGraph: openGraph({ path: "/stadir", lang }),
   };
 }

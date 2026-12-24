@@ -19,7 +19,14 @@ const SPORT_ORDER = ["football", "handball", "basketball"];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: t(lang).sports.title, description: t(lang).sports.sub, alternates: alternates("/ithrottir", lang), openGraph: openGraph({ path: "/ithrottir", lang }) };
+  return {
+    title: lang === "en" ? "Sports: football, handball and basketball fixtures" : "Íþróttir: næstu leikir og úrslit eftir deildum",
+    description: lang === "en"
+      ? "Fixtures and results in football, handball and basketball, by league. Kick-off times and venues as the leagues publish them."
+      : "Leikir og úrslit í fótbolta, handbolta og körfubolta, eftir deildum. Leiktímar og staðir eins og deildirnar birta þá. Veldu grein eða deild.",
+    alternates: alternates("/ithrottir", lang),
+    openGraph: openGraph({ path: "/ithrottir", lang }),
+  };
 }
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);

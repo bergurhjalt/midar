@@ -21,8 +21,10 @@ type Props = { params: Promise<{ lang: string }>; searchParams: Promise<Record<s
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: lang === "en" ? "Ideas for tonight" : "Hugmyndir fyrir kvöldið",
-    description: lang === "en" ? "Three evenings from published restaurants and events." : "Þrjú kvöld úr birtum veitingastöðum og viðburðum.",
+    title: lang === "en" ? "Ideas for tonight: dinner and an event together" : "Hugmyndir fyrir kvöldið: matur og viðburður saman",
+    description: lang === "en"
+      ? "Three evenings from published restaurants and events. No table is held here: each plan links to the restaurant and the event. Pick tonight or the weekend."
+      : "Þrjú kvöld úr birtum veitingastöðum og viðburðum. Borð er ekki tekið frá hér: hvert plan vísar á staðinn og viðburðinn. Veldu í kvöld eða helgina.",
     alternates: alternates("/hugmyndir", lang), openGraph: openGraph({ path: "/hugmyndir", lang }),
   };
 }

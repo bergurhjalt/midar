@@ -12,11 +12,11 @@ type Props = { params: Promise<{ lang: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
   return {
-    title: t(lang).nav.categories,
+    title: lang === "en" ? "Categories: music, theatre, film and sport" : "Flokkar: tónlist, leikhús, bíó og íþróttir",
     description:
       lang === "en"
-        ? "Music, comedy, theatre, film, sports, exhibitions, courses, food, nightlife and festivals in Iceland."
-        : "Tónlist, uppistand, leikhús, bíó, íþróttir, sýningar, námskeið, matur, næturlíf og hátíðir.",
+        ? "Music, comedy, theatre, film, sports, exhibitions, courses, food, nightlife and festivals in Iceland. Each category lists what is on."
+        : "Tónlist, uppistand, leikhús, bíó, íþróttir, sýningar, námskeið, matur, næturlíf og hátíðir á Íslandi. Hver flokkur sýnir það sem er á dagskrá.",
     alternates: alternates("/flokkar", lang), openGraph: openGraph({ path: "/flokkar", lang }),
   };
 }

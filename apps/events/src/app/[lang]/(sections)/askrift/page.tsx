@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Link } from "@/components/lang";
 import { Container, EmptyState, PageTitle, buttonClass } from "@/components/ui";
 import { t, toLang } from "@/lib/i18n";
+import { openGraph } from "@/lib/seo";
 import { digestSettingsAction, unfollowAction, unsubscribeAllAction } from "@/server/email/actions";
 import { getSubscriptions } from "@/server/email/subscriptions";
 import { verifyToken } from "@/server/email/tokens";
@@ -9,12 +10,14 @@ import { verifyToken } from "@/server/email/tokens";
 type Props = { params: Promise<{ lang: string }>; searchParams: Promise<{ t?: string; stadfest?: string; vistad?: string; afskrad?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const en = toLang((await params).lang) === "en";
+  const lang = toLang((await params).lang);
+  const en = lang === "en";
   return {
     title: en ? "Newsletter" : "Áskrift",
     description: en
       ? "Manage your emails from miðar: the weekend email on Thursdays and the venues, categories and organizers you follow. Unsubscribe with one click."
       : "Stjórnaðu póstinum frá miðar: Helginni á fimmtudögum og stöðum, flokkum og skipuleggjendum sem þú fylgist með. Afskráning með einum smelli.",
+    openGraph: openGraph({ path: "/askrift", lang }),
     robots: { index: false, follow: false },
   };
 }

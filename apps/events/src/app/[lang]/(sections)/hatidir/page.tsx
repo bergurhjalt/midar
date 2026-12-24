@@ -19,7 +19,12 @@ const INTRO = { is: "Tónlistarhátíðir, bæjarhátíðir, aðventan og stærr
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = toLang((await params).lang);
-  return { title: t(lang).nav.festivals, description: INTRO[lang], alternates: alternates("/hatidir", lang), openGraph: openGraph({ path: "/hatidir", lang }) };
+  return {
+    title: lang === "en" ? "Festivals in Iceland: the programme by day and venue" : "Hátíðir á Íslandi: dagskrá eftir dögum og stöðum",
+    description: INTRO[lang],
+    alternates: alternates("/hatidir", lang),
+    openGraph: openGraph({ path: "/hatidir", lang }),
+  };
 }
 
 export default async function FestivalsPage({ params, searchParams }: Props) {

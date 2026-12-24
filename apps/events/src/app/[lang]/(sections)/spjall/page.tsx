@@ -68,7 +68,7 @@ export default async function ConciergePage({ params, searchParams }: Props) {
         .filter((place) => !plan.intent.city || place.city === plan.intent.city || place.postcode === "101")
         .slice(0, 6)
     : [];
-  const wantsPlan = Boolean(q && (plan?.dinner || /deit|date|hugmynd|kvöld/i.test(q)));
+  const wantsPlan = Boolean(q && (plan?.dinner || /date|hugmynd|kvöld/i.test(q)));
   const eveningPlans = wantsPlan ? await loadEveningPlans(parseDateQuery({ hvenaer: plan?.filters.when === "helgin" ? "helgin" : "ikvold", vibe: plan?.dinner ? "matur" : "romantiskt" })) : [];
 
   return (
