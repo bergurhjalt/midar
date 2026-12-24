@@ -129,7 +129,7 @@ export default async function HomePage({ params, searchParams }: Props) {
   const shared = { q: filters.q, region: filters.region, city: filters.city, postal: filters.postal, price: filters.price, kids: filters.kids, age: filters.age, accessible: filters.accessible };
   // The hero only needs today's list, tonight, and the regions. Rails and evening plans stream after it.
   // Weather stays in this first wait so the daylight and mood lines are in the first HTML.
-  const [rawToday, regions, rawTonight, rawTomorrow, rawWeekend, weather] = await Promise.all([
+  const [rawToday, regions, rawTonight, rawTomorrow, rawWeekend, weather, lastChanceItems] = await Promise.all([
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ ...shared, when: "idag", sort: "mikilvaegt" }, 24, undefined, now),
     listRegions(lang, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listTonight({ ...shared, sort: "dags" }, now, 24),
@@ -142,6 +142,7 @@ export default async function HomePage({ params, searchParams }: Props) {
       now,
       fixture: raw.vedur,
     }),
+    dinner ? Promise.resolve([]) : listLastChance({ now, region: filters.region }),
   ]);
   if (weather.aurora) weather.aurora.warm = warmUpPlaces(weatherArea, now, lang, rawTonight);
   // One picture on two different events (a hall's photo on each of its events) is the venue's, not either event's: those cards get the poster.
@@ -189,7 +190,7 @@ export default async function HomePage({ params, searchParams }: Props) {
     mood: weather.mood,
     core: [...today, ...tonight, ...tomorrow, ...weekend],
     usedKeys: columns.flatMap((col) => col.items.map((event) => workKey(event.title))).concat(mosaic.map((event) => workKey(event.title))),
-    region: filters.region,
+    lastChanceItems,
   });
   const viewClass = "inline-flex size-12 items-center justify-center rounded-md aria-[current=true]:bg-ink aria-[current=true]:text-paper";
   const viewToggle = (
@@ -354,7 +355,7 @@ async function HomeRails({
   mood,
   core,
   usedKeys,
-  region,
+  lastChanceItems,
 }: {
   lang: Lang;
   area: string;
@@ -363,18 +364,18 @@ async function HomeRails({
   mood: Mood | null;
   core: EventSummary[];
   usedKeys: string[];
-  region?: string;
+  lastChanceItems: Awaited<ReturnType<typeof listLastChance>>;
 }) {
   const en = lang === "en";
   const s = t(lang);
-  const [rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansRaw, lastChance] = await Promise.all([
+  const lastChance = lastChanceItems;
+  const [rawMusic, rawFilms, rawKids, rawTheatre, rawComedy, plansRaw] = await Promise.all([
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "tonlist", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kinds: ["film"], when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ kids: true, when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "leikhus", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     dinner ? Promise.resolve([] as EventSummary[]) : listEvents({ category: "uppistand", when: "vikan", sort: "mikilvaegt" }, RAIL_POOL, undefined, now),
     homePlans(area, now.getTime()),
-    dinner ? Promise.resolve([]) : listLastChance({ now, region }),
   ]);
   const plans = orderByMood(plansRaw, mood, (plan) => settingOf({ categorySlug: plan.categorySlug, title: plan.eventTitle }));
   const marked = new Map(markSharedPictures([...new Map([...core, ...rawMusic, ...rawFilms, ...rawKids, ...rawTheatre, ...rawComedy].map((e) => [e.id, e])).values()], (e) => workKey(e.title)).map((e) => [e.id, e]));

@@ -19,10 +19,12 @@ export function LastChanceCard({
   item,
   lang,
   rail = false,
+  priority = false,
 }: {
   item: LastChanceItem;
   lang: Lang;
   rail?: boolean;
+  priority?: boolean;
 }) {
   const event = item.event;
   const title = eventTitle(event, lang);
@@ -36,7 +38,7 @@ export function LastChanceCard({
       <div className="poster relative overflow-hidden rounded-sm border border-line bg-paper-2">
         <div className="relative aspect-[4/3]" style={{ background: photo?.dominant ?? undefined }}>
           {photo ? (
-            <StoredImage picture={photo} sizes={rail ? "240px" : "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"} targetWidth={480} mark="event" />
+            <StoredImage picture={photo} sizes={rail ? "240px" : "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"} targetWidth={480} mark="event" priority={priority} />
           ) : (
             <GeneratedPoster title={title} category={event.categorySlug} lang={lang} variant="stamp" />
           )}
@@ -47,11 +49,11 @@ export function LastChanceCard({
         <p data-reason-label className="text-sm font-semibold text-red-text">
           {reason}
         </p>
-        <h3 className="display hyphens-auto break-words text-lg leading-snug sm:text-xl">
+        <h2 className="display hyphens-auto break-words text-lg leading-snug sm:text-xl">
           <LastChanceLink href={item.href} slug={item.slug} className="inline-flex min-h-12 items-center after:absolute after:inset-0 after:content-['']">
             {title}
           </LastChanceLink>
-        </h3>
+        </h2>
         {place ? <p className="text-sm break-words text-ink-2">{place}</p> : null}
         {price ? <p className="text-sm text-ink">{price}</p> : null}
         {plan ? (

@@ -110,7 +110,7 @@ export default async function LastChancePage({ params, searchParams }: Props) {
         <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-4">
           {items.map((item) => (
             <li key={item.key}>
-              <LastChanceCard item={item} lang={lang} />
+              <LastChanceCard item={item} lang={lang} priority={items.indexOf(item) < 2} />
             </li>
           ))}
         </ul>

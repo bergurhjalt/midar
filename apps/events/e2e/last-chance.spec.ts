@@ -43,7 +43,7 @@ test("empty state text when a future clock has no items", async ({ page }) => {
 
 test("no duplicate titles on the last chance page", async ({ page }) => {
   await page.goto("/sidasti-sens");
-  const titles = await page.locator("[data-card=last-chance] h3").allTextContents();
+  const titles = await page.locator("[data-card=last-chance] h2").allTextContents();
   const trimmed = titles.map((title) => title.trim()).filter(Boolean);
   expect(new Set(trimmed).size).toBe(trimmed.length);
 });
